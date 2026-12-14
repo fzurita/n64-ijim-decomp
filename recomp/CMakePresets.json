@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "deep-lto",
+      "displayName": "Cert/content-leg tier: -O2 -g -flto=auto (whole-program ltrans)",
+      "description": "[ltoHybridSQ359 preset fold of flavorMatrixQN354 next_top2#2] Named config for TICK-CAPPED CERT/CONTENT LEGS ONLY — never a dev-loop tree. Flags ride CMAKE_C_FLAGS (C TUs only; prdp/CXX envelope unchanged per HN H1a + PM353 split). PRIZE: standing-window instruction currency -15.48pct (spread 0.005pct across QN twins), ticks/CPU-s band 1.23-1.45 (quiescent ~1.44); QN measured whole-build ~1.0x in a quiet window, SQ359 re-brackets it +30pct under co-tenant load — treat build cost as load-sensitive, never free. VILLAIN: touch-one-src exe-only relink 0.38s -> 21.18s (55.7x) because ltrans re-partitions the WHOLE program at every link edge; for an interactive loop reach for hybrid-lto instead. Determinism: QN strict fresh pair RAW-BYTE-EQUAL, ctest 140/140, guest streams XNORM-era-class byte-equal => zero rebank risk at cert tier. ADVISORY WATCH: -Wclobbered-class advisories VANISH under this posture (2->0, twice-witnessed QN + SQ359 re-witness) — pair every LTO wave with the standing non-LTO advisory pass (plain house-default build, ~43s) or the targeted 3-file recipe in docs/ltoHybridSQ359_impl_2026-11-26.md. PURELY ADDITIVE preset; touches no pre-existing invocation.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-deep-lto",
+      "cacheVariables": {
+        "CMAKE_C_FLAGS": "-O2 -g -flto=auto"
+      }
+    },
+    {
+      "name": "hybrid-lto",
+      "displayName": "LTO tier with dev-loop relink: host-TU-only ltrans, corpus shards exempt",
+      "description": "[ltoHybridSQ359] Same global -O2 -g -flto=auto as deep-lto, PLUS IJIM_CORPUS_LTO=OFF which lands -fno-lto on the 64 generated corpus shards (src/app/CMakeLists.txt option; config-level only, zero runtime surface) so ltrans carries ONLY the hand-written host TUs. Candidate posture: collapses the exe-only relink tax toward plain while keeping host-glue inlining; reach for this when an LTO-tier tree must also survive edit-rebuild loops, and for cert legs if the SQ359 matrix rows show its instruction currency class-matches deep-lto. Instruction currency here is SMALLER than deep-lto (SQ359 matrix states both); advisory-vanish behavior is IDENTICAL to deep-lto (same host TUs under LTO) — same standing advisory-pass law applies. Default (option ON) keeps every non-preset tree byte-identical (SQ359 inertness receipts). PURELY ADDITIVE preset.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-hybrid-lto",
+      "cacheVariables": {
+        "CMAKE_C_FLAGS": "-O2 -g -flto=auto",
+        "IJIM_CORPUS_LTO": "OFF"
+      }
+    },
+    {
+      "name": "deep-o2",
+      "displayName": "Deep-leg run config: -O2 host TUs (byte-proven equal)",
+      "description": "cmake --preset deep-o2 && cmake --build --preset deep-o2. Use with scripts/exec_lane/boot_leg.sh --expect-era <era> exactly like the bank's reproducible invocation. [speedF] Deep-run presets (lane iterSpeedF167, 2026-11-23). PURELY ADDITIVE: no preset changes any pre-existing configure invocation (default trees stay byte-inert). 'deep-o2' is the canonical DEEP-LEG config: global -O2 over every host TU (main.c driver, exec_core, l2_substrate, os_green/os_sched...) which today compile with NO optimization flag (empty CMAKE_BUILD_TYPE + empty CMAKE_C_FLAGS => gcc default -O0); the generated corpus gen/recomp/ijim_game.c already carries -O2 via set_source_files_properties in src/app/CMakeLists.txt and keeps it. Byte-equality of a deep-o2 boot vs the unoptimized baseline is PROVEN per docs/speedF_status.md (XNORM + SUMMARY fields byte-equal at 4M bank horizon == CANONICAL_BANK_substrate_2026-11-23 tier, plus a deeper >=48M pair). No NDEBUG is added: assert() count in src/** is zero anyway, and staying assertion-identical to Debug/default builds removes one semantic variable. SIMULATED-CLOCK law untouched: flags change codegen only. [speedDeepAG226 2026-11-24] This prose was MOVED from an invalid root-level '_comment' key that made cmake 3.31.6 refuse the ENTIRE presets file (rc=1, no cache written): the preset was dead-on-arrival on this box. v3 schemas allow no extras at root NOR in preset objects (x- needs v4), so description is the only legal prose home; semantics unchanged. [o2DefaultHN337 2026-11-26] NOTE: the root CMakeLists now DEFAULTS host C TUs to -O2 -g, so this preset is REDUNDANT-BUT-HARMLESS (its explicit CMAKE_C_FLAGS=-O2 satisfies the default's override check and suppresses the append; result differs from the bare default only by -g). Kept as the canonical named deep-leg config and as the receipt anchor for the speedF byte-identity proof.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-deep-o2",
+      "cacheVariables": {
+        "CMAKE_C_FLAGS": "-O2"
+      }
+    },
+    {
+      "name": "baseline-default",
+      "displayName": "Documented comparator: explicit -O0 host TUs (pre-o2DefaultHN house shape)",
+      "description": "The -O0 A/B comparator. BEFORE lane o2DefaultHN337 this preset was literally empty (empty BUILD_TYPE + empty CMAKE_C_FLAGS => gcc-default -O0). The owner directive 2026-11-26 made -O2 -g the ROOT CMakeLists house default, so an empty CMAKE_C_FLAGS no longer means -O0; this preset now pins CMAKE_C_FLAGS=-O0 EXPLICITLY to keep its documented comparator meaning byte-stable forever. Provided so A/B pairs are one command apart; NEVER rebank on this being slow.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-baseline-default",
+      "cacheVariables": {
+        "CMAKE_C_FLAGS": "-O0"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "deep-lto", "configurePreset": "deep-lto" },
+    { "name": "hybrid-lto", "configurePreset": "hybrid-lto" },
+    { "name": "deep-o2", "configurePreset": "deep-o2" },
+    { "name": "baseline-default", "configurePreset": "baseline-default" }
+  ]
+}

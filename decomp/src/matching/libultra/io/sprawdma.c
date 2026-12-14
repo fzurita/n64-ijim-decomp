@@ -1,0 +1,48 @@
+/* MATCHING TIER-1 C FUNCTION: __osSpRawStartDma (legacy: __osSpRawStartDma) @ 0x40041370 (140 B, profile=ido53_o1_mul) */
+/* libultra: src/io/sprawdma.c (__osSpRawStartDma) */
+typedef unsigned char u8;
+typedef signed char s8;
+typedef unsigned short u16;
+typedef short s16;
+typedef unsigned int u32;
+typedef int s32;
+typedef unsigned long long u64;
+typedef long long s64;
+typedef float f32;
+typedef double f64;
+
+extern s32 __osSpDeviceBusy();
+extern s32 osVirtualToPhysical();
+#ifdef __sgi
+#define OS_SP_MEM_ADDR_REG (*(volatile u32 *)0xa4040000u)
+#else
+extern volatile u32 OS_SP_MEM_ADDR_REG;
+#endif
+#ifdef __sgi
+#define OS_SP_DRAM_ADDR_REG (*(volatile u32 *)0xa4040004u)
+#else
+extern volatile u32 OS_SP_DRAM_ADDR_REG;
+#endif
+#ifdef __sgi
+#define OS_SP_RD_LEN_REG (*(volatile u32 *)0xa4040008u)
+#else
+extern volatile u32 OS_SP_RD_LEN_REG;
+#endif
+#ifdef __sgi
+#define OS_SP_WR_LEN_REG (*(volatile u32 *)0xa404000cu)
+#else
+extern volatile u32 OS_SP_WR_LEN_REG;
+#endif
+s32 __osSpRawStartDma(s32 dmaDirectionFlag, s32 cartMemAddrWord, s32 dramAddrWord, s32 dmaLenBytes) {
+    if (__osSpDeviceBusy() != 0) {
+        return -1;
+    }
+    OS_SP_MEM_ADDR_REG = cartMemAddrWord;
+    OS_SP_DRAM_ADDR_REG = osVirtualToPhysical(dramAddrWord);
+    if (dmaDirectionFlag == 0) {
+        OS_SP_WR_LEN_REG = dmaLenBytes - 1;
+    } else {
+        OS_SP_RD_LEN_REG = dmaLenBytes - 1;
+    }
+    return 0;
+}

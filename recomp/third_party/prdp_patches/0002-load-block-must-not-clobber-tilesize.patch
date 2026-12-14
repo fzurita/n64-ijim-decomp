@@ -1,0 +1,27 @@
+--- a/third_party/prdp_src/parallel-rdp/rdp_renderer.cpp
++++ b/third_party/prdp_src/parallel-rdp/rdp_renderer.cpp
+@@ -3223,10 +3223,20 @@
+ {
+ 	auto &size = tiles[tile].size;
+ 	auto &meta = tiles[tile].meta;
+-	size.slo = info.slo;
+-	size.shi = info.shi;
+-	size.tlo = info.tlo;
+-	size.thi = info.thi;
++	// Hardware law: DP_LOAD_BLOCK moves RAM -> TMEM only. It never writes the
++	// tile's TILESIZE register; on hardware TILESIZE is written exclusively by
++	// DP_SET_TILE_SIZE (compare ares' separate load_.block.* and tileSize.*
++	// register fields, ares/n64/rdp/rdp.hpp). Letting a Block upload overwrite
++	// these sampler bounds clobbers SetTileSize extents issued earlier for the
++	// same tile, which then pins T via clamp_and_shift_coord in texture.h and
++	// silently kills dtdy's per-scanline march (texPatchJ171 DEFECT-1).
++	if (info.mode != UploadMode::Block)
++	{
++		size.slo = info.slo;
++		size.shi = info.shi;
++		size.tlo = info.tlo;
++		size.thi = info.thi;
++	}
+ 
+ 	if (meta.fmt == TextureFormat::YUV && ((meta.size != TextureSize::Bpp16) || (info.size != TextureSize::Bpp16)))
+ 	{

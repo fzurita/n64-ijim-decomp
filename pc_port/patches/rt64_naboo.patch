@@ -1,0 +1,1052 @@
+# rt64_naboo.patch -- IJIM Factor5 Naboo GBI registration + dialect
+# handlers for RT64 (Indiana Jones ucode), plus the titleRaster
+# interpreter span-end bound. Applied by tools/vendor_rt64.sh AFTER
+# patches/rt64_sdl3.patch and patches/rt64_offline.patch.
+# Semantics: GLideN64 src/uCodes/F5Indi_Naboo.cpp ported idiomatically
+# and double-verdicted against the IJ ucode disassembly (see
+# pc_port/NABOOGLIDEref_FINDINGS.md). titleRaster additions (2026-12-12,
+# execution-proven on master afd924148):
+#  - texRect/geometryGen-0x24 yield: pushReturnAddress(*dl - 1). The
+#    interpreter increments dl after every handler and ENDDL pops the
+#    return pair, so pushing *dl resumed at pair+1 and skipped the
+#    texrect entirely (executed census: drawTexRect calls = 0 through
+#    3,000 SETCIMG / 1,266 submits). GLideN64 F5INDI_Texrect (:2222) =
+#    F5INDI_DoSubDList (:666) synchronously, then RDP_TexRect with the
+#    same words; push-minus-one is the RT64-loop equivalent.
+#  - Naboo ENDDL (B8) pop-or-continue: sealed chunk-chain spans are
+#    concatenations of sub-sequences separated by B8, not task-entry
+#    DLs; F3D endDl's empty-stack nullptr terminated every walk at the
+#    first mid-span B8 (~pair 24), so 06 subDL calls and all E4
+#    texrects after it never executed. Empty stack now continues the
+#    fetch (IJ ucode 1774 underflow falls through to fetch tail 1164).
+#  - Interpreter fallthrough span-end bound: HLE loop stops only when
+#    execution falls through contiguously past dlEnd (jumps exempt),
+#    so continue-on-empty-ENDDL cannot run off the submitted span
+#    into the heap (measured runaway: 814M dispatches in one walk).
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -330,6 +330,7 @@
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_f3dwave.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_f3dzex2.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_l3dex2.cpp"
++    "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_naboo.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_rdp.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_s2dex.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_s2dex2.cpp"
+--- a/src/gbi/rt64_gbi.h
++++ b/src/gbi/rt64_gbi.h
+@@ -28,6 +28,7 @@
+         S2DEX,
+         S2DEX2,
+         L3DEX2,
++        F5NABOO,
+         Count
+     };
+ 
+--- a/src/gbi/rt64_gbi.cpp
++++ b/src/gbi/rt64_gbi.cpp
+@@ -16,6 +16,7 @@
+ #include "rt64_gbi_f3dwave.h"
+ #include "rt64_gbi_f3dzex2.h"
+ #include "rt64_gbi_l3dex2.h"
++#include "rt64_gbi_naboo.h"
+ #include "rt64_gbi_rdp.h"
+ #include "rt64_gbi_s2dex.h"
+ #include "rt64_gbi_s2dex2.h"
+@@ -153,6 +154,7 @@
+     const GBIInstance   L3DEX2_FIFO_ACCLAIM       = { "L3DEX2.fifo 2.05 (Acclaim)",                GBIUCode::Unknown,     { false,  false,  false,  false,  false } }; // Needs confirmation.
+     const GBIInstance   L3DEX2_FIFO_2_08          = { "L3DEX2.fifo 2.08",                          GBIUCode::L3DEX2,      { false,  false,  false,  false,  false } }; // Needs confirmation.
+     const GBIInstance   ZSORTP_0_33               = { "ZSortp 0.33",                               GBIUCode::Unknown,     { false,  false,  false,  false,  false } }; // Needs confirmation.
++    const GBIInstance   F5_NABOO_IJ               = { "Factor5 Naboo (Indiana Jones)",             GBIUCode::F5NABOO,     { false,  false,  false,  false,  false } }; // IJIM pc_port: gspF5Indi_Naboo_ucode @0x400371b0, data @0x40047610.
+     
+     // ****************************************************************************************
+     // * Database of known UCode text and data segments.                                      *
+@@ -160,7 +162,8 @@
+     // 
+     //                  Length      Hash                    Known instances               
+     //     
+-    static std::array<GBISegment, 94> textSegments = {
++    static std::array<GBISegment, 95> textSegments = {
++            GBISegment{ 0x1000,     0x6326DDEF39B95B19ULL,  { &F5_NABOO_IJ } }, // IJIM pc_port: Naboo text, swap32 mirror bytes, OSTask ucode_size 0x1000.
+             GBISegment{ 0x1408,     0x9C0926F5E466BE70ULL,  { &F3D_SDK_E } }, // Needs confirmation.
+             GBISegment{ 0x1400,     0x34EAA6E921BCF1B2ULL,  { &F3D_SDK_F, &F3D_SDK_UNKNOWN_G, &F3D_SDK_UNKNOWN_H } }, // Needs confirmation.
+             GBISegment{ 0x1408,     0x3E05E9BBE814C700ULL,  { &F3D_FIFO_SDK_E } }, // Needs confirmation.
+@@ -257,7 +260,8 @@
+             GBISegment{ 0x10B0,     0xE8028E4BC6529E6EULL,  { &ZSORTP_0_33 } }, // Needs confirmation.
+     };
+ 
+-    static std::array<GBISegment, 105> dataSegments = {
++    static std::array<GBISegment, 106> dataSegments = {
++            GBISegment{ 0xEC,       0x6B5092487903A81AULL,  { &F5_NABOO_IJ } }, // IJIM pc_port: Naboo data, swap32 mirror bytes, OSTask data_size 0xEC.
+             GBISegment{ 0x800,      0xEEB10D73400213B3ULL,  { &F3D_SDK_E } }, // Needs confirmation.
+             GBISegment{ 0x800,      0x49651E384B48F694ULL,  { &F3D_SDK_F } }, // Needs confirmation.
+             GBISegment{ 0x800,      0x1A736198F90E81C5ULL,  { &F3D_SDK_UNKNOWN_G } }, // Needs confirmation.
+@@ -499,6 +503,9 @@
+             case GBIUCode::L3DEX2:
+                 GBI_L3DEX2::setup(&gbi);
+                 break;
++            case GBIUCode::F5NABOO:
++                GBI_F5NABOO::setup(&gbi);
++                break;
+             default:
+                 assert(false && "Unknown UCode.");
+                 break;
+--- a/src/hle/rt64_interpreter.h
++++ b/src/hle/rt64_interpreter.h
+@@ -26,6 +26,6 @@
+         void setup(State *state);
+         void loadUCodeGBI(uint32_t textAddress, uint32_t dataAddress, bool resetFromTask);
+         void processRDPLists(uint32_t dlStartAdddress, DisplayList* dlStart, DisplayList* dlEnd);
+-        void processDisplayLists(uint32_t dlStartAdddress, DisplayList *dlStart);
++        void processDisplayLists(uint32_t dlStartAdddress, DisplayList *dlStart, DisplayList *dlEnd = nullptr);
+     };
+ };
+\ No newline at end of file
+--- a/src/hle/rt64_interpreter.cpp
++++ b/src/hle/rt64_interpreter.cpp
+@@ -153,7 +153,7 @@
+         state->dlCpuProfiler.end();
+     }
+ 
+-    void Interpreter::processDisplayLists(uint32_t dlStartAdddress, DisplayList *dlStart) {
++    void Interpreter::processDisplayLists(uint32_t dlStartAdddress, DisplayList *dlStart, DisplayList *dlEnd) {
+         assert(hleGBI != nullptr);
+ 
+         state->dlCpuProfiler.start();
+@@ -167,9 +167,23 @@
+ 
+         // Run the command interpreter.
+         DisplayList *dl = dlStart;
++        DisplayList *prevDl = nullptr;
+         uint8_t opCode;
+         GBIFunction func;
+         while (dl != nullptr) {
++            // [IJIM titleRaster] Fallthrough span-end bound: stop only
++            // when execution arrived by falling through from the
++            // previous pair (dl within a few pairs ahead of prevDl)
++            // past dlEnd. Jumps (06/07/ENDDL-pop/yield) land far away
++            // and are exempt -- their sub-DLs live outside the span.
++            // Without this, Naboo continue-on-empty-ENDDL walks run
++            // off the submitted span into the heap forever (measured:
++            // 814M dispatches in one walk).
++            if ((dlEnd != nullptr) && (prevDl != nullptr) &&
++                (dl > prevDl) && (dl <= prevDl + 8) && (dl >= dlEnd)) {
++                break;
++            }
++            prevDl = dl;
+             opCode = (dl->w0 >> 24);
+ 
+             if ((extendedOpCode != 0) && (opCode == extendedOpCode)) {
+--- /dev/null
++++ b/src/gbi/rt64_gbi_naboo.h
+@@ -0,0 +1,13 @@
++//
++// RT64
++//
++
++#pragma once
++
++#include "rt64_gbi.h"
++
++namespace RT64 {
++    namespace GBI_F5NABOO {
++        void setup(GBI *gbi);
++    };
++};
+--- /dev/null
++++ b/src/gbi/rt64_gbi_naboo.cpp
+@@ -0,0 +1,595 @@
++//
++// RT64
++//
++// Factor5 "Naboo" GBI (Indiana Jones and the Infernal Machine, N64).
++// IJIM pc_port patch (rt64_naboo.patch): Naboo is an F3D-family dialect
++// whose ucode is absent from RT64's hash DB. Registration lives in
++// rt64_gbi_naboo.cpp's sibling patch hunks in rt64_gbi.cpp (text/data
++// segment hashes over the IJ ucode as mirrored swap32 in RDRAM: text
++// 0x1000 B, data 0xEC B). This setup clones the F3D map and overrides
++// the opcodes whose Naboo handler/operand layout diverges. Semantics
++// ported from GLideN64 src/uCodes/F5Indi_Naboo.cpp (GPLv2 reference;
++// rewritten in RT64 idiom, not copied) and VERIFIED against the IJ
++// ucode disassembly (nabooGbi probe handlers) and the guest DL census;
++// where GLideN64 diverges from the IJ ucode, ucode truth wins (noted
++// per handler). See pc_port/NABOOGLIDEref_FINDINGS.md (nabooGlideRef
++// lane) for the per-opcode audit table.
++//
++// Naboo state model: the ucode keeps ALL dialect state in RSP DMEM
++// (segments/lights/vertex generation are software loops in the ucode).
++// HLE has no DMEM, so this file maintains a 4 KiB DMEM mirror (BE byte
++// layout, as guest words arrive) populated by opcode 01 DMA, opcode 02
++// and opcode BC stores, and consumed by the lighting/geometry paths.
++// The mirror persists across tasks (real DMEM does too); only the
++// yield-call cell is cleared per task (ucode 0x80 init clears 0x58C).
++//
++//  01 MOVEMEM    DMA (direct/segmented) + dispatch on w0 bits 20..21
++//                (ucode table DMEM 0xE4; GLideN64 :527 F5INDI_MoveMem;
++//                IJ disasm 1C90 head + 0D04 table dispatch). NOT F3D MTX
++//                (the v1 patch's MTX reading was wrong: guest w0 values
++//                are 0100F007 = DMA-only and 0101300F = viewport).
++//                bits20-21: 0 = GLide exact-w0 viewport/force/ST cases
++//                (HLE effects only; ucode itself just keeps the DMA
++//                copy), 1 = AdjustVtx/LoadVtx (bit22; deferred, see
++//                GeometryGen note), 2 = lighting (RebuildAndAdjustColors
++//                + Basic implemented; Overlay1/2 deferred-logged),
++//                3 = num-lights byte to DMEM 0x58B^3 (IJ 1C84).
++//  02 SETDLADDR  seeds segmented-DMA cells FD4/FD8/FDC
++//                (GLideN64 :597; IJ handler 1D18).
++//  03/04         IJ jump table -> 0x1060 loop default = no-op
++//                (GLideN64 registers neither; DMA lives in opcode 01).
++//  05 GEOMETRYGEN mode = w1 & 0x3F (IJ 1A60 andi 0x3f; GLideN64 :2177
++//                reads low 8 bits -- its 0x4F case is unreachable/wrong
++//                for IJ). Modes 09/0C/0F/15/18/24/27 are the software
++//                vertex-generation family (GLideN64 :829/:1707/:1932/
++//                :1090/:1209/:856/:1323/:1368, ~1200 lines producing
++//                DMEM SWVertices for Tri/BE); census 0 in the boot/logo
++//                window. Here: correct pair strides only (deferred).
++//  06 DL         always push return (GLideN64 :609; IJ 1750).
++//  07 BRANCHDL   branch, no push (GLideN64 :617; IJ handler 1768).
++//  80            task-init cell (IJ 1D60): clears 0x58C/0x5B0/0x5B4/
++//                0x37E^3 in the mirror; rest is per-task HLE reset.
++//  B4 TRI2 / BF TRI1 / BE polygons
++//                DMEM software-polygon draw family (GLideN64 :735 Tri,
++//                :1517 DrawPolygons; IJ 1B40/1B20/1AF8). Census 0 in
++//                boot window; counted no-op until the GenVertices
++//                pipeline is ported (no F3D tri1 mis-decode).
++//  B5            IJ handler 1068 = loop DMA-out tail (flush). HLE
++//                output is immediate, so no-op. (GLideN64 :2230
++//                F5INDI_JumpDL "PC=F5DL" does NOT match IJ 1068.)
++//  B6            IJ 1A6C: s5 &= w1. F3D clear would &= ~w1, so pass
++//                ~w1 (GLideN64 :2319 F5INDI_ClearGeometryMode agrees).
++//  B9/BA         field insert: mask from w0 bits0-4 (k) and bits8-12
++//                (m) (IJ 17DC; GLideN64 :2287), routed by bits16-18:
++//                0 -> otherMode.H, 4 -> otherMode.L, else ignored
++//                (GLideN64 SetOtherMode). B9 is conditional (IJ 17CC:
++//                bit23 must equal DMEM word 0x11C; GLideN64 :2310).
++//  BB TEXTURE    F3D texture + save w0 to DMEM 0x148 + geometryMode
++//                bit1 sync (GLideN64 :2325; IJ 1A7C xor/and2/xor).
++//  BC MOVEWORD   w1 stored to DMEM offset w0&0xFFF (IJ 1A74 sw s4,(s3);
++//                GLideN64 :2245). Mapped offsets: clip 04/0C/14/1C,
++//                persp-norm 14C, fog 160/164, OM-cond 11C, vtx-origin
++//                128/12C, color-adjust 158/15C/5B0/5B4, yield 58C,
++//                overlay1 factor 5A8 (mirror-only where the consumer is
++//                the deferred lighting/Tri family). Truly unknown
++//                offsets logged once.
++//  E4/E5 TEXRECT Naboo 2-pair form: pair0 = lr/ul/tile, pair1 w0 =
++//                uls/ult halves, pair1 w1 = dsdx/dtdy halves (RT64
++//                texrectLLE layout; GLideN64 :2222 DoSubDList +
++//                RDP_TexRect reads the same pair-1 fields). Yields to
++//                the 0x58C sub-DL first (GLideN64 :666 DoSubDList).
++//
++// Everything else (00, B3, B7, B8, all RDP >= C0 except E4/E5) keeps
++// the F3D/RDP handler, per the Naboo jump tables (DMEM 0xB6/0x64) and
++// guest DL operand samples.
++//
++
++#include "rt64_gbi_naboo.h"
++
++#include <cassert>
++#include <cstdint>
++#include <cstdio>
++#include <cstring>
++#include <unordered_map>
++
++#include "rt64_gbi_f3d.h"
++#include "rt64_gbi_rdp.h"
++
++namespace RT64 {
++    namespace GBI_F5NABOO {
++        // Naboo DMEM mirror (BE bytes). Static: persists across tasks.
++        static uint8_t dmem[0x1000] = {};
++        // Yield-call cell (DMEM 0x58C): set by MOVEWORD, consumed by
++        // the next TEXRECT / GeometryGen mode 0x24.
++        static uint32_t pendingCall = 0;
++        // GLideN64 mtx_st_adjust (DMEM 0xE40/0xE60 packed copy), filled
++        // by the 010E403F case; consumed by the deferred CalcST path.
++        static int32_t mtxStAdjust[16] = {};
++        static int16_t fogMul = 0;
++        static int16_t fogOff = 0;
++        static std::unordered_map<uint32_t, unsigned> moveWordSeen;
++        static std::unordered_map<uint32_t, unsigned> deferredSeen;
++
++        static uint32_t rd32be(uint32_t addr) {
++            const uint8_t *p = dmem + (addr & 0xFFFu);
++            return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) |
++                   (uint32_t(p[2]) << 8) | uint32_t(p[3]);
++        }
++
++        static void wr32be(uint32_t addr, uint32_t v) {
++            uint8_t *p = dmem + (addr & 0xFFFu);
++            p[0] = uint8_t(v >> 24);
++            p[1] = uint8_t(v >> 16);
++            p[2] = uint8_t(v >> 8);
++            p[3] = uint8_t(v);
++        }
++
++        static uint16_t rd16le(uint32_t addr) {
++            const uint8_t *p = dmem + (addr & 0xFFFu);
++            return uint16_t(p[0]) | (uint16_t(p[1]) << 8);
++        }
++
++        static uint32_t rd32beRDRAM(State *state, uint32_t phys) {
++            const uint8_t *p = state->fromRDRAM(phys & 0x1FFFFFFFu);
++            return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) |
++                   (uint32_t(p[2]) << 8) | uint32_t(p[3]);
++        }
++
++        static void logDeferred(const char *what, uint32_t w0) {
++            const uint32_t key = uint32_t(what[0]) << 24 | uint32_t(what[1]) << 16 |
++                                 uint32_t(what[2]) << 8 | uint32_t(what[3]);
++            unsigned c = ++deferredSeen[key];
++            if (c == 1) {
++                fprintf(stderr,
++                        "[naboo-gbi] deferred %s w0=0x%08x (counted, no draw)\n",
++                        what, w0);
++            }
++        }
++
++        static void noOp(State *state, DisplayList **dl) {
++            (void)state; (void)dl;
++        }
++
++        // ---- opcode 01 helpers (GLideN64 F5INDI_MoveMem :527) ----
++
++        static void dmaDirect(State *state, uint32_t dstDMEM, uint32_t byteCount,
++                              uint32_t srcPhys) {
++            const uint8_t *src = state->fromRDRAM(srcPhys & 0x1FFFFFFFu);
++            uint32_t len = byteCount;
++            if (dstDMEM + len > 0x1000u) {
++                len = 0x1000u - dstDMEM;
++            }
++            memcpy(dmem + dstDMEM, src, len);
++        }
++
++        static void dmaSegmented(State *state, uint32_t dstDMEM, uint32_t countByte) {
++            // GLideN64 F5INDI_DMA_Segmented :104, on mirror cells
++            // FD4 (chunk src), FD8 (next word), FDC (chunk remaining).
++            if (countByte == 0) {
++                return;
++            }
++            int32_t a0 = int32_t(countByte);
++            uint32_t a2 = rd32be(0xFDC);
++            int32_t a3 = a0 + 1;
++            int32_t a1 = int32_t(a2) - a3;
++            uint32_t v1 = dstDMEM;
++            while (a1 < 0) {
++                const uint32_t v0 = rd32be(0xFD4);
++                a3 = a0 - int32_t(a2);
++                uint32_t len = a2;
++                if (v1 + len > 0x1000u) {
++                    len = 0x1000u - v1;
++                }
++                memcpy(dmem + v1, state->fromRDRAM(v0 & 0x1FFFFFFFu), len);
++                v1 += a2;
++                a0 = a3;
++                const uint32_t w1seg = rd32be(0xFD8);
++                wr32be(0xFD8, rd32beRDRAM(state, w1seg & 0xFFFFFFu));
++                wr32be(0xFDC, 0x100);
++                wr32be(0xFD4, w1seg + 8);
++                a2 = rd32be(0xFDC);
++                a3 = a0 + 1;
++                a1 = int32_t(a2) - a3;
++            }
++            const uint32_t v0 = rd32be(0xFD4);
++            uint32_t len = uint32_t(a0) + 1;
++            if (v1 + len > 0x1000u) {
++                len = 0x1000u - v1;
++            }
++            memcpy(dmem + v1, state->fromRDRAM(v0 & 0x1FFFFFFFu), len);
++            wr32be(0xFDC, uint32_t(a1));
++            wr32be(0xFD4, v0 + uint32_t(a3));
++        }
++
++        static void loadSTMatrix() {
++            // GLideN64 F5INDI_LoadSTMatrix :83 (DMEM 0xE40 int + 0xE60
++            // frac packed halves). Cast-identical u16 loads.
++            for (uint32_t i = 0; i < 16; ++i) {
++                mtxStAdjust[i] = (int32_t(rd16le(0xE40 + 2 * (i ^ 1))) << 16) |
++                                 int32_t(rd16le(0xE60 + 2 * (i ^ 1)));
++            }
++        }
++
++        static void rebuildAndAdjustColors(uint32_t addr, uint32_t countRaw) {
++            // GLideN64 F5INDI_RebuildAndAdjustColors :460.
++            if (addr >= 0x588u) {
++                return;
++            }
++            uint32_t count = countRaw;
++            const uint32_t maxCount = (0x588u - addr) >> 2;
++            if (count > maxCount) {
++                count = maxCount;
++            }
++            for (uint32_t i = 0; i < count; ++i) {
++                const uint16_t v = rd16le(addr + 2 * (i ^ 1));
++                const uint32_t r = (v >> 8) & 0xF8;
++                const uint32_t g = (v & 0x7E0) >> 3;
++                const uint32_t b = (v & 0x1F) << 3;
++                const uint32_t out = (r << 24) | (g << 16) | (b << 8) | 0xFF;
++                memcpy(dmem + addr + 4 * i, &out, 4);
++            }
++        }
++
++        static void lightingBasic(uint32_t dataAddr, uint32_t countRaw) {
++            // GLideN64 F5INDI_Lighting_Basic :438.
++            int32_t count = int32_t(countRaw & 0x7F);
++            const uint8_t *factor = dmem + 0x158;
++            const uint8_t *data = dmem + (dataAddr & 0xFFFu);
++            uint8_t *dst = dmem + 0xD40;
++            while (count > 0) {
++                if (dst + 16 > dmem + 0x1000 || data + 16 > dmem + 0x1000) {
++                    break;
++                }
++                for (uint32_t j = 0; j < 8; ++j) {
++                    dst[j] = uint8_t((data[j] * factor[j]) >> 8);
++                }
++                dst += 8;
++                data += 8;
++                for (uint32_t j = 0; j < 8; ++j) {
++                    dst[j] = uint8_t((data[j] * factor[j]) >> 8);
++                }
++                dst += 8;
++                data += 8;
++                count -= 4;
++            }
++        }
++
++        void moveMem(State *state, DisplayList **dl) {
++            const uint32_t w0 = (*dl)->w0;
++            const uint32_t w1 = (*dl)->w1;
++            const uint32_t dstDMEM = (w0 >> 8) & 0xFFFu;
++            // DMA first (IJ 1C90 head; skipped when count byte is 0,
++            // which both GLide paths reduce to a zero-length copy).
++            if ((w0 & 0xFFu) != 0) {
++                if ((w1 & 0xFFFFFFu) != 0) {
++                    dmaDirect(state, dstDMEM, ((w0 & 0xFFu) + 1) & ~3u, w1 & 0xFFFFFFu);
++                } else {
++                    dmaSegmented(state, dstDMEM, w0 & 0xFFu);
++                }
++            }
++            // Dispatch on bits 20..21 (IJ 0D04: (w0>>19)&6 -> DMEM 0xE4
++            // table {1060, 1BB4, 1BD0, 1C84}). GLideN64 switches on
++            // w0&0xF00000 (incl. bit22) and gates its lighting default
++            // on addr==0x480; both diverge from the IJ table for
++            // bit22=1 idx0/idx3 and addr!=0x480 idx2 (ucode truth here).
++            const uint32_t sub = (w0 >> 20) & 3u;
++            switch (sub) {
++            case 0:
++                // Ucode: nothing beyond the DMA copy. HLE effects for
++                // the exact guest words (GLideN64 :539-551).
++                if (w0 == 0x0101300Fu) {
++                    state->rsp->setViewport(w1);
++                } else if (w0 == 0x0105C03Fu) {
++                    state->rsp->forceMatrix(w1);
++                } else if (w0 == 0x010E403Fu) {
++                    state->rsp->forceMatrix(w1);
++                    loadSTMatrix();
++                }
++                break;
++            case 1:
++                // AdjustVtx (bit22=0, IJ BB4 branch) / LoadVtx (bit22=1):
++                // DMEM SWVertex generation for the deferred Tri path.
++                logDeferred(w0 & 0x400000u ? "01LD" : "01AD", w0);
++                break;
++            case 2: {
++                // Lighting (IJ 1BD0): bit23 = rebuild colors, bit22 =
++                // overlay1 vs overlay2, C bit7 selects Basic.
++                const uint32_t dataAddr = (w0 >> 8) & 0xFFFu;
++                if ((w0 >> 22) & 2u) {
++                    rebuildAndAdjustColors(dataAddr, (w1 >> 24) & 0xFFu);
++                }
++                const uint32_t c = ((w1 >> 24) & 0xFFu) | uint32_t(dmem[0x58B ^ 3]);
++                if ((c & 0x80u) == 0) {
++                    logDeferred((w0 >> 22) & 1u ? "01L1" : "01L2", w0);
++                } else {
++                    lightingBasic(dataAddr, (w1 >> 24) & 0xFFu);
++                }
++                break;
++            }
++            default:
++                // Num-lights byte (IJ 1C84: sb w1>>24, 0x58B).
++                dmem[0x58B ^ 3] = uint8_t(w1 >> 24);
++                break;
++            }
++        }
++
++        void setDListAddr(State *state, DisplayList **dl) {
++            // GLideN64 F5INDI_SetDListAddr :597 (IJ handler 1D18).
++            (void)dl;
++            wr32be(0xFD4, (*dl)->w1 + 8);
++            wr32be(0xFD8, rd32beRDRAM(state, (*dl)->w1 & 0xFFFFFFu));
++            wr32be(0xFDC, (*dl)->w0 & 0x1FFu);
++        }
++
++        void geometryGen(State *state, DisplayList **dl) {
++            // GLideN64 F5INDI_GeometryGen :2177. Mode is w1&0x3F in
++            // IJ (1A60), so GLide's 0x4F case folds to 0x0F here.
++            // Generation bodies are deferred (census 0 in boot/logo
++            // window); pair strides keep the DL synchronized.
++            const uint32_t mode = (*dl)->w1 & 0x3Fu;
++            uint32_t extra = 0;
++            switch (mode) {
++            case 0x09: logDeferred("05G9", (*dl)->w0); extra = 2; break;
++            case 0x0C: logDeferred("05GC", (*dl)->w0); extra = 2; break;
++            case 0x0F:
++                if (dmem[0x37E ^ 3] == 0) {
++                    logDeferred("0500", (*dl)->w0);
++                    extra = 7;
++                } else {
++                    logDeferred("05FF", (*dl)->w0);
++                    extra = 1;
++                }
++                break;
++            case 0x15: logDeferred("05T5", (*dl)->w0); extra = 3; break;
++            case 0x18: logDeferred("05G8", (*dl)->w0); extra = 0; break;
++            case 0x24:
++                // DoSubDList first (GLideN64 :2207): yield via the
++                // pending-call jump; re-dispatched on return.
++                if (pendingCall != 0) {
++                    const uint32_t addr = pendingCall;
++                    pendingCall = 0;
++                    // [IJIM titleRaster] Push (*dl - 1), not *dl: ENDDL pops
++                    // the return pair and the interpreter loop increments
++                    // dl after every handler, so pushing *dl would resume
++                    // at pair+1 and skip this command entirely. GLideN64
++                    // F5INDI_DoSubDList (:666) runs the sub-DL synchronously
++                    // and F5INDI_TexrectGen (:2207) then re-executes.
++                    state->pushReturnAddress(*dl - 1);
++                    const uint32_t rdramAddress = state->rsp->fromSegmentedMasked(addr);
++                    *dl = reinterpret_cast<DisplayList *>(state->fromRDRAM(rdramAddress)) - 1;
++                    return;
++                }
++                logDeferred("0524", (*dl)->w0);
++                extra = 4;
++                break;
++            case 0x27: logDeferred("05PT", (*dl)->w0); extra = 2; break;
++            default:
++                logDeferred("05??", (*dl)->w0);
++                break;
++            }
++            *dl = *dl + extra;
++        }
++
++        void runDl(State *state, DisplayList **dl) {
++            state->pushReturnAddress(*dl);
++            const uint32_t rdramAddress = state->rsp->fromSegmentedMasked((*dl)->w1);
++            *dl = reinterpret_cast<DisplayList *>(state->fromRDRAM(rdramAddress)) - 1;
++        }
++
++        void endDl(State *state, DisplayList **dl) {
++            // [IJIM titleRaster] Naboo ENDDL with an empty return stack
++            // must NOT halt the walk: the port submits sealed chunk-chain
++            // spans (concatenations of sub-sequences separated by B8),
++            // not true task-entry DLs. F3D endDl pops nullptr on empty,
++            // which terminates Interpreter::processDisplayLists at the
++            // first mid-span B8 (~pair 24) -- everything after it (06
++            // subDL calls, E4 texrects) never executed (executed census:
++            // 06/E4/B5 all zero through submit 1266). IJ ucode 1774
++            // underflow falls through to the fetch tail (1164), i.e.
++            // fetch continues. GLideN64 gSPEndDisplayList halt
++            // (gSP.cpp:2188) is correct for true task DLs only.
++            if (!state->returnAddressStack.empty()) {
++                *dl = state->popReturnAddress();
++            }
++        }
++
++        void branchDl(State *state, DisplayList **dl) {
++            // GLideN64 F5INDI_BranchDList :617 (no push; IJ 1768).
++            const uint32_t rdramAddress = state->rsp->fromSegmentedMasked((*dl)->w1);
++            *dl = reinterpret_cast<DisplayList *>(state->fromRDRAM(rdramAddress)) - 1;
++        }
++
++        void taskInit(State *state, DisplayList **dl) {
++            // IJ 1D60 task-init cells (subset visible to HLE):
++            // 0x58C=0, 0x5B0=0, 0x5B4=0, byte 0x37E^3=0.
++            (void)state; (void)dl;
++            pendingCall = 0;
++            wr32be(0x58C, 0);
++            wr32be(0x5B0, 0);
++            wr32be(0x5B4, 0);
++            dmem[0x37E ^ 3] = 0;
++        }
++
++        static void triDeferred(State *state, DisplayList **dl) {
++            (void)state;
++            logDeferred("TRI?", (*dl)->w0);
++        }
++
++        static void clearGeometryMode(State *state, DisplayList **dl) {
++            // IJ 1A6C: s5 &= w1 (GLideN64 :2319 passes ~w1 to the F3D
++            // clear helper, which inverts again -- same result here).
++            state->rsp->clearGeometryMode(~(*dl)->w1);
++        }
++
++        static void fieldInsert(State *state, uint32_t w0, uint32_t w1) {
++            // GLideN64 F5INDI_SetOtherMode :2287 / IJ 17DC mask math:
++            // mask bits are contiguous, width=k+1 at off=31-m-k (with
++            // the m+k>31 clamp to off=0, width=32-m).
++            const uint32_t field = (w0 >> 16) & 7u;
++            if (field != 0 && field != 4) {
++                return;
++            }
++            const uint32_t k = w0 & 31u;
++            const uint32_t m = (w0 >> 8) & 31u;
++            uint32_t width = k + 1;
++            int32_t off = 31 - int32_t(m) - int32_t(k);
++            if (off < 0) {
++                width = 32 - m;
++                off = 0;
++            }
++            if (field == 0) {
++                state->rsp->setOtherModeH(width, uint32_t(off), w1);
++            } else {
++                state->rsp->setOtherModeL(width, uint32_t(off), w1);
++            }
++        }
++
++        static void setOtherModeH(State *state, DisplayList **dl) {
++            fieldInsert(state, (*dl)->w0, (*dl)->w1);
++        }
++
++        static void setOtherModeL(State *state, DisplayList **dl) {
++            // Conditional (IJ 17CC / GLideN64 :2310): bit23 of w0 must
++            // equal the DMEM word at 0x11C, else the insert is skipped.
++            if ((((*dl)->w0 >> 23) & 1u) != rd32be(0x11C)) {
++                return;
++            }
++            fieldInsert(state, (*dl)->w0, (*dl)->w1);
++        }
++
++        void texture(State *state, DisplayList **dl) {
++            // GLideN64 F5INDI_Texture :2325 (IJ 1A7C): F3D texture
++            // decode + DMEM 0x148 save + geometryMode bit1 sync.
++            const uint8_t tile = (*dl)->p0(8, 3);
++            const uint8_t level = (*dl)->p0(11, 3);
++            const uint8_t on = (*dl)->p0(0, 8);
++            const uint16_t sc = (*dl)->p1(16, 16);
++            const uint16_t tc = (*dl)->p1(0, 16);
++            state->rsp->setTexture(tile, level, on, sc, tc);
++            wr32be(0x148, (*dl)->w0);
++            uint32_t &geom = state->rsp->geometryModeStack[state->rsp->geometryModeStackSize - 1];
++            if (((geom ^ (*dl)->w0) & 2u) != 0) {
++                geom ^= 2u;
++            }
++        }
++
++        void moveWord(State *state, DisplayList **dl) {
++            // GLideN64 F5INDI_MoveWord :2245 / IJ 1A74 (sw w1,(w0)).
++            const uint32_t dest = (*dl)->w0 & 0xFFFu;
++            const uint32_t w1 = (*dl)->w1;
++            wr32be(dest, w1);
++            switch (dest) {
++            case 0x004: case 0x00C: case 0x014: case 0x01C:
++                state->rsp->setClipRatioEdge(uint8_t((dest - 4) / 8), int16_t(w1 & 0xFFFFu));
++                break;
++            case 0x160:
++                fogMul = int16_t(w1 >> 16);
++                state->rsp->setFog(fogMul, fogOff);
++                break;
++            case 0x164:
++                fogOff = int16_t(w1 >> 16);
++                state->rsp->setFog(fogMul, fogOff);
++                break;
++            case 0x14C:
++                state->rsp->setPerspNorm(w1);
++                break;
++            case 0x58C:
++                pendingCall = w1;
++                break;
++            case 0x11C: case 0x128: case 0x12C: case 0x158: case 0x15C:
++            case 0x5A8: case 0x5B0: case 0x5B4:
++                // Mapped mirror-only cells: 11C B9 condition, 128/12C
++                // vertex origin, 158/15C + 5B0/5B4 color adjust,
++                // 5A8 overlay-1 final factor (GLideN64 :2261-2282).
++                break;
++            default: {
++                unsigned c = ++moveWordSeen[dest];
++                if (c == 1) {
++                    fprintf(stderr,
++                            "[naboo-gbi] MOVEWORD DMEM offset 0x%x w1=0x%08x (stored, unknown consumer)\n",
++                            dest, w1);
++                }
++                break;
++            }
++            }
++        }
++
++        static void texRectCommon(State *state, DisplayList **dl, bool flip) {
++            // Yield first (GLideN64 F5INDI_Texrect :2222 DoSubDList):
++            // push return, run the 0x58C sub-DL, texrect re-executes.
++            if (pendingCall != 0) {
++                const uint32_t addr = pendingCall;
++                pendingCall = 0;
++                // [IJIM titleRaster] Push (*dl - 1): see geometryGen 0x24
++                // note. Pushing *dl made ENDDL+interpreter-increment
++                // resume at pair+1, so no texrect ever drew (executed
++                // census: drawTexRect calls = 0 through 3,000 SETCIMG).
++                // GLideN64 F5INDI_Texrect (:2222) = DoSubDList (:666) then
++                // RDP_TexRect with the same words.
++                state->pushReturnAddress(*dl - 1);
++                const uint32_t rdramAddress = state->rsp->fromSegmentedMasked(addr);
++                *dl = reinterpret_cast<DisplayList *>(state->fromRDRAM(rdramAddress)) - 1;
++                return;
++            }
++            const int32_t ulx = (*dl)->p1(12, 12);
++            const int32_t uly = (*dl)->p1(0, 12);
++            const int32_t lrx = (*dl)->p0(12, 12);
++            const int32_t lry = (*dl)->p0(0, 12);
++            const uint8_t tile = (*dl)->p1(24, 3);
++            *dl = *dl + 1;
++            // Pair-1 w0 halves are uls/ult (RT64 texrectLLE layout;
++            // guest samples are 0/0, but decode them rather than
++            // assuming). Pair-1 w1 halves are dsdx/dtdy.
++            const int16_t uls = (*dl)->p0(16, 16);
++            const int16_t ult = (*dl)->p0(0, 16);
++            const int16_t dsdx = (*dl)->p1(16, 16);
++            const int16_t dtdy = (*dl)->p1(0, 16);
++            state->rdp->drawTexRect(ulx, uly, lrx, lry, tile, uls, ult, dsdx, dtdy, flip);
++        }
++
++        void texRect(State *state, DisplayList **dl) {
++            texRectCommon(state, dl, false);
++        }
++
++        void texRectFlip(State *state, DisplayList **dl) {
++            texRectCommon(state, dl, true);
++        }
++
++        static GBIReset f3dReset = nullptr;
++
++        static void nabooReset(State *state) {
++            if (f3dReset != nullptr) {
++                f3dReset(state);
++            }
++            pendingCall = 0;
++        }
++
++        void setup(GBI *gbi) {
++            GBI_F3D::setup(gbi);
++            f3dReset = gbi->resetFromTask;
++            gbi->resetFromTask = &nabooReset;
++
++            gbi->map[0x01] = &moveMem;         // MOVEMEM+DMA (not F3D MTX)
++            gbi->map[0x02] = &setDListAddr;    // segmented DMA seed
++            gbi->map[0x03] = &noOp;            // IJ table -> loop default
++            gbi->map[0x04] = &noOp;            // IJ table -> loop default
++            gbi->map[0x05] = &geometryGen;     // GeometryGen (strides)
++            gbi->map[0x06] = &runDl;           // DL always-push
++            gbi->map[0x07] = &branchDl;        // BranchDL no-push
++            gbi->map[0x80] = &taskInit;        // task-init cells
++            gbi->map[0xB4] = &triDeferred;     // TRI2 (deferred)
++            gbi->map[0xB5] = &noOp;            // flush tail (not QUAD/JUMPDL)
++            gbi->map[0xB6] = &clearGeometryMode; // s5 &= w1
++            gbi->map[0xB9] = &setOtherModeL;   // conditional field insert
++            gbi->map[0xBA] = &setOtherModeH;   // field-routed insert
++            gbi->map[0xBB] = &texture;         // + DMEM 0x148/geom bit1
++            gbi->map[0xBC] = &moveWord;        // DMEM-offset store
++            gbi->map[0xBD] = &noOp;            // IJ table -> loop default
++            gbi->map[0xBE] = &triDeferred;     // textured polygons (deferred)
++            gbi->map[0xBF] = &triDeferred;     // TRI1 (deferred)
++            gbi->map[0xE4] = &texRect;         // 2-pair texrect + yield
++            gbi->map[0xE5] = &texRectFlip;     // 2-pair texrectflip + yield
++            gbi->map[0xB8] = &endDl;           // ENDDL pop-or-continue (titleRaster)
++        }
++    }
++};
+# [patternStomp] appended hunks: (1) rt64_state.cpp framebuffer RAM
+# writeback guard -- skip copyNativeToRAM when addressStart==0 (unset
+# color image; proven stomp writer of guest heap at phys 0, len
+# 0x95b00, gate objects pattern-filled -- see PATTERNSTOMP_FINDINGS)
+# plus distinct-address flush census logging; depth addr0 likewise.
+# (2) rt64_interpreter.cpp env-gated diagnostics (IJIM_NABOO_SKIP_OPS
+# opcode-skip bisect + IJIM_OPCENSUS executed-op census), default off.
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -5,6 +5,7 @@
+ #include "rt64_state.h"
+ 
+ #include <cassert>
++#include <cstdio>
+ #include <cinttypes>
+ 
+ #include "im3d/im3d.h"
+@@ -1478,10 +1479,52 @@
+                 pairCursor = framebufferPairCursor;
+                 while (pairCursor < maxFramebufferPair) {
+                     if (getFramebufferPairs(pairCursor)) {
+-                        colorFb->copyNativeToRAM(&RDRAM[colorFb->addressStart], colorWriteWidth, colorRowStart, std::min(colorRowEnd, colorFb->height));
++                        // [IJIM patternStomp diagnose+guard] Framebuffer
++                        // RAM writeback: upstream flushes every drawn
++                        // framebuffer to &RDRAM[addressStart]. A Naboo
++                        // draw executed before any valid SETCOLORIMAGE
++                        // leaves colorImg.address==0 (RT64 default), so
++                        // the flush memcpy stomps guest heap at phys 0
++                        // (proven: memcpy in copyToRAM, len 0x95b00,
++                        // gate objects at 0x81db0 pattern-filled).
++                        // Skip writeback for addressStart==0 (never a
++                        // guest-provisioned framebuffer; IPL/boot region).
++                        static uint64_t fbflush_log_n = 0;
++                        static uint64_t fbflush_skip_n = 0;
++                        if (colorFb->addressStart == 0) {
++                            if ((fbflush_skip_n++ % 100u) == 0)
++                                fprintf(stderr, "[fbflush-guard] SKIP color writeback addr=0 w=%u h=%u rows=%u-%u skip#%llu\n",
++                                        colorFb->width, colorFb->height, colorRowStart, colorRowEnd,
++                                        (unsigned long long)fbflush_skip_n);
++                        } else {
++                            /* [IJIM patternStomp] log first 3 flushes per
++                             * distinct address (transition-flush census). */
++                            static uint32_t seenAddr[64];
++                            static unsigned seenCnt[64];
++                            static unsigned seenN = 0;
++                            unsigned si = 0;
++                            while (si < seenN && seenAddr[si] != colorFb->addressStart) si++;
++                            if (si == seenN && seenN < 64) { seenAddr[seenN] = colorFb->addressStart; seenCnt[seenN] = 0; seenN++; }
++                            if (si < seenN && seenCnt[si]++ < 3)
++                                fprintf(stderr, "[fbflush] color addr=0x%x w=%u h=%u rows=%u-%u dstRange=[0x%x,0x%x)\n",
++                                        colorFb->addressStart, colorFb->width, colorFb->height, colorRowStart, colorRowEnd,
++                                        colorFb->addressStart,
++                                        colorFb->addressStart + (std::min(colorRowEnd, colorFb->height) * (colorWriteWidth << colorFb->siz >> 1)));
++                            (void)fbflush_log_n;
++                            colorFb->copyNativeToRAM(&RDRAM[colorFb->addressStart], colorWriteWidth, colorRowStart, std::min(colorRowEnd, colorFb->height));
++                        }
+ 
+                         if (depthWriteWidth > 0) {
+-                            depthFb->copyNativeToRAM(&RDRAM[depthFb->addressStart], depthWriteWidth, depthRowStart, std::min(depthRowEnd, depthFb->height));
++                            if (depthFb->addressStart == 0) {
++                                if (fbflush_log_n++ < 20)
++                                    fprintf(stderr, "[fbflush-guard] SKIP depth writeback addr=0 w=%u h=%u\n",
++                                            depthFb->width, depthFb->height);
++                            } else {
++                                if (fbflush_log_n++ < 20)
++                                    fprintf(stderr, "[fbflush] depth addr=0x%x w=%u h=%u rows=%u-%u\n",
++                                            depthFb->addressStart, depthFb->width, depthFb->height, depthRowStart, depthRowEnd);
++                                depthFb->copyNativeToRAM(&RDRAM[depthFb->addressStart], depthWriteWidth, depthRowStart, std::min(depthRowEnd, depthFb->height));
++                            }
+                         }
+                     }
+ 
+--- a/src/hle/rt64_interpreter.cpp
++++ b/src/hle/rt64_interpreter.cpp
+@@ -5,6 +5,9 @@
+ #include "rt64_interpreter.h"
+ 
+ #include <cassert>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
+ 
+ //#define DUMP_DISPLAY_LISTS
+ 
+@@ -185,6 +188,39 @@
+             }
+             prevDl = dl;
+             opCode = (dl->w0 >> 24);
++            // [IJIM patternStomp diagnostics, env-gated default off]
++            // IJIM_NABOO_SKIP_OPS="01,bc,e4" -- do not dispatch these
++            // opcodes (bisect which Naboo op family writes/corrupts);
++            // IJIM_OPCENSUS=1 -- executed-opcode census every 100 walks.
++            {
++                static uint8_t skipOps[256] = {};
++                static bool skipInit = false;
++                static uint64_t opCensus[256] = {};
++                static const bool censusOn = (std::getenv("IJIM_OPCENSUS") != nullptr && std::getenv("IJIM_OPCENSUS")[0] == '1');
++                if (!skipInit) {
++                    skipInit = true;
++                    if (const char *se = std::getenv("IJIM_NABOO_SKIP_OPS")) {
++                        char buf[256]; std::snprintf(buf, sizeof(buf), "%s", se);
++                        for (char *tok = std::strtok(buf, ","); tok; tok = std::strtok(nullptr, ",")) {
++                            unsigned v = (unsigned)std::strtoul(tok, nullptr, 16);
++                            if (v < 256) skipOps[v] = 1;
++                        }
++                        std::fprintf(stderr, "[naboo-bisect] skip-ops armed (hex list parsed)\n");
++                    }
++                }
++                if (censusOn) {
++                    opCensus[opCode]++;
++                    if (state->displayListCounter % 100 == 0 && (opCode == 0xB8)) {
++                        std::fprintf(stderr, "[opcensus] walks=%u:", (unsigned)state->displayListCounter);
++                        for (int o = 0; o < 256; o++) if (opCensus[o]) std::fprintf(stderr, " %02x:%llu", o, (unsigned long long)opCensus[o]);
++                        std::fprintf(stderr, "\n");
++                    }
++                }
++                if (skipOps[opCode]) {
++                    dl++;
++                    continue;
++                }
++            }
+ 
+             if ((extendedOpCode != 0) && (opCode == extendedOpCode)) {
+                 extendedFunction(state, &dl);
+# [flushGuard] appended hunks: rt64_state.cpp R-PS2 writeback
+# guard (current-VI-only default, IJIM_FBWRITE_MODE bisect,
+# IJIM_FBTRACE anatomy) superseding the patternStomp addr0-only
+# block above; rt64_rdp.cpp SETCOLORIMAGE trace. See
+# FLUSHGUARD_FINDINGS.md.
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -6,6 +6,8 @@
+ 
+ #include <cassert>
+ #include <cstdio>
++#include <cstdlib>
++#include <cstring>
+ #include <cinttypes>
+ 
+ #include "im3d/im3d.h"
+@@ -1479,23 +1481,80 @@
+                 pairCursor = framebufferPairCursor;
+                 while (pairCursor < maxFramebufferPair) {
+                     if (getFramebufferPairs(pairCursor)) {
+-                        // [IJIM patternStomp diagnose+guard] Framebuffer
+-                        // RAM writeback: upstream flushes every drawn
+-                        // framebuffer to &RDRAM[addressStart]. A Naboo
+-                        // draw executed before any valid SETCOLORIMAGE
+-                        // leaves colorImg.address==0 (RT64 default), so
+-                        // the flush memcpy stomps guest heap at phys 0
+-                        // (proven: memcpy in copyToRAM, len 0x95b00,
+-                        // gate objects at 0x81db0 pattern-filled).
+-                        // Skip writeback for addressStart==0 (never a
+-                        // guest-provisioned framebuffer; IPL/boot region).
++                        // [IJIM patternStomp diagnose+guard + flushGuard
++                        // R-PS2 fix] Framebuffer RAM writeback: upstream
++                        // flushes every drawn framebuffer to
++                        // &RDRAM[addressStart]. Two corruption species:
++                        // (1) addressStart==0 (Naboo draw before any
++                        // valid SETCOLORIMAGE; proven stomp of guest
++                        // heap at phys 0, len 0x95b00) -- always skipped.
++                        // (2) R-PS2: a once-legitimate VI framebuffer
++                        // (e.g. 0x2b3d30 == fbAddress() of VI origin
++                        // 0x2b4230) whose deferred writeback lands
++                        // AFTER the guest retired it (VI switched to a
++                        // new mode/origin) and reused the range as the
++                        // DL chunk pool -> dl_chunk_pop crash. Real
++                        // RDP hardware writes pixels during the draw,
++                        // before the guest may reuse the memory; the
++                        // deferred native-target copy here breaks that
++                        // ordering. Guard: write back ONLY when the
++                        // address is the CURRENT guest VI framebuffer
++                        // (fbAddress() of the live VI registers), i.e.
++                        // memory the guest still owns as display.
++                        // Selectable for bisect via IJIM_FBWRITE_MODE:
++                        // unset/"vi" = current-VI only (default),
++                        // "all" = legacy except addr0, "none" = never,
++                        // "hist" = any VI-history fbAddress.
++                        // IJIM_FBTRACE=1 logs every flush decision.
++                        // NOTE: live VI read offsets are pc_port-mirror
++                        // specific (RDRAM here is the 2GiB guest mirror
++                        // base; VI regs at phys 0x4400000). This patch
++                        // is IJIM-pc_port-only (vendor_rt64.sh venue).
+                         static uint64_t fbflush_log_n = 0;
+                         static uint64_t fbflush_skip_n = 0;
+-                        if (colorFb->addressStart == 0) {
++                        static uint64_t fbflush_seq = 0;
++                        static const char *fbModeEnv = std::getenv("IJIM_FBWRITE_MODE");
++                        static const bool fbTrace = (std::getenv("IJIM_FBTRACE") != nullptr && std::getenv("IJIM_FBTRACE")[0] == '1');
++                        VI liveVI{};
++                        liveVI.status.word = *(const uint32_t *)(RDRAM + 0x4400000u);
++                        liveVI.origin = *(const uint32_t *)(RDRAM + 0x4400004u) & 0xFFFFFFu;
++                        liveVI.width = *(const uint32_t *)(RDRAM + 0x4400008u) & 0xFFFu;
++                        const uint32_t liveFbAddr = liveVI.fbAddress();
++                        bool histContains = false;
++                        for (size_t h = 0; h < viHistory.history.size(); h++)
++                            if (viHistory.history[h].vi.fbAddress() == colorFb->addressStart) histContains = true;
++                        auto fbWriteAllowed = [&](uint32_t addr, uint32_t w) -> bool {
++                            if (addr == 0) return false;
++                            if (fbModeEnv && fbModeEnv[0] == 'a') return true;
++                            if (fbModeEnv && fbModeEnv[0] == 'n') return false;
++                            if (fbModeEnv && fbModeEnv[0] == 'h') {
++                                if (addr == liveFbAddr && w == liveVI.width) return true;
++                                for (size_t h = 0; h < viHistory.history.size(); h++)
++                                    if (viHistory.history[h].vi.fbAddress() == addr) return true;
++                                return false;
++                            }
++                            return (addr == liveFbAddr) && (w == liveVI.width);
++                        };
++                        const bool colorAllow = fbWriteAllowed(colorFb->addressStart, colorFb->width);
++                        const uint64_t thisSeq = ++fbflush_seq;
++                        if (fbTrace)
++                            fprintf(stderr, "[fbtrace-flush] seq=%llu addr=0x%x w=%u h=%u siz=%u rows=%u-%u liveOrigin=0x%x liveW=%u liveFb=0x%x lastOrigin=0x%x lastW=%u lastFb=0x%x hist=%d allow=%d dlctr=%llu wlctr=%llu dstRange=[0x%x,0x%x)\n",
++                                    (unsigned long long)thisSeq,
++                                    colorFb->addressStart, colorFb->width, colorFb->height, colorFb->siz,
++                                    colorRowStart, colorRowEnd,
++                                    liveVI.origin, liveVI.width, liveFbAddr,
++                                    lastScreenVI.origin, lastScreenVI.width, lastScreenVI.fbAddress(),
++                                    histContains ? 1 : 0, colorAllow ? 1 : 0,
++                                    (unsigned long long)displayListCounter,
++                                    (unsigned long long)workloadCounter,
++                                    colorFb->addressStart + colorRowStart * (colorWriteWidth << colorFb->siz >> 1),
++                                    colorFb->addressStart + (std::min(colorRowEnd, colorFb->height) * (colorWriteWidth << colorFb->siz >> 1)));
++                        if (!colorAllow) {
+                             if ((fbflush_skip_n++ % 100u) == 0)
+-                                fprintf(stderr, "[fbflush-guard] SKIP color writeback addr=0 w=%u h=%u rows=%u-%u skip#%llu\n",
+-                                        colorFb->width, colorFb->height, colorRowStart, colorRowEnd,
+-                                        (unsigned long long)fbflush_skip_n);
++                                fprintf(stderr, "[fbflush-guard] SKIP color writeback addr=0x%x w=%u h=%u rows=%u-%u skip#%llu seq=%llu mode=%s\n",
++                                        colorFb->addressStart, colorFb->width, colorFb->height, colorRowStart, colorRowEnd,
++                                        (unsigned long long)fbflush_skip_n, (unsigned long long)thisSeq,
++                                        fbModeEnv ? fbModeEnv : "(vi-default)");
+                         } else {
+                             /* [IJIM patternStomp] log first 3 flushes per
+                              * distinct address (transition-flush census). */
+@@ -1506,23 +1565,26 @@
+                             while (si < seenN && seenAddr[si] != colorFb->addressStart) si++;
+                             if (si == seenN && seenN < 64) { seenAddr[seenN] = colorFb->addressStart; seenCnt[seenN] = 0; seenN++; }
+                             if (si < seenN && seenCnt[si]++ < 3)
+-                                fprintf(stderr, "[fbflush] color addr=0x%x w=%u h=%u rows=%u-%u dstRange=[0x%x,0x%x)\n",
++                                fprintf(stderr, "[fbflush] color addr=0x%x w=%u h=%u rows=%u-%u dstRange=[0x%x,0x%x) seq=%llu\n",
+                                         colorFb->addressStart, colorFb->width, colorFb->height, colorRowStart, colorRowEnd,
+                                         colorFb->addressStart,
+-                                        colorFb->addressStart + (std::min(colorRowEnd, colorFb->height) * (colorWriteWidth << colorFb->siz >> 1)));
++                                        colorFb->addressStart + (std::min(colorRowEnd, colorFb->height) * (colorWriteWidth << colorFb->siz >> 1)),
++                                        (unsigned long long)thisSeq);
+                             (void)fbflush_log_n;
+                             colorFb->copyNativeToRAM(&RDRAM[colorFb->addressStart], colorWriteWidth, colorRowStart, std::min(colorRowEnd, colorFb->height));
+                         }
+ 
+                         if (depthWriteWidth > 0) {
+-                            if (depthFb->addressStart == 0) {
++                            if (!fbWriteAllowed(depthFb->addressStart, depthFb->width)) {
+                                 if (fbflush_log_n++ < 20)
+-                                    fprintf(stderr, "[fbflush-guard] SKIP depth writeback addr=0 w=%u h=%u\n",
+-                                            depthFb->width, depthFb->height);
++                                    fprintf(stderr, "[fbflush-guard] SKIP depth writeback addr=0x%x w=%u h=%u seq=%llu\n",
++                                            depthFb->addressStart, depthFb->width, depthFb->height,
++                                            (unsigned long long)thisSeq);
+                             } else {
+                                 if (fbflush_log_n++ < 20)
+-                                    fprintf(stderr, "[fbflush] depth addr=0x%x w=%u h=%u rows=%u-%u\n",
+-                                            depthFb->addressStart, depthFb->width, depthFb->height, depthRowStart, depthRowEnd);
++                                    fprintf(stderr, "[fbflush] depth addr=0x%x w=%u h=%u rows=%u-%u seq=%llu\n",
++                                            depthFb->addressStart, depthFb->width, depthFb->height, depthRowStart, depthRowEnd,
++                                            (unsigned long long)thisSeq);
+                                 depthFb->copyNativeToRAM(&RDRAM[depthFb->addressStart], depthWriteWidth, depthRowStart, std::min(depthRowEnd, depthFb->height));
+                             }
+                         }
+--- a/src/hle/rt64_rdp.cpp
++++ b/src/hle/rt64_rdp.cpp
+@@ -5,6 +5,8 @@
+ #include "rt64_rdp.h"
+ 
+ #include <cassert>
++#include <cstdio>
++#include <cstdlib>
+ 
+ #include "../include/rt64_extended_gbi.h"
+ 
+@@ -262,6 +264,18 @@
+             colorImage.address = newAddress;
+             colorImage.changed = true;
+ 
++            // [IJIM flushGuard anatomy, env IJIM_FBTRACE=1] census of
++            // SETCOLORIMAGE programming sequence (who set a given
++            // color-image address, in door-walk order).
++            {
++                static uint64_t sciSeq = 0;
++                static const bool sciTrace = (std::getenv("IJIM_FBTRACE") != nullptr && std::getenv("IJIM_FBTRACE")[0] == '1');
++                if (sciTrace)
++                    std::fprintf(stderr, "[fbtrace-sci] seq=%llu addr=0x%x fmt=%u siz=%u w=%u dlctr=%llu wlctr=%llu\n",
++                                 (unsigned long long)++sciSeq, newAddress, fmt, siz, width,
++                                 (unsigned long long)state->displayListCounter,
++                                 (unsigned long long)state->workloadCounter);
++            }
+ #       ifdef LOG_COLOR_DEPTH_IMAGE_METHODS
+             RT64_LOG_PRINTF("RDP::setColorImage(fmt %u, siz %u, width %u, address 0x%08X)", fmt, siz, width, address);
+ #       endif

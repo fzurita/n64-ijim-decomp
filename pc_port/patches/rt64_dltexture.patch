@@ -1,0 +1,148 @@
+# rt64_dltexture.patch -- IJIM dlTexture TMEM ground-truth diagnostics
+# (see pc_port/DLTEXTURE_FINDINGS.md, R-FP1). Applied LAST by
+# tools/vendor_rt64.sh (after rt64_fbpresent.patch).
+#
+# Env-gated, default OFF, zero behavior change when unset:
+#  - IJIM_TMEM_DUMP_DIR=<dir>: enables RT64's built-in
+#    TextureManager::dumpTexture (ImGui-only upstream) at the first
+#    texture upload: per unique hash writes the full 4 KiB TMEM
+#    snapshot (.tmem), a CPU-decoded RGBA PNG (.png, TMEMDecoder --
+#    independent of the GPU decode shader), the load tile JSON
+#    (.tile.json) and the RDRAM source range the load read from
+#    (.rice.rdram). IJIM_TMEM_DUMP_MAX caps unique hashes.
+#  - IJIM_DLTEX_RECT=1: per-drawTexRect census (rect, uls/ult,
+#    dsdx/dtdy, cycle type, live tile descriptor, texture image).
+#  - IJIM_DLTEX_LOAD=1: per executed (non-deferred) LOADTILE /
+#    LOADBLOCK census (source addr/width/siz, tile coords, line,
+#    tmem, derived rows/words/texStart/tmemStride).
+#  - [dltexture-upload] census line per dumped hash (w/h/tlut/tile).
+#
+# Purpose: split the R-FP1 banded-logo defect between (a) TMEM load
+# transform (RDRAM->TMEM strides/packing in loadToTMEMCommon),
+# (b) guest tile descriptors/DL stream, and (c) GPU decode/sampling,
+# by comparing .tmem + .rice.rdram byte-for-byte and the CPU-decoded
+# PNG against the rendered frame. No pixel-path logic changes.
+--- a/src/hle/rt64_rdp_tmem.cpp
++++ b/src/hle/rt64_rdp_tmem.cpp
+@@ -17,6 +17,31 @@
+ 
+ #include "rt64_state.h"
+ 
++#include <cstdlib>
++#include <cstdio>
++
++// [IJIM dlTexture] Env-gated TMEM ground-truth dump (see
++// patches/rt64_dltexture.patch header): IJIM_TMEM_DUMP_DIR=<dir>
++// enables RT64's built-in dumpTexture (.tmem/.png/.tile.json/
++// .rice.rdram) without the ImGui dialog; IJIM_TMEM_DUMP_MAX caps
++// unique hashes dumped (0 = unlimited). Default OFF.
++namespace {
++bool ijimDumpEnabled() { static const bool v = std::getenv("IJIM_TMEM_DUMP_DIR") != nullptr; return v; }
++void ijimDumpInit(RT64::State *state) {
++    static bool done = false;
++    if (!done && ijimDumpEnabled()) {
++        done = true;
++        const char *d = std::getenv("IJIM_TMEM_DUMP_DIR");
++        std::error_code ec;
++        std::filesystem::create_directories(d, ec);
++        state->dumpingTexturesDirectory = d;
++        fprintf(stderr, "[dltexture] tmem dump dir=%s\n", d);
++        fflush(stderr);
++    }
++}
++uint64_t ijimDumpMax() { static const uint64_t v = [](){ const char *e = std::getenv("IJIM_TMEM_DUMP_MAX"); return e ? strtoull(e, nullptr, 10) : uint64_t(0); }(); return v; }
++}
++
+ namespace RT64 {
+     static void stbi_write_func_ofstream(void *context, void *data, int size) {
+         ((std::ofstream *)(context))->write((const char *)(data), size);
+@@ -32,6 +57,7 @@
+     }
+ 
+     uint64_t TextureManager::uploadTMEM(State *state, const LoadTile &loadTile, TextureCache *textureCache, uint64_t creationFrame, uint16_t byteOffset, uint16_t byteCount, uint16_t width, uint16_t height, uint32_t tlut) {
++        ijimDumpInit(state); // [IJIM dlTexture]
+         XXH3_state_t xxh3;
+         XXH3_64bits_reset(&xxh3);
+         const uint8_t *TMEM = reinterpret_cast<const uint8_t *>(state->rdp->TMEM);
+@@ -58,6 +84,7 @@
+     }
+ 
+     uint64_t TextureManager::uploadTexture(State *state, const LoadTile &loadTile, TextureCache *textureCache, uint64_t creationFrame, uint16_t width, uint16_t height, uint32_t tlut) {
++        ijimDumpInit(state); // [IJIM dlTexture]
+         const uint8_t *TMEM = reinterpret_cast<const uint8_t *>(state->rdp->TMEM);
+         uint64_t hash = TMEMHasher::hash(TMEM, loadTile, width, height, tlut, TMEMHasher::CurrentHashVersion);
+         if (hashSet.find(hash) == hashSet.end()) {
+@@ -80,6 +107,21 @@
+ 
+         // Insert into set regardless of whether the dump is successful or not.
+         dumpedSet.insert(hash);
++        // [IJIM dlTexture] Upload census + optional cap.
++        if (ijimDumpEnabled()) {
++            static uint64_t ijimDumpSeq = 0;
++            ++ijimDumpSeq;
++            fprintf(stderr, "[dltexture-upload] seq=%llu hash=%016" PRIx64 " w=%u h=%u tlut=%u tile(fmt=%u siz=%u line=%u tmem=%u pal=%u cmt=%u cms=%u masks=%u maskt=%u shifts=%u shiftt=%u uls=%u ult=%u lrs=%u lrt=%u)\n",
++                (unsigned long long)ijimDumpSeq, hash, width, height, tlut,
++                loadTile.fmt, loadTile.siz, loadTile.line, loadTile.tmem, loadTile.palette,
++                loadTile.cmt, loadTile.cms, loadTile.masks, loadTile.maskt, loadTile.shifts, loadTile.shiftt,
++                loadTile.uls, loadTile.ult, loadTile.lrs, loadTile.lrt);
++            fflush(stderr);
++            const uint64_t ijimMax = ijimDumpMax();
++            if ((ijimMax > 0) && (ijimDumpSeq > ijimMax)) {
++                return;
++            }
++        }
+         
+         // Dump the entirety of TMEM.
+         char baseName[64];
+--- a/src/hle/rt64_rdp.cpp
++++ b/src/hle/rt64_rdp.cpp
+@@ -523,6 +523,14 @@
+         }
+         else {
+             // Load into TMEM.
++            if (std::getenv("IJIM_DLTEX_LOAD") != nullptr) {
++                static uint64_t ijimLoadSeqT = 0;
++                fprintf(stderr, "[dltex-loadTile] seq=%llu texAddr=0x%x texW=%u texSiz=%u uls=%u ult=%u lrs=%u lrt=%u line=%u tmem=%u siz=%u fmt=%u -> rows=%u wordsPerRow=%u texStart=0x%x tmemStride=%u\n",
++                    (unsigned long long)++ijimLoadSeqT, loadTexture.address, loadTexture.width, loadTexture.siz,
++                    loadTile.uls, loadTile.ult, loadTile.lrs, loadTile.lrt, loadTile.line, loadTile.tmem, loadTile.siz, loadTile.fmt,
++                    rowCount, wordsPerRow, textureStart, tmemStride);
++                fflush(stderr);
++            }
+             uint8_t *TMEM8 = reinterpret_cast<uint8_t *>(TMEM);
+             const uint8_t *RDRAM = state->RDRAM;
+             if (RGBA32) {
+@@ -566,6 +574,14 @@
+         }
+         else {
+             // Load into TMEM.
++            if (std::getenv("IJIM_DLTEX_LOAD") != nullptr) {
++                static uint64_t ijimLoadSeqB = 0;
++                fprintf(stderr, "[dltex-loadBlock] seq=%llu texAddr=0x%x texW=%u texSiz=%u uls=%u ult=%u lrs=%u dxt(lrt)=%u line=%u tmem=%u siz=%u fmt=%u -> words=%u texStart=0x%x tmemStride=%u\n",
++                    (unsigned long long)++ijimLoadSeqB, loadTexture.address, loadTexture.width, loadTexture.siz,
++                    loadTile.uls, loadTile.ult, loadTile.lrs, loadTile.lrt, loadTile.line, loadTile.tmem, loadTile.siz, loadTile.fmt,
++                    wordCount, textureStart, tmemStride);
++                fflush(stderr);
++            }
+             uint8_t *TMEM8 = reinterpret_cast<uint8_t *>(TMEM);
+             const uint8_t *RDRAM = state->RDRAM;
+             if (RGBA32) {
+@@ -1368,6 +1384,19 @@
+         RT64_LOG_PRINTF("RDP::drawTexRect(ulx %d, uly %d, lrx %d, lry %d, tile %u, uls %d, ult %d, dsdx %d, dtdy %d, flip %u)", ulx, uly, lrx, lry, tile, uls, ult, dsdx, dtdy, flip);
+ #   endif
+ 
++        // [IJIM dlTexture] Texrect census (env IJIM_DLTEX_RECT=1):
++        // logs rect + live tile descriptor + current texture image.
++        if (std::getenv("IJIM_DLTEX_RECT") != nullptr) {
++            static uint64_t ijimRectSeq = 0;
++            const auto &tt = tiles[tile];
++            fprintf(stderr, "[dltex-rect] seq=%llu ul=(%d,%d) lr=(%d,%d) tile=%u uls=%d ult=%d dsdx=%d dtdy=%d flip=%d cyc=%u | tile fmt=%u siz=%u line=%u tmem=%u uls=%u ult=%u lrs=%u lrt=%u masks=%u maskt=%u shifts=%u shiftt=%u cms=%u cmt=%u | texImg fmt=%u siz=%u w=%u addr=0x%x | texOn=%d\n",
++                (unsigned long long)++ijimRectSeq, ulx, uly, lrx, lry, tile, uls, ult, dsdx, dtdy, flip ? 1 : 0,
++                uint32_t(otherMode.cycleType()),
++                tt.fmt, tt.siz, tt.line, tt.tmem, tt.uls, tt.ult, tt.lrs, tt.lrt, tt.masks, tt.maskt, tt.shifts, tt.shiftt, tt.cms, tt.cmt,
++                texture.fmt, texture.siz, texture.width, texture.address,
++                state->drawCall.textureOn ? 1 : 0);
++            fflush(stderr);
++        }
+         // Check if the texture needs to be updated.
+         DrawCall &drawCall = state->drawCall;
+         if (!drawCall.textureOn || (drawCall.textureTile != tile) || (drawCall.textureLevels != 1)) {

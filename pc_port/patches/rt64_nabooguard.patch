@@ -1,0 +1,130 @@
+# IJIM nabooGuard (offlineUnified): bounds-guard the Naboo segmented/direct DMA
+# copies (dmaDirect/dmaSegmented/rd32beRDRAM) against DMEM/RDRAM ends.
+# Measured fault: moveMem memcpy at submits~610, dst clamped via 0x1000-v1 with
+# v1>0x1000 underflowing len to 0xffffff70, src via unchecked fromRDRAM.
+# Out-of-range copies are dropped+counted ([naboo-guard] DROP, first 20).
+# Applied LAST by vendor_rt64.sh (after walkbound). See OFFLINEUNIFIED_FINDINGS.md.
+--- a/src/gbi/rt64_gbi_naboo.cpp
++++ b/src/gbi/rt64_gbi_naboo.cpp
+@@ -129,8 +129,30 @@
+             return uint16_t(p[0]) | (uint16_t(p[1]) << 8);
+         }
+ 
++        // [IJIM offlineUnified guard] Segmented-DMA operands come from
++        // live guest DMEM cells; a walk that strays into recycled arena
++        // data (walkbound TRIP family) can drive dst past DMEM end
++        // (0x1000 - v1 underflows to ~4 GiB) or src past RDRAM end
++        // (fromRDRAM is unchecked &RDRAM[addr]). Measured fault:
++        // moveMem memcpy rsi=0x80000008 rdx=0xffffff70 at submits~610.
++        // Pattern fix: clamp every Naboo DMA copy to DMEM and RDRAM
++        // bounds; drop+count out-of-range copies, never crash.
++        static void dmaGuardDrop(const char *site, uint32_t dst, uint32_t len, uint32_t srcPhys) {
++            static uint32_t seen = 0;
++            ++seen;
++            if (seen <= 20) {
++                fprintf(stderr, "[naboo-guard] DROP %s dst=0x%x len=0x%x srcPhys=0x%x (#%u)\n",
++                        site, dst, len, srcPhys, seen);
++            }
++        }
++
+         static uint32_t rd32beRDRAM(State *state, uint32_t phys) {
+-            const uint8_t *p = state->fromRDRAM(phys & 0x1FFFFFFFu);
++            phys &= 0x1FFFFFFFu;
++            if (phys + 4 > RDRAMSize) {
++                dmaGuardDrop("rd32beRDRAM", phys, 4, phys);
++                return 0;
++            }
++            const uint8_t *p = state->fromRDRAM(phys);
+             return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) |
+                    (uint32_t(p[2]) << 8) | uint32_t(p[3]);
+         }
+@@ -154,11 +176,23 @@
+ 
+         static void dmaDirect(State *state, uint32_t dstDMEM, uint32_t byteCount,
+                               uint32_t srcPhys) {
+-            const uint8_t *src = state->fromRDRAM(srcPhys & 0x1FFFFFFFu);
++            srcPhys &= 0x1FFFFFFFu;
+             uint32_t len = byteCount;
++            if (dstDMEM >= 0x1000u) {
++                dmaGuardDrop("dmaDirect-dst", dstDMEM, len, srcPhys);
++                return;
++            }
+             if (dstDMEM + len > 0x1000u) {
+                 len = 0x1000u - dstDMEM;
+             }
++            if (srcPhys >= RDRAMSize) {
++                dmaGuardDrop("dmaDirect-src", dstDMEM, len, srcPhys);
++                return;
++            }
++            if (srcPhys + len > RDRAMSize) {
++                len = RDRAMSize - srcPhys;
++            }
++            const uint8_t *src = state->fromRDRAM(srcPhys);
+             memcpy(dmem + dstDMEM, src, len);
+         }
+ 
+@@ -174,13 +208,26 @@
+             int32_t a1 = int32_t(a2) - a3;
+             uint32_t v1 = dstDMEM;
+             while (a1 < 0) {
+-                const uint32_t v0 = rd32be(0xFD4);
++                const uint32_t v0 = rd32be(0xFD4) & 0x1FFFFFFFu;
+                 a3 = a0 - int32_t(a2);
+                 uint32_t len = a2;
+-                if (v1 + len > 0x1000u) {
+-                    len = 0x1000u - v1;
++                if (v1 >= 0x1000u) {
++                    dmaGuardDrop("dmaSegmented-loop-dst", v1, len, v0);
++                    len = 0;
++                } else {
++                    if (v1 + len > 0x1000u) {
++                        len = 0x1000u - v1;
++                    }
++                    if (v0 >= RDRAMSize) {
++                        dmaGuardDrop("dmaSegmented-loop-src", v1, len, v0);
++                        len = 0;
++                    } else if (v0 + len > RDRAMSize) {
++                        len = RDRAMSize - v0;
++                    }
++                }
++                if (len) {
++                    memcpy(dmem + v1, state->fromRDRAM(v0), len);
+                 }
+-                memcpy(dmem + v1, state->fromRDRAM(v0 & 0x1FFFFFFFu), len);
+                 v1 += a2;
+                 a0 = a3;
+                 const uint32_t w1seg = rd32be(0xFD8);
+@@ -191,12 +238,28 @@
+                 a3 = a0 + 1;
+                 a1 = int32_t(a2) - a3;
+             }
+-            const uint32_t v0 = rd32be(0xFD4);
+-            uint32_t len = uint32_t(a0) + 1;
+-            if (v1 + len > 0x1000u) {
+-                len = 0x1000u - v1;
++            const uint32_t v0 = rd32be(0xFD4) & 0x1FFFFFFFu;
++            uint32_t len = (a0 >= 0) ? (uint32_t(a0) + 1) : 0;
++            if (a0 < 0) {
++                dmaGuardDrop("dmaSegmented-tail-negcount", v1, uint32_t(a0), v0);
++            }
++            if (v1 >= 0x1000u) {
++                dmaGuardDrop("dmaSegmented-tail-dst", v1, len, v0);
++                len = 0;
++            } else {
++                if (v1 + len > 0x1000u) {
++                    len = 0x1000u - v1;
++                }
++                if (v0 >= RDRAMSize) {
++                    dmaGuardDrop("dmaSegmented-tail-src", v1, len, v0);
++                    len = 0;
++                } else if (v0 + len > RDRAMSize) {
++                    len = RDRAMSize - v0;
++                }
++            }
++            if (len) {
++                memcpy(dmem + v1, state->fromRDRAM(v0), len);
+             }
+-            memcpy(dmem + v1, state->fromRDRAM(v0 & 0x1FFFFFFFu), len);
+             wr32be(0xFDC, uint32_t(a1));
+             wr32be(0xFD4, v0 + uint32_t(a3));
+         }

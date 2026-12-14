@@ -1,0 +1,27 @@
+RT64 vendor (Phase 2a, owner SDL3 redirect)
+================================-------------
+Upstream: https://github.com/rt64/rt64.git @ d9817c68ffd7328cd0af383af124971489366e18
+  (== upstream main HEAD at vendor time; == Phase-1 probe-verified SHA.
+   `git ls-remote https://github.com/rt64/rt64.git HEAD` -> d9817c68,
+   no SDL3 branch exists upstream — SDL2-only.)
+
+Local port: SDL2 -> SDL3, applied in-tree; reproducible via
+  pc_port/tools/vendor_rt64.sh   (clone --recurse-submodules @ SHA,
+                                  strip .git, prune, apply patch)
+  pc_port/patches/rt64_sdl3.patch (1302 lines; window/input/plume/CMake/
+                                  inspector SDL3 + IJIM overlay +
+                                  programmatic developerMode)
+Vendored Dear ImGui 1.93.0 WIP (upstream imgui_impl_sdl3 backend used;
+RT64's imgui_impl_sdl2_custom removed).
+
+Pruned from the submodule-complete clone (recoverable via the script):
+  src/contrib/mupen64plus-win32-deps/        (Windows-only payloads)
+  src/contrib/dxc/bin/arm64, lib/arm64       (non-x86_64)
+  src/contrib/dxc/bin/x64/{dxcompiler.dll,dxil.dll,dxc.exe,dxc-macos}
+  src/contrib/dxc/lib/x64/libdxcompiler.dylib
+  src/contrib/plume/examples, imgui/examples, mupen64plus-core/tests,
+  spirv-cross/tests, zstd/{tests,programs,examples}, premake binaries
+Kept for the Linux x86-64 Vulkan build: dxc-linux + lib/x64/*.so + inc,
+plume (+Vulkan-Headers), spirv-cross, re-spirv, zstd lib, imgui/implot,
+hlslpp, ddspp, im3d, stb, xxHash, json, miniz, nativefiledialog-extended,
+mupen64plus-core sources.

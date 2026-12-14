@@ -1,0 +1,149 @@
+--- a/gcc-2.95.1/gcc/config/i386/xm-i386.h	1998-12-16 16:05:14.000000000 -0500
++++ b/gcc-2.95.1/gcc/config/i386/xm-i386.h	2026-12-13 08:04:59.217347456 -0500
+@@ -30,8 +30,11 @@
+ #define HOST_BITS_PER_CHAR 8
+ #define HOST_BITS_PER_SHORT 16
+ #define HOST_BITS_PER_INT 32
+-#define HOST_BITS_PER_LONG 32
++#define HOST_BITS_PER_LONG 64
+ #define HOST_BITS_PER_LONGLONG 64
++/* Match 32-bit Win32 host HOST_WIDE_INT semantics on x86_64 hosts.  */
++#define HOST_BITS_PER_WIDE_INT 32
++#define HOST_WIDE_INT int
+ 
+ /* Arguments to use with `exit'.  */
+ #define SUCCESS_EXIT_CODE 0
+--- a/gcc-2.95.1/gcc/config/mips/mips.c	1999-05-07 08:42:03.000000000 -0400
++++ b/gcc-2.95.1/gcc/config/mips/mips.c	2026-12-13 08:04:59.222155374 -0500
+@@ -5410,7 +5410,7 @@
+   REAL_VALUE_TO_TARGET_DOUBLE (value, value_long);
+ 
+   fprintf (stream, "\t.word\t0x%08lx\t\t# %.20g\n\t.word\t0x%08lx\n",
+-	   value_long[0], value, value_long[1]);
++	   value_long[0] & 0xffffffffUL, value, value_long[1] & 0xffffffffUL);
+ #else
+   fprintf (stream, "\t.double\t%.20g\n", value);
+ #endif
+@@ -5428,7 +5428,7 @@
+   long value_long;
+   REAL_VALUE_TO_TARGET_SINGLE (value, value_long);
+ 
+-  fprintf (stream, "\t.word\t0x%08lx\t\t# %.12g (float)\n", value_long, value);
++  fprintf (stream, "\t.word\t0x%08lx\t\t# %.12g (float)\n", value_long & 0xffffffffUL, value);
+ #else
+   fprintf (stream, "\t.float\t%.12g\n", value);
+ #endif
+--- a/gcc-2.95.1/gcc/config/mips/mips.md	1999-06-28 21:59:20.000000000 -0400
++++ b/gcc-2.95.1/gcc/config/mips/mips.md	2026-12-13 08:04:59.224914090 -0500
+@@ -10249,7 +10249,7 @@
+ 
+   if (GET_CODE (operands[0]) != CONST_DOUBLE)
+     abort ();
+-  bcopy ((char *) &CONST_DOUBLE_LOW (operands[0]), (char *) &u, sizeof u);
++  REAL_VALUE_FROM_CONST_DOUBLE (u.d, operands[0]);
+   assemble_real (u.d, SFmode);
+   return \"\";
+ }"
+@@ -10266,7 +10266,7 @@
+ 
+   if (GET_CODE (operands[0]) != CONST_DOUBLE)
+     abort ();
+-  bcopy ((char *) &CONST_DOUBLE_LOW (operands[0]), (char *) &u, sizeof u);
++  REAL_VALUE_FROM_CONST_DOUBLE (u.d, operands[0]);
+   assemble_real (u.d, DFmode);
+   return \"\";
+ }"
+--- a/gcc-2.95.1/gcc/emit-rtl.c	1999-08-11 03:28:52.000000000 -0400
++++ b/gcc-2.95.1/gcc/emit-rtl.c	2026-12-13 08:04:59.217722694 -0500
+@@ -3699,7 +3699,13 @@
+ 	  bzero ((char *) &u, sizeof u);  /* Zero any holes in a structure.  */
+ 	  u.d = i == 0 ? dconst0 : i == 1 ? dconst1 : dconst2;
+ 
+-	  bcopy ((char *) &u, (char *) &CONST_DOUBLE_LOW (tem), sizeof u);
++	  if (sizeof u == 2 * sizeof (HOST_WIDE_INT))
++	    {
++	      CONST_DOUBLE_LOW (tem) = u.i[0];
++	      CONST_DOUBLE_HIGH (tem) = u.i[1];
++	    }
++	  else
++	    bcopy ((char *) &u, (char *) &CONST_DOUBLE_LOW (tem), sizeof u);
+ 	  CONST_DOUBLE_MEM (tem) = cc0_rtx;
+ 	  PUT_MODE (tem, mode);
+ 
+--- a/gcc-2.95.1/gcc/real.h	1999-03-06 00:34:26.000000000 -0500
++++ b/gcc-2.95.1/gcc/real.h	2026-12-13 08:04:59.217498659 -0500
+@@ -466,9 +466,16 @@
+ 						union tree_node *));
+ 
+ #define REAL_VALUE_FROM_CONST_DOUBLE(to, from)		\
+-do { union real_extract u;				\
+-     bcopy ((char *) &CONST_DOUBLE_LOW ((from)), (char *) &u, sizeof u); \
+-     to = u.d; } while (0)
++do { union real_extract _real_extract_u;		\
++     if (sizeof _real_extract_u == 2 * sizeof (HOST_WIDE_INT))	\
++       {						\
++         _real_extract_u.i[0] = CONST_DOUBLE_LOW ((from));	\
++         _real_extract_u.i[1] = CONST_DOUBLE_HIGH ((from));	\
++       }						\
++     else						\
++       bcopy ((char *) &CONST_DOUBLE_LOW ((from)),	\
++              (char *) &_real_extract_u, sizeof _real_extract_u); \
++     to = _real_extract_u.d; } while (0)
+ 
+ /* Return a CONST_DOUBLE with value R and mode M.  */
+ 
+--- a/gcc-2.95.1/gcc/varasm.c	1999-06-09 08:13:49.000000000 -0400
++++ b/gcc-2.95.1/gcc/varasm.c	2026-12-13 08:04:59.219560921 -0500
+@@ -3248,8 +3248,7 @@
+       if (GET_MODE (x) != VOIDmode)
+ 	{
+ 	  value->mode = GET_MODE (x);
+-	  bcopy ((char *) &CONST_DOUBLE_LOW (x),
+-		 (char *) &value->un.du, sizeof value->un.du);
++	  REAL_VALUE_FROM_CONST_DOUBLE (value->un.du.d, x);
+ 	}
+       else
+ 	{
+@@ -3672,7 +3671,7 @@
+ 	  if (GET_CODE (x) != CONST_DOUBLE)
+ 	    abort ();
+ 
+-	  bcopy ((char *) &CONST_DOUBLE_LOW (x), (char *) &u, sizeof u);
++	  REAL_VALUE_FROM_CONST_DOUBLE (u.d, x);
+ 	  assemble_real (u.d, pool->mode);
+ 	  break;
+ 
+--- a/gcc-2.95.1/include/obstack.h	1998-09-05 08:25:19.000000000 -0400
++++ b/gcc-2.95.1/include/obstack.h	2026-12-13 08:04:59.225516452 -0500
+@@ -417,7 +417,8 @@
+ ({ struct obstack *__o = (OBSTACK);					\
+    if (__o->next_free + sizeof (void *) > __o->chunk_limit)		\
+      _obstack_newchunk (__o, sizeof (void *));				\
+-   *((void **)__o->next_free)++ = ((void *)datum);			\
++   *((void **)__o->next_free) = ((void *)datum);			\
++   __o->next_free += sizeof (void *);					\
+    (void) 0; })
+ 
+ # define obstack_int_grow(OBSTACK,datum)				\
+@@ -425,11 +426,18 @@
+ ({ struct obstack *__o = (OBSTACK);					\
+    if (__o->next_free + sizeof (int) > __o->chunk_limit)		\
+      _obstack_newchunk (__o, sizeof (int));				\
+-   *((int *)__o->next_free)++ = ((int)datum);				\
++   *((int *)__o->next_free) = ((int)datum);				\
++   __o->next_free += sizeof (int);					\
+    (void) 0; })
+ 
+-# define obstack_ptr_grow_fast(h,aptr) (*((void **) (h)->next_free)++ = (void *)aptr)
+-# define obstack_int_grow_fast(h,aint) (*((int *) (h)->next_free)++ = (int) aint)
++# define obstack_ptr_grow_fast(h,aptr) \
++  __extension__ ({ struct obstack *__o = (h); void *__v = (void *)aptr; \
++                   *((void **)__o->next_free) = __v; \
++                   __o->next_free += sizeof (void *); __v; })
++# define obstack_int_grow_fast(h,aint) \
++  __extension__ ({ struct obstack *__o = (h); int __v = (int)aint; \
++                   *((int *)__o->next_free) = __v; \
++                   __o->next_free += sizeof (int); __v; })
+ 
+ # define obstack_blank(OBSTACK,length)					\
+ __extension__								\

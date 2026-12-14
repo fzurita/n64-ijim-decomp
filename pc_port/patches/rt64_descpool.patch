@@ -1,0 +1,246 @@
+--- a/src/contrib/plume/plume_vulkan.cpp
++++ b/src/contrib/plume/plume_vulkan.cpp
+@@ -13,7 +13,10 @@
+ #include <algorithm>
+ #include <cmath>
+ #include <climits>
++#include <mutex>
++#include <string>
+ #include <unordered_map>
++#include <vector>
+ 
+ #if DLSS_ENABLED
+ #   include "render/plume_dlss.h"
+@@ -28,6 +31,71 @@
+ // - Fix resource pools.
+ 
+ namespace plume {
++    // IJIM descPool lane: descriptor-pool census counters (env-gated logging).
++    static uint64_t ijimDescPoolSeq = 0;
++    static uint64_t ijimDescPoolLive = 0;
++    static uint64_t ijimDescSetSeq = 0;
++
++    // IJIM descPool lane: shared multi-set descriptor pools. Upstream plume
++    // creates one VkDescriptorPool (maxSets=1) per descriptor set; Naboo
++    // door walks retain ~3100 such pools, and Dozen's per-pool D3D12
++    // descriptor-heap allocation (D3DKMTCreateAllocation2) blocks forever
++    // in the WSL NVIDIA driver. Allocate non-boundless sets from shared
++    // pools of up to 512 sets keyed by descriptor-type signature, growing
++    // on VK_ERROR_OUT_OF_POOL_MEMORY; free sets individually on destroy.
++    // Pools are leaked at device teardown (process-lifetime cache).
++    static std::mutex ijimSharedPoolMutex;
++    static std::unordered_map<void *, std::unordered_map<std::string, std::vector<VkDescriptorPool>>> ijimSharedPools;
++    static const uint32_t ijimSharedPoolMaxSets = 512;
++
++    static std::string ijimPoolSignature(const std::unordered_map<VkDescriptorType, uint32_t> &typeCounts) {
++        std::vector<std::pair<uint32_t, uint32_t>> entries;
++        for (auto &it : typeCounts) entries.emplace_back(it.first, it.second);
++        std::sort(entries.begin(), entries.end());
++        std::string sig;
++        for (auto &e : entries) { sig += std::to_string(e.first); sig += ':'; sig += std::to_string(e.second); sig += ','; }
++        return sig;
++    }
++
++    // Try to allocate one set from the shared pools for this signature.
++    // Returns VK_SUCCESS with *outPool set, or a failure VkResult.
++    static VkResult ijimAllocateShared(VulkanDevice *device, const std::unordered_map<VkDescriptorType, uint32_t> &typeCounts, VkDescriptorSetLayout layout, VkDescriptorSet *outSet, VkDescriptorPool *outPool) {
++        const std::string sig = ijimPoolSignature(typeCounts);
++        auto &byDevice = ijimSharedPools[(void *)device];
++        auto &pools = byDevice[sig];
++        VkDescriptorSetAllocateInfo allocInfo = {};
++        allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
++        allocInfo.pSetLayouts = &layout;
++        allocInfo.descriptorSetCount = 1;
++        for (size_t i = 0; i < pools.size(); i++) {
++            allocInfo.descriptorPool = pools[i];
++            VkResult res = vkAllocateDescriptorSets(device->vk, &allocInfo, outSet);
++            if (res == VK_SUCCESS) { *outPool = pools[i]; return res; }
++            if (res != VK_ERROR_OUT_OF_POOL_MEMORY) return res;
++        }
++        // Grow: create a new shared pool sized for maxSets sets.
++        std::vector<VkDescriptorPoolSize> sizes;
++        for (auto &it : typeCounts) {
++            VkDescriptorPoolSize ps = {};
++            ps.type = it.first;
++            ps.descriptorCount = it.second * ijimSharedPoolMaxSets;
++            sizes.push_back(ps);
++        }
++        VkDescriptorPoolCreateInfo poolInfo = {};
++        poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
++        poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
++        poolInfo.maxSets = ijimSharedPoolMaxSets;
++        poolInfo.pPoolSizes = !sizes.empty() ? sizes.data() : nullptr;
++        poolInfo.poolSizeCount = uint32_t(sizes.size());
++        VkDescriptorPool pool = VK_NULL_HANDLE;
++        VkResult res = vkCreateDescriptorPool(device->vk, &poolInfo, nullptr, &pool);
++        if (res != VK_SUCCESS) return res;
++        pools.push_back(pool);
++        allocInfo.descriptorPool = pool;
++        res = vkAllocateDescriptorSets(device->vk, &allocInfo, outSet);
++        if (res == VK_SUCCESS) *outPool = pool;
++        return res;
++    }
+     // Backend constants.
+ 
+     // Required buffer alignment for acceleration structures.
+@@ -1910,6 +1978,29 @@
+ 
+         setLayout = new VulkanDescriptorSetLayout(device, desc);
+ 
++        // IJIM descPool lane: shared pools for non-boundless sets (default
++        // ON; IJIM_DESC_SHARED=0 restores the per-set pool upstream path).
++        static const bool ijimSharedEnabled = []() {
++            const char *e = getenv("IJIM_DESC_SHARED");
++            return (e == nullptr) || (e[0] != '0');
++        }();
++        if (ijimSharedEnabled && !desc.lastRangeIsBoundless) {
++            VkResult sres;
++            {
++                std::lock_guard<std::mutex> lock(ijimSharedPoolMutex);
++                sres = ijimAllocateShared(device, typeCounts, setLayout->vk, &vk, &descriptorPool);
++            }
++            if (getenv("IJIM_DESC_TRACE") != nullptr) {
++                fprintf(stderr, "[descpool] ALLOCSET-SHARED#%llu res=0x%X\n", (unsigned long long)++ijimDescSetSeq, sres);
++                fflush(stderr);
++            }
++            if (sres != VK_SUCCESS) {
++                fprintf(stderr, "vkAllocateDescriptorSets (shared) failed with error code 0x%X.\n", sres);
++            }
++            sharedPool = (sres == VK_SUCCESS);
++            return;
++        }
++
+         descriptorPool = createDescriptorPool(device, typeCounts, desc.lastRangeIsBoundless);
+         if (descriptorPool == VK_NULL_HANDLE) {
+             return;
+@@ -1930,6 +2021,10 @@
+         }
+ 
+         VkResult res = vkAllocateDescriptorSets(device->vk, &allocateInfo, &vk);
++        if (getenv("IJIM_DESC_TRACE") != nullptr) {
++            fprintf(stderr, "[descpool] ALLOCSET#%llu res=0x%X live=%llu\n", (unsigned long long)++ijimDescSetSeq, res, (unsigned long long)ijimDescPoolLive);
++            fflush(stderr);
++        }
+         if (res != VK_SUCCESS) {
+             fprintf(stderr, "vkAllocateDescriptorSets failed with error code 0x%X.\n", res);
+             return;
+@@ -1938,7 +2033,16 @@
+ 
+     VulkanDescriptorSet::~VulkanDescriptorSet() {
+         if (descriptorPool != VK_NULL_HANDLE) {
+-            vkDestroyDescriptorPool(device->vk, descriptorPool, nullptr);
++            static const bool descTraceD = (getenv("IJIM_DESC_TRACE") != nullptr);
++            if (descTraceD) { fprintf(stderr, "[descpool] DESTROY live=%llu shared=%d\n", (unsigned long long)ijimDescPoolLive, (int)sharedPool); fflush(stderr); }
++            ijimDescPoolLive--;
++            if (sharedPool && (vk != VK_NULL_HANDLE)) {
++                std::lock_guard<std::mutex> lock(ijimSharedPoolMutex);
++                vkFreeDescriptorSets(device->vk, descriptorPool, 1, &vk);
++            }
++            else {
++                vkDestroyDescriptorPool(device->vk, descriptorPool, nullptr);
++            }
+         }
+ 
+         delete setLayout;
+@@ -2061,8 +2165,22 @@
+             poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT;
+         }
+ 
++        // IJIM descPool lane: env-gated pool census (IJIM_DESC_TRACE=1).
++        static const bool descTrace = (getenv("IJIM_DESC_TRACE") != nullptr);
++        const uint64_t seq = ++ijimDescPoolSeq;
++        if (descTrace) {
++            fprintf(stderr, "[descpool] CREATE#%llu ENTER maxSets=%u boundless=%d sizes=", (unsigned long long)seq, poolInfo.maxSets, (int)lastRangeIsBoundless);
++            for (auto &ps : poolSizes) fprintf(stderr, " t%u:%u", ps.type, ps.descriptorCount);
++            fprintf(stderr, " live=%llu\n", (unsigned long long)ijimDescPoolLive);
++            fflush(stderr);
++        }
+         VkResult res = vkCreateDescriptorPool(device->vk, &poolInfo, nullptr, &descriptorPool);
++        if (descTrace) {
++            fprintf(stderr, "[descpool] CREATE#%llu EXIT res=0x%X\n", (unsigned long long)seq, res);
++            fflush(stderr);
++        }
+         if (res == VK_SUCCESS) {
++            ijimDescPoolLive++;
+             return descriptorPool;
+         }
+         else {
+--- a/src/contrib/plume/plume_vulkan.h
++++ b/src/contrib/plume/plume_vulkan.h
+@@ -209,6 +209,7 @@
+         VkDescriptorSet vk = VK_NULL_HANDLE;
+         VulkanDescriptorSetLayout *setLayout = nullptr;
+         VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
++        bool sharedPool = false; // IJIM descPool lane: set allocated from a shared multi-set pool
+         VulkanDevice *device = nullptr;
+ 
+         VulkanDescriptorSet(VulkanDevice *device, const RenderDescriptorSetDesc &desc);
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -1649,6 +1649,34 @@
+             renderSetup();
+ 
+             // Start loading tiles, sampling tiles and drawing the framebuffer pairs as required.
++            // IJIM descPool lane: bound the fb-pair segment rendered between
++            // synchronizations. FramebufferRenderer retains two descriptor
++            // sets (two Vulkan descriptor pools in plume) per pair in the
++            // segment, forever (framebufferVector never shrinks); a Naboo
++            // door walk segment of ~1316 pairs exhausts the DZN/D3D12
++            // descriptor-heap allocation path (~3100 live pools) and
++            // vkCreateDescriptorPool blocks in D3DKMTCreateAllocation2.
++            // Forcing a sync every IJIM_FBSEG_CAP pairs (default 32, 0=off)
++            // keeps the retained set count bounded; rendering is sequential
++            // so sub-batching is semantically neutral.
++            static const uint32_t ijimFbSegCap = []() {
++                const char *e = getenv("IJIM_FBSEG_CAP");
++                return (e != nullptr) ? uint32_t(strtoul(e, nullptr, 10)) : 32u;
++            }();
++            // offlineCapture lane: giant walks (>2048 pairs) sync per pair
++            // when the env cap is unset. Measured on merged master: the
++            // default cap=32 loses the D3D12 device inside giant-transition
++            // walks (1x Removing Device ~walk1200, then 0xFFFFFFFC cascade);
++            // cap=1 survives the same walks to guest-frontier parity
++            // (0 device-loss, plain + gdb legs). Env IJIM_FBSEG_CAP=<n>
++            // still overrides exactly; normal walks (<=2048 pairs) unchanged.
++            static const bool ijimFbSegEnv = getenv("IJIM_FBSEG_CAP") != nullptr;
++            const uint32_t ijimEffSegCap = (!ijimFbSegEnv && workload.fbPairCount > 2048) ? 1u : ijimFbSegCap;
++            if (getenv("IJIM_DESC_TRACE") != nullptr) {
++                fprintf(stderr, "[descpool] fullSync fbPairCount=%u segCap=%u\n", workload.fbPairCount, ijimEffSegCap);
++                fflush(stderr);
++            }
++            uint32_t segmentPairStart = 0;
+             for (uint32_t f = 0; f < workload.fbPairCount; f++) {
+                 FramebufferPair &fbPair = workload.fbPairs[f];
+                 const bool gpuCopiesEnabled = ext.emulatorConfig->framebuffer.copyWithGPU;
+@@ -1659,9 +1678,18 @@
+                     fbPair.syncRequired = (f > 0);
+                 }
+ 
++                if ((ijimEffSegCap > 0) && ((f - segmentPairStart) >= ijimEffSegCap)) {
++                    fbPair.syncRequired = true;
++                }
++
+                 if (fbPair.syncRequired) {
++                    if (getenv("IJIM_DESC_TRACE") != nullptr) {
++                        fprintf(stderr, "[descpool] SYNC at f=%u segStart=%u\n", f, segmentPairStart);
++                        fflush(stderr);
++                    }
+                     renderAndSynchronize(f);
+                     renderSetup();
++                    segmentPairStart = f;
+                 }
+ 
+                 fullSyncFramebufferPairTiles(workload, fbPair, loadOpCursor, rdpTileCursor);
+--- a/src/render/rt64_framebuffer_renderer.cpp
++++ b/src/render/rt64_framebuffer_renderer.cpp
+@@ -1328,6 +1328,10 @@
+         framebufferCount++;
+ 
+         while (framebufferCount > framebufferVector.size()) {
++            if (getenv("IJIM_DESC_TRACE") != nullptr) {
++                fprintf(stderr, "[descpool] FB GROW count=%u vecSize=%d res=%ux%u target=%ux%u\n", framebufferCount, (int)framebufferVector.size(), fbParams.resolution.x, fbParams.resolution.y, p.targetWidth, p.targetHeight);
++                fflush(stderr);
++            }
+             framebufferVector.emplace_back();
+             framebufferVector.back().paramsBuffer = p.worker->device->createBuffer(RenderBufferDesc::UploadBuffer(256, RenderBufferFlag::CONSTANT));
+             framebufferVector.back().descRealFbSet = std::make_unique<FramebufferRendererDescriptorFramebufferSet>(p.worker->device);

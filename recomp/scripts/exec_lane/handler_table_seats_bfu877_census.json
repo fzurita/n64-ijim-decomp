@@ -1,0 +1,398 @@
+{
+ "min_run": 8,
+ "tables": {
+  "4004A3B0": {
+   "run": 67,
+   "consumers": [
+    "41029D38"
+   ]
+  },
+  "4004A484": {
+   "run": 14,
+   "consumers": [
+    "41029E84"
+   ]
+  }
+ },
+ "seats": [
+  {
+   "pc": "41029DC8",
+   "body": "guest_proc1_81029c94",
+   "label": "reused-existing-label"
+  },
+  {
+   "pc": "41029FF4",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A050",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A084",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A0A8",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A0CC",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A0F0",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A12C",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A178",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A19C",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A1B8",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A1E8",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A218",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A248",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A278",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A2A8",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A2DC",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A30C",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A33C",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A360",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A384",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A38C",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A3A4",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A3BC",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A3C4",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A3D4",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A3E8",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A410",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A438",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A49C",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A4A4",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A4F0",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A538",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A54C",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A564",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A584",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A5A8",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A5E0",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A618",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A63C",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A660",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A690",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A6AC",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A6D0",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A6F0",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A718",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A754",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A778",
+   "body": "ovl_island_41029e84",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A974",
+   "body": "ovl_island_4102a8e8",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102A9A4",
+   "body": "ovl_island_4102a8e8",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4102AA00",
+   "body": "ovl_island_4102a8e8",
+   "label": "inserted-label"
+  }
+ ],
+ "disclosed": [
+  {
+   "pc": "4102AA98",
+   "table_base": "4004A3B0",
+   "slot_idx": 55,
+   "consumer": "41029D38",
+   "why": "tail-mismatch containment ['ovl_island_4102a8e8', 'resume_site_4102AA0C', 'resume_site_4102AA58'] (anchor tails 4102AD24 vs ovl_island_4102a8e8 tail 4102AD98)"
+  },
+  {
+   "pc": "4102AB50",
+   "table_base": "4004A3B0",
+   "slot_idx": 56,
+   "consumer": "41029D38",
+   "why": "tail-mismatch containment ['ovl_island_4102a8e8', 'resume_site_4102AA0C', 'resume_site_4102AA58', 'resume_site_4102AAA4'] (anchor tails 4102AD24 vs ovl_island_4102a8e8 tail 4102AD98)"
+  },
+  {
+   "pc": "4102AA4C",
+   "table_base": "4004A3B0",
+   "slot_idx": 58,
+   "consumer": "41029D38",
+   "why": "tail-mismatch containment ['ovl_island_4102a8e8', 'resume_site_4102AA0C'] (anchor tails 4102AD24 vs ovl_island_4102a8e8 tail 4102AD98)"
+  },
+  {
+   "pc": "4102ABE8",
+   "table_base": "4004A3B0",
+   "slot_idx": 59,
+   "consumer": "41029D38",
+   "why": "tail-mismatch containment ['ovl_island_4102a8e8', 'resume_site_4102AA0C', 'resume_site_4102AA58', 'resume_site_4102AAA4', 'resume_site_4102AB5C', 'cu17_anchor_4102ABA8'] (anchor tails 4102ABF4 4102AD24 vs ovl_island_4102a8e8 tail 4102AD98)"
+  },
+  {
+   "pc": "4102AC88",
+   "table_base": "4004A3B0",
+   "slot_idx": 61,
+   "consumer": "41029D38",
+   "why": "tail-mismatch containment ['ovl_island_4102a8e8', 'resume_site_4102AA0C', 'resume_site_4102AA58', 'resume_site_4102AAA4', 'resume_site_4102AB5C', 'resume_site_4102ABF4', 'resume_site_4102AC40'] (anchor tails 4102AD24 vs ovl_island_4102a8e8 tail 4102AD98)"
+  },
+  {
+   "pc": "4102AC34",
+   "table_base": "4004A3B0",
+   "slot_idx": 64,
+   "consumer": "41029D38",
+   "why": "tail-mismatch containment ['ovl_island_4102a8e8', 'resume_site_4102AA0C', 'resume_site_4102AA58', 'resume_site_4102AAA4', 'resume_site_4102AB5C', 'resume_site_4102ABF4'] (anchor tails 4102AD24 vs ovl_island_4102a8e8 tail 4102AD98)"
+  },
+  {
+   "pc": "4102ACD8",
+   "table_base": "4004A3B0",
+   "slot_idx": 65,
+   "consumer": "41029D38",
+   "why": "tail-mismatch containment ['ovl_island_4102a8e8', 'resume_site_4102AA0C', 'resume_site_4102AA58', 'resume_site_4102AAA4', 'resume_site_4102AB5C', 'resume_site_4102ABF4', 'resume_site_4102AC40', 'resume_site_4102AC94'] (anchor tails 4102AD24 vs ovl_island_4102a8e8 tail 4102AD98)"
+  },
+  {
+   "pc": "4102AA98",
+   "table_base": "4004A484",
+   "slot_idx": 2,
+   "consumer": "41029E84",
+   "why": "tail-mismatch containment ['ovl_island_4102a8e8', 'resume_site_4102AA0C', 'resume_site_4102AA58'] (anchor tails 4102AD24 vs ovl_island_4102a8e8 tail 4102AD98)"
+  },
+  {
+   "pc": "4102AB50",
+   "table_base": "4004A484",
+   "slot_idx": 3,
+   "consumer": "41029E84",
+   "why": "tail-mismatch containment ['ovl_island_4102a8e8', 'resume_site_4102AA0C', 'resume_site_4102AA58', 'resume_site_4102AAA4'] (anchor tails 4102AD24 vs ovl_island_4102a8e8 tail 4102AD98)"
+  },
+  {
+   "pc": "4102AA00",
+   "table_base": "4004A484",
+   "slot_idx": 4,
+   "consumer": "41029E84",
+   "why": "duplicate slot already claimed by table 0004AFB0",
+   "body": "ovl_island_4102a8e8"
+  },
+  {
+   "pc": "4102AA4C",
+   "table_base": "4004A484",
+   "slot_idx": 5,
+   "consumer": "41029E84",
+   "why": "tail-mismatch containment ['ovl_island_4102a8e8', 'resume_site_4102AA0C'] (anchor tails 4102AD24 vs ovl_island_4102a8e8 tail 4102AD98)"
+  },
+  {
+   "pc": "4102ABE8",
+   "table_base": "4004A484",
+   "slot_idx": 6,
+   "consumer": "41029E84",
+   "why": "tail-mismatch containment ['ovl_island_4102a8e8', 'resume_site_4102AA0C', 'resume_site_4102AA58', 'resume_site_4102AAA4', 'resume_site_4102AB5C', 'cu17_anchor_4102ABA8'] (anchor tails 4102ABF4 4102AD24 vs ovl_island_4102a8e8 tail 4102AD98)"
+  },
+  {
+   "pc": "4102AC88",
+   "table_base": "4004A484",
+   "slot_idx": 8,
+   "consumer": "41029E84",
+   "why": "tail-mismatch containment ['ovl_island_4102a8e8', 'resume_site_4102AA0C', 'resume_site_4102AA58', 'resume_site_4102AAA4', 'resume_site_4102AB5C', 'resume_site_4102ABF4', 'resume_site_4102AC40'] (anchor tails 4102AD24 vs ovl_island_4102a8e8 tail 4102AD98)"
+  },
+  {
+   "pc": "4102A9A4",
+   "table_base": "4004A484",
+   "slot_idx": 10,
+   "consumer": "41029E84",
+   "why": "duplicate slot already claimed by table 0004AFB0",
+   "body": "ovl_island_4102a8e8"
+  },
+  {
+   "pc": "4102AC34",
+   "table_base": "4004A484",
+   "slot_idx": 11,
+   "consumer": "41029E84",
+   "why": "tail-mismatch containment ['ovl_island_4102a8e8', 'resume_site_4102AA0C', 'resume_site_4102AA58', 'resume_site_4102AAA4', 'resume_site_4102AB5C', 'resume_site_4102ABF4'] (anchor tails 4102AD24 vs ovl_island_4102a8e8 tail 4102AD98)"
+  },
+  {
+   "pc": "4102ACD8",
+   "table_base": "4004A484",
+   "slot_idx": 12,
+   "consumer": "41029E84",
+   "why": "tail-mismatch containment ['ovl_island_4102a8e8', 'resume_site_4102AA0C', 'resume_site_4102AA58', 'resume_site_4102AAA4', 'resume_site_4102AB5C', 'resume_site_4102ABF4', 'resume_site_4102AC40', 'resume_site_4102AC94'] (anchor tails 4102AD24 vs ovl_island_4102a8e8 tail 4102AD98)"
+  },
+  {
+   "pc": "4102A974",
+   "table_base": "4004A484",
+   "slot_idx": 13,
+   "consumer": "41029E84",
+   "why": "duplicate slot already claimed by table 0004AFB0",
+   "body": "ovl_island_4102a8e8"
+  }
+ ]
+}

@@ -1,0 +1,474 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -36,15 +36,31 @@
+ endfunction()
+ 
+ if (WIN32)
+-    set (DXC "${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxc.exe")
++    # [IJIM pcWinDeploy mingw-xbuild] Cross-compiling FROM a Linux host
++    # (CMAKE_HOST_SYSTEM_NAME=Linux): dxc.exe (a PE binary) cannot run at
++    # build time on the host, but the vendored dxc-linux emits byte-valid
++    # DXIL (DXBC verified by execution) and SPIRV identically. Native
++    # Windows builds keep dxc.exe exactly as upstream.
++    if (CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
++        set (DXC "LD_LIBRARY_PATH=${PROJECT_SOURCE_DIR}/src/contrib/dxc/lib/x64" "${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxc-linux")
++    else()
++        set (DXC "${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxc.exe")
++    endif()
+     add_compile_definitions(
+         NOMINMAX
+         __PRFCHWINTRIN_H
+     )
+ 
+-    # Dependencies that must be next to the DLL.
+-    configure_file("${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxcompiler.dll" "dxcompiler.dll" COPYONLY)
+-    configure_file("${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxil.dll" "dxil.dll" COPYONLY)
++    # Dependencies that must be next to the DLL. [IJIM pcWinDeploy] Vendored
++    # (Linux-pruned) trees may lack the Windows DXC payloads; guard so the
++    # cross configure does not hard-fail — a native Windows build that
++    # actually needs them still gets them from the unpruned upstream tree.
++    if (EXISTS "${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxcompiler.dll")
++        configure_file("${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxcompiler.dll" "dxcompiler.dll" COPYONLY)
++    endif()
++    if (EXISTS "${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxil.dll")
++        configure_file("${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxil.dll" "dxil.dll" COPYONLY)
++    endif()
+ elseif (APPLE)
+     if (CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
+         # find zlib and include in dyld path
+@@ -70,6 +86,28 @@
+ set(ZSTD_BUILD_SHARED OFF)
+ 
+ add_subdirectory(src/tools/file_to_c)
++
++# [IJIM pcWinDeploy mingw-xbuild] file_to_c is a BUILD-TIME host tool:
++# under a MinGW cross build the target-built file_to_c.exe (PE) cannot
++# execute on the Linux build host. When cross-compiling from Linux,
++# compile the same source with the host compiler at configure time and
++# point the shader custom commands at it. Native builds unchanged
++# (generator expression over the real target).
++if (CMAKE_CROSSCOMPILING AND CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
++    find_program(IJIM_HOST_CXX NAMES c++ g++ REQUIRED)
++    set(IJIM_FILE_TO_C_HOST "${CMAKE_BINARY_DIR}/ijim_file_to_c_host")
++    execute_process(
++        COMMAND ${IJIM_HOST_CXX} -O2 -std=c++17
++                -o ${IJIM_FILE_TO_C_HOST}
++                ${PROJECT_SOURCE_DIR}/src/tools/file_to_c/file_to_c.cpp
++        RESULT_VARIABLE IJIM_FTC_RC)
++    if (NOT IJIM_FTC_RC EQUAL 0)
++        message(FATAL_ERROR "IJIM mingw-xbuild: host file_to_c build failed rc=${IJIM_FTC_RC}")
++    endif()
++    set(FILE_TO_C_EXECUTABLE ${IJIM_FILE_TO_C_HOST})
++else()
++    set(FILE_TO_C_EXECUTABLE $<TARGET_FILE:file_to_c>)
++endif()
+ add_subdirectory(src/contrib/re-spirv)
+ add_subdirectory(src/contrib/nativefiledialog-extended)
+ add_subdirectory(src/contrib/zstd/build/cmake)
+@@ -118,7 +156,7 @@
+         COMMAND ${DXC} ${DXC_SPV_OPTS} ${ARGN} ${FILENAME} /Fo ${OUTNAME}.spv
+         DEPENDS ${FILENAME})
+     add_custom_command(OUTPUT ${OUTNAME}.spirv.c
+-        COMMAND file_to_c ${OUTNAME}.spv ${TARGET_NAME}BlobSPIRV ${OUTNAME}.spirv.c ${OUTNAME}.spirv.h
++        COMMAND ${FILE_TO_C_EXECUTABLE} ${OUTNAME}.spv ${TARGET_NAME}BlobSPIRV ${OUTNAME}.spirv.c ${OUTNAME}.spirv.h
+         DEPENDS ${OUTNAME}.spv file_to_c
+         BYPRODUCTS ${OUTNAME}.spirv.h)
+     target_sources(${TARGETOBJ} PRIVATE ${OUTNAME}.spirv.c)
+@@ -129,7 +167,7 @@
+         COMMAND ${DXC} ${DXC_DXIL_OPTS} ${ARGN} ${FILENAME} /Fo ${OUTNAME}.dxil
+         DEPENDS ${FILENAME})
+     add_custom_command(OUTPUT ${OUTNAME}.dxil.c
+-        COMMAND file_to_c ${OUTNAME}.dxil ${TARGET_NAME}BlobDXIL ${OUTNAME}.dxil.c ${OUTNAME}.dxil.h
++        COMMAND ${FILE_TO_C_EXECUTABLE} ${OUTNAME}.dxil ${TARGET_NAME}BlobDXIL ${OUTNAME}.dxil.c ${OUTNAME}.dxil.h
+         DEPENDS ${OUTNAME}.dxil file_to_c
+         BYPRODUCTS ${OUTNAME}.dxil.h)
+     target_sources(${TARGETOBJ} PRIVATE ${OUTNAME}.dxil.c)
+@@ -149,7 +187,7 @@
+             COMMAND xcrun -sdk macosx metallib ${OUTNAME}.ir -o ${OUTNAME}.metallib
+             DEPENDS ${OUTNAME}.ir)
+     add_custom_command(OUTPUT ${OUTNAME}.metal.c
+-            COMMAND file_to_c ${OUTNAME}.metallib ${TARGET_NAME}BlobMSL ${OUTNAME}.metal.c ${OUTNAME}.metal.h
++            COMMAND ${FILE_TO_C_EXECUTABLE} ${OUTNAME}.metallib ${TARGET_NAME}BlobMSL ${OUTNAME}.metal.c ${OUTNAME}.metal.h
+             DEPENDS ${OUTNAME}.metallib file_to_c
+             BYPRODUCTS ${OUTNAME}.metal.h)
+     target_sources(${TARGETOBJ} PRIVATE ${OUTNAME}.metal.c)
+@@ -243,7 +281,7 @@
+     cmake_path(GET OUTNAME PARENT_PATH OUTPUT_DIR)
+     preprocess(${FILENAME} ${OUTNAME}.rw ${DXC_COMMON_OPTS})
+     add_custom_command(OUTPUT ${OUTNAME}.rw.c
+-        COMMAND file_to_c ${OUTNAME}.rw ${TARGET_NAME}Text ${OUTNAME}.rw.c ${OUTNAME}.rw.h
++        COMMAND ${FILE_TO_C_EXECUTABLE} ${OUTNAME}.rw ${TARGET_NAME}Text ${OUTNAME}.rw.c ${OUTNAME}.rw.h
+         DEPENDS ${OUTNAME}.rw file_to_c
+         BYPRODUCTS ${OUTNAME}.rw.h)
+     file(MAKE_DIRECTORY ${OUTPUT_DIR})
+@@ -285,8 +323,13 @@
+ endfunction()
+ 
+ # [IJIM SDL3 port] SDL3 everywhere (was: SDL2 find_package / win32-deps SDL2).
+-find_package(SDL3 REQUIRED)
++if(NOT TARGET SDL3::SDL3)
++    find_package(SDL3 REQUIRED)
++endif()
+ get_target_property(SDL3_INCLUDE_DIRS SDL3::SDL3 INTERFACE_INCLUDE_DIRECTORIES)
++if(NOT SDL3_INCLUDE_DIRS AND DEFINED SDL3_SOURCE_DIR)
++    set(SDL3_INCLUDE_DIRS "${SDL3_SOURCE_DIR}/include")
++endif()
+ if(NOT SDL3_INCLUDE_DIRS)
+     find_path(SDL3_INCLUDE_DIRS SDL.h PATH_SUFFIXES SDL3 REQUIRED)
+ endif()
+@@ -468,12 +511,27 @@
+         "${PROJECT_SOURCE_DIR}/src/contrib/imgui/backends/imgui_impl_dx12.cpp"
+         "${PROJECT_SOURCE_DIR}/src/contrib/imgui/backends/imgui_impl_win32.cpp"
+     )
+-    target_link_libraries(rt64
+-        delayimp.lib
+-        D3D12
+-        DXGI
+-        Shcore.lib
+-        ${PROJECT_SOURCE_DIR}/src/contrib/dxc/lib/x64/dxcompiler.lib)
++    # [IJIM pcWinDeploy mingw-xbuild] MinGW ld resolves -ldelayimp/-lshcore
++    # in its sysroot; MSVC keeps the upstream .lib names.
++    if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
++        # [IJIM pcWinDeploy mingw-xbuild] lowercase: MinGW sysroot import
++        # libs are libd3d12.a/libdxgi.a and ld is case-sensitive here.
++        target_link_libraries(rt64
++            delayimp
++            d3d12
++            d3dcompiler
++            dwmapi
++            dxgi
++            shcore
++            ${PROJECT_SOURCE_DIR}/src/contrib/dxc/lib/x64/dxcompiler.lib)
++    else()
++        target_link_libraries(rt64
++            delayimp.lib
++            D3D12
++            DXGI
++            Shcore.lib
++            ${PROJECT_SOURCE_DIR}/src/contrib/dxc/lib/x64/dxcompiler.lib)
++    endif()
+ 
+     target_include_directories(rt64 PRIVATE ${zstd_SOURCE_DIR}/lib)
+ endif()
+--- a/src/contrib/plume/plume_render_interface_types.h
++++ b/src/contrib/plume/plume_render_interface_types.h
+@@ -16,7 +16,10 @@
+ #include <cstdint>
+ 
+ #if defined(_WIN64)
+-#include <Windows.h>
++/* [IJIM pcWinDeploy mingw-xbuild] lowercase: MinGW sysroot header is
++ * windows.h; the MSVC filesystem is case-insensitive so native builds
++ * are unaffected. */
++#include <windows.h>
+ #elif defined(__ANDROID__)
+ #include "android/native_window.h"
+ #elif defined(__linux__) && !defined(PLUME_SDL_VULKAN_ENABLED)
+--- a/src/contrib/plume/contrib/D3D12MemoryAllocator/src/D3D12MemAlloc.cpp
++++ b/src/contrib/plume/contrib/D3D12MemoryAllocator/src/D3D12MemAlloc.cpp
+@@ -37,7 +37,14 @@
+ #ifndef _MSC_VER
+     #include <guiddef.h>
+     // guiddef.h must be included first.
++    /* [IJIM pcWinDeploy mingw-xbuild] dxguids.h does not exist in the
++     * mingw-w64 sysroot; d3d12.h carries the same DEFINE_GUID IID
++     * declarations (verified against /usr/x86_64-w64-mingw32/include). */
++#if defined(__MINGW32__)
++    #include <d3d12.h>
++#else
+     #include <dxguids.h>
++#endif
+ #endif
+ 
+ ////////////////////////////////////////////////////////////////////////////////
+--- a/src/contrib/plume/plume_d3d12.cpp
++++ b/src/contrib/plume/plume_d3d12.cpp
+@@ -474,7 +474,15 @@
+         case RenderHeapType::READBACK:
+             return D3D12_HEAP_TYPE_READBACK;
+         case RenderHeapType::GPU_UPLOAD:
++#if defined(__MINGW32__)
++            /* [IJIM pcWinDeploy mingw-xbuild] D3D12_HEAP_TYPE_GPU_UPLOAD
++             * is an Agility-SDK enum absent from mingw-w64's d3d12.h.
++             * UPLOAD is the classic equivalent and the very fallback
++             * plume itself selects via gpuUploadHeapFallback below. */
++            return D3D12_HEAP_TYPE_UPLOAD;
++#else
+             return D3D12_HEAP_TYPE_GPU_UPLOAD;
++#endif
+         default:
+             assert(false && "Unknown heap type.");
+             return D3D12_HEAP_TYPE_DEFAULT;
+--- a/src/contrib/utf8conv/utf8conv.h
++++ b/src/contrib/utf8conv/utf8conv.h
+@@ -43,7 +43,7 @@
+ //
+ 
+ #include <crtdbg.h>      // For _ASSERTE()
+-#include <Windows.h>     // Win32 Platform SDK main header        
++#include <windows.h>     // Win32 Platform SDK main header        
+ 
+ #include <limits>        // For std::numeric_limits
+ #include <stdexcept>     // For std::overflow_error
+--- a/src/contrib/imgui/imgui.cpp
++++ b/src/contrib/imgui/imgui.cpp
+@@ -1284,7 +1284,7 @@
+ #define NOMINMAX
+ #endif
+ #ifndef __MINGW32__
+-#include <Windows.h>        // _wfopen, OpenClipboard
++#include <windows.h>        // _wfopen, OpenClipboard
+ #else
+ #include <windows.h>
+ #endif
+--- a/src/contrib/plume/contrib/D3D12MemoryAllocator/src/Common.h
++++ b/src/contrib/plume/contrib/D3D12MemoryAllocator/src/Common.h
+@@ -28,7 +28,7 @@
+ #include <dxgi1_4.h>
+ #include <d3d12.h>
+ 
+-#include <Windows.h>
++#include <windows.h>
+ #include <wrl/client.h>
+ 
+ #include <iostream>
+--- a/src/gui/rt64_inspector.h
++++ b/src/gui/rt64_inspector.h
+@@ -8,7 +8,7 @@
+ #include <filesystem>
+ 
+ #ifdef _WIN32
+-#include <Windows.h>
++#include <windows.h>
+ #endif
+ 
+ #include "common/rt64_common.h"
+--- a/src/hle/rt64_application_window.cpp
++++ b/src/hle/rt64_application_window.cpp
+@@ -6,11 +6,12 @@
+ 
+ #include <cassert>
+ #include <stdio.h>
+-#include <SDL.h>
++/* [IJIM pcWinDeploy mingw-xbuild] SDL3 headers live under SDL3/. */
++#include <SDL3/SDL.h>
+ 
+ #if defined(_WIN32)
+-#   include <Windows.h>
+-#   include <ShellScalingAPI.h>
++#   include <windows.h>
++#   include <shellscalingapi.h>
+ #elif defined(__linux__)
+ #   define Status int
+ #   if !defined(RT64_SDL_WINDOW_VULKAN)
+--- a/src/hle/rt64_application_window.h
++++ b/src/hle/rt64_application_window.h
+@@ -6,7 +6,7 @@
+ 
+ #include "common/rt64_plume.h"
+ #ifdef _WIN32
+-#include <Windows.h>
++#include <windows.h>
+ #elif defined(__APPLE__)
+ #include "apple/rt64_apple.h"
+ #include "plume_apple.h"
+--- a/src/common/rt64_mapped_file.h
++++ b/src/common/rt64_mapped_file.h
+@@ -7,7 +7,7 @@
+ #include <filesystem>
+ 
+ #if defined(_WIN32)
+-#   include <Windows.h>
++#   include <windows.h>
+ #else
+ #   include <sys/mman.h>
+ #endif
+--- a/src/common/rt64_sommelier.h
++++ b/src/common/rt64_sommelier.h
+@@ -6,7 +6,7 @@
+ 
+ #if defined(_WIN32)
+ 
+-#include <Windows.h>
++#include <windows.h>
+ 
+ namespace RT64 {
+     struct Sommelier {
+--- a/src/common/rt64_dynamic_libraries.cpp
++++ b/src/common/rt64_dynamic_libraries.cpp
+@@ -8,7 +8,7 @@
+ #include <filesystem>
+ 
+ #if defined(_WIN32)
+-#   include <Windows.h>
++#   include <windows.h>
+ #   include "utf8conv/utf8conv.h"
+ #endif
+ 
+--- a/src/common/rt64_thread.cpp
++++ b/src/common/rt64_thread.cpp
+@@ -8,7 +8,7 @@
+ #include <thread>
+ 
+ #if defined(_WIN64)
+-#   include <Windows.h>
++#   include <windows.h>
+ #   include "utf8conv/utf8conv.h"
+ #elif defined(__linux__)
+ #   include <pthread.h>
+--- a/src/common/rt64_user_paths.cpp
++++ b/src/common/rt64_user_paths.cpp
+@@ -8,7 +8,7 @@
+ #   include <unistd.h>
+ #   include <pwd.h>
+ #elif defined(_WIN32)
+-#   include <Shlobj.h>
++#   include <shlobj.h>
+ #elif defined(__APPLE__)
+ #   include "apple/rt64_apple.h"
+ #endif
+--- a/src/render/rt64_optimus.cpp
++++ b/src/render/rt64_optimus.cpp
+@@ -4,7 +4,13 @@
+ 
+ #ifdef _WIN32
+ 
+-#include <Windows.h>
++#include <windows.h>
++
++/* [IJIM pcWinDeploy mingw-xbuild] MinGW does not define the MSVC
++ * _declspec alias; map it to __declspec. */
++#ifndef _declspec
++#define _declspec(x) __declspec(x)
++#endif
+ 
+ extern "C" {
+     // Exporting this flag indicates to the NVIDIA driver that it should prefer using the high performance device.
+--- a/src/render/rt64_shader_compiler.h
++++ b/src/render/rt64_shader_compiler.h
+@@ -6,7 +6,7 @@
+ 
+ #if defined(_WIN32)
+ 
+-#include <Windows.h>
++#include <windows.h>
+ #include <dxcapi.h>
+ 
+ #include <string>
+--- a/src/render/rt64_native_target.cpp
++++ b/src/render/rt64_native_target.cpp
+@@ -6,6 +6,12 @@
+ #include <cstdlib>
+ #include <cstring>
+ #include <unistd.h>
++
++/* [IJIM pcWinDeploy mingw-xbuild] gettid() is glibc-only; the fbResize
++ * trace lines below only need a thread id for correlation. */
++#if defined(_WIN32)
++#define gettid() ((long)GetCurrentThreadId())
++#endif
+ 
+ #include "rt64_native_target.h"
+ 
+--- a/src/render/rt64_render_target.cpp
++++ b/src/render/rt64_render_target.cpp
+@@ -8,6 +8,11 @@
+ #include <cstdio>
+ #include <cstdlib>
+ #include <unistd.h>
++
++/* [IJIM pcWinDeploy mingw-xbuild] gettid() is glibc-only (fbz traces). */
++#if defined(_WIN32)
++#define gettid() ((long)GetCurrentThreadId())
++#endif
+ 
+ #include "gbi/rt64_f3d.h"
+ #include "shared/rt64_fb_common.h"
+--- a/src/render/rt64_shader_compiler.cpp
++++ b/src/render/rt64_shader_compiler.cpp
+@@ -9,17 +9,36 @@
+ 
+ #include "common/rt64_common.h"
+ 
++/* [IJIM pcWinDeploy mingw-xbuild] MinGW GCC emits references to
++ * __mingw_uuidof<IDxc*>() specializations that are never instantiated
++ * for these vendored interfaces (link: undefined reference). Pass the
++ * IIDs explicitly under MinGW — values transcribed from the
++ * CROSS_PLATFORM_UUIDOF specs in contrib/dxc/inc/dxcapi.h. MSVC and
++ * other compilers keep __uuidof exactly as upstream. */
++#if defined(__MINGW32__)
++static const GUID IJIM_IID_IDxcCompiler = {0x8c210bf3, 0x011f, 0x4422, {0x8d, 0x70, 0x6f, 0x9a, 0xcb, 0x8d, 0xb6, 0x17}};
++static const GUID IJIM_IID_IDxcUtils = {0x4605c4cb, 0x2019, 0x492a, {0xad, 0xa4, 0x65, 0xf2, 0x0b, 0xb7, 0xd6, 0x7f}};
++static const GUID IJIM_IID_IDxcLinker = {0xf1b5be2a, 0x62dd, 0x4327, {0xa1, 0xc2, 0x42, 0xac, 0x1e, 0x1e, 0x78, 0xe6}};
++#define IJIM_UUIDOF_IDxcCompiler (IJIM_IID_IDxcCompiler)
++#define IJIM_UUIDOF_IDxcUtils (IJIM_IID_IDxcUtils)
++#define IJIM_UUIDOF_IDxcLinker (IJIM_IID_IDxcLinker)
++#else
++#define IJIM_UUIDOF_IDxcCompiler __uuidof(IDxcCompiler)
++#define IJIM_UUIDOF_IDxcUtils __uuidof(IDxcUtils)
++#define IJIM_UUIDOF_IDxcLinker __uuidof(IDxcLinker)
++#endif
++
+ namespace RT64 {
+     // ShaderCompiler
+ 
+     ShaderCompiler::ShaderCompiler() {
+-        HRESULT res = DxcCreateInstance(CLSID_DxcCompiler, __uuidof(IDxcCompiler), (void **)(&dxcCompiler));
++        HRESULT res = DxcCreateInstance(CLSID_DxcCompiler, IJIM_UUIDOF_IDxcCompiler, (void **)(&dxcCompiler));
+         if (FAILED(res)) {
+             fprintf(stderr, "DxcCreateInstance(DxcCompiler) failed with error code 0x%lX.\n", res);
+             return;
+         }
+ 
+-        res = DxcCreateInstance(CLSID_DxcUtils, __uuidof(IDxcUtils), (void **)(&dxcUtils));
++        res = DxcCreateInstance(CLSID_DxcUtils, IJIM_UUIDOF_IDxcUtils, (void **)(&dxcUtils));
+         if (FAILED(res)) {
+             fprintf(stderr, "DxcCreateInstance(DxcUtils) failed with error code 0x%lX.\n", res);
+             return;
+@@ -102,7 +121,7 @@
+         const wchar_t **libraryBlobNames, uint32_t libraryBlobCount, IDxcBlob **shaderBlob) const 
+     {
+         IDxcLinker *dxcLinker = nullptr;
+-        HRESULT res = DxcCreateInstance(CLSID_DxcLinker, __uuidof(IDxcLinker), (void **)(&dxcLinker));
++        HRESULT res = DxcCreateInstance(CLSID_DxcLinker, IJIM_UUIDOF_IDxcLinker, (void **)(&dxcLinker));
+         if (FAILED(res)) {
+             fprintf(stderr, "DxcCreateInstance(DxcLinker) failed with error code 0x%lX.\n", res);
+             return;
+--- a/src/contrib/dxc/inc/dxcapi.h
++++ b/src/contrib/dxc/inc/dxcapi.h
+@@ -24,6 +24,22 @@
+ #endif
+ 
+ #ifdef _WIN32
++
++/* [IJIM pcWinDeploy mingw-xbuild] SAL annotations are not defined by
++ * mingw-w64's windows.h chain (_Maybenull_ census: the only SAL tokens
++ * in this header are _In_/_Out_/_Maybenull_). Define empty under
++ * non-MSVC so the declarations parse; MSVC keeps real SAL. */
++#if !defined(_MSC_VER)
++#ifndef _In_
++#define _In_
++#endif
++#ifndef _Out_
++#define _Out_
++#endif
++#ifndef _Maybenull_
++#define _Maybenull_
++#endif
++#endif
+ 
+ #ifndef CROSS_PLATFORM_UUIDOF
+ // Warning: This macro exists in WinAdapter.h as well
+--- a/src/common/rt64_tmem_hasher.h
++++ b/src/common/rt64_tmem_hasher.h
+@@ -23,7 +23,9 @@
+         __assume(0);
+     }
+ #endif
+-#elif defined(__GNUC__) && (__GNUC__ >= 4) && defined(__LP64__)
++/* [IJIM pcWinDeploy mingw-xbuild] MinGW GCC defines neither __LP64__
++ * nor _LP64__ (probe-verified -dM); __x86_64__ is the x86_64 marker. */
++#elif defined(__GNUC__) && (__GNUC__ >= 4) && (defined(__LP64__) || defined(_LP64__) || defined(__x86_64__))
+     return (unsigned)__builtin_ctzll(val);
+ #elif defined(__ICCARM__)
+     return (unsigned)__builtin_ctzll(val);

@@ -1,0 +1,48 @@
+/* pc_gfx.h — graphics HLE surface (RT64 path).
+ *
+ * The game submits F3D display lists via RSP tasks (DPQ). This port does NOT
+ * emulate the RSP/RDP in software: display lists are handed to RT64
+ * (third_party/rt64, optional CMake component PC_PORT_RT64) which executes
+ * them on Vulkan. Texture/geometry *data* still flows through the guest
+ * memory mirror (pc_guestmem.h); RT64 consumes guest-physical buffers.
+ *
+ * Integration contract (phase 2, when PC_PORT_RT64=ON):
+ *   - pc_gfx_init(): create the RT64 renderer + window (Phase 2a:
+ *     vendored RT64 locally ported to SDL3; system SDL3 required).
+ *   - pc_gfx_submit_dl(dram_addr, dram_len): execute one F3D display list
+ *     rooted at a guest physical DMA address; RT64 reads RDram through the
+ *     mirror. Frame completion swaps the VI framebuffer origin.
+ * Until RT64 is wired, the stub in src/gfx/pc_gfx_stub.c counts submissions
+ * and reads nothing — explicitly a placeholder, never a silent black screen
+ * passed off as rendering.
+ */
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+int pc_gfx_init(void);
+void pc_gfx_submit_dl(uint32_t dram_phys, size_t dram_len);
+unsigned pc_gfx_submitted_count(void);
+void pc_gfx_shutdown(void);
+/* Present one frame (RT64 updateScreen) and capture the window via an
+ * X11 root grab to <prefix>_<seq>.png. Returns 0 on capture, -1 when the
+ * backend cannot capture (stub). Screenshot evidence for boot milestones. */
+int pc_gfx_capture_png(const char *prefix, unsigned seq);
+/* [ws2Window] Single-window seams for the interactive overlay:
+ * fullscreen applies to RT64's actual game window (the only SDL
+ * window in interactive mode); window_id feeds synthetic test-event
+ * targeting. Both return -1/0 loudly-logged when no RT64 window
+ * exists (stub backend, pre-init, or offscreen refusal). */
+int pc_gfx_set_fullscreen(int on);
+uint32_t pc_gfx_window_id(void);
+/* [ws5Pack] Host-window resize from user config (0 = refuse). */
+int pc_gfx_set_window_size(int w, int h);
+
+#ifdef __cplusplus
+}
+#endif

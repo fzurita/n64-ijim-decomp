@@ -1,0 +1,209 @@
+--- a/third_party/prdp_src/parallel-rdp/command_ring.hpp
++++ b/third_party/prdp_src/parallel-rdp/command_ring.hpp
+@@ -22,6 +22,7 @@
+ 
+ #pragma once
+ 
++#include <atomic>
+ #include <thread>
+ #include <mutex>
+ #include <condition_variable>
+@@ -54,9 +55,12 @@
+ 	std::condition_variable cond;
+ 
+ 	std::vector<uint32_t> ring;
+-	uint64_t write_count = 0;
+-	uint64_t read_count = 0;
+-	uint64_t completed_count = 0;
++	std::atomic<uint64_t> write_count{0};
++	std::atomic<uint64_t> read_count{0};
++	std::atomic<uint64_t> completed_count{0};
++	std::atomic<bool> consumer_waiting{false};
++	std::atomic<bool> producer_waiting{false};
++	std::atomic<bool> drain_waiting{false};
+ 
+ 	void thread_loop();
+ 	void teardown_thread();
+--- a/third_party/prdp_src/parallel-rdp/command_ring.cpp
++++ b/third_party/prdp_src/parallel-rdp/command_ring.cpp
+@@ -38,8 +38,12 @@
+ 	teardown_thread();
+ 	processor = processor_;
+ 	ring.resize(count);
+-	write_count = 0;
+-	read_count = 0;
++	write_count.store(0, std::memory_order_relaxed);
++	read_count.store(0, std::memory_order_relaxed);
++	completed_count.store(0, std::memory_order_relaxed);
++	consumer_waiting.store(false, std::memory_order_relaxed);
++	producer_waiting.store(false, std::memory_order_relaxed);
++	drain_waiting.store(false, std::memory_order_relaxed);
+ #ifdef PARALLEL_RDP_SHADER_DIR
+ 	global_handles = std::move(global_handles_);
+ #endif
+@@ -62,25 +66,41 @@
+ 
+ void CommandRing::drain()
+ {
++	uint64_t w = write_count.load(std::memory_order_relaxed);
++	if (completed_count.load(std::memory_order_acquire) == w)
++		return;
+ 	std::unique_lock<std::mutex> holder{lock};
+-	cond.wait(holder, [this]() {
+-		return write_count == completed_count;
++	drain_waiting.store(true, std::memory_order_seq_cst);
++	cond.wait(holder, [this, w]() {
++		return completed_count.load(std::memory_order_seq_cst) >= w;
+ 	});
++	drain_waiting.store(false, std::memory_order_relaxed);
+ }
+ 
+ void CommandRing::enqueue_command(unsigned num_words, const uint32_t *words)
+ {
+-	std::unique_lock<std::mutex> holder{lock};
+-	cond.wait(holder, [this, num_words]() {
+-		return write_count + num_words + 1 <= read_count + ring.size();
+-	});
++	uint64_t w = write_count.load(std::memory_order_relaxed);
++	if (w + num_words + 1 > read_count.load(std::memory_order_acquire) + ring.size())
++	{
++		std::unique_lock<std::mutex> holder{lock};
++		producer_waiting.store(true, std::memory_order_seq_cst);
++		cond.wait(holder, [this, w, num_words]() {
++			return w + num_words + 1 <= read_count.load(std::memory_order_seq_cst) + ring.size();
++		});
++		producer_waiting.store(false, std::memory_order_relaxed);
++	}
+ 
+ 	size_t mask = ring.size() - 1;
+-	ring[write_count++ & mask] = num_words;
++	ring[w++ & mask] = num_words;
+ 	for (unsigned i = 0; i < num_words; i++)
+-		ring[write_count++ & mask] = words[i];
++		ring[w++ & mask] = words[i];
+ 
+-	cond.notify_one();
++	write_count.store(w, std::memory_order_seq_cst);
++	if (consumer_waiting.load(std::memory_order_seq_cst))
++	{
++		std::lock_guard<std::mutex> holder{lock};
++		cond.notify_all();
++	}
+ }
+ 
+ void CommandRing::thread_loop()
+@@ -97,18 +117,31 @@
+ 	std::vector<uint32_t> tmp_buffer;
+ 	tmp_buffer.reserve(64);
+ 	size_t mask = ring.size() - 1;
++	uint64_t r = read_count.load(std::memory_order_relaxed);
+ 
+ 	for (;;)
+ 	{
+ 		bool is_idle = false;
++		uint64_t w = write_count.load(std::memory_order_acquire);
++		if (r == w)
+ 		{
++			completed_count.store(r, std::memory_order_seq_cst);
++			if (drain_waiting.load(std::memory_order_seq_cst) ||
++			    producer_waiting.load(std::memory_order_seq_cst))
++			{
++				std::lock_guard<std::mutex> holder{lock};
++				cond.notify_all();
++			}
++
+ 			std::unique_lock<std::mutex> holder{lock};
+-			if (cond.wait_for(holder, std::chrono::microseconds(500), [this]() { return write_count > read_count; }))
++			consumer_waiting.store(true, std::memory_order_seq_cst);
++			bool has_work = cond.wait_for(holder, std::chrono::microseconds(500), [this, r]() {
++				return write_count.load(std::memory_order_seq_cst) > r;
++			});
++			consumer_waiting.store(false, std::memory_order_relaxed);
++			if (has_work)
+ 			{
+-				uint32_t num_words = ring[read_count++ & mask];
+-				tmp_buffer.resize(num_words);
+-				for (uint32_t i = 0; i < num_words; i++)
+-					tmp_buffer[i] = ring[read_count++ & mask];
++				w = write_count.load(std::memory_order_acquire);
+ 			}
+ 			else
+ 			{
+@@ -120,15 +153,36 @@
+ 			}
+ 		}
+ 
+-		if (tmp_buffer.empty())
+-			break;
++		if (is_idle)
++		{
++			processor->enqueue_command_direct(tmp_buffer.size(), tmp_buffer.data());
++			continue;
++		}
+ 
+-		processor->enqueue_command_direct(tmp_buffer.size(), tmp_buffer.data());
+-		if (!is_idle)
++		while (r < w)
+ 		{
+-			std::lock_guard<std::mutex> holder{lock};
+-			completed_count = read_count;
+-			cond.notify_one();
++			uint32_t num_words = ring[r++ & mask];
++			if (num_words == 0)
++			{
++				read_count.store(r, std::memory_order_seq_cst);
++				completed_count.store(r, std::memory_order_seq_cst);
++				if (drain_waiting.load(std::memory_order_seq_cst))
++				{
++					std::lock_guard<std::mutex> holder{lock};
++					cond.notify_all();
++				}
++				return;
++			}
++			tmp_buffer.resize(num_words);
++			for (uint32_t i = 0; i < num_words; i++)
++				tmp_buffer[i] = ring[r++ & mask];
++			read_count.store(r, std::memory_order_seq_cst);
++			if (producer_waiting.load(std::memory_order_seq_cst))
++			{
++				std::lock_guard<std::mutex> holder{lock};
++				cond.notify_all();
++			}
++			processor->enqueue_command_direct(tmp_buffer.size(), tmp_buffer.data());
+ 		}
+ 	}
+ }
+--- a/third_party/prdp_src/parallel-rdp/rdp_device.cpp
++++ b/third_party/prdp_src/parallel-rdp/rdp_device.cpp
+@@ -154,7 +154,7 @@
+ #ifdef PARALLEL_RDP_SHADER_DIR
+ 				Granite::Global::create_thread_context(),
+ #endif
+-				this, 4 * 1024);
++				this, 16 * 1024);
+ 	}
+ 
+ 	if (const char *env = getenv("PARALLEL_RDP_BENCH"))
+--- a/third_party/prdp_src/parallel-rdp/rdp_renderer.cpp
++++ b/third_party/prdp_src/parallel-rdp/rdp_renderer.cpp
+@@ -206,9 +206,20 @@
+ 			LOGW("Current proprietary Qcom driver is known to be buggy with 8/16-bit integer arithmetic, disabling support for time being.\n");
+ 			allow_small_types = false;
+ 		}
++		else if (int(features.driver_id) == 23 /* VK_DRIVER_ID_MESA_DOZEN */)
++		{
++			LOGW("Mesa Dozen (Direct3D12) DXIL compute is much faster without 8/16-bit integer arithmetic.\n");
++			allow_small_types = false;
++		}
+ 
+ 		// Intel ANV *must* use small integer arithmetic, or it doesn't pass test suite.
+ 	}
++	if (!forces_small_types && allow_small_types &&
++	    strstr(device->get_gpu_properties().deviceName, "Direct3D12") != nullptr)
++	{
++		LOGW("Direct3D12 device detected; disabling 8/16-bit integer arithmetic for DXIL compute speed.\n");
++		allow_small_types = false;
++	}
+ 
+ 	if (!allow_small_types)
+ 	{

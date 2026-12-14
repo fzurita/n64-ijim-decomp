@@ -1,0 +1,178 @@
+# rt64_fbpresent.patch -- IJIM FB presentation selection in
+# PresentQueue (see FBPRESENT_FINDINGS.md, R-OU1).
+# Applied by tools/vendor_rt64.sh LAST (after rt64_nabooguard.patch).
+#
+# Census anatomy (IJIM_FBPRESENT_TRACE=1 leg, submits 3411..5221,
+# VI width 256 phase): fbSize=256x256 at both VI buffers
+# (0x277000 / 0x25b000, origins 0x277200/0x25b200, status 0x3116).
+# The 0x25b000 buffer is DL-rendered (target 768x669 at 3x scale,
+# fb 256x223); the 0x277000 buffer NEVER acquires a DL framebuffer
+# (find() misses on every present, 98 scratch presents vs 128
+# rendered in one leg, perfect alternation to leg end). The
+# scratch fallback then uploads guest RAM at 0x277000 -- which lies
+# inside the retired 448-wide FB allocation (0x229000 + 448*415*2
+# = 0x284c80 span) -- so stale 448-stride pixels are reinterpreted
+# at 256 stride: the tan horizontal bands. Width mismatch
+# (foundFb.width != VI fbSize.x) never occurs (0/226 presents);
+# the width-keyed guard below is therefore defensive only.
+#
+# Fix, both in PresentQueue::threadPresent:
+#  1. Width-keyed find: a found framebuffer whose width/siz differs
+#     from the live VI fbSize/fbSiz is treated as not-found (mirrors
+#     State::updateScreen's compatibility refusal), falling through
+#     to scratch/fallback instead of presenting a mismatched
+#     texture with wrong videoResolution/textureResolution.
+#  2. Latest-rendered fallback: when no DL framebuffer exists at
+#     the VI address, present the most recently written
+#     framebuffer at the live VI width/siz that the VI has
+#     actually presented before (viHistory double-buffer
+#     alternates), instead of scratch-uploading stale RAM. CPU-RAM
+#     framebuffers with no rendered alternate keep the scratch
+#     path untouched. flushGuard live-VI writeback semantics and
+#     walkbound caps are untouched.
+#
+# Census: IJIM_FBPRESENT_TRACE=1 logs per present the VI
+# origin/width/status/fbAddress/fbSize/fbSiz, found framebuffer,
+# branch, resolved color target dims, and fallback decisions.
+# Default OFF.
+--- a/src/hle/rt64_present_queue.cpp
++++ b/src/hle/rt64_present_queue.cpp
+@@ -138,6 +138,10 @@
+         // Present the VI specified by the event.
+         // Attempt to find the matching framebuffer for the VI based on the origin address.
+         // If that fails, we look at the shared storage.
++        // [IJIM fbPresent] Census latch (see patch header).
++        static const bool ijimFbPresentTrace = (std::getenv("IJIM_FBPRESENT_TRACE") != nullptr);
++        static uint64_t ijimFbPresentSeq = 0;
++        const uint64_t ijimFbPresentThis = ++ijimFbPresentSeq;
+         const bool viVisible = present.screenVI.visible();
+         hlslpp::uint2 fbSize = viVisible ? present.screenVI.fbSize() : hlslpp::uint2();
+         if (viVisible && (fbSize.x > 0) && (fbSize.y > 0)) {
+@@ -147,6 +151,38 @@
+             }
+ 
+             Framebuffer *presentFb = viFb;
++
++            // [IJIM fbPresent] Width-keyed presentation (see patch
++            // header): find() is address-keyed only, so a DL
++            // framebuffer created at a different width than the
++            // live VI would be presented with mismatched
++            // videoResolution/textureResolution. Treat width/siz
++            // mismatch as not-found so the scratch path uploads
++            // guest RAM at the live VI stride. Matching widths
++            // keep the rendered path untouched.
++            const bool ijimWidthMismatch = (viFb != nullptr) &&
++                ((uint32_t(viFb->width) != uint32_t(fbSize.x)) || (viFb->siz != present.screenVI.fbSiz()));
++            if (ijimFbPresentTrace) {
++                const uint32_t ijimFbW = viFb ? uint32_t(viFb->width) : 0u;
++                const uint32_t ijimFbH = viFb ? uint32_t(viFb->height) : 0u;
++                const uint32_t ijimFbSiz = viFb ? uint32_t(viFb->siz) : 0u;
++                const uint32_t ijimFbAddr = viFb ? uint32_t(viFb->addressStart) : 0u;
++                fprintf(stderr, "[fbpresent] seq=%llu VI(origin=0x%x width=%u status=0x%x fbAddr=0x%x fbSize=%ux%u fbSiz=%u hReg=0x%x/0x%x vReg=0x%x/0x%x xT=0x%x yT=0x%x) foundFb=%s addr=0x%x w=%u h=%u siz=%u mismatch=%d branch=%s storage=%zu\n",
++                    (unsigned long long)ijimFbPresentThis, uint32_t(present.screenVI.origin), uint32_t(present.screenVI.width),
++                    uint32_t(present.screenVI.status.word), uint32_t(present.screenVI.fbAddress()), uint32_t(fbSize.x), uint32_t(fbSize.y),
++                    uint32_t(present.screenVI.fbSiz()), uint32_t(present.screenVI.hRegion.word), uint32_t(present.screenVI.hRegion.word),
++                    uint32_t(present.screenVI.vRegion.word), uint32_t(present.screenVI.vRegion.word),
++                    uint32_t(present.screenVI.xTransform.word), uint32_t(present.screenVI.yTransform.word),
++                    viFb ? "yes" : "no",
++                    ijimFbAddr, ijimFbW, ijimFbH, ijimFbSiz, ijimWidthMismatch ? 1 : 0,
++                    ijimWidthMismatch ? "scratch(width-mismatch)" : (viFb ? "rendered" : "scratch(no-fb)"),
++                    present.storage.size());
++                fflush(stderr);
++            }
++            if (ijimWidthMismatch) {
++                viFb = nullptr;
++                presentFb = nullptr;
++            }
+             
+             // Show the framebuffer the debugger has requested instead.
+             if (present.debuggerFramebuffer.view) {
+@@ -219,6 +255,63 @@
+                 }
+             }
+             else {
++                // [IJIM fbPresent] Latest-rendered fallback (see patch
++                // header): no DL framebuffer exists at the VI address
++                // (find missed), so scratch-uploading guest RAM would
++                // present whatever stale allocation previously occupied
++                // that range, reinterpreted at VI stride. If another
++                // framebuffer was rendered at the live VI width/siz,
++                // present the most recently written such target.
++                Framebuffer *ijimFallbackFb = nullptr;
++                for (auto &ijimEntry : fbManager.framebuffers) {
++                    Framebuffer &ijimCand = ijimEntry.second;
++                    if ((uint32_t(ijimCand.width) != uint32_t(fbSize.x)) || (ijimCand.siz != present.screenVI.fbSiz())) {
++                        continue;
++                    }
++                    if (ijimCand.isLastWriteDifferent(Framebuffer::Type::Color)) {
++                        continue;
++                    }
++                    // Restrict to buffers the VI has actually presented
++                    // (double-buffer alternates): never substitute an
++                    // unrelated offscreen render target for CPU RAM.
++                    bool ijimCandInHistory = false;
++                    for (size_t ijimH = 0; ijimH < viHistory.history.size(); ijimH++) {
++                        if (viHistory.history[ijimH].vi.fbAddress() == ijimCand.addressStart) {
++                            ijimCandInHistory = true;
++                            break;
++                        }
++                    }
++                    if (!ijimCandInHistory) {
++                        continue;
++                    }
++                    if ((ijimFallbackFb == nullptr) || (ijimCand.lastWriteTimestamp > ijimFallbackFb->lastWriteTimestamp)) {
++                        ijimFallbackFb = &ijimCand;
++                    }
++                }
++                bool ijimUseFallback = false;
++                if (ijimFallbackFb != nullptr) {
++                    RenderTargetKey ijimFallbackKey(ijimFallbackFb->addressStart, ijimFallbackFb->width, ijimFallbackFb->siz, Framebuffer::Type::Color);
++                    RenderTarget *ijimFallbackTarget = &targetManager.get(ijimFallbackKey, true);
++                    if (!ijimFallbackTarget->isEmpty() && (uint32_t(ijimFallbackTarget->width) >= uint32_t(fbSize.x))) {
++                        ijimUseFallback = true;
++                        colorTarget = ijimFallbackTarget;
++                        lockedWorkloadMutex = true;
++                        ext.sharedResources->workloadMutex.lock();
++                        if (ijimFbPresentTrace) {
++                            fprintf(stderr, "[fbpresent-fallback] seq=%llu VI(origin=0x%x width=%u fbAddr=0x%x fbSize=%ux%u) cand(addr=0x%x w=%u h=%u siz=%u ts=%llu) instead of scratch RAM %zu bytes\n",
++                                (unsigned long long)ijimFbPresentThis, uint32_t(present.screenVI.origin), uint32_t(present.screenVI.width),
++                                uint32_t(present.screenVI.fbAddress()), uint32_t(fbSize.x), uint32_t(fbSize.y),
++                                uint32_t(ijimFallbackFb->addressStart), uint32_t(ijimFallbackFb->width), uint32_t(ijimFallbackFb->height),
++                                uint32_t(ijimFallbackFb->siz), (unsigned long long)ijimFallbackFb->lastWriteTimestamp,
++                                present.storage.size());
++                            fflush(stderr);
++                        }
++                        if (!present.paused && (viHistory.top().vi != present.screenVI)) {
++                            viHistory.pushVI(present.screenVI, ijimFallbackFb->width);
++                        }
++                    }
++                }
++                if (!ijimUseFallback) {
+                 uint32_t fbAddress = present.screenVI.fbAddress();
+ 
+                 // Use a scratch framebuffer to upload the RAM to the render target.
+@@ -267,9 +360,24 @@
+                 if (!present.paused && (viHistory.top().vi != present.screenVI)) {
+                     viHistory.pushVI(present.screenVI, fbSize.x);
+                 }
++                }
+             }
+         }
+ 
++        // [IJIM fbPresent] Resolved color target for this present (the
++        // texture VIRenderer samples with textureResolution = target
++        // dims while videoResolution = VI fbSize).
++        if (ijimFbPresentTrace && viVisible) {
++            fprintf(stderr, "[fbpresent-target] seq=%llu target=%s addrForName=0x%x w=%u h=%u tex=%s\n",
++                (unsigned long long)ijimFbPresentThis,
++                colorTarget ? "yes" : "no",
++                colorTarget ? uint32_t(colorTarget->addressForName) : 0u,
++                colorTarget ? uint32_t(colorTarget->width) : 0u,
++                colorTarget ? uint32_t(colorTarget->height) : 0u,
++                (colorTarget && colorTarget->texture) ? "yes" : "no");
++            fflush(stderr);
++        }
++
+         // Create the framebuffers if necessary.
+         if (swapChainFramebuffers.empty()) {
+             uint32_t textureCount = ext.swapChain->getTextureCount();

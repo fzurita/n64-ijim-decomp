@@ -1,0 +1,416 @@
+# rt64_offline.patch -- IJIM offline/headless RT64 support.
+# Applied by tools/vendor_rt64.sh AFTER patches/rt64_sdl3.patch.
+#
+# What it does:
+#  1. plume: RenderSwapChainDesc.headless flag; Vulkan swap-chain images
+#     gain TRANSFER_SRC when headless; Vulkan copyTextureRegion gains the
+#     texture->buffer branch (vkCmdCopyImageToBuffer) that upstream
+#     plume lacks (only buffer->texture placed-footprint existed).
+#  2. RT64 Application: ApplicationConfiguration.offlineMode threads to
+#     the swap-chain desc (headless, no present-wait) and to PresentQueue;
+#     new offlineCaptureSeq()/waitOfflineCapture() accessors publish the
+#     present thread's final-image copies from SharedQueueResources;
+#     processDisplayLists passes dlEnd to the HLE interpreter
+#     (titleRaster span-end bound, see rt64_naboo.patch interpreter hunk).
+#  3. PresentQueue: after the present worker fence wait it copies the
+#     completed final image to a readback buffer and publishes tight
+#     BGRA8 pixels. titleRaster fixes (2026-12-12, execution-proven):
+#     - manual swap-image cycling in offline mode: no
+#       vkAcquireNextImageKHR (it blocks with UINT64_MAX once every
+#       image is acquired and none is presented -- the seq>=3 readback
+#       timeout) and no vkQueuePresentKHR to the FIFO headless surface
+#       (intermittent stalls); image 0 is reused after the readback
+#       fence, with no acquire/signal semaphores.
+#     - scratch-branch rendered-target preservation: when the shared
+#       FramebufferManager never learned a VI framebuffer (RDP-only
+#       writes generate no RAM-change operations), find() misses but
+#       the RenderTargetManager target for the exact VI key already
+#       holds the DL-rendered frame; present it instead of resizing/
+#       clearing that same target and uploading stale guest RAM.
+#
+# The SDL window still exists (RT64 creates it unconditionally) but the
+# host side forces SDL_VIDEODRIVER=offscreen, so it is never mapped to a
+# display and SDL_Vulkan_CreateSurface yields a headless surface.
+# D3D12/Metal plume backends are NOT patched (Linux/Vulkan lane only).
+--- a/src/contrib/plume/plume_render_interface_types.h
++++ b/src/contrib/plume/plume_render_interface_types.h
+@@ -1143,6 +1143,10 @@
+         RenderWindow renderWindow = {};
+         RenderFormat format = RenderFormat::UNKNOWN;
+         uint32_t textureCount = 0;
++        // [IJIM offline] Headless-surface swap chain: images are render
++        // targets only (never presented to a display); TRANSFER_SRC is
++        // added so the final image can be copied to a readback buffer.
++        bool headless = false;
+ 
+         // The capability for presentWait must be supported by the RenderDevice.
+         bool enablePresentWait = false;
+--- a/src/contrib/plume/plume_vulkan.cpp
++++ b/src/contrib/plume/plume_vulkan.cpp
+@@ -2339,6 +2339,10 @@
+         createInfo.imageExtent.height = height;
+         createInfo.imageArrayLayers = 1;
+         createInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
++        // [IJIM offline] Headless swap chains double as readback sources.
++        if (desc.headless) {
++            createInfo.imageUsage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
++        }
+         createInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
+         createInfo.preTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
+         createInfo.compositeAlpha = pickedAlphaFlag;
+@@ -3208,7 +3212,42 @@
+         const VulkanTexture *srcTexture = static_cast<const VulkanTexture *>(srcLocation.texture);
+         const VulkanBuffer *dstBuffer = static_cast<const VulkanBuffer *>(dstLocation.buffer);
+         const VulkanBuffer *srcBuffer = static_cast<const VulkanBuffer *>(srcLocation.buffer);
+-        if ((dstLocation.type == RenderTextureCopyType::SUBRESOURCE) && (srcLocation.type == RenderTextureCopyType::PLACED_FOOTPRINT)) {
++        if ((dstLocation.type == RenderTextureCopyType::PLACED_FOOTPRINT) && (srcLocation.type == RenderTextureCopyType::SUBRESOURCE)) {
++            // [IJIM offline] Texture -> buffer readback (vkCmdCopyImageToBuffer).
++            // PlacedFootprint describes the destination buffer layout; the
++            // source subresource extent is the footprint size (bounded by
++            // the source texture extent when srcBox is absent).
++            assert(dstBuffer != nullptr);
++            assert(srcTexture != nullptr);
++
++            const uint32_t blockWidth = RenderFormatBlockWidth(dstLocation.placedFootprint.format);
++            VkBufferImageCopy imageCopy = {};
++            imageCopy.bufferOffset = dstLocation.placedFootprint.offset;
++            imageCopy.bufferRowLength = ((dstLocation.placedFootprint.rowWidth + blockWidth - 1) / blockWidth) * blockWidth;
++            imageCopy.bufferImageHeight = ((dstLocation.placedFootprint.height + blockWidth - 1) / blockWidth) * blockWidth;
++            imageCopy.imageSubresource.aspectMask = toAspectFlags(srcTexture->desc.format, srcTexture->desc.flags);
++            imageCopy.imageSubresource.baseArrayLayer = srcLocation.subresource.arrayIndex;
++            imageCopy.imageSubresource.layerCount = 1;
++            imageCopy.imageSubresource.mipLevel = srcLocation.subresource.mipLevel;
++            if (srcBox != nullptr) {
++                imageCopy.imageOffset.x = srcBox->left;
++                imageCopy.imageOffset.y = srcBox->top;
++                imageCopy.imageOffset.z = srcBox->front;
++                imageCopy.imageExtent.width = uint32_t(srcBox->right - srcBox->left);
++                imageCopy.imageExtent.height = uint32_t(srcBox->bottom - srcBox->top);
++                imageCopy.imageExtent.depth = uint32_t(srcBox->back - srcBox->front);
++            }
++            else {
++                imageCopy.imageOffset.x = 0;
++                imageCopy.imageOffset.y = 0;
++                imageCopy.imageOffset.z = 0;
++                imageCopy.imageExtent.width = std::min(dstLocation.placedFootprint.width, srcTexture->desc.width);
++                imageCopy.imageExtent.height = std::min(dstLocation.placedFootprint.height, srcTexture->desc.height);
++                imageCopy.imageExtent.depth = std::min(dstLocation.placedFootprint.depth, srcTexture->desc.depth);
++            }
++            vkCmdCopyImageToBuffer(vk, srcTexture->vk, toImageLayout(srcTexture->textureLayout), dstBuffer->vk, 1, &imageCopy);
++        }
++        else if ((dstLocation.type == RenderTextureCopyType::SUBRESOURCE) && (srcLocation.type == RenderTextureCopyType::PLACED_FOOTPRINT)) {
+             assert(dstTexture != nullptr);
+             assert(srcBuffer != nullptr);
+ 
+--- a/src/hle/rt64_application.h
++++ b/src/hle/rt64_application.h
+@@ -41,6 +41,12 @@
+         bool detectDataPath = true;
+         bool useConfigurationFile = true;
+         bool developerMode = false; // [IJIM SDL3 port] programmatic override
++        // [IJIM offline] True offscreen mode: the swap chain is created
++        // headless (desc.headless), PresentQueue never presents and instead
++        // copies each final image into SharedQueueResources::offlinePixels.
++        // The caller is responsible for forcing a non-display SDL video
++        // driver (e.g. SDL_VIDEODRIVER=offscreen) before setup().
++        bool offlineMode = false;
+     };
+ 
+     struct Application : public ApplicationWindow::Listener {
+@@ -157,6 +163,12 @@
+         SetupResult setup(uint32_t threadId);
+         void processDisplayLists(uint8_t *memory, uint32_t dlStartAddress, uint32_t dlEndAddress, bool isHLE);
+         void updateScreen();
++        // [IJIM offline] Latest completed offline readback sequence (0 = none).
++        uint64_t offlineCaptureSeq() const;
++        // [IJIM offline] Block until a readback with sequence > afterSeq
++        // completes (bounded by timeoutMs), then copy its pixels out.
++        // Returns false on timeout / when offline mode is disabled.
++        bool waitOfflineCapture(uint64_t afterSeq, std::vector<uint8_t> &bgra, uint32_t &width, uint32_t &height, int timeoutMs);
+         void destroyShaderCache();
+         void updateMultisampling();
+         void end();
+--- a/src/hle/rt64_application.cpp
++++ b/src/hle/rt64_application.cpp
+@@ -330,8 +330,11 @@
+         swapChainDesc.renderWindow = appWindow->windowHandle;
+         swapChainDesc.format = RenderFormat::B8G8R8A8_UNORM;
+         swapChainDesc.textureCount = (userConfig.displayBuffering == UserConfiguration::DisplayBuffering::Triple) ? 3 : 2;
++        // [IJIM offline] Headless surface: images are render targets for
++        // readback only and are never presented (see PresentQueue).
++        swapChainDesc.headless = appConfig.offlineMode;
+ 
+-        if (device->getCapabilities().presentWait) {
++        if (!appConfig.offlineMode && device->getCapabilities().presentWait) {
+             // Enable present wait if supported by the device. We specify a max latency of 1 as we use it to wait right before the next
+             // presentation call is issued.
+             // 
+@@ -430,6 +433,7 @@
+         sharedQueueResources->setSwapChainRate(appWindow->getRefreshRate());
+         sharedQueueResources->renderTargetManager.setMultisampling(multisampling);
+         sharedQueueResources->renderTargetManager.setUsesHDR(usesHDR);
++        sharedQueueResources->offlineMode = appConfig.offlineMode; // [IJIM offline]
+ 
+         WorkloadQueue::External workloadExt;
+         workloadExt.device = device.get();
+@@ -459,6 +463,7 @@
+         presentExt.shaderLibrary = shaderLibrary.get();
+         presentExt.createdGraphicsAPI = chosenGraphicsAPI;
+         presentExt.swapChainPresentWaitEnabled = swapChainDesc.enablePresentWait;
++        presentExt.offline = appConfig.offlineMode; // [IJIM offline]
+         presentQueue->setup(presentExt);
+ 
+         // Configure the state to use all the created components.
+@@ -522,7 +527,7 @@
+ #       endif
+ 
+             if (isHLE) {
+-                interpreter->processDisplayLists(dlStartAddress, dlStart);
++                interpreter->processDisplayLists(dlStartAddress, dlStart, dlEnd);
+             }
+             else {
+                 interpreter->processRDPLists(dlStartAddress, dlStart, dlEnd);
+@@ -552,6 +557,35 @@
+         state->updateScreen(core.decodeVI(), false);
+     }
+ 
++    // [IJIM offline] Offline readback accessors (see rt64_application.h).
++    uint64_t Application::offlineCaptureSeq() const {
++        if (sharedQueueResources == nullptr) {
++            return 0;
++        }
++        const std::scoped_lock lock(sharedQueueResources->offlineMutex);
++        return sharedQueueResources->offlineCaptureSeq;
++    }
++
++    bool Application::waitOfflineCapture(uint64_t afterSeq, std::vector<uint8_t> &bgra, uint32_t &width, uint32_t &height, int timeoutMs) {
++        if ((sharedQueueResources == nullptr) || !sharedQueueResources->offlineMode) {
++            return false;
++        }
++
++        SharedQueueResources &shared = *sharedQueueResources;
++        std::unique_lock<std::mutex> lock(shared.offlineMutex);
++        const bool ready = shared.offlineCondition.wait_for(lock, std::chrono::milliseconds(timeoutMs), [&]() {
++            return shared.offlineCaptureSeq > afterSeq;
++        });
++        if (!ready) {
++            return false;
++        }
++
++        bgra = shared.offlinePixels;
++        width = shared.offlineWidth;
++        height = shared.offlineHeight;
++        return true;
++    }
++
+     void Application::destroyShaderCache() {
+         workloadQueue->waitForWorkloadId(state->workloadId);
+         presentQueue->waitForPresentId(state->presentId);
+--- a/src/hle/rt64_shared_queue_resources.h
++++ b/src/hle/rt64_shared_queue_resources.h
+@@ -4,7 +4,9 @@
+ 
+ #pragma once
+ 
++#include <condition_variable>
+ #include <mutex>
++#include <vector>
+ 
+ #include "common/rt64_common.h"
+ #include "common/rt64_emulator_configuration.h"
+@@ -58,6 +60,18 @@
+         std::condition_variable interpolatedCondition;
+         std::mutex workloadMutex;
+ 
++        // [IJIM offline] Final-image readback filled by the present thread
++        // (see PresentQueue::offlineReadback). offlinePixels is tight
++        // BGRA8 rows of offlineWidth x offlineHeight; offlineCaptureSeq
++        // increments once per completed copy.
++        bool offlineMode = false;
++        std::mutex offlineMutex;
++        std::condition_variable offlineCondition;
++        uint64_t offlineCaptureSeq = 0;
++        uint32_t offlineWidth = 0;
++        uint32_t offlineHeight = 0;
++        std::vector<uint8_t> offlinePixels;
++
+         void setSwapChainSize(uint32_t width, uint32_t height) {
+             std::scoped_lock<std::mutex> configurationLock(configurationMutex);
+             if ((swapChainWidth != width) || (swapChainHeight != height)) {
+--- a/src/hle/rt64_present_queue.h
++++ b/src/hle/rt64_present_queue.h
+@@ -28,6 +28,9 @@
+             const ShaderLibrary *shaderLibrary = nullptr;
+             UserConfiguration::GraphicsAPI createdGraphicsAPI = UserConfiguration::GraphicsAPI::OptionCount;
+             bool swapChainPresentWaitEnabled = false;
++            // [IJIM offline] Skip vkQueuePresentKHR; copy the final swap
++            // chain image to a readback buffer instead (offlineReadback).
++            bool offline = false;
+         };
+ 
+         External ext;
+@@ -54,6 +57,9 @@
+         std::vector<std::unique_ptr<RenderCommandSemaphore>> drawSemaphores;
+         std::unique_ptr<VIRenderer> viRenderer;
+         std::unique_ptr<Inspector> inspector;
++        // [IJIM offline] Lazily sized staging buffer for final-image copies.
++        std::unique_ptr<RenderBuffer> offlineReadbackBuffer;
++        uint64_t offlineReadbackBufferSize = 0;
+         ProfilingTimer presentProfiler = ProfilingTimer(120);
+         Timestamp presentTimestamp;
+         VIHistory viHistory;
+@@ -68,6 +74,9 @@
+         void waitForPresentId(uint64_t waitId);
+         void setup(const External &ext);
+         void threadPresent(const Present &present, bool &swapChainValid);
++        // [IJIM offline] Copy a completed swap chain texture to CPU memory
++        // and publish it in SharedQueueResources (bumps offlineCaptureSeq).
++        void offlineReadback(RenderTexture *texture);
+         void skipInterpolation();
+         void notifyPresentId(const Present &present);
+         void threadAdvanceBarrier();
+--- a/src/hle/rt64_present_queue.cpp
++++ b/src/hle/rt64_present_queue.cpp
+@@ -232,6 +232,18 @@
+ 
+                 RenderTargetKey colorTargetKey(fbAddress, scratchFb.width, scratchFb.siz, Framebuffer::Type::Color);
+                 colorTarget = &targetManager.get(colorTargetKey, true);
++                // [IJIM titleRaster] If DL rendering already produced a
++                // non-empty target for this exact VI key, present it
++                // instead of clearing it and uploading stale RAM. This
++                // happens when the shared FramebufferManager never
++                // learned the FB (RDP-only writes generate no RAM-change
++                // operations for performOperations), so find() above
++                // misses even though texrects drew into this target.
++                // The scratch path below keys the same target, so
++                // resize+clear would destroy the rendered frame.
++                bool haveRenderedTarget = !colorTarget->isEmpty() &&
++                    (uint32_t(colorTarget->width) == uint32_t(scratchFb.width));
++                if (!haveRenderedTarget) {
+                 colorTarget->resize(ext.presentGraphicsWorker, scratchFb.width, scratchFb.height);
+                 colorTarget->resolutionScale = { 1.0f, 1.0f };
+                 colorTarget->downsampleMultiplier = 1;
+@@ -250,6 +262,7 @@
+                 }
+ 
+                 scratchFbChangePool.reset();
++                }
+ 
+                 if (!present.paused && (viHistory.top().vi != present.screenVI)) {
+                     viHistory.pushVI(present.screenVI, fbSize.x);
+@@ -300,7 +313,17 @@
+ 
+             uint32_t swapChainIndex = 0;
+             const bool presentFrame = (i < framesToPresent) && swapChainValid;
+-            if (presentFrame) {
++            if (presentFrame && ext.offline) {
++                // [IJIM offline] Manual cycle: no vkAcquireNextImageKHR
++                // (it blocks with UINT64_MAX once every image is acquired
++                // and none is presented) and no vkQueuePresentKHR to the
++                // headless surface (FIFO headless present stalls
++                // intermittently). Reuse image 0; the readback copy below
++                // completes on the present worker fence before redraw.
++                swapChainIndex = 0;
++                swapChainValid = true;
++            }
++            else if (presentFrame) {
+                 swapChainValid = ext.swapChain->acquireTexture(acquiredSemaphore.get(), &swapChainIndex);
+             }
+ 
+@@ -360,14 +383,27 @@
+                         inspector->draw(commandList);
+                     }
+                     
++                    // [IJIM offline] No acquire: nothing to wait on, and no
++                    // present will consume a signal semaphore. Fence only.
+                     commandList->barriers(RenderBarrierStage::NONE, RenderTextureBarrier(swapChainTexture, RenderTextureLayout::PRESENT));
+                     commandList->end();
+                     const RenderCommandList *commandList = ext.presentGraphicsWorker->commandList.get();
+-                    RenderCommandSemaphore *waitSemaphore = acquiredSemaphore.get();
+-                    RenderCommandSemaphore *signalSemaphore = drawSemaphores[swapChainIndex].get();
+-                    ext.presentGraphicsWorker->commandQueue->executeCommandLists(&commandList, 1, &waitSemaphore, 1, &signalSemaphore, 1, ext.presentGraphicsWorker->commandFence.get());
++                    if (ext.offline) {
++                        ext.presentGraphicsWorker->commandQueue->executeCommandLists(&commandList, 1, nullptr, 0, nullptr, 0, ext.presentGraphicsWorker->commandFence.get());
++                    }
++                    else {
++                        RenderCommandSemaphore *waitSemaphore = acquiredSemaphore.get();
++                        RenderCommandSemaphore *signalSemaphore = drawSemaphores[swapChainIndex].get();
++                        ext.presentGraphicsWorker->commandQueue->executeCommandLists(&commandList, 1, &waitSemaphore, 1, &signalSemaphore, 1, ext.presentGraphicsWorker->commandFence.get());
++                    }
+                     ext.presentGraphicsWorker->wait();
+                 }
++
++                // [IJIM offline] The final image is complete on the present
++                // worker; copy it to CPU memory instead of presenting it.
++                if (ext.offline) {
++                    offlineReadback(swapChainTexture);
++                }
+             }
+ 
+             if (lockedWorkloadMutex) {
+@@ -389,7 +425,11 @@
+                 notifyPresentId(present);
+             }
+ 
+-            if (presentFrame && swapChainValid) {
++            // [IJIM offline] Never present in offline mode: the readback
++            // copy above captured this frame, and with manual image
++            // cycling (no acquire) there is no image to release --
++            // vkQueuePresentKHR to a FIFO headless surface stalls.
++            if (!ext.offline && presentFrame && swapChainValid) {
+                 // Wait until the approximate time the next present should be at the current intended rate.
+                 if ((presentTimestamp != Timestamp()) && (targetRate > 0) && (targetRate > viOriginalRate)) {
+                     Timer::preciseSleepUntil(presentTimestamp + std::chrono::nanoseconds(1'000'000'000 / targetRate));
+@@ -407,6 +447,52 @@
+         }
+     }
+ 
++    // [IJIM offline] Copy the completed swap chain texture (B8G8R8A8_UNORM,
++    // tight rows) into SharedQueueResources for the host capture path.
++    // Runs on the present thread right after the present worker's fence
++    // wait, so no other queue can be touching the image.
++    void PresentQueue::offlineReadback(RenderTexture *texture) {
++        SharedQueueResources &shared = *ext.sharedResources;
++        const uint32_t width = ext.swapChain->getWidth();
++        const uint32_t height = ext.swapChain->getHeight();
++        if ((texture == nullptr) || (width == 0) || (height == 0)) {
++            return;
++        }
++
++        const uint64_t neededSize = uint64_t(width) * height * 4;
++        if ((offlineReadbackBuffer == nullptr) || (offlineReadbackBufferSize < neededSize)) {
++            offlineReadbackBuffer = ext.device->createBuffer(RenderBufferDesc::ReadbackBuffer(neededSize));
++            offlineReadbackBufferSize = neededSize;
++        }
++
++        {
++            RenderWorkerExecution workerExecution(ext.presentGraphicsWorker);
++            RenderCommandList *commandList = ext.presentGraphicsWorker->commandList.get();
++            commandList->barriers(RenderBarrierStage::COPY, RenderTextureBarrier(texture, RenderTextureLayout::COPY_SOURCE));
++            commandList->copyTextureRegion(
++                RenderTextureCopyLocation::PlacedFootprint(offlineReadbackBuffer.get(), RenderFormat::B8G8R8A8_UNORM, width, height, 1, width),
++                RenderTextureCopyLocation::Subresource(texture));
++        }
++
++        std::vector<uint8_t> pixels((size_t)neededSize);
++        void *mapped = offlineReadbackBuffer->map();
++        if (mapped == nullptr) {
++            fprintf(stderr, "[RT64-offline] readback buffer map failed (%ux%u)\n", width, height);
++            return;
++        }
++        memcpy(pixels.data(), mapped, pixels.size());
++        offlineReadbackBuffer->unmap();
++
++        {
++            const std::scoped_lock lock(shared.offlineMutex);
++            shared.offlinePixels = std::move(pixels);
++            shared.offlineWidth = width;
++            shared.offlineHeight = height;
++            shared.offlineCaptureSeq++;
++        }
++        shared.offlineCondition.notify_all();
++    }
++
+     void PresentQueue::skipInterpolation() {
+         {
+             std::unique_lock<std::mutex> interpolatedLock(ext.sharedResources->interpolatedMutex);

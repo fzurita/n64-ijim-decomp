@@ -1,0 +1,164 @@
+#!/bin/bash
+# vendor_rt64.sh — regenerate pc_port/third_party/rt64 at the pinned
+# upstream SHA with the IJIM SDL3 port applied.
+#
+# Upstream RT64 has no SDL3 backend (main == probe-verified
+# d9817c68ffd7328cd0af383af124971489366e18, SDL2-only; checked
+# 2026-12-11 via git ls-remote). This script:
+#   1. clones rt64/rt64 @ RT64_SHA --recurse-submodules (complete),
+#   2. strips every .git,
+#   3. prunes non-Linux payloads (win32-deps, dxc windows/macos/arm64
+#      binaries, examples/tests dirs, premake binaries) — the pruned
+#      paths are listed in pc_port/third_party/RT64_UPSTREAM.txt,
+#   4. applies pc_port/patches/rt64_sdl3.patch (SDL3 window/input,
+#      plume surface calls, imgui_impl_sdl3, IJIM inspector overlay,
+#      programmatic developerMode) and deletes the SDL2 custom backend.
+# Usage: bash pc_port/tools/vendor_rt64.sh [dest-dir]
+set -euo pipefail
+
+RT64_SHA=d9817c68ffd7328cd0af383af124971489366e18
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DEST="${1:-$ROOT/third_party/rt64}"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+git clone --recurse-submodules "https://github.com/rt64/rt64.git" "$TMP/rt64"
+git -C "$TMP/rt64" checkout "$RT64_SHA"
+
+rm -rf "$DEST"
+mkdir -p "$DEST"
+cp -a "$TMP/rt64/." "$DEST/"
+find "$DEST" -name .git -exec rm -rf {} + 2>/dev/null || true
+rm -f "$DEST/.gitmodules"
+
+# Prune non-Linux / non-build payloads (documented in RT64_UPSTREAM.txt).
+rm -rf "$DEST/src/contrib/mupen64plus-win32-deps" \
+       "$DEST/src/contrib/dxc/bin/arm64" \
+       "$DEST/src/contrib/dxc/lib/arm64" \
+       "$DEST/src/contrib/plume/examples" \
+       "$DEST/src/contrib/imgui/examples" \
+       "$DEST/src/contrib/mupen64plus-core/tests" \
+       "$DEST/src/contrib/spirv-cross/tests" \
+       "$DEST/src/contrib/zstd/tests" \
+       "$DEST/src/contrib/zstd/programs" \
+       "$DEST/src/contrib/zstd/examples"
+rm -f "$DEST/src/contrib/dxc/bin/x64/dxcompiler.dll" \
+      "$DEST/src/contrib/dxc/bin/x64/dxil.dll" \
+      "$DEST/src/contrib/dxc/bin/x64/dxc.exe" \
+      "$DEST/src/contrib/dxc/bin/x64/dxc-macos" \
+      "$DEST/src/contrib/dxc/lib/x64/libdxcompiler.dylib"
+find "$DEST/src/contrib" \( -name premake5 -o -name premake5.exe \) -delete
+
+# Apply the IJIM SDL3 port and drop the SDL2 custom ImGui backend.
+patch -d "$DEST" -p1 < "$ROOT/patches/rt64_sdl3.patch" || true
+# Apply the IJIM offline patch (headless swap chain, present-queue skip +
+# final-image readback; see patches/rt64_offline.patch header/FINDINGS).
+# Applied AFTER the SDL3 patch; failure here is loud (no || true).
+if [ -f "$ROOT/patches/rt64_offline.patch" ]; then
+  patch -d "$DEST" -p1 < "$ROOT/patches/rt64_offline.patch"
+fi
+# Apply the IJIM Naboo GBI patch (Factor5 Naboo hash-DB registration +
+# dialect handlers; see patches/rt64_naboo.patch header/FINDINGS).
+# Applied AFTER the offline patch; failure here is loud (no || true).
+if [ -f "$ROOT/patches/rt64_naboo.patch" ]; then
+  patch -d "$DEST" -p1 < "$ROOT/patches/rt64_naboo.patch"
+fi
+# Apply the IJIM descPool patch (shared multi-set descriptor pools in
+# plume + fb-pair segment cap in State::fullSync + env-gated pool census;
+# see DESCPOOL_FINDINGS.md). Applied AFTER the Naboo patch; failure loud.
+if [ -f "$ROOT/patches/rt64_descpool.patch" ]; then
+  patch -d "$DEST" -p1 < "$ROOT/patches/rt64_descpool.patch"
+fi
+# Apply the IJIM workSeg patch (workload-queue fb-pair segmentation +
+# env-gated pair census; see WORKSEG_FINDINGS.md). Applied AFTER the
+# descPool patch; failure loud.
+if [ -f "$ROOT/patches/rt64_workseg.patch" ]; then
+  patch -d "$DEST" -p1 < "$ROOT/patches/rt64_workseg.patch"
+fi
+# Apply the IJIM fbResize patch (R-FG1a3 pinpoint census + fix at the
+# 640->448 transition in State::fullSync; see FBRESIZE_FINDINGS.md).
+# Applied AFTER the workSeg patch; failure here is loud (no || true).
+if [ -f "$ROOT/patches/rt64_fbresize.patch" ]; then
+  patch -d "$DEST" -p1 < "$ROOT/patches/rt64_fbresize.patch"
+fi
+# Apply the IJIM texCache patch (TextureCache upload slicing + null guards,
+# plume null-barrier skips, size-capped texture eviction, workload-queue
+# per-chunk write-history reset; see TEXCACHE_FINDINGS.md).
+# Applied AFTER the fbResize patch; failure here is loud (no || true).
+if [ -f "$ROOT/patches/rt64_texcache.patch" ]; then
+  patch -d "$DEST" -p1 < "$ROOT/patches/rt64_texcache.patch"
+fi
+# Apply the IJIM walkBound patch (per-walk dispatch/fb-pair bound in the
+# RT64 interpreter + flush/reset recovery on trip; see WALK438_FINDINGS.md).
+# Applied LAST (context is the fully-patched tree); failure here is loud.
+if [ -f "$ROOT/patches/rt64_walkbound.patch" ]; then
+  patch -d "$DEST" -p1 < "$ROOT/patches/rt64_walkbound.patch"
+fi
+# Apply the IJIM nabooGuard patch (bounds-guarded Naboo DMA copies in
+# dmaDirect/dmaSegmented/rd32beRDRAM; see OFFLINEUNIFIED_FINDINGS.md).
+# Applied LAST (context is the fully-patched tree); failure here is loud.
+if [ -f "$ROOT/patches/rt64_nabooguard.patch" ]; then
+  patch -d "$DEST" -p1 < "$ROOT/patches/rt64_nabooguard.patch"
+fi
+# Apply the IJIM fbPresent patch (live-VI width-keyed framebuffer
+# selection in PresentQueue + env-gated presentation census; see
+# FBPRESENT_FINDINGS.md, R-OU1). Applied LAST (context is the
+# fully-patched tree); failure here is loud.
+if [ -f "$ROOT/patches/rt64_fbpresent.patch" ]; then
+  patch -d "$DEST" -p1 < "$ROOT/patches/rt64_fbpresent.patch"
+fi
+# Apply the IJIM dlTexture patch (env-gated TMEM/texture ground-truth
+# dump enable + texrect/load censuses in TextureManager/RDP; see
+# DLTEXTURE_FINDINGS.md, R-FP1). Applied LAST (context is the
+# fully-patched tree); failure here is loud.
+if [ -f "$ROOT/patches/rt64_dltexture.patch" ]; then
+  patch -d "$DEST" -p1 < "$ROOT/patches/rt64_dltexture.patch"
+fi
+# Apply the IJIM fbLifecycle patch (env-gated FB-pair target
+# provenance census in State::fullSync/FramebufferManager get +
+# PresentQueue texRev + RDP rowsToSkip executed-instance census;
+# see FBLIFECYCLE_FINDINGS.md, R-FP1). Applied LAST (context is the
+# fully-patched tree); failure here is loud.
+if [ -f "$ROOT/patches/rt64_fblifecycle.patch" ]; then
+  patch -d "$DEST" -p1 < "$ROOT/patches/rt64_fblifecycle.patch"
+fi
+# Apply the IJIM rt64Render patch (full Factor5 Naboo 3D/2D HLE verified
+# against retail IMEM/DMEM, chunk-chain walking, linear-BE TMEM loadWord,
+# clip-Y flip, interlaced VI stride, workload-driven present, RSP swap fix).
+# Applied LAST (context is the fully-patched tree); failure here is loud.
+# [merge rt64-render] Supersedes rt64_naboosw.patch + rt64_segtrans.patch
+# (both removed; their Naboo SW/segtrans fixes are subsumed by the render
+# patch's full HLE, diffed --fuzz=0 after rt64_fblifecycle.patch).
+if [ -f "$ROOT/patches/rt64_render.patch" ]; then
+  patch -d "$DEST" -p1 < "$ROOT/patches/rt64_render.patch"
+fi
+# Apply the IJIM rt64Perf patch (on-demand offline capture blit/readback,
+# condition-variable queue barriers, TextureCache age/batching fix, inline
+# small BufferUploader transfers, vectorized loadWord, cached hot getenv,
+# and fast renderToRAM / deferred WorkloadQueue upload + checkRDRAM fast path).
+# Applied LAST (context is the fully-patched tree); failure here is loud.
+if [ -f "$ROOT/patches/rt64_perf.patch" ]; then
+  patch -d "$DEST" -p1 < "$ROOT/patches/rt64_perf.patch"
+fi
+# Apply the IJIM mingw-xbuild patch (pcWinDeploy: Linux-host MinGW
+# cross-compile of the WIN32 RT64 flavour — dxc-linux shader compilation
+# on the build host, EXISTS-guarded dxc runtime DLL copies, GNU-style
+# delayimp/shcore link names). Build-system only; native Windows and
+# Linux/Apple builds are unchanged by construction (host-system guard).
+# Applied LAST (context is the fully-patched tree); failure here is loud.
+if [ -f "$ROOT/patches/rt64_mingw_xbuild.patch" ]; then
+  patch -d "$DEST" -p1 < "$ROOT/patches/rt64_mingw_xbuild.patch"
+fi
+# Apply the IJIM ws2Window patch (pc_port chrome overlay callback in
+# Inspector::newFrame: single-window/single-context merge; replaces
+# the Phase-2a placeholder from rt64_sdl3.patch. See
+# WS2WINDOW_FINDINGS.md). Applied LAST (context is the fully-patched
+# tree); failure here is loud.
+if [ -f "$ROOT/patches/rt64_ws2window.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_ws2window.patch"
+fi
+rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
+      "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
+
+echo "vendored RT64 @ $RT64_SHA (SDL3-patched) into $DEST"
+du -sh "$DEST"

@@ -1,0 +1,13 @@
+# AGENTS.md section K legacy grandfather list -- RETIRED TO 0 ENTRIES (owner ruling 2026-12-10).
+# History:
+# - 2026-12-09: 34 sqrt.s/abs.s intrinsic files removed after Exception K1-I (pass --strict).
+# - 2026-12-09: 17 legacy register-pin/volatile matches removed (15 demoted to WIP, 2 fixed pure-C).
+# - 2026-12-10 (owner split-disposition ruling):
+#   * 10 hand-written MIPS ASM stubs (196 B total; 10/10 classified is_likely_asm=True by
+#     compiler_fingerprint.py: thunk_boot_config_zero_and_aux_pump_spawn, k0_load_80000020,
+#     __osSetFpcCsr, os_thread_cleanup, os_thread_pop, read_and_clear_rsp_dmem_word_5bc,
+#     write_sp_status_register, rand_next, word_store_const_caff, sixteen_cell_yield_sweep)
+#     reclassified back to retail .s Hand-ASM stubs (removed from c_matches.json).
+#   * 1 retail Nintendo libultra C file (src/matching/libultra/io/leointerrupt.c, 3 fns / 2,168 B)
+#     granted narrow Exception K4-L (volatile u32 pi_stat in WAIT_ON_IOBUSY under IDO 5.3 -O1).
+# NEVER add files here to get a promotion through.

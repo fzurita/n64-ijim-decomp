@@ -1,0 +1,13 @@
+--- a/parallel-rdp/CMakeLists.txt	2026-11-30 00:10:08.407528033 -0500
++++ b/parallel-rdp/CMakeLists.txt	2026-11-30 00:10:08.414738242 -0500
+@@ -1,3 +1,10 @@
++# [winGpuBackendWGB583] Same mingw winport-marker law as Granite/CMakeLists.txt
++# (see the block added there): our adapter builds these sources inside the
++# ijim_v2 cross tree where winport/winport.h is force-included globally.
++if (MINGW)
++    add_compile_definitions(IJIM_WINPORT_THIRD_PARTY_TU=1)
++endif()
++
+ if (CMAKE_COMPILER_IS_GNUCXX OR (${CMAKE_CXX_COMPILER_ID} MATCHES "Clang"))
+     set(PARALLEL_RDP_CXX_FLAGS -Wall -Wextra -Wno-missing-field-initializers -Wno-empty-body -ffast-math -Wno-unused-parameter -pthread -fwrapv)
+ elseif (MSVC)

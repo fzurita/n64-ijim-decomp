@@ -1,0 +1,26 @@
+--- a/parallel-rdp/CMakeLists.txt
++++ b/parallel-rdp/CMakeLists.txt
+@@ -23,4 +23,22 @@
+ target_link_libraries(parallel-rdp PUBLIC granite-vulkan granite-stb)
+ target_compile_options(parallel-rdp PRIVATE ${PARALLEL_RDP_CXX_FLAGS})
+ target_include_directories(parallel-rdp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+-target_compile_definitions(parallel-rdp PUBLIC PARALLEL_RDP_SHADER_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/shaders\")
++# [winRecompFix] On WIN32 the baked absolute build-machine path
++# (${CMAKE_CURRENT_SOURCE_DIR} at cross-compile time, e.g. a Linux
++# /home/<user>/build/... path) can never resolve on the target machine,
++# so every cold-cache `rdp://*.comp|vert|frag` source load failed and every
++# draw was dropped (deployed-exe black screen; 41,675 "Failed to load
++# shader" errors in one stderr.log session). Use deploy-relative "shaders"
++# instead: it resolves against the process CWD (the exe dir under
++# play_indy.bat's `cd /d "%~dp0"`, and also the CWD for a plain Explorer
++# double-click), and our adapter (rdp_be_impl.cpp, [winRecompFix] block)
++# additionally registers an exe-relative <exe-dir>/shaders "rdp" backend
++# before CommandProcessor creation when that directory exists, so launches
++# from any other CWD (shortcut with foreign Start-in) also work. Non-WIN32
++# builds keep the absolute source path, valid where the exe runs beside
++# the source tree.
++if (WIN32)
++    target_compile_definitions(parallel-rdp PUBLIC PARALLEL_RDP_SHADER_DIR=\"shaders\")
++else()
++    target_compile_definitions(parallel-rdp PUBLIC PARALLEL_RDP_SHADER_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/shaders\")
++endif()
