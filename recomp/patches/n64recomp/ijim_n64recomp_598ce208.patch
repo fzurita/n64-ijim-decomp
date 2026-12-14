@@ -1,0 +1,228 @@
+--- a/src/cgenerator.cpp	2026-11-20 15:33:32.463116396 -0500
++++ b/src/cgenerator.cpp	2026-12-11 17:10:04.674454328 -0500
+@@ -354,6 +354,28 @@
+     get_operand_string(operands.operands[0], operands.operand_operations[0], ctx, input_a);
+     get_operand_string(operands.operands[1], operands.operand_operations[1], ctx, input_b);
+     get_notation(type, func_string, infix_string);
++
++    // [regenNewElf-probes3] reconstructed pinned-fork probe: COP1
++    // conditional compares emit NaN-aware substrate helpers
++    // ijim_cop1_{ceq,clt,cle}_{s,d}(ctx, a, b) instead of raw host
++    // comparisons (measured shapes: 16754 sites in committed corpus;
++    // c.nge.s maps to LessFloat here and is corrected by rhfix1).
++    {
++        const char* cop1_helper = nullptr;
++        switch (type) {
++            case BinaryOpType::EqualFloat:   cop1_helper = "ijim_cop1_ceq_s"; break;
++            case BinaryOpType::LessFloat:    cop1_helper = "ijim_cop1_clt_s"; break;
++            case BinaryOpType::LessEqFloat:  cop1_helper = "ijim_cop1_cle_s"; break;
++            case BinaryOpType::EqualDouble:  cop1_helper = "ijim_cop1_ceq_d"; break;
++            case BinaryOpType::LessDouble:   cop1_helper = "ijim_cop1_clt_d"; break;
++            case BinaryOpType::LessEqDouble: cop1_helper = "ijim_cop1_cle_d"; break;
++            default: break;
++        }
++        if (cop1_helper) {
++            expr_string = fmt::format("{}({}, {}, {})", cop1_helper, "ctx", input_a, input_b);
++            return;
++        }
++    }
+     
+     // These cases aren't strictly necessary and are just here for parity with the old recompiler output.
+     if (type == BinaryOpType::Less && !((operands.operands[1] == Operand::Zero && operands.operand_operations[1] == UnaryOpType::None) || (operands.operands[0] == Operand::Fs || operands.operands[0] == Operand::FsDouble))) {
+@@ -501,12 +523,13 @@
+     fmt::print(output_file, "cop0_status_write(ctx, {});", gpr_to_string(reg));
+ }
+ 
++// [regenNewElf-probes4] cop1_cs emission uses contract-current 2-arg forms.
+ void N64Recomp::CGenerator::emit_cop1_cs_read(int reg) const {
+-    fmt::print(output_file, "{} = get_cop1_cs();\n", gpr_to_string(reg));
++    fmt::print(output_file, "{} = get_cop1_cs(ctx);\n", gpr_to_string(reg));
+ }
+ 
+ void N64Recomp::CGenerator::emit_cop1_cs_write(int reg) const {
+-    fmt::print(output_file, "set_cop1_cs({});\n", gpr_to_string(reg));
++    fmt::print(output_file, "set_cop1_cs(ctx, {});\n", gpr_to_string(reg));
+ }
+ 
+ void N64Recomp::CGenerator::emit_muldiv(InstrId instr_id, int reg1, int reg2) const {
+--- a/src/elf.cpp	2026-11-20 15:33:32.463116396 -0500
++++ b/src/elf.cpp	2026-12-11 17:10:04.674667972 -0500
+@@ -82,13 +82,14 @@
+             }
+ 
+             if (!dumping_context) {
+-                if (N64Recomp::reimplemented_funcs.contains(name)) {
+-                    reimplemented = true;
+-                    name = name + "_recomp";
+-                    ignored = true;
+-                } else if (N64Recomp::ignored_funcs.contains(name)) {
+-                    name = name + "_recomp";
+-                    ignored = true;
++                // [regenNewElf-probes4] guest-body emission for list funcs:
++                // the substrate provides no *_recomp definitions for the
++                // reimplemented/ignored lists, and the frozen corpus
++                // executed these VAs as guest-word bodies (campaign names
++                // bypassed the lists). Keep the ELF name and emit the body.
++                if (N64Recomp::reimplemented_funcs.contains(name) ||
++                    N64Recomp::ignored_funcs.contains(name)) {
++                    // fall through: name unchanged, not ignored
+                 }
+             }
+ 
+--- a/src/main.cpp	2026-11-20 15:33:32.463116396 -0500
++++ b/src/main.cpp	2026-12-11 17:10:04.674779065 -0500
+@@ -452,13 +452,12 @@
+ 
+         for (size_t func_index = 0; func_index < context.functions.size(); func_index++) {
+             N64Recomp::Function& func = context.functions[func_index];
+-            if (N64Recomp::reimplemented_funcs.contains(func.name)) {
+-                rename_function(func_index, func.name + "_recomp");
+-                func.reimplemented = true;
+-                func.ignored = true;
+-            } else if (N64Recomp::ignored_funcs.contains(func.name)) {
+-                rename_function(func_index, func.name + "_recomp");
+-                func.ignored = true;
++            // [regenNewElf-probes4] see elf.cpp: emit guest bodies for
++            // reimplemented/ignored list funcs under their ELF names.
++            if (N64Recomp::reimplemented_funcs.contains(func.name) ||
++                N64Recomp::ignored_funcs.contains(func.name)) {
++                func.reimplemented = false;
++                func.ignored = false;
+             } else if (N64Recomp::renamed_funcs.contains(func.name)) {
+                 rename_function(func_index, func.name + "_recomp");
+                 func.ignored = false;
+--- a/src/recompilation.cpp	2026-11-20 15:33:32.463116396 -0500
++++ b/src/recompilation.cpp	2026-12-11 15:07:29.912948352 -0500
+@@ -380,6 +380,19 @@
+                 return true;
+             }
+ 
++            // [regenNewElf-probes2] in-section outside target with no exact
++            // head yet: create-static tail call (mirrors the exact-head
++            // tail path above); otherwise keep the historical warn+goto.
++            size_t dummy_idx2 = (size_t)-1;
++            auto res2 = resolve_jal(context, func.section_index, branch_target, dummy_idx2);
++            if (res2 == JalResolutionResult::CreateStatic) {
++                if (!print_func_call_by_address(branch_target, true, true)) {
++                    return false;
++                }
++                print_indent();
++                generator.emit_return(context, func_index);
++                return true;
++            }
+             fmt::print(stderr, "[Warn] Function {} is branching outside of the function (to 0x{:08X})\n", func.name, branch_target);
+         }
+ 
+@@ -430,8 +443,12 @@
+                 generator.emit_cop0_status_read(rt);
+                 break;
+             default:
+-                fmt::print(stderr, "Unhandled cop0 register in mfc0: {}\n", (int)reg);
+-                return false;
++                // [regenNewElf-probes] reconstructed pinned-fork probe:
++                // non-Status cop0 reads emit cop0_reg_read(ctx, N).
++                print_indent();
++                fmt::print(output_file, "{} = cop0_reg_read(ctx, {});\n",
++                    rt == 0 ? "0" : fmt::format("ctx->r{}", rt), (int)reg);
++                break;
+             }
+             break;
+         }
+@@ -444,11 +461,45 @@
+                 generator.emit_cop0_status_write(rt);
+                 break;
+             default:
+-                fmt::print(stderr, "Unhandled cop0 register in mtc0: {}\n", (int)reg);
+-                return false;
++                // [regenNewElf-probes] reconstructed pinned-fork probe:
++                // non-Status cop0 writes emit cop0_reg_write(ctx, N, gpr).
++                print_indent();
++                fmt::print(output_file, "cop0_reg_write(ctx, {}, {});\n", (int)reg,
++                    rt == 0 ? "0" : fmt::format("ctx->r{}", rt));
++                break;
+             }
+             break;
+         }
++    // [regenNewElf-probes] reconstructed pinned-fork probes (cache imm law
++    // measured from committed corpus: emitted imm = (word >> 6) & 0xFFFF,
++    // printed unsigned-decimal -- the pinned fork's own encoding, kept
++    // byte-faithful rather than "corrected").
++    case InstrId::cpu_cache:
++        print_indent();
++        fmt::print(output_file, "recomp_cache_op(ctx, (uint32_t)ADD32({}, (int32_t)(int16_t){}), {});\n",
++            rs == 0 ? "0" : fmt::format("ctx->r{}", rs),
++            (instr.getCPtr()->word >> 6) & 0xFFFF, rt);
++        break;
++    case InstrId::cpu_eret:
++        print_indent();
++        fmt::print(output_file, "recomp_cp0_eret(ctx);\n");
++        break;
++    case InstrId::cpu_tlbp:
++        print_indent();
++        fmt::print(output_file, "recomp_tlb_op(ctx, 0);\n");
++        break;
++    case InstrId::cpu_tlbr:
++        print_indent();
++        fmt::print(output_file, "recomp_tlb_op(ctx, 1);\n");
++        break;
++    case InstrId::cpu_tlbwi:
++        print_indent();
++        fmt::print(output_file, "recomp_tlb_op(ctx, 2);\n");
++        break;
++    case InstrId::cpu_tlbwr:
++        print_indent();
++        fmt::print(output_file, "recomp_tlb_op(ctx, 3);\n");
++        break;
+     // Arithmetic
+     case InstrId::cpu_add:
+     case InstrId::cpu_addu:
+@@ -525,8 +576,24 @@
+                 generator.emit_return(context, func_index);
+             }
+             else {
+-                fmt::print(stderr, "Unhandled branch in {} at 0x{:08X} to 0x{:08X}\n", func.name, instr_vram, branch_target);
+-                return false;
++                // [regenNewElf-probes2] order-independent create-static tail
++                // edge: in-section target with no exact head YET (static not
++                // yet synthesized by an earlier jal) registers a static and
++                // tail-calls it -- the frozen-era shape tj16 rewrites to
++                // IJIM_TAIL_EDGE_PC. Cross-section/NoMatch stays fail-closed.
++                size_t dummy_idx = (size_t)-1;
++                auto res = resolve_jal(context, func.section_index, branch_target, dummy_idx);
++                if (res == JalResolutionResult::CreateStatic) {
++                    if (!print_func_call_by_address(branch_target, true)) {
++                        return false;
++                    }
++                    print_indent();
++                    generator.emit_return(context, func_index);
++                }
++                else {
++                    fmt::print(stderr, "Unhandled branch in {} at 0x{:08X} to 0x{:08X}\n", func.name, instr_vram, branch_target);
++                    return false;
++                }
+             }
+         }
+         break;
+@@ -844,8 +911,20 @@
+             if (in_likely_delay_slot) {
+                 generator.emit_goto(fmt::format("skip_{}", num_likely_branches));
+             }
+-            // If there are any other branch labels to insert and we're at the next one, insert it
+-            if (cur_label != branch_labels.end() && vram >= *cur_label) {
++            // [fiFI300 bindingRepairFI300] GUEST-ADDRESS IDENTITY LABEL BINDING:
++            // emit EVERY pending label whose address this word has reached or passed
++            // (stacked on this block), never just one per instruction. Upstream's
++            // single-shot `if` cascades every later label down one emission slot
++            // whenever k>=2 branch targets pass `vram` at the same word (always the
++            // case when an extract's backward edges name addresses below func.vram),
++            // binding a recycled label NAME to SHIFTED HEADS so emitted gotos skip or
++            // repeat blocks versus hardware fetch semantics (docs/poisonWriterFH299_impl
++            // _2026-11-25.md root cause; docs/bindingRepairFI300_impl_2026-11-25.md).
++            // Labels whose true word lives inside this copy now always sit directly
++            // above the block starting at their own guest address; out-of-copy names
++            // stack at the nearest downstream word exactly as before for the goto's
++            // purposes (same landing content -> behavior-neutral for those edges).
++            while (cur_label != branch_labels.end() && vram >= *cur_label) {
+                 generator.emit_label(fmt::format("L_{:08X}", *cur_label));
+                 ++cur_label;
+             }

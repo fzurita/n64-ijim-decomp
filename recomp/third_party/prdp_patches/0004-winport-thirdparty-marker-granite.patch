@@ -1,0 +1,23 @@
+--- a/Granite/CMakeLists.txt	2026-11-30 00:10:08.404968772 -0500
++++ b/Granite/CMakeLists.txt	2026-11-30 00:10:08.414695521 -0500
+@@ -3,6 +3,20 @@
+ set(CMAKE_C_STANDARD 99)
+ project(Granite LANGUAGES CXX C)
+ 
++# [winGpuBackendWGB583] mingw cross-build marker: the ijim_v2 substrate injects
++# its winport compat header into EVERY TU of the cross configure
++# (-include winport/winport.h in cmake/toolchain-mingw-posix.cmake), whose
++# <windows.h> plus its `#define free(q)` / `#define mkdir(p,m)` rewrites are
++# structurally hostile to foreign C++ (glslang's enum starts at `CONST = 258`;
++# Granite/util/arena_allocator has member free(ptr,size)). This sentinel tells
++# winport.h to contribute nothing but feature macros to TUs under this subtree.
++# Propagates by directory scope to every target Granite adds below, including
++# third_party/glslang, shaderc and SPIRV-Tools. MinGW-only: MSVC builds never
++# see winport.h, POSIX builds never define _WIN32.
++if (MINGW)
++    add_compile_definitions(IJIM_WINPORT_THIRD_PARTY_TU=1)
++endif()
++
+ if (CMAKE_COMPILER_IS_GNUCXX OR (${CMAKE_CXX_COMPILER_ID} MATCHES "Clang"))
+     set(GRANITE_CXX_FLAGS -Wshadow -Wall -Wextra -Wno-comment -Wno-missing-field-initializers -Wno-empty-body)
+     if (${CMAKE_CXX_COMPILER_ID} MATCHES "Clang")

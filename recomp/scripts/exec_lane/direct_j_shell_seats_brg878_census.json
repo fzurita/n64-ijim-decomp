@@ -1,0 +1,209 @@
+{
+ "tag": "[brg878-jshellseat]",
+ "seats": [
+  {
+   "pc": "4002DFE8",
+   "shell": "static_1_4002DFE8",
+   "carrier": "guest_proc1_8002dd8c",
+   "election": "SOLO",
+   "extent": [
+    "4002DD8C",
+    "4002F284"
+   ],
+   "consumers": 12,
+   "isa_verified": 12,
+   "isa_unknown": 0,
+   "mode": "stub",
+   "label": "reused-existing-label"
+  },
+  {
+   "pc": "40041A50",
+   "shell": "static_1_40041A50",
+   "carrier": "guest_ptr3_80041770",
+   "election": "SOLO",
+   "extent": [
+    "40041770",
+    "40041A64"
+   ],
+   "consumers": 1,
+   "isa_verified": 0,
+   "isa_unknown": 1,
+   "mode": "stub",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "410092E4",
+   "shell": "static_9_410092E4",
+   "carrier": "rle_zero_fill_writer",
+   "election": "SOLO",
+   "extent": [
+    "410092E0",
+    "4100933C"
+   ],
+   "consumers": 1,
+   "isa_verified": 1,
+   "isa_unknown": 0,
+   "mode": "stub",
+   "label": "reused-existing-label"
+  },
+  {
+   "pc": "4100C8C4",
+   "shell": "static_9_4100C8C4",
+   "carrier": "ovl_island_4100c8b8",
+   "election": "SOLO",
+   "extent": [
+    "4100C8B8",
+    "4100D25C"
+   ],
+   "consumers": 11,
+   "isa_verified": 0,
+   "isa_unknown": 11,
+   "mode": "stub",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4100CC8C",
+   "shell": "static_9_4100CC8C",
+   "carrier": "ovl_island_4100c8b8",
+   "election": "SOLO",
+   "extent": [
+    "4100C8B8",
+    "4100D25C"
+   ],
+   "consumers": 8,
+   "isa_verified": 8,
+   "isa_unknown": 0,
+   "mode": "stub",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "4100CE40",
+   "shell": "static_9_4100CE40",
+   "carrier": "ovl_island_4100c8b8",
+   "election": "SOLO",
+   "extent": [
+    "4100C8B8",
+    "4100D25C"
+   ],
+   "consumers": 40,
+   "isa_verified": 30,
+   "isa_unknown": 10,
+   "mode": "stub",
+   "label": "reused-existing-label"
+  },
+  {
+   "pc": "4100CE44",
+   "shell": "static_9_4100CE44",
+   "carrier": "ovl_island_4100c8b8",
+   "election": "SOLO",
+   "extent": [
+    "4100C8B8",
+    "4100D25C"
+   ],
+   "consumers": 53,
+   "isa_verified": 36,
+   "isa_unknown": 17,
+   "mode": "stub",
+   "label": "reused-existing-label"
+  },
+  {
+   "pc": "4100CE48",
+   "shell": "static_9_4100CE48",
+   "carrier": "ovl_island_4100c8b8",
+   "election": "SOLO",
+   "extent": [
+    "4100C8B8",
+    "4100D25C"
+   ],
+   "consumers": 9,
+   "isa_verified": 0,
+   "isa_unknown": 9,
+   "mode": "stub",
+   "label": "inserted-label"
+  },
+  {
+   "pc": "41029D0C",
+   "shell": "static_9_41029D0C",
+   "carrier": "guest_proc1_81029c94",
+   "election": "SOLO",
+   "extent": [
+    "41029C94",
+    "41029DD0"
+   ],
+   "consumers": 62,
+   "isa_verified": 62,
+   "isa_unknown": 0,
+   "mode": "stub",
+   "label": "reused-existing-label"
+  },
+  {
+   "pc": "4109A670",
+   "shell": "static_9_4109A670",
+   "carrier": "present_title_artwork_menu",
+   "election": "R1-tt88",
+   "extent": [
+    "4109A480",
+    "4109C27C"
+   ],
+   "consumers": 9,
+   "isa_verified": 9,
+   "isa_unknown": 0,
+   "mode": "legacy",
+   "label": "reused-existing-label"
+  }
+ ],
+ "disclosed": [
+  {
+   "pc": "40000ACC",
+   "shell": "static_1_40000ACC",
+   "why": "seat already attributed to another lane",
+   "carrier": "main_island_40000a60"
+  },
+  {
+   "pc": "40000B60",
+   "shell": "static_1_40000B60",
+   "why": "seat already attributed to another lane",
+   "carrier": "main_island_40000b48"
+  },
+  {
+   "pc": "4100C968",
+   "shell": "static_9_4100C968",
+   "why": "tail-mismatch containment ['ovl_island_4100c8b8', 'cu17_anchor_4100C950'] (anchor tails 4100CC54 vs ovl_island_4100c8b8 tail 4100D25C)"
+  },
+  {
+   "pc": "4100CC54",
+   "shell": "static_9_4100CC54",
+   "why": "tail-mismatch containment ['ovl_island_4100c8b8', 'cu17_anchor_4100CC24', 'cu17_anchor_4100CC3C'] (anchor tails 4100CC88 vs ovl_island_4100c8b8 tail 4100D25C)"
+  },
+  {
+   "pc": "4100CC88",
+   "shell": "static_9_4100CC88",
+   "why": "seat already attributed to another lane",
+   "carrier": "ovl_island_4100c8b8"
+  },
+  {
+   "pc": "4100CE3C",
+   "shell": "static_9_4100CE3C",
+   "why": "seat already attributed to another lane",
+   "carrier": "ovl_island_4100c8b8"
+  },
+  {
+   "pc": "4100D228",
+   "shell": "static_9_4100D228",
+   "why": "seat already attributed to another lane",
+   "carrier": "ovl_island_4100c8b8"
+  },
+  {
+   "pc": "4109F52C",
+   "shell": "static_9_4109F52C",
+   "why": "seat already attributed to another lane",
+   "carrier": "ovl_island_4109e594"
+  },
+  {
+   "pc": "410B4560",
+   "shell": "static_9_410B4560",
+   "why": "no compiled words in elected carrier",
+   "carrier": "ovl_island_410b4558"
+  }
+ ]
+}

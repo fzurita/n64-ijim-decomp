@@ -1,0 +1,64 @@
+# ws2Window single-window merge (applied LAST, after
+# rt64_mingw_xbuild.patch; context is the fully-patched tree).
+# Replaces the Phase-2a placeholder overlay in Inspector::newFrame
+# (from rt64_sdl3.patch) with a call to pc_port's chrome callback
+# pc_interactive_draw_overlay() (pc_port/src/interactive/
+# pc_interactive.cpp; no-op stub in pc_gfx_rt64.cpp for
+# non-interactive builds). Result: pc_port menus/status bar draw
+# inside RT64's sole ImGui context on RT64's game window/swapchain
+# — one window, one context, one widget thread. See
+# pc_port/WS2WINDOW_FINDINGS.md.
+--- a/src/gui/rt64_inspector.cpp
++++ b/src/gui/rt64_inspector.cpp
+@@ -36,6 +36,14 @@
+ #   include "plume_metal.h"
+ #endif
+ 
++// [ws2Window] pc_port chrome overlay callback (single-window merge).
++// Defined in pc_port/src/interactive/pc_interactive.cpp (interactive
++// builds); a strong no-op stub lives in pc_port/src/gfx/
++// pc_gfx_rt64.cpp for every non-interactive RT64 build. Called from
++// Inspector::newFrame below between ImGui::NewFrame() and
++// endFrame()/Render() — the sole ImGui-widget thread for our chrome.
++extern "C" void pc_interactive_draw_overlay(void);
++
+ static std::string IniFilenameUTF8;
+ 
+ #ifdef _WIN32
+@@ -251,29 +259,13 @@
+         ImGui::NewFrame();
+         Im3d::NewFrame();
+ 
+-        // [IJIM SDL3 port] PC-port menu bar + debug overlay, drawn through
+-        // RT64's own ImGui/Vulkan inspector pipeline (same swapchain RT64
+-        // presents). Counters are plain text; no game state is read here.
+-        {
+-            static unsigned ijimFrame = 0;
+-            ijimFrame++;
+-            if (ImGui::BeginMainMenuBar()) {
+-                if (ImGui::BeginMenu("IJIM PC Port")) {
+-                    ImGui::MenuItem("Phase 2a link-closure build", nullptr, false, false);
+-                    ImGui::MenuItem("RT64 SDL3 backend", nullptr, false, false);
+-                    ImGui::EndMenu();
+-                }
+-                ImGui::EndMainMenuBar();
+-            }
+-            ImGui::SetNextWindowPos(ImVec2(10, 30), ImGuiCond_FirstUseEver);
+-            if (ImGui::Begin("IJIM PC Port (Phase 2a)")) {
+-                ImGui::Text("RT64 SDL3 + ImGui overlay active");
+-                ImGui::Text("inspector frame: %u", ijimFrame);
+-                ImGui::Text("Present: RT64 swapchain (Vulkan)");
+-                ImGui::Text("Backend: SDL3 platform, Dear ImGui Vulkan renderer");
+-            }
+-            ImGui::End();
+-        }
++        // [ws2Window] pc_port chrome (File/Settings/Help menus, status
++        // bar) drawn through RT64's own ImGui/Vulkan inspector pipeline
++        // on this same swapchain — ONE window, ONE context. Replaces
++        // the Phase-2a placeholder overlay from rt64_sdl3.patch. The
++        // callback must only issue widgets (no NewFrame/Render); all
++        // cross-thread state is atomics in pc_interactive.cpp.
++        pc_interactive_draw_overlay();
+     }
+ 
+     void Inspector::endFrame() {

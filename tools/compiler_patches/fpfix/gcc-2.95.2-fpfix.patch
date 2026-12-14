@@ -1,0 +1,81 @@
+# gcc-2.95.2-fpfix.patch -- reconstructed 2026-12-11 (Wave33-W51) from pristine
+# gcc-core-2.95.2.tar.gz md5 2112ab0eaf621186a6c87a1a8c96c9b6 (verified vs
+# compiler_patches/MD5SUMS.txt) + docs/cmatch_v27_impl_2026-11-18.md:32-35.
+# Hunks 1-2 are the DOCUMENTED original fpfix changes. Hunk 3 (obstack.h) is
+# the documented GCC-14 obstack-compat class, reconstructed (see BUILD.md).
+# Apply with: tar xzf gcc-core-2.95.2.tar.gz; patch -p1 < gcc-2.95.2-fpfix.patch
+#             (run patch from the directory CONTAINING the extracted gcc-2.95.2/)
+--- a/gcc-2.95.2/gcc/config/i386/xm-i386.h
++++ b/gcc-2.95.2/gcc/config/i386/xm-i386.h
+@@ -30,7 +30,7 @@
+ #define HOST_BITS_PER_CHAR 8
+ #define HOST_BITS_PER_SHORT 16
+ #define HOST_BITS_PER_INT 32
+-#define HOST_BITS_PER_LONG 32
++#define HOST_BITS_PER_LONG 64
+ #define HOST_BITS_PER_LONGLONG 64
+ 
+ /* Arguments to use with `exit'.  */
+--- a/gcc-2.95.2/gcc/config/mips/mips.c
++++ b/gcc-2.95.2/gcc/config/mips/mips.c
+@@ -5410,7 +5410,7 @@
+   REAL_VALUE_TO_TARGET_DOUBLE (value, value_long);
+ 
+   fprintf (stream, "\t.word\t0x%08lx\t\t# %.20g\n\t.word\t0x%08lx\n",
+-	   value_long[0], value, value_long[1]);
++	   value_long[0] & 0xffffffffUL, value, value_long[1] & 0xffffffffUL);
+ #else
+   fprintf (stream, "\t.double\t%.20g\n", value);
+ #endif
+@@ -5428,7 +5428,7 @@
+   long value_long;
+   REAL_VALUE_TO_TARGET_SINGLE (value, value_long);
+ 
+-  fprintf (stream, "\t.word\t0x%08lx\t\t# %.12g (float)\n", value_long, value);
++  fprintf (stream, "\t.word\t0x%08lx\t\t# %.12g (float)\n", value_long & 0xffffffffUL, value);
+ #else
+   fprintf (stream, "\t.float\t%.12g\n", value);
+ #endif
+--- a/gcc-2.95.2/include/obstack.h
++++ b/gcc-2.95.2/include/obstack.h
+@@ -412,12 +412,17 @@
+    and that the data added so far to the current object
+    shares that much alignment.  */
+ 
++/* fpfix reconstruction (2026-12-11, W51): GCC 14 rejects incrementing a
++   cast result ("lvalue required as increment operand"); the 1999 GNU
++   extension wrote through next_free and advanced it by one element.
++   Store-then-advance-bytes is the identical semantics. */
+ # define obstack_ptr_grow(OBSTACK,datum)				\
+ __extension__								\
+ ({ struct obstack *__o = (OBSTACK);					\
+    if (__o->next_free + sizeof (void *) > __o->chunk_limit)		\
+      _obstack_newchunk (__o, sizeof (void *));				\
+-   *((void **)__o->next_free)++ = ((void *)datum);			\
++   *((void **)__o->next_free) = ((void *)datum);			\
++   __o->next_free += sizeof (void *);					\
+    (void) 0; })
+ 
+ # define obstack_int_grow(OBSTACK,datum)				\
+@@ -425,11 +430,18 @@
+ ({ struct obstack *__o = (OBSTACK);					\
+    if (__o->next_free + sizeof (int) > __o->chunk_limit)		\
+      _obstack_newchunk (__o, sizeof (int));				\
+-   *((int *)__o->next_free)++ = ((int)datum);				\
++   *((int *)__o->next_free) = ((int)datum);				\
++   __o->next_free += sizeof (int);					\
+    (void) 0; })
+ 
+-# define obstack_ptr_grow_fast(h,aptr) (*((void **) (h)->next_free)++ = (void *)aptr)
+-# define obstack_int_grow_fast(h,aint) (*((int *) (h)->next_free)++ = (int) aint)
++# define obstack_ptr_grow_fast(h,aptr) \
++  __extension__ ({ struct obstack *__o = (h); void *__v = (void *)aptr; \
++                   *((void **)__o->next_free) = __v; \
++                   __o->next_free += sizeof (void *); __v; })
++# define obstack_int_grow_fast(h,aint) \
++  __extension__ ({ struct obstack *__o = (h); int __v = (int)aint; \
++                   *((int *)__o->next_free) = __v; \
++                   __o->next_free += sizeof (int); __v; })
+ 
+ # define obstack_blank(OBSTACK,length)					\
+ __extension__								\

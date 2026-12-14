@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  hygiene-and-privacy:
+    name: ASM Hygiene, Copyright & Leak Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check decomp ASM hygiene (--strict)
+        run: python3 decomp/tools/asm_hygiene_check.py --strict
+
+      - name: Verify zero retail ROMs, binaries, or host path leaks
+        run: |
+          set -euo pipefail
+          # No retail ROMs or oversized generated files (>10 MiB)
+          BIG=$(git ls-files -z | xargs -0 -r stat -c '%s %n' | awk '$1 > 10485760 {print $0}')
+          if [ -n "$BIG" ]; then
+            echo "ERROR: Oversized tracked files detected:" >&2
+            echo "$BIG" >&2
+            exit 1
+          fi
+          # No personal host paths, private LAN IPs, or local scratch paths
+          if git grep -nE '(/home/[a-zA-Z0-9._-]+/|/Users/[a-zA-Z0-9._-]+/|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]+\.[0-9]+|192\.168\.[0-9]+\.[0-9]+|ijim_runs|ijm_builds|/opt/ijim|/opt/n64_match|ij_wt_cmatch)' -- ':!.github/workflows/ci.yml'; then
+            echo "ERROR: Host-specific path or private network reference leaked!" >&2
+            exit 1
+          fi
+          # Verify pure-metadata config JSONs parse cleanly
+          python3 -c 'import json; json.load(open("decomp/config/rom_extract_manifest.json")); json.load(open("decomp/config/asset_codecs.json"))'
+
+  recomp-runtime-tests:
+    name: Recomp Runtime & Substrate Unit Tests (ROM-free)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
+      - name: Build recomp runtime libraries and unit tests
+        run: |
+          cmake -S recomp -B recomp/build -G Ninja
+          cmake --build recomp/build -j2
+      - name: Run ctest
+        run: ctest --test-dir recomp/build --output-on-failure
+
+  pc-port-substrate:
+    name: PC Port Substrate Smoke Build (ROM-free)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
+      - name: Build pc_port substrate & matched TUs (no ELF embed)
+        run: |
+          cmake -S pc_port -B pc_port/build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DPC_PORT_MATCHED_SOURCES=ON \
+            -DPC_PORT_HLE_THREADS=ON \
+            -DPC_PORT_EMBED_ELF=OFF
+          cmake --build pc_port/build -j2 --target pc_port_boot
+
+  toolchain-docker:
+    name: Docker Toolchain Image Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build n64-ijim-decomp Docker image
+        run: docker build -t n64-ijim-decomp .
+      - name: Smoke-test compilers in container
+        run: |
+          docker run --rm n64-ijim-decomp bash -lc '
+            set -euo pipefail
+            echo "int x;" | /opt/n64-ijim-toolchain/gcc2951_w32/cc1 -quiet -version -o /dev/null
+            echo "int x;" | /opt/n64-ijim-toolchain/kmc/cc1 -quiet -version -o /dev/null
+            test -x /opt/n64-ijim-toolchain/ido53/cc
+            mips-linux-gnu-as --version | head -n 1
+            python3 -c "import rabbitizer, elftools; print(\"python deps OK\")"
+          '

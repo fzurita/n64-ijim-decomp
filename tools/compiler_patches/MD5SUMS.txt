@@ -1,0 +1,4 @@
+# Reference hashes (binaries intentionally NOT shipped — patches only)
+0d07c1f539061bd2d63e748dbf74c119  gcc-core-2.95.1.tar.gz (pristine FSF base for gcc2951_w32 host-port patch)
+d1c3b8e4749ce6630ff1a61e85fd8548  gcc2951_w32/gcc-2.95.1-w32.patch
+2112ab0eaf621186a6c87a1a8c96c9b6  gcc-core-2.95.2.tar.gz (historical pristine FSF base for retired fpfix patch)

@@ -1,0 +1,37 @@
+--- a/third_party/prdp_src/parallel-rdp/video_interface.hpp
++++ b/third_party/prdp_src/parallel-rdp/video_interface.hpp
+@@ -96,6 +96,16 @@
+ 	void set_device(Vulkan::Device *device);
+ 	void set_renderer(Renderer *renderer);
+ 	void set_vi_register(VIRegister reg, uint32_t value);
++	// [gammaDitherFix] Host-seeded VI gamma-dither noise phase. Ares counts
++	// scanout() calls since power-on (VideoInterface::frame_count, consumed by
++	// vi_scale.frag reseed_noise(x, y, frame_count)); a host that resumes from
++	// a checkpoint or starts scanout late would otherwise restart the phase
++	// at zero and decorrelate every dither bit from a from-power-on gold run.
++	// The backend seeds this with its absolute presented-field ordinal before
++	// each scanout so the phase equals the from-power-on count. Unset, the
++	// internal increment law is unchanged (upstream behavior).
++	void set_frame_count(uint32_t count) { frame_count = count; }
++	uint32_t get_frame_count() const { return frame_count; }
+ 
+ 	void set_rdram(const Vulkan::Buffer *rdram, size_t offset, size_t size);
+ 	void set_hidden_rdram(const Vulkan::Buffer *hidden_rdram);
+--- a/third_party/prdp_src/parallel-rdp/rdp_device.hpp
++++ b/third_party/prdp_src/parallel-rdp/rdp_device.hpp
+@@ -153,6 +153,15 @@
+ 	void scanout_sync(std::vector<RGBA> &colors, unsigned &width, unsigned &height, const ScanoutOptions &opts = {});
+ 	void scanout_async_buffer(VIScanoutBuffer &buffer, const ScanoutOptions &opts = {});
+ 
++	// [gammaDitherFix] Seed the VI gamma-dither noise phase (see
++	// VideoInterface::set_frame_count). The host backend calls this with its
++	// absolute presented-field ordinal immediately before each scanout site
++	// so vi_scale.frag's reseed_noise(x, y, frame_count) phase equals the
++	// from-power-on scanout count Ares gold maintains, instead of this
++	// process's own scanout() call count (wrong after checkpoint resume).
++	void set_vi_frame_count(uint32_t count) { vi.set_frame_count(count); }
++	uint32_t get_vi_frame_count() const { return vi.get_frame_count(); }
++
+ 	// Support for modifying certain registers per-scanline.
+ 	// The idea is that before we scanout(), we use set_vi_register() to
+ 	// set frame-global VI register state.

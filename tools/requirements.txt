@@ -1,0 +1,2 @@
+rabbitizer>=1.10,<2.0
+pyelftools>=0.30

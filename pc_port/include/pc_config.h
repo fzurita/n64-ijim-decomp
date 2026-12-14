@@ -1,0 +1,78 @@
+/* pc_config.h — [ws5Pack] persistent user config for pc_port_boot.
+ *
+ * File: `ijim_pc.cfg`, INI-style `key=value` lines (`#` comments).
+ * Discovery (first existing wins):
+ *   1. $IJIM_PC_CONFIG (explicit path; "off"/"none"/"0" disables config)
+ *   2. <exe_dir>/ijim_pc.cfg            (portable deploy subdir)
+ *   3. $XDG_CONFIG_HOME/ijim/ijim_pc.cfg else ~/.config/ijim/ijim_pc.cfg
+ *      (Windows: %LOCALAPPDATA%\ijim\ijim_pc.cfg)
+ * Absent file => built-in defaults, which preserve pre-ws5Pack behavior
+ * exactly (headless determinism untouched; verified by virtsig legs).
+ *
+ * Precedence (highest first): environment variable > config file >
+ * built-in default. Consumers check their env var first; pc_config
+ * supplies the file tier via pc_config_get().
+ *
+ * Keys: window_width window_height fullscreen widescreen ram_mb(4|8)
+ * audio_volume(0..150) audio_mute saves_enabled verbose
+ * eeprom_path pak_path rom_path
+ * key_<button> (SDL3 scancode ints) and pad_<button> (SDL_GamepadButton
+ * ints) for buttons a b z start l r cu cd cl cr and stick
+ * stick_up/down/left/right (keyboard only).
+ * Save: pc_config_save() writes atomically (tmp sibling + rename) to
+ * the loaded path, else <exe_dir>/ijim_pc.cfg.
+ */
+#ifndef PC_CONFIG_H
+#define PC_CONFIG_H
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+enum {
+    PC_BIND_A = 0, PC_BIND_B, PC_BIND_Z, PC_BIND_START, PC_BIND_L,
+    PC_BIND_R, PC_BIND_CU, PC_BIND_CD, PC_BIND_CL, PC_BIND_CR,
+    PC_BIND_STICK_UP, PC_BIND_STICK_DOWN, PC_BIND_STICK_LEFT,
+    PC_BIND_STICK_RIGHT, PC_BIND_COUNT
+};
+/* pad_bind slots reuse the button indexes 0..9 (A..CR). */
+
+typedef struct {
+    int width, height;        /* host window px; 0 = RT64 default */
+    int fullscreen;           /* 0/1 intent (IJIM_PC_FULLSCREEN tier) */
+    int widescreen;           /* 0/1 host-window 16:9 preference */
+    int ram_mb;               /* 4 or 8 (PC_BOOT_MEMSIZE tier) */
+    int volume;               /* 0..150 (IJIM_AUDIO_GAIN tier) */
+    int mute;                 /* 0/1 */
+    int saves_on;             /* IJIM_SAVES tier */
+    int verbose;              /* IJIM_VERBOSE / --verbose tier */
+    char eeprom_path[512];    /* IJIM_EEPROM_PATH tier; "" = none */
+    char pak_path[512];       /* IJIM_PAK_PATH tier; "" = none */
+    char rom_path[512];       /* retail ROM override; "" = auto-discover */
+    int bind[PC_BIND_COUNT];  /* SDL3 scancodes */
+    int pad_bind[10];         /* SDL_GamepadButton values */
+    char path[1024];          /* resolved config path; "" if none loaded */
+    int loaded;               /* 1 if a file was parsed */
+    int disabled;             /* 1 if IJIM_PC_CONFIG=off */
+} pc_config_t;
+
+/* Lazy singleton (pthread_once). Safe from any thread. */
+void pc_config_init_once(void);
+const pc_config_t *pc_config_get(void);
+pc_config_t *pc_config_mut(void);          /* for Settings edits pre-save */
+int pc_config_save(void);                  /* 0 ok, -1 refused (no path) */
+const char *pc_config_path(void);          /* loaded or save-target path */
+/* 1 when verbose logging is on: IJIM_VERBOSE=1, config verbose=1, or
+ * pc_config_set_verbose(1) was called (--verbose). */
+int pc_verbose(void);
+void pc_config_set_verbose(int on);
+/* Directory containing the running executable ("" if unknown). */
+void pc_config_exe_dir(char *out, unsigned out_sz);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* PC_CONFIG_H */

@@ -1,0 +1,42 @@
+{
+  "config_version": "ijim-gate-semantics-v1",
+  "ratified": "2026-11-20",
+  "owner": "gateScanPrecisionW1",
+  "governs": "What the three v2 static compliance gates (G-KNOB-ZERO, G-SIGNAL-ZERO, G-CLOCK-PURE) scan, what they deliberately ignore, and their false-positive bias. Normative prose lives in docs/GATE_SEMANTICS.md; this file is the machine-readable source of truth for the scan policy.",
+  "anti_goodhart": "This config is the ONLY source of the per-gate strip_strings policy. The compiled gate engine exposes its policy via ijim_gate_strip_strings_policy(), and tests/test_gates_codeaware.c asserts config value == compiled value for every gate: a drift between this file and the code is a loud test failure. tests/gate_semantics_selftest.py refuses to pass (rc=2) if config_version is missing or any required key is absent, so a silently-trimmed config cannot produce a green. Changing any value here requires (a) a SEPARATE commit whose message cites docs/GATE_SEMANTICS.md, (b) a bumped config_version, and (c) the matching code change so the cross-check still holds. Re-tuning strip policy after seeing a result, without (a)+(b)+(c), is a governance violation: the semantics must be fixed before they are tested, not after. Loosening a gate (e.g. setting a strip_strings to true that was false, or adding an extension exclusion) is a one-way door and needs explicit owner sign-off recorded in that commit.",
+
+  "justification_source": "docs/GATE_SEMANTICS.md (this lane) + docs/recompV2FeasibilityP0_impl_2026-11-20.md gate spec (shadow-first, N-A-NO-WITNESS beats silent green) + the governance rule that un-failable gates caused last week's false confidence.",
+
+  "gates": {
+    "G-KNOB-ZERO": {
+      "needle": "getenv(\"IM_  (runtime-built char array in gates.c)",
+      "strip_comments": true,
+      "strip_strings": false,
+      "strip_strings_rationale": "The needle spans the call paren AND the opening of the string literal; the literal interior IS the construct (the getenv argument). Blanking it would destroy detection. A mere string MENTION still cannot trip because an unescaped quote inside a literal is illegal C and an escaped one breaks the byte sequence."
+    },
+    "G-SIGNAL-ZERO": {
+      "needle": "signal( / sigaction / SIGSEGV / SIGBUS / SIGFPE / SIGABRT / IM_PARKDEAD",
+      "strip_comments": true,
+      "strip_strings": true,
+      "strip_strings_rationale": "All needles are identifiers/calls. A banned identifier inside a string literal cannot register a handler; it is inert data. Blanking literal interiors stops documentation/strings from tripping while live code still trips."
+    },
+    "G-CLOCK-PURE": {
+      "needle": "gettimeofday / clock_gettime / CLOCK_REALTIME / CLOCK_MONOTONIC",
+      "strip_comments": true,
+      "strip_strings": true,
+      "strip_strings_rationale": "Same as G-SIGNAL-ZERO: identifier-shaped needles; a string mention cannot read a clock."
+    }
+  },
+
+  "scanned_extensions": [".c", ".h"],
+  "scanned_extensions_rationale": "These are C-doctrine gates; only C translation-unit sources are in scope. Narrowing also keeps the lexer off binary artifacts (.pyc etc.) that would trip spurious unterminated-literal errors on random bytes.",
+
+  "skipped_dirs": [".git", "build", "fixtures", "gates"],
+  "skipped_dirs_rationale": "gates = the detector does not lint its own rule engine; fixtures = planted violations live outside the production scan and are scanned only by explicit single-file calls; build/.git = not sources.",
+
+  "lex_error_fails": true,
+  "lex_error_fails_rationale": "An unterminated comment/literal makes the scan untrustworthy. The gate FAILS loud rather than silently skipping the rest of the file (the anti-silent-skip contract).",
+
+  "no_silent_green": true,
+  "no_silent_green_rationale": "A PASS requires files_scanned > 0 AND a non-empty witness digest. Zero consumed files yields N-A-NO-WITNESS, never PASS. A PASS without witness digests is impossible."
+}

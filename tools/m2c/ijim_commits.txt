@@ -1,0 +1,7 @@
+dfbb383 Wave 56B (m2c V5): defer shared switch case labels & declare read-only stack locals
+24b312a Wave 39: byte-ptr scale, f32 priority, elem arrays, %hi/bitwise, AST OR/ret collapses
+ed7d486 Wave 32: sub-struct ptrs, FTU peel/masks, while(1), cast/ternary/ret
+9e5834a ijim-n64: Wave 31 AST FTU/UTF collapse, bool-&, max0, break/continue, diamond phi, autostruct V2
+3dda4ea ijim-n64: Wave 30 base C upgrades (shared-%hi, stride, modinv, u8/u16, autostruct)
+8f092ba ijim-n64: --detect-compiler fingerprinter and GCC 2.95 u32<->float/double patterns
+25f2ae0 ijim-n64: branch-likely jal-delay split, early-return do-while loops, shift-add %const folding

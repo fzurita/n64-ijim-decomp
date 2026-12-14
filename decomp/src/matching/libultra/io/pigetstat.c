@@ -1,0 +1,21 @@
+/* MATCHING TIER-1 C FUNCTION: osPiGetStatus @ 0x4003fc60 (12 B, profile=ido53_o1_mul) */
+/* libultra: src/io/pigetstat.c (osPiGetStatus) */
+typedef unsigned char u8;
+typedef signed char s8;
+typedef unsigned short u16;
+typedef short s16;
+typedef unsigned int u32;
+typedef int s32;
+typedef float f32;
+typedef double f64;
+
+#ifdef __sgi
+#define OS_PI_STATUS_REG (*(volatile int *)0xa4600010u)
+#else
+extern volatile int OS_PI_STATUS_REG;
+#endif
+u32 osPiGetStatus(void)
+
+{
+  return OS_PI_STATUS_REG;
+}

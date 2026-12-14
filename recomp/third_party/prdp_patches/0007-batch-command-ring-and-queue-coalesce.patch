@@ -1,0 +1,126 @@
+--- a/third_party/prdp_src/parallel-rdp/command_ring.hpp
++++ b/third_party/prdp_src/parallel-rdp/command_ring.hpp
+@@ -47,6 +47,7 @@
+ 	void drain();
+ 
+ 	void enqueue_command(unsigned num_words, const uint32_t *words);
++	void enqueue_command_batch(const uint32_t *packed_words, size_t total_words);
+ 
+ private:
+ 	CommandProcessor *processor = nullptr;
+--- a/third_party/prdp_src/parallel-rdp/command_ring.cpp
++++ b/third_party/prdp_src/parallel-rdp/command_ring.cpp
+@@ -21,6 +21,7 @@
+  */
+ 
+ #include <chrono>
++#include <cstring>
+ #include "command_ring.hpp"
+ #include "rdp_device.hpp"
+ #include "thread_id.hpp"
+@@ -103,6 +104,58 @@
+ 	}
+ }
+ 
++void CommandRing::enqueue_command_batch(const uint32_t *packed_words, size_t total_words)
++{
++	if (!packed_words || total_words == 0)
++		return;
++	const size_t half_ring = ring.size() >> 1;
++	size_t off = 0;
++	while (off < total_words)
++	{
++		size_t chunk = total_words - off;
++		if (chunk > half_ring)
++		{
++			/* Split cleanly on command boundaries ([nwords, w0..w_{n-1}]). */
++			size_t end_off = 0;
++			while (off + end_off < total_words)
++			{
++				uint32_t nw = packed_words[off + end_off];
++				size_t next_off = end_off + 1u + nw;
++				if (next_off > half_ring && end_off > 0)
++					break;
++				end_off = next_off;
++				if (end_off >= half_ring)
++					break;
++			}
++			chunk = end_off;
++		}
++		uint64_t w = write_count.load(std::memory_order_relaxed);
++		if (w + chunk > read_count.load(std::memory_order_acquire) + ring.size())
++		{
++			std::unique_lock<std::mutex> holder{lock};
++			producer_waiting.store(true, std::memory_order_seq_cst);
++			cond.wait(holder, [this, w, chunk]() {
++				return w + chunk <= read_count.load(std::memory_order_seq_cst) + ring.size();
++			});
++			producer_waiting.store(false, std::memory_order_relaxed);
++		}
++		const size_t mask = ring.size() - 1;
++		const size_t idx = size_t(w & mask);
++		const size_t first = std::min(chunk, ring.size() - idx);
++		std::memcpy(&ring[idx], packed_words + off, first * sizeof(uint32_t));
++		if (first < chunk)
++			std::memcpy(&ring[0], packed_words + off + first, (chunk - first) * sizeof(uint32_t));
++		w += chunk;
++		write_count.store(w, std::memory_order_seq_cst);
++		if (consumer_waiting.load(std::memory_order_seq_cst))
++		{
++			std::lock_guard<std::mutex> holder{lock};
++			cond.notify_all();
++		}
++		off += chunk;
++	}
++}
++
+ void CommandRing::thread_loop()
+ {
+ 	Util::register_thread_index(0);
+--- a/third_party/prdp_src/parallel-rdp/rdp_device.hpp
++++ b/third_party/prdp_src/parallel-rdp/rdp_device.hpp
+@@ -133,6 +133,7 @@
+ 
+ 	// Queues up state and drawing commands.
+ 	void enqueue_command(unsigned num_words, const uint32_t *words);
++	void enqueue_command_batch(const uint32_t *packed_words, size_t total_words);
+ 	void enqueue_command_direct(unsigned num_words, const uint32_t *words);
+ 
+ 	void set_quirks(const Quirks &quirks);
+--- a/third_party/prdp_src/parallel-rdp/rdp_device.cpp
++++ b/third_party/prdp_src/parallel-rdp/rdp_device.cpp
+@@ -898,6 +898,24 @@
+ 	}
+ }
+ 
++void CommandProcessor::enqueue_command_batch(const uint32_t *packed_words, size_t total_words)
++{
++	if (!packed_words || total_words == 0)
++		return;
++	if (single_threaded_processing || dump_writer)
++	{
++		size_t off = 0;
++		while (off < total_words)
++		{
++			unsigned nw = packed_words[off];
++			enqueue_command(nw, packed_words + off + 1);
++			off += 1u + nw;
++		}
++		return;
++	}
++	ring.enqueue_command_batch(packed_words, total_words);
++}
++
+ void CommandProcessor::enqueue_command_direct(unsigned, const uint32_t *words)
+ {
+ #define OP(x) &CommandProcessor::op_##x
+--- a/third_party/prdp_src/parallel-rdp/rdp_renderer.cpp
++++ b/third_party/prdp_src/parallel-rdp/rdp_renderer.cpp
+@@ -2374,7 +2374,6 @@
+ 	    (caps.super_sample_readback && pending_render_passes_upscaled >= ImplementationConstants::MaxPendingRenderPassesBeforeFlush) ||
+ 	    pending_primitives >= Limits::MaxPrimitives ||
+ 	    pending_primitives_upscaled >= Limits::MaxPrimitives ||
+-	    active_submissions.load(std::memory_order_relaxed) == 0 ||
+ 	    int64_t(Util::get_current_time_nsecs() - last_submit_ns) > 1000000)
+ 	{
+ 		submit_to_queue();

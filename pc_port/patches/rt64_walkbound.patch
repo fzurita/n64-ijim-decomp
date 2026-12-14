@@ -1,0 +1,109 @@
+# IJIM walkBound (walk438): per-walk dispatch + fb-pair bound in
+# Interpreter::processDisplayLists/processRDPLists with flush +
+# return-stack-drain recovery on trip. Applied LAST by vendor_rt64.sh.
+# See WALK438_FINDINGS.md. Env: IJIM_WALK_DISPATCH_CAP (default
+# 5000000, 0=off), IJIM_WALK_PAIR_CAP (default 8192, 0=off).
+--- a/src/hle/rt64_interpreter.cpp
++++ b/src/hle/rt64_interpreter.cpp
+@@ -114,7 +114,21 @@
+ 
+         // Create a dummy pointer and pass that, since displaylist pointer incrementing is handled differently in LLE.
+         DisplayList *dummy;
++        // [IJIM walk438] same per-walk dispatch bound as
++        // processDisplayLists (class census: 2 interpreter loops).
++        static const uint64_t ijimRdpDispatchCap = []() {
++            const char *e = std::getenv("IJIM_WALK_DISPATCH_CAP");
++            return e ? uint64_t(strtoull(e, nullptr, 10)) : 5000000ull;
++        }();
++        uint64_t ijimRdpDispatches = 0;
+         while ((dl != nullptr) && ((dlEnd == nullptr) || (dl < dlEnd))) {
++            if (ijimRdpDispatchCap && ++ijimRdpDispatches > ijimRdpDispatchCap) {
++                std::fprintf(stderr, "[walkbound] TRIP-RDP walk=%llu dispatches=%llu dl=%p\n",
++                             (unsigned long long)state->displayListCounter,
++                             (unsigned long long)ijimRdpDispatches, (void *)dl);
++                fflush(stderr);
++                break;
++            }
+             opCode = (dl->w0 >> 24) & opCodeMask;
+ 
+             if ((extendedOpCode != 0) && (opCode == extendedOpCode)) {
+@@ -173,12 +187,50 @@
+         // Check RDRAM if required.
+         state->checkRDRAM();
+ 
++        // [IJIM walk438] Per-walk work bound. A sealed span whose live
++        // guest-memory contents mutate under the interpreter (chunk
++        // arena recycled by the guest while the door walks it) can
++        // form a 06/07 jump cycle: the interpreter then creates
++        // framebuffer pairs forever without reaching a FULLSYNC
++        // (measured: one workload accumulating fbPairCount=131073,
++        // door worker never returning from the walk, queue
++        // backpressure, eventual device loss). The fallthrough
++        // span-end bound below exempts jumps, so cycles are unbounded.
++        // Bound total dispatches and accumulated fb pairs per walk;
++        // on trip, flush the pending workload (mirrors the E9 handler
++        // GBI_RDP::fullSync -> State::fullSync) and return. Host
++        // render only: the guest never waits on a walk. Legitimate
++        // walks measure <=663 pairs / <1M dispatches; caps sit >10x
++        // above. Env IJIM_WALK_DISPATCH_CAP / IJIM_WALK_PAIR_CAP
++        // (0 = off) for A/B.
++        static const uint64_t ijimWalkDispatchCap = []() {
++            const char *e = std::getenv("IJIM_WALK_DISPATCH_CAP");
++            return e ? uint64_t(strtoull(e, nullptr, 10)) : 5000000ull;
++        }();
++        static const uint32_t ijimWalkPairCap = []() {
++            const char *e = std::getenv("IJIM_WALK_PAIR_CAP");
++            return e ? uint32_t(strtoul(e, nullptr, 10)) : 8192u;
++        }();
++        uint64_t ijimDispatches = 0;
++        bool ijimWalkTripped = false;
++
+         // Run the command interpreter.
+         DisplayList *dl = dlStart;
+         DisplayList *prevDl = nullptr;
+         uint8_t opCode;
+         GBIFunction func;
+         while (dl != nullptr) {
++            if (ijimWalkDispatchCap && ++ijimDispatches > ijimWalkDispatchCap) {
++                ijimWalkTripped = true;
++                break;
++            }
++            if (ijimWalkPairCap && (ijimDispatches & 1023ull) == 0) {
++                uint32_t ijimPairs = state->ext.workloadQueue->workloads[state->ext.workloadQueue->writeCursor].fbPairCount;
++                if (ijimPairs > ijimWalkPairCap) {
++                    ijimWalkTripped = true;
++                    break;
++                }
++            }
+             // [IJIM titleRaster] Fallthrough span-end bound: stop only
+             // when execution arrived by falling through from the
+             // previous pair (dl within a few pairs ahead of prevDl)
+@@ -250,6 +302,28 @@
+             }
+         }
+ 
++        if (ijimWalkTripped) {
++            uint32_t ijimPairs = state->ext.workloadQueue->workloads[state->ext.workloadQueue->writeCursor].fbPairCount;
++            std::fprintf(stderr, "[walkbound] TRIP walk=%llu dispatches=%llu fbPairs=%u dl=%p caps(dispatch=%llu pair=%u)\n",
++                         (unsigned long long)state->displayListCounter,
++                         (unsigned long long)ijimDispatches, ijimPairs,
++                         (void *)dl,
++                         (unsigned long long)ijimWalkDispatchCap, ijimWalkPairCap);
++            fflush(stderr);
++            state->fullSync();
++            // [walk438] Recovery: an aborted walk leaves stale entries
++            // on the return-address stack (and Naboo pendingCall);
++            // subsequent walks pop them at ENDDL and jump into the
++            // arena cycle again (measured: every later walk trips).
++            // Drain the stack and run the GBI reset so the next walk
++            // starts from clean interpreter state.
++            while (state->popReturnAddress() != nullptr) {
++            }
++            if (hleGBI && hleGBI->resetFromTask) {
++                hleGBI->resetFromTask(state);
++            }
++        }
++
+         state->dlCpuProfiler.end();
+     }
+ };

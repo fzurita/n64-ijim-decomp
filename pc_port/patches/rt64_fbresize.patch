@@ -1,0 +1,351 @@
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -1242,6 +1242,21 @@
+             uint32_t framebufferIndex = 0;
+             auto renderSetup = [&]() {
+                 scratchFbChangePool.reset();
++                // [IJIM fbResize] Bound NativeTarget write-buffer reuse to
++                // this segment. copyToNative appends one WriteBuffer (led
++                // by a full-size readback VkBuffer + descriptor set) per
++                // pair and writeBufferHistoryCount was only reset in the
++                // pre-loop, so a multi-thousand-pair walk accumulates
++                // tens of thousands of live readback buffers until buffer
++                // creation fails and the driver faults recording barriers
++                // on a null buffer (pair 13855, writeHist=6927). The
++                // previous segment was executed and waited before this
++                // setup runs, and the writeback loop below consumes this
++                // segment's buffers in order via writeBufferHistoryIndex,
++                // so resetting the history here is semantically neutral.
++                for (auto &fbEntry : framebufferManager.framebuffers) {
++                    fbEntry.second.nativeTarget.resetBufferHistory();
++                }
+                 ext.framebufferGraphicsWorker->commandList->begin();
+                 framebufferManager.resetOperations();
+                 framebufferRenderer->resetFramebuffers(ext.framebufferGraphicsWorker, false, workload.extended.ditherNoiseStrength, renderTargetManager.multisampling);
+@@ -1355,15 +1370,43 @@
+                 framebufferRenderer->recordSetup(ext.framebufferGraphicsWorker, bufferUploaders, queuedProcessor, nullptr, &workload.outputBuffers, false);
+ 
+                 // Record the command list for the framebuffer pairs.
++                // IJIM fbResize lane: fine-grained stage census for the
++                // 663-pair walk (IJIM_FBRESIZE_TRACE=1): splits the
++                // R-FG1a3 fault between pair 655's copy and pair 656's
++                // copy print into recordOperations / readChange /
++                // copyFromChanges / recordFramebuffer / copyToNative.
++                static const bool ijimFbzTrace = (std::getenv("IJIM_FBRESIZE_TRACE") != nullptr);
++                if (ijimFbzTrace && workload.fbPairCount > 600) {
++                    fprintf(stderr, "[fbz-segment] record pairs=[%u,%u) fbPairs=%u\n",
++                        framebufferPairCursor, maxFramebufferPair, workload.fbPairCount);
++                    fflush(stderr);
++                }
+                 pairCursor = framebufferPairCursor;
+                 while (pairCursor < maxFramebufferPair) {
+                     FramebufferPair &fbPair = workload.fbPairs[pairCursor];
++                    const bool fbzP = ijimFbzTrace && (workload.fbPairCount > 600);
++                    if (fbzP) {
++                        fprintf(stderr, "[fbz-enter] pair=%u color=0x%x w=%u siz=%u fmt=%u depth=0x%x startOps=%zu endOps=%zu\n",
++                            pairCursor, fbPair.colorImage.address, fbPair.colorImage.width, fbPair.colorImage.siz,
++                            fbPair.colorImage.fmt, fbPair.depthImage.address, fbPair.startFbOperations.size(), fbPair.endFbOperations.size());
++                        fflush(stderr);
++                    }
+                     framebufferManager.recordOperations(ext.framebufferGraphicsWorker, &workload.fbChangePool, &workload.fbStorage, ext.shaderLibrary, ext.textureCache,
+                         fbPair.startFbOperations, renderTargetManager, resolutionScale, pairCursor, workload.submissionFrame);
++                    if (fbzP) { fprintf(stderr, "[fbz-opsstart-done] pair=%u\n", pairCursor); fflush(stderr); }
+ 
+                     if (getTargetsFromPair(pairCursor)) {
+                         const auto &colorImg = fbPair.colorImage;
+                         const auto &depthImg = fbPair.depthImage;
++                        if (fbzP) {
++                            fprintf(stderr, "[fbz-targets] pair=%u colorFb=%p addr=0x%x wxh=%ux%u siz=%u readH=%u maxH=%u colorTarget=%p WxH=%ux%u tex=%p depthFb=%p depthTarget=%p rt=%ux%u colorWH=%ux%u depthWriteW=%u rows=%u-%u depthRows=%u-%u\n",
++                                pairCursor, (void *)colorFb, colorFb->addressStart, colorFb->width, colorFb->height, colorFb->siz,
++                                colorFb->readHeight, colorFb->maxHeight, (void *)colorTarget, colorTarget ? colorTarget->width : 0u,
++                                colorTarget ? colorTarget->height : 0u, (colorTarget && colorTarget->texture) ? (void *)colorTarget->texture.get() : nullptr,
++                                (void *)depthFb, (void *)depthTarget, rtWidth, rtHeight, colorWriteWidth, colorHeight, depthWriteWidth,
++                                colorRowStart, colorRowEnd, depthRowStart, depthRowEnd);
++                            fflush(stderr);
++                        }
+                         bool colorFormatUpdated = false;
+                         if (colorImg.formatChanged) {
+                             colorFb->discardLastWrite();
+@@ -1391,11 +1434,23 @@
+                             uint32_t readFbBytes = readRowBytes * readRowCount;
+                             uint32_t storageAddress = colorImg.address + readRowBytes * colorFb->readHeight;
+                             workload.fbStorage.store(pairCursor, storageAddress, &RDRAM[storageAddress], readFbBytes);
++                            if (fbzP) { fprintf(stderr, "[fbz-readchange-color-enter] pair=%u rowBytes=%u rowCount=%u readFbBytes=%u storage=0x%x readH=%u fbW=%u\n", pairCursor, readRowBytes, readRowCount, readFbBytes, storageAddress, colorFb->readHeight, colorFb->width); fflush(stderr); }
+                             FramebufferChange *colorFbChange = colorFb->readChangeFromStorage(ext.framebufferGraphicsWorker, workload.fbStorage, scratchFbChangePool, Framebuffer::Type::Color,
+                                 colorImg.fmt, pairCursor, colorFb->readHeight, readRowCount, ext.shaderLibrary);
++                            if (fbzP) {
++                                fprintf(stderr, "[fbz-readchange-color-done] pair=%u change=%p id=%llu w=%u h=%u type=%d pixelTex=%p boolTex=%p used=%d\n",
++                                    pairCursor, (void *)colorFbChange, colorFbChange ? (unsigned long long)colorFbChange->id : 0ull,
++                                    colorFbChange ? colorFbChange->width : 0u, colorFbChange ? colorFbChange->height : 0u,
++                                    colorFbChange ? int(colorFbChange->type) : -1,
++                                    (colorFbChange && colorFbChange->pixelTexture) ? (void *)colorFbChange->pixelTexture.get() : nullptr,
++                                    (colorFbChange && colorFbChange->booleanTexture) ? (void *)colorFbChange->booleanTexture.get() : nullptr,
++                                    colorFbChange ? int(colorFbChange->used) : -1);
++                                fflush(stderr);
++                            }
+ 
+                             if (colorFbChange != nullptr) {
+                                 colorTarget->copyFromChanges(ext.framebufferGraphicsWorker, *colorFbChange, colorFb->width, readRowCount, colorFb->readHeight, ext.shaderLibrary);
++                                if (fbzP) { fprintf(stderr, "[fbz-copyfromchanges-color-done] pair=%u\n", pairCursor); fflush(stderr); }
+                             }
+ 
+                             colorFb->readHeight = colorFb->height;
+@@ -1435,11 +1490,14 @@
+                                 uint32_t readFbBytes = readRowBytes * readRowCount;
+                                 uint32_t storageAddress = depthImg.address + readRowBytes * depthFb->readHeight;
+                                 workload.fbStorage.store(pairCursor, storageAddress, &RDRAM[storageAddress], readFbBytes);
++                                if (fbzP) { fprintf(stderr, "[fbz-readchange-depth-enter] pair=%u rowBytes=%u rowCount=%u storage=0x%x readH=%u fbW=%u depthTarget=%p\n", pairCursor, readRowBytes, readRowCount, storageAddress, depthFb->readHeight, depthFb->width, (void *)depthTarget); fflush(stderr); }
+                                 FramebufferChange *depthFbChange = depthFb->readChangeFromStorage(ext.framebufferGraphicsWorker, workload.fbStorage, scratchFbChangePool, Framebuffer::Type::Depth,
+                                     G_IM_FMT_DEPTH, pairCursor, depthFb->readHeight, readRowCount, ext.shaderLibrary);
++                                if (fbzP) { fprintf(stderr, "[fbz-readchange-depth-done] pair=%u change=%p\n", pairCursor, (void *)depthFbChange); fflush(stderr); }
+ 
+                                 if (depthFbChange != nullptr) {
+                                     depthTarget->copyFromChanges(ext.framebufferGraphicsWorker, *depthFbChange, depthFb->width, readRowCount, depthFb->readHeight, ext.shaderLibrary);
++                                    if (fbzP) { fprintf(stderr, "[fbz-copyfromchanges-depth-done] pair=%u\n", pairCursor); fflush(stderr); }
+                                     depthFbChanged = true;
+                                 }
+ 
+@@ -1447,7 +1505,9 @@
+                             }
+                         }
+ 
++                        if (fbzP) { fprintf(stderr, "[fbz-recordfb-enter] pair=%u fbIndex=%u\n", pairCursor, framebufferIndex); fflush(stderr); }
+                         framebufferRenderer->recordFramebuffer(ext.framebufferGraphicsWorker, framebufferIndex++);
++                        if (fbzP) { fprintf(stderr, "[fbz-recordfb-done] pair=%u\n", pairCursor); fflush(stderr); }
+ 
+                         const uint64_t writeTimestamp = framebufferManager.nextWriteTimestamp();
+                         colorFb->lastWriteRect.merge(fbPair.drawColorRect);
+@@ -1478,21 +1538,30 @@
+                                 fflush(stderr);
+                             }
+                             if (!(skipAddr0Copy && colorFb->addressStart == 0)) {
++                                if (fbzP) { fprintf(stderr, "[fbz-copyRT-enter] pair=%u\n", pairCursor); fflush(stderr); }
+                                 colorFb->copyRenderTargetToNative(ext.framebufferGraphicsWorker, colorTarget, colorWriteWidth, colorRowStart, colorRowEnd, colorImg.fmt, ditherRandomSeed++, ext.shaderLibrary);
++                                if (fbzP) { fprintf(stderr, "[fbz-copyRT-done] pair=%u\n", pairCursor); fflush(stderr); }
+                             }
+                         }
+ 
+                         if (depthWriteWidth > 0) {
++                            if (fbzP) { fprintf(stderr, "[fbz-copyRTdepth-enter] pair=%u\n", pairCursor); fflush(stderr); }
+                             depthFb->copyRenderTargetToNative(ext.framebufferGraphicsWorker, depthTarget, depthWriteWidth, depthRowStart, depthRowEnd, G_IM_FMT_DEPTH, ditherRandomSeed++, ext.shaderLibrary);
++                            if (fbzP) { fprintf(stderr, "[fbz-copyRTdepth-done] pair=%u\n", pairCursor); fflush(stderr); }
+                         }
+                     }
+ 
+                     framebufferManager.recordOperations(ext.framebufferGraphicsWorker, &workload.fbChangePool, &workload.fbStorage, ext.shaderLibrary, ext.textureCache,
+                         fbPair.endFbOperations, renderTargetManager, resolutionScale, pairCursor, workload.submissionFrame);
++                    if (fbzP) { fprintf(stderr, "[fbz-pair-done] pair=%u\n", pairCursor); fflush(stderr); }
+ 
+                     pairCursor++;
+                 }
+ 
++                if (ijimFbzTrace && workload.fbPairCount > 600) {
++                    fprintf(stderr, "[fbz-segment-execute] pairs=[%u,%u)\n", framebufferPairCursor, maxFramebufferPair);
++                    fflush(stderr);
++                }
+                 ext.framebufferGraphicsWorker->commandList->end();
+                 framebufferRenderer->waitForUploaders();
+                 ext.framebufferGraphicsWorker->execute();
+@@ -1991,6 +2060,10 @@
+     }
+     
+     void State::updateScreen(const VI &newVI, bool fromEarlyPresent) {
++        // [IJIM fbResize] Serialize against display-list interpretation
++        // (see State::ijimStateMutex). Recursive: fullSync's
++        // present-early tail reaches here on the interpreting thread.
++        std::scoped_lock ijimStateLock(ijimStateMutex);
+         // If the debugger has paused the plugin, keep submitting the last workload and screen VI for rendering and a present event.
+         if (debuggerInspector.paused && !fromEarlyPresent) {
+             if (ext.userConfig->developerMode) {
+--- a/src/hle/rt64_state.h
++++ b/src/hle/rt64_state.h
+@@ -4,6 +4,8 @@
+ 
+ #pragma once
+ 
++#include <mutex>
++
+ #include "xxHash/xxh3.h"
+ 
+ #include "common/rt64_emulator_configuration.h"
+@@ -81,6 +83,16 @@
+         std::unique_ptr<RSPProcessor> rspProcessor;
+         std::vector<interop::PointLight> scriptLights;
+         uint64_t workloadCounter;
++        // [IJIM fbResize] Serializes State entry points. Upstream RT64
++        // calls Interpreter::processDisplayLists and State::updateScreen
++        // from one thread; pc_port drives updateScreen from its capture
++        // thread while the door thread interprets display lists, so both
++        // record on ext.framebufferGraphicsWorker's command list and
++        // touch the same framebuffer/target/native-target objects
++        // concurrently (R-FG1a3 driver segfault at random record points).
++        // Recursive because fullSync's present-early tail calls
++        // updateScreen on the interpreting thread.
++        mutable std::recursive_mutex ijimStateMutex;
+         std::vector<uint64_t> evictedTextureHashes;
+         std::unique_ptr<RenderTarget> dummyDepthTarget;
+         DrawCall drawCall;
+--- a/src/hle/rt64_interpreter.cpp
++++ b/src/hle/rt64_interpreter.cpp
+@@ -159,6 +159,11 @@
+     void Interpreter::processDisplayLists(uint32_t dlStartAdddress, DisplayList *dlStart, DisplayList *dlEnd) {
+         assert(hleGBI != nullptr);
+ 
++        // [IJIM fbResize] Serialize against State::updateScreen (see
++        // State::ijimStateMutex): pc_port's capture thread drives
++        // updateScreen concurrently with door-thread interpretation.
++        std::scoped_lock ijimStateLock(state->ijimStateMutex);
++
+         state->dlCpuProfiler.start();
+ 
+         // Update the state with the current display list address.
+--- a/src/hle/rt64_rdp.cpp
++++ b/src/hle/rt64_rdp.cpp
+@@ -492,6 +492,16 @@
+         const uint32_t rowCount = 1 + ((loadTile.lrt >> 2) - (loadTile.ult >> 2));
+         const uint32_t tileWidth = ((loadTile.lrs >> 2) - (loadTile.uls >> 2));
+         const uint32_t wordsPerRow = (tileWidth >> (4 - loadTile.siz)) + 1;
++        // [IJIM fbResize] Inverted tile coordinates (lrt<ult or lrs<uls in
++        // the giant Naboo walks) underflow rowCount/wordsPerRow to ~2^32,
++        // driving loadToTMEMCommon's RDRAM reads past the mirror end
++        // (host SIGSEGV at guest offset 0x80000003). Legit tiles are
++        // <=1024x1024; skip absurd ranges instead of faulting.
++        if ((rowCount > 0x10000u) || (wordsPerRow > 0x10000u)) {
++            static const bool ijimFbzTraceL = (std::getenv("IJIM_FBRESIZE_TRACE") != nullptr);
++            if (ijimFbzTraceL) { fprintf(stderr, "[fbz-bogusload] loadTileOp deferred=%d texAddr=0x%x texW=%u uls=%u ult=%u lrs=%u lrt=%u rowCount=%u wordsPerRow=%u\n", int(deferred), loadTexture.address, loadTexture.width, loadTile.uls, loadTile.ult, loadTile.lrs, loadTile.lrt, rowCount, wordsPerRow); fflush(stderr); }
++            return;
++        }
+         const uint32_t tmemStart = loadTile.tmem << 3;
+         const uint32_t tmemStride = loadTile.line << 3;
+         const uint32_t textureEnd = textureStart + (rowCount - 1) * bytesPerRow + (wordsPerRow << 3);
+@@ -530,6 +540,13 @@
+         const uint32_t bytesPerRow = loadTexture.width << loadTexture.siz >> 1;
+         const uint32_t textureStart = loadTexture.address + bytesOffset + bytesPerRow * loadTile.ult;
+         const uint32_t wordCount = ((loadTile.lrs - loadTile.uls) >> (4 - loadTile.siz)) + 1;
++        // [IJIM fbResize] Same inverted-coordinate underflow guard as
++        // loadTileOperation (lrs<uls wraps wordCount to ~2^32).
++        if (wordCount > 0x10000u) {
++            static const bool ijimFbzTraceB = (std::getenv("IJIM_FBRESIZE_TRACE") != nullptr);
++            if (ijimFbzTraceB) { fprintf(stderr, "[fbz-bogusload] loadBlockOp deferred=%d texAddr=0x%x uls=%u lrs=%u wordCount=%u\n", int(deferred), loadTexture.address, loadTile.uls, loadTile.lrs, wordCount); fflush(stderr); }
++            return;
++        }
+         const uint32_t tmemStart = loadTile.tmem << 3;
+         const uint32_t tmemStride = loadTile.line << 3;
+         const uint32_t textureEnd = textureStart + (wordCount << 3);
+@@ -567,6 +584,15 @@
+         const uint32_t textureStart = loadTexture.address + bytesOffset + bytesPerRow * (loadTile.ult >> 2);
+         const uint32_t rowCount = 1 + ((loadTile.lrt >> 2) - (loadTile.ult >> 2));
+         const uint32_t wordsPerRow = ((loadTile.lrs >> 2) - (loadTile.uls >> 2)) + 1;
++        // [IJIM fbResize] Same inverted-coordinate underflow guard as
++        // loadTileOperation. loadTLUT (unlike loadTile) has no uls>lrs
++        // entry guard, so bogus ops reached replay and read RDRAM past
++        // the mirror end (gdb: movzbl (%rsi) rsi=0xc0000003).
++        if ((rowCount > 0x10000u) || (wordsPerRow > 0x10000u)) {
++            static const bool ijimFbzTraceT = (std::getenv("IJIM_FBRESIZE_TRACE") != nullptr);
++            if (ijimFbzTraceT) { fprintf(stderr, "[fbz-bogusload] loadTLUTOp deferred=%d texAddr=0x%x texW=%u siz=%d uls=%u ult=%u lrs=%u lrt=%u rowCount=%u wordsPerRow=%u textureStart=0x%x\n", int(deferred), loadTexture.address, loadTexture.width, int(loadTexture.siz), loadTile.uls, loadTile.ult, loadTile.lrs, loadTile.lrt, rowCount, wordsPerRow, textureStart); fflush(stderr); }
++            return;
++        }
+         const uint32_t tmemStart = loadTile.tmem << 3;
+         const uint32_t tmemStride = loadTile.line << 5;
+         const bool RGBA32 = (loadTile.siz == G_IM_SIZ_32b) && (loadTile.fmt == G_IM_FMT_RGBA);
+--- a/src/render/rt64_render_target.cpp
++++ b/src/render/rt64_render_target.cpp
+@@ -5,6 +5,9 @@
+ #include "rt64_render_target.h"
+ 
+ #include <algorithm>
++#include <cstdio>
++#include <cstdlib>
++#include <unistd.h>
+ 
+ #include "gbi/rt64_f3d.h"
+ #include "shared/rt64_fb_common.h"
+@@ -54,7 +57,15 @@
+     }
+ 
+     bool RenderTarget::resize(RenderWorker *worker, uint32_t newWidth, uint32_t newHeight) {
++        // IJIM fbResize lane: env-gated resize census (IJIM_FBRESIZE_TRACE=1).
++        static const bool ijimFbzTrace = (std::getenv("IJIM_FBRESIZE_TRACE") != nullptr);
+         const bool insufficientSize = (width < newWidth) || (height < newHeight);
++        if (ijimFbzTrace) {
++            fprintf(stderr, "[fbz-resize] tid=%ld target=%p addrForName=0x%x type=%d old=%ux%u req=%ux%u tex=%p -> %s\n", (long)gettid(),
++                (void *)this, addressForName, int(type), width, height, newWidth, newHeight,
++                texture ? (void *)texture.get() : nullptr, insufficientSize ? "RESIZE" : "noop");
++            fflush(stderr);
++        }
+         if (insufficientSize) {
+             // Pick the biggest width and height out of the current size and the new size.
+             newWidth = std::max(width, newWidth);
+@@ -246,6 +257,16 @@
+     }
+ 
+     void RenderTarget::copyFromChanges(RenderWorker *worker, const FramebufferChange &fbChange, uint32_t fbWidth, uint32_t fbHeight, uint32_t rowStart, const ShaderLibrary *shaderLibrary) {
++        // IJIM fbResize lane: env-gated change-object census.
++        static const bool ijimFbzTraceC = (std::getenv("IJIM_FBRESIZE_TRACE") != nullptr);
++        if (ijimFbzTraceC && (fbWidth == 448 || width == 448)) {
++            fprintf(stderr, "[fbz-copyfromchanges] tid=%ld target=%p addr=0x%x WxH=%ux%u tex=%p fbW=%u fbH=%u rowStart=%u changeId=%llu changeWxH=%ux%u pixelTex=%p boolTex=%p\n", (long)gettid(),
++                (void *)this, addressForName, width, height, texture ? (void *)texture.get() : nullptr, fbWidth, fbHeight, rowStart,
++                (unsigned long long)fbChange.id, fbChange.width, fbChange.height,
++                fbChange.pixelTexture ? (void *)fbChange.pixelTexture.get() : nullptr,
++                fbChange.booleanTexture ? (void *)fbChange.booleanTexture.get() : nullptr);
++            fflush(stderr);
++        }
+         assert(worker != nullptr);
+         assert(fbChange.used);
+ 
+--- a/src/render/rt64_native_target.cpp
++++ b/src/render/rt64_native_target.cpp
+@@ -2,7 +2,10 @@
+ // RT64
+ //
+ 
++#include <cstdio>
++#include <cstdlib>
+ #include <cstring>
++#include <unistd.h>
+ 
+ #include "rt64_native_target.h"
+ 
+@@ -214,9 +217,14 @@
+         // Read the modified count by executing and waiting.
+         uint32_t modifiedCount = 0;
+         if (hasCurrentResource) {
++            // IJIM fbResize lane: this mid-record end/execute/wait is a
++            // prime suspect at the width transition -- mark it.
++            static const bool ijimFbzTraceM = (std::getenv("IJIM_FBRESIZE_TRACE") != nullptr);
++            if (ijimFbzTraceM && (width == 448)) { fprintf(stderr, "[fbz-copyfromram-MIDEXECUTE] tid=%ld w=%u h=%u rowStart=%u\n", (long)gettid(), width, height, rowStart); fflush(stderr); }
+             worker->commandList->end();
+             worker->execute();
+             worker->wait();
++            if (ijimFbzTraceM && (width == 448)) { fprintf(stderr, "[fbz-copyfromram-MIDEXECUTE-done] w=%u\n", width); fflush(stderr); }
+             worker->commandList->begin();
+             RenderRange readRange(0, sizeof(uint32_t));
+             uint32_t *readbackData = reinterpret_cast<uint32_t *>(changeReadbackBuffer->map(0, &readRange));
+@@ -232,6 +240,19 @@
+     }
+ 
+     void NativeTarget::copyToNative(RenderWorker *worker, RenderTarget *srcTarget, uint32_t rowWidth, uint32_t rowStart, uint32_t rowEnd, uint8_t siz, uint8_t fmt, uint32_t ditherPattern, uint32_t ditherRandomSeed, const ShaderLibrary *shaderLibrary) {
++        // IJIM fbResize lane: env-gated copyToNative census. Prints for
++        // 448-width rows (the R-FG1a3 transition) and full-height rows.
++        static const bool ijimFbzTraceN = (std::getenv("IJIM_FBRESIZE_TRACE") != nullptr);
++        const bool fbzN = ijimFbzTraceN && (rowWidth == 448);
++        if (fbzN) {
++            fprintf(stderr, "[fbz-copytonative-enter] tid=%ld srcTarget=%p addr=0x%x WxH=%ux%u tex=%p resolved=%p rowW=%u rows=%u-%u siz=%d fmt=%d readHist=%zu/%u writeHist=%zu/%u\n", (long)gettid(),
++                (void *)srcTarget, srcTarget ? srcTarget->addressForName : 0u, srcTarget ? srcTarget->width : 0u, srcTarget ? srcTarget->height : 0u,
++                (srcTarget && srcTarget->texture) ? (void *)srcTarget->texture.get() : nullptr,
++                (srcTarget && srcTarget->resolvedTexture) ? (void *)srcTarget->resolvedTexture.get() : nullptr,
++                rowWidth, rowStart, rowEnd, int(siz), int(fmt), readBufferHistory.size(), readBufferHistoryCount,
++                writeBufferHistory.size(), writeBufferHistoryCount);
++            fflush(stderr);
++        }
+         assert(worker != nullptr);
+ 
+         srcTarget->resolveTarget(worker, shaderLibrary);
+@@ -355,6 +376,7 @@
+         const uint64_t regionBufferOffset = getNativeSize(rowWidth, rowStart, siz);
+         const uint64_t regionBufferSize = getNativeSize(rowWidth, rowEnd - rowStart, siz);
+         worker->commandList->copyBufferRegion(writeBuffer.nativeReadbackBuffer->at(regionBufferOffset), readBuffer->nativeBuffer->at(regionBufferOffset), regionBufferSize);
++        if (fbzN) { fprintf(stderr, "[fbz-copytonative-done] rowW=%u rows=%u-%u\n", rowWidth, rowStart, rowEnd); fflush(stderr); }
+     }
+ 
+     void NativeTarget::copyToRAM(uint32_t rowStart, uint32_t rowEnd, uint32_t width, uint8_t siz, uint8_t *data) {

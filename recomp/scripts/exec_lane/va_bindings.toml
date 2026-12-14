@@ -1,0 +1,125 @@
+# va_bindings.toml — VA-keyed source of truth for every name-fragile binding
+# in the recompilation emitter config (lane recompFragile, 2026-12-14).
+#
+# WHY: three successive corpus crashes (rc47 manual_anchor_410B4878 shell,
+# MEM-TRANSLATE woven-entry poison @410B327C, MEM-ALIGN @resume_4101DAD4) were
+# all segmentation/binding mismatches between name-audit ELF symbols and
+# name-keyed emitter config (manual_funcs labels, stubs list, function_sizes,
+# shell_refusals SH) that only manifested at runtime when guest control first
+# reached the site. The emitter (N64Recomp config.cpp) is name-keyed and
+# cannot change; so the NAME fields it consumes are now GENERATED from this
+# VA-keyed table at regen time by scripts/exec_lane/va_census.py (single
+# source of truth):
+#   * [[function_sizes]] — VA must be an ELF sized-FUNC head in the bound
+#     ELF; the emitted name is the ELF name AT THAT VA (rename-safe).
+#   * [[stubs]] — VA must resolve to an ELF FUNC head (name = ELF name) or
+#     to a [[input.manual_funcs]] entry in the emit TOML at that VA
+#     (name = manual name). Anything else is a census FAILURE.
+#   * [[manual_exceptions]] — manuals whose VA is neither an ELF FUNC head
+#     nor strictly inside a sized ELF FUNC extent, with the measured reason.
+# Manual funcs themselves are already VA+extent keyed in the emit TOML
+# (name/section/vram/size); va_census.py validates them against the bound
+# ELF (unique VA/name, extent inside the declared section, head/interior/
+# exception classification, no name collision with any ELF FUNC name).
+# Woven entries (gen/recomp/intra_alias.toml [[alias]] pc=) are VA-keyed
+# already; the census proves each pc lands inside an ELF FUNC or manual
+# extent.
+#
+# Adding a binding: add the VA here FIRST (with size for function_sizes);
+# the name in config_used.toml becomes advisory and is regenerated.
+# NEVER edit a VA to chase a rename: renames change names, not VAs.
+
+[[function_sizes]]
+vram = 0x400016FC
+size = 0x4
+reason = "cap main_island_400016fc head (absorbed-stub cap, regenNewElf)"
+
+[[function_sizes]]
+vram = 0x410B4724
+size = 0x154
+reason = "cap gsm_subframe_synthesis_decode at jr@0x410B4870; helper manuals follow (winCrash47)"
+
+[[function_sizes]]
+vram = 0x4003CCEC
+size = 0x2D4
+reason = "os_thread_suspend_park grown extent consuming restore island (fullRomExecS1/ers)"
+
+[[function_sizes]]
+vram = 0x40000F90
+size = 0x258
+reason = "engine_game_main extent"
+
+[[function_sizes]]
+vram = 0x4003CE44
+size = 0x17C
+reason = "os_dispatch_next_thread extent (ers CE44-chain)"
+
+[[function_sizes]]
+vram = 0x4002DD8C
+size = 0x14F8
+reason = "macHandleActive extent (shellBodyLiftSL524; pre-nameaudit name guest_proc1_8002dd8c)"
+
+[[function_sizes]]
+vram = 0x41039198
+size = 0x48
+reason = "sithAIMove_AIGetMoveState extent"
+
+[[function_sizes]]
+vram = 0x4003C8D0
+size = 0x2BC
+reason = "__osExceptionInterruptDispatch extent (rs14 restored span)"
+
+[[function_sizes]]
+vram = 0x4003CC04
+size = 0xE8
+reason = "os_event_message_post extent (rs14 CC04..CCEC span)"
+
+[[function_sizes]]
+vram = 0x4003CCB8
+size = 0x34
+reason = "main_island_4003ccb8 measured span (rs14)"
+
+[[function_sizes]]
+vram = 0x41092558
+size = 0x54
+reason = "sithCogFunctionThing_GetTypeFlags extent"
+
+[[function_sizes]]
+vram = 0x4109A480
+size = 0x1DFC
+reason = "present_title_artwork_menu mega extent PTAM+jt598 union (titleArtLiftTL549)"
+
+[[stubs]]
+vram = 0x40001708
+reason = "manual func at VA (data-blob shell; shell_refusals SH)"
+
+[[stubs]]
+vram = 0x40001700
+reason = "manual func at VA (data-blob shell; shell_refusals SH)"
+
+[[stubs]]
+vram = 0x4102290C
+reason = "ELF FUNC head ovl_island_4102290c (data-only island; shell_refusals SH)"
+
+[[stubs]]
+vram = 0x410B449C
+reason = "ELF FUNC head ovl_island_410b449c (8B data island; shell_refusals SH)"
+
+[[stubs]]
+vram = 0x410B4558
+reason = "ELF FUNC head ovl_island_410b4558 (constants head; shell_refusals SH)"
+
+[[stubs]]
+vram = 0x4109A804
+reason = "manual func at VA jt598_tick_display_commit, words internal to mega body (shell_refusals SH defensive)"
+
+[[manual_exceptions]]
+vram = 0x400475B0
+reason = "manual_target_400475B0: ELF carries NOTYPE size-0 label dcache_create_dirty_range at VA (relayLiftRT407 measured leaf); no sized FUNC contains it"
+
+# NOTE (no entry): the fsretarget ckpt-pair synth (ovl_island_4102c3a8 at the
+# sithAIAwareness_Update FUNC head VA) is a head-name-divergence manual in
+# non-nameaudit eras. It is deliberately NOT excepted here: in those eras
+# this census FAILS LOUD at 0x4102C3A8 until the segmentation is recorded
+# above with review. In the nameaudit era no such manual exists (config
+# carries only the interior sithAIAwareness_Update_seg), so the census passes.
