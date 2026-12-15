@@ -31,7 +31,7 @@ extern void math_scalar_util_5(f32 *m, void *arg1, void *arg2);
 extern void read_authoritative_position(f32 *);
 extern void rot_matrix_angle_fill(void *, f32);
 extern void math_scalar_util_4(void *, f32 *, f32 *);
-extern void cast_walk_rec_init_triple(void *, u32, u32, u32);
+extern void cast_walk_rec_init_triple(void *, f32, f32, f32);
 extern s32 mode_cell_ptr;
 extern void *texture_quad_instance_construct();
 extern s32 sprite_rec_find_by_key();
@@ -414,7 +414,7 @@ void fx_position_tint_update(Rs3dLoFxCtx *ctx, F5_PTR_CELL(struct FxNode) *head)
         ctx->y = (s32)(vec[1] * 256.0f);
         ctx->z = (s32)(vec[2] * 256.0f);
     }
-    cast_walk_rec_init_triple(ctx->node.rec, (F5_PTR_LOAD((&motion_cull_ctx_pp), Rs3dLoVec3u))->x, (F5_PTR_LOAD((&motion_cull_ctx_pp), Rs3dLoVec3u))->y, (F5_PTR_LOAD((&motion_cull_ctx_pp), Rs3dLoVec3u))->z);
+    cast_walk_rec_init_triple(ctx->node.rec, (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->x, (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->y, (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->z);
     {
         struct FxNode *old = F5_PTR_LOAD(head, struct FxNode);
         F5_PTR_STORE(head, struct FxNode, &ctx->node);

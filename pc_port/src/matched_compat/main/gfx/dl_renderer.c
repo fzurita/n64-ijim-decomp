@@ -222,7 +222,7 @@ extern void dl_color_bytes_store(u8 color_byte_at_33, u8 color_byte_at_34, u8 co
 extern void coldtbl_init(u16 arg0, u16 arg1, s32 arg2);
 extern s32 g_vi_coldtbl_work_buf_ptr;
 extern void mix_tweak_word_pair_zero(void);
-extern void vi_mode_record_setup(s16, s16, u16, u16, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void vi_mode_record_setup(s16, s16, u16, u16, s32, s32, s32, s32, s32, s32, s32, void *, s32, s32);
 extern void fb_display_mode_reinit_cycle(void);
 extern void heap_tertiary_region_ptr_zero(void);
 extern unsigned char g_heap_tertiary_inhibit_flag;
@@ -234,7 +234,7 @@ extern unsigned char dl_append_rect_arg_a;
 extern s32 render_state_cmd_operand_a;
 extern s32 render_state_cmd_operand_b;
 extern u32 g_vi_frame_delta_ticks;
-extern s32 g_dl_tex_coord_scale;
+extern f32 g_dl_tex_coord_scale;
 extern void xform_rec_vec3_transform();
 extern u8 g_dl_othermode_sel_flag;
 
@@ -1548,7 +1548,7 @@ void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void
         if (F5_PTR_LOAD(part_pp, MeshPart) != 0) {
             s32 first = 1;
             if (F5_PTR_LOAD(part_pp, MeshPart)->render_flags & 0x1000) {
-                matrix_invert_scale_rsp_pack(part_pp, ctx->inv_scale_mtx, 0, scene_node_meshpart_xform_ptr_value, 0);
+                matrix_invert_scale_rsp_pack(part_pp, ctx->inv_scale_mtx, (void *)0, scene_node_meshpart_xform_ptr_value, (void *)0);
             }
             F5_PTR_SET(te4_cursor, MeshPart, F5_PTR_LOAD(part_pp, MeshPart));
             while (F5_PTR_GET(te4_cursor, MeshPart) != 0) {
@@ -6474,7 +6474,7 @@ void vi_mode_apply_with_coldtbl(
         a0, a1, (u16)a2, (u16)a3,
         (a13 >> 2) & 1, (a13 >> 3) & 1, (a13 >> 4) & 1,
         (a13 >> 5) & 1, (a13 >> 6) & 1, (a13 >> 7) & 1,
-        (a13 >> 8) & 1, a4, a14, 0);
+        (a13 >> 8) & 1, F5_PTR(void, a4), a14, 0);
     coldtbl_init_caller(
         a0, a1, (s16)a2, (s16)a3,
         a5, F5_PTR(void, a6), a7, F5_PTR(void, a8), a9, a10, a11, a12, a13,
@@ -6504,7 +6504,7 @@ void vi_mode_reinit_with_coldtbl(
         a0, a1, (u16)a2, (u16)a3,
         (a13 >> 2) & 1, (a13 >> 3) & 1, (a13 >> 4) & 1,
         (a13 >> 5) & 1, (a13 >> 6) & 1, (a13 >> 7) & 1,
-        (a13 >> 8) & 1, a4, a14, 1);
+        (a13 >> 8) & 1, F5_PTR(void, a4), a14, 1);
     coldtbl_init_caller(
         a0, a1, (s16)a2, (s16)a3,
         a5, F5_PTR(void, a6), a7, F5_PTR(void, a8), a9, a10, a11, a12, a13,
@@ -6717,7 +6717,7 @@ int coldtbl_record_bytes_total(void)
 }
 
 /* --- member 71: logo_float_table_fill --- */
-void logo_float_table_fill(f32 *floatTablePtr, s32 roleValue) {
+void logo_float_table_fill(f32 *floatTablePtr, f32 roleValue) {
     g_dl_tex_coord_scale = roleValue;
     g_dl_rsp_param_vec3_s16[0] = (s16) (s32) (floatTablePtr[0] * 256.0f);
     g_dl_rsp_param_vec3_s16[1] = (s16) (s32) (floatTablePtr[1] * 256.0f);

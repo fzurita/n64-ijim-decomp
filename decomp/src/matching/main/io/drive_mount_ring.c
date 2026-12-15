@@ -32,7 +32,7 @@ extern DriveReply *drive_sync_wait_result(s32);
 extern s32 drive_handle_position_compute();
 extern void os_writeback_dcache(s32, s32);
 extern void os_inval_dcache(s32, s32);
-extern void osPiStartDma(void *, s32, s32, s32, s32, s32, void *);
+extern void osPiStartDma(void *, s32, s32, s32, void *, s32, void *);
 extern s32 rom_dma_request_queue;
 extern s32 rom_read_complete_sync;
 extern void mem_zero_dcache();
@@ -301,7 +301,7 @@ void rom_block_read_wait(s32 romHandle, s32 romOffsetBytes, s32 byteCount, s32 d
         os_writeback_dcache(dstAddr + (byteCount & ~0xF), 0x10);
     }
     os_inval_dcache(dstAddr, byteCount);
-    osPiStartDma(&rom_dma_request_queue, 0, 0, romOffsetBytes, dstAddr, byteCount, &rom_read_complete_sync);
+    osPiStartDma(&rom_dma_request_queue, 0, 0, romOffsetBytes, F5_PTR(void, dstAddr), byteCount, &rom_read_complete_sync);
     osRecvMesg(&rom_read_complete_sync, 0, 1);
 }
 

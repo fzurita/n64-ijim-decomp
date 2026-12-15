@@ -133,7 +133,7 @@ extern void title_save_slots_carousel_render();
 extern TitleLogoTexPair * title_logo_artwork_create();
 extern void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList, u8 modeFlagByte, f32 alphaFloat, TitleArtworkEffectCfg *pEffectCfg);
 extern void title_caption_pools_init();
-extern void link_thresh_status_sweep(s32 arg0, s32 arg1, void *arg2, s32 arg3, s32 arg4, s32 arg5);
+extern void link_thresh_status_sweep(s32 arg0, s32 arg1, void *arg2, f32 arg3, s32 arg4, s32 arg5);
 extern void * dispatch_caption_records(u16, s32, u16, f32, f32);
 extern void read_desc_caption_records();
 

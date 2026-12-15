@@ -37,7 +37,7 @@ extern void sithPuppet_DefaultCallback(SithThing *, s32, s32);
 extern void sithPlayerActions_ClimbPullUp(SithThing *);
 extern void sithPlayerActions_ClimbMove(void *, f32, s32);
 extern void sithPuppet_SetArmedMode();
-extern s32 sithSoundMixer_PlaySound(s32, s32, s32, f32, s32, s32, f32, f32, s32);
+extern s32 sithSoundMixer_PlaySound(s32, s32, s32, f32, f32, f32, f32, f32, s32);
 extern void sithWhip_DeactivateWhip(SithThing *);
 extern s32 sithPuppet_PlayForceMoveMode(void *, s32, s32, f32);
 extern f32 vec3_normalize();
@@ -139,7 +139,7 @@ extern s32 sithPlayerActions_jewelFlyPuppetTrack;
 extern f32 __cosf(f32);
 extern f32 math_sin(f32);
 extern f32 sithPlayerActions_SearchForCollision(SithThing *, rdVector3 *, void *, s32 *, s32 *);
-extern void sithPlayerActions_ActorGrabLedge(SithThing *, f32, void *, s32, s32);
+extern void sithPlayerActions_ActorGrabLedge(SithThing *, f32, void *, s32, void *);
 extern u8 sithPuppet_bPlayerLeapForward;
 extern s32 sithPlayerControls_SearchForClimbSurface(SithThing *actor, F5_PTR_CELL(SithSurfRec) *out_surf, F5_PTR_CELL(u8) *out_item, f32 *out_pos, s32 dir_flag);
 extern s32 sithPlayerActions_CanPullUp(u8 *);
@@ -177,7 +177,7 @@ extern void sithActor_SetHeadPYR();
 extern u32 input_pressed_buttons(s32);
 extern void rot_matrix_to_euler_extract(void *, SithVec3Padded *);
 extern f32 wrap_angle_deg_to_signed_180(f32);
-extern s32 sithCollision_CanMoveToPos(s32, SithVec3Padded *, rdVector3 *, s32);
+extern s32 sithCollision_CanMoveToPos(s32, SithVec3Padded *, rdVector3 *, f32);
 extern s8 sithPlayerControls_SortFrontAutoAimTargets(SithThing *actorPtr, f32 maxDistance);
 extern s32 sithPuppet_IsModeOnTrack(SithThing *, s32);
 extern void sithWeapon_SendMessageAim(SithThing *, s32);
@@ -1471,7 +1471,7 @@ void sithPlayerControls_ProcessJumpForwardMove(SithThing *pPlayerEnt, f32 secDel
             if (pPlayerEnt->flags_u8 == 1) {
                 sithPuppet_StopForceMove(pPlayerEnt, 1);
             }
-            sithPlayerActions_ActorGrabLedge(pPlayerEnt, v90, buf, grabDistWord, hitSectorEntry);
+            sithPlayerActions_ActorGrabLedge(pPlayerEnt, v90, buf, grabDistWord, F5_PTR(void, hitSectorEntry));
             sithPlayerControls_bJumpPressed = 1;
             sithPhysics_ResetThingMovement(pPlayerEnt);
             return;

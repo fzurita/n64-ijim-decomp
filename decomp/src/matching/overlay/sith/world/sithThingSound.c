@@ -2,7 +2,7 @@
    union 0x4106fb90..0x4106fc7c (236 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
 #include "sith_types.h"
 
-extern s32 sithSoundMixer_PlaySound(u16, s32, s32, f32, s32, s32, f32, f32, s32);
+extern s32 sithSoundMixer_PlaySound(u16, s32, s32, f32, f32, f32, f32, f32, s32);
 extern void sithSoundMixer_FadeVolume(s32 arg0, f32 arg1, f32 arg2);
 extern s32 sithSoundMixer_IsChannelActive();
 

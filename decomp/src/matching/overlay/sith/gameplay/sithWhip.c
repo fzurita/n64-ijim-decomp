@@ -63,11 +63,11 @@ extern s32 sithModel_GetMeshIndex(SithThing *, s32);
 extern void * sithThing_CreateFromTemplate();
 extern s32 sithThing_AddSwapEntry(SithThing *, s32, s32, s32);
 extern u32 sithTemplate_MasterFileGetTemplateByIndex();
-extern f32 sithPhysics_ResetThingMovement();
+extern void sithPhysics_ResetThingMovement(SithThing *);
 extern void sithThing_RemoveSwapEntry();
 extern void sithPuppet_StopForceMove(void *, u8);
 extern void sithWhip_RemoveWhip();
-extern void sithSoundMixer_PlaySound(s32, s32, s32, f32, s32, s32, s32, s32, s32);
+extern void sithSoundMixer_PlaySound(s32, s32, s32, f32, f32, f32, f32, f32, s32);
 extern s32 sith_whip_whip_climb_ptr_value;
 
 void sithWhip_UpdateWhipAim(SithThing *actorPtr) {
@@ -532,7 +532,7 @@ void sithWhip_SetActorWhipClimbIdle(SithThing *pThing)
   do {
     *climbThingGlobalAddr = 0;
   } while (0);
-  sithPhysics_ResetThingMovement();
+  sithPhysics_ResetThingMovement(pThing);
   pThingMain->moveStatusU.moveStatus = 0xB;
   pThingMain->puppet_mode_view.mode_code_u8_field_155 = 0;
   pThingMain->attachFlags = 0x20;

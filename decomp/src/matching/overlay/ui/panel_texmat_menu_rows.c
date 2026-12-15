@@ -826,7 +826,7 @@ void iq_shop_purchases_commit(PanelCtxRec *ctx) {
             }
         }
     }
-    g_engine_game_state.cfg_bytes_u.fields.cfg_points = (((u16 *)((u8 *)&ctx->points))[1]);
+    g_engine_game_state.cfg_bytes_u.fields.cfg_points = (u16)ctx->points;
 }
 
 /* --- member 6: angle_sector_index_compute --- */

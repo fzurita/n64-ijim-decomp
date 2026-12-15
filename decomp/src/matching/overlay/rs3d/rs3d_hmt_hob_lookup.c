@@ -67,7 +67,7 @@ extern u16 overlay_free_link;
 extern void node_pending_pair_clear(void *);
 extern void node_list_flags_walk();
 extern f32 matrix_identity_init();
-extern f32 vec3_add_inplace(s32 arg0, f32 arg1, f32 arg2, f32 arg3);
+extern void vec3_add_inplace(s32 arg0, f32 arg1, f32 arg2, f32 arg3);
 extern void matrix_scale_mul(void *, f32, f32, f32);
 extern void quat_to_matrix_convert_b();
 extern void desc_chunk_list_append(SithWpNode *);

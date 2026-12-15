@@ -37,74 +37,91 @@ void mem_zero_dcache(void *dst, int32_t n)
 /* math_scalar_util_3 — asm/nonmatchings/main/math_scalar_util_3.s.
  * Matrices are 12 floats: 3x3 rotation (indices 0..8, stride 3) +
  * translation vec3 (indices 9..11). out rotation = A3x3 * B3x3;
- * out_t = A3x3 * B_t + A_t. (Status bit-10 set/clear around the FP
- * block maps to the host FP environment: no-op.) */
+ * out_t = A3x3 * B_t + A_t.
+ * Retail MIPS ASM loads all 12 floats of a and b into FP registers before
+ * storing to out, and callers routinely alias out == b or out == a
+ * (e.g. matrix_scale_mul, attract_logo_presentation). Buffer in tmp[12]. */
 void math_scalar_util_3(const float *a, const float *b, float *out)
 {
+    float tmp[12];
     int r, c;
     for (r = 0; r < 3; r++) {
         for (c = 0; c < 3; c++)
-            out[r * 3 + c] = a[r * 3 + 0] * b[c] + a[r * 3 + 1] * b[3 + c] +
+            tmp[r * 3 + c] = a[r * 3 + 0] * b[c] + a[r * 3 + 1] * b[3 + c] +
                              a[r * 3 + 2] * b[6 + c];
-        out[9 + r] = a[r * 3 + 0] * b[9] + a[r * 3 + 1] * b[10] +
+        tmp[9 + r] = a[r * 3 + 0] * b[9] + a[r * 3 + 1] * b[10] +
                      a[r * 3 + 2] * b[11] + a[9 + r];
     }
+    memcpy(out, tmp, sizeof(tmp));
 }
 
-/* math_scalar_util_4 — .../math_scalar_util_4.s: out = A3x3 * v + A_t. */
+/* math_scalar_util_4 — .../math_scalar_util_4.s: out = A3x3 * v + A_t.
+ * Alias-safe (callers pass out == v, e.g. attract_logo_presentation). */
 void math_scalar_util_4(const float *a, const float *v, float *out)
 {
+    float tmp[3];
     int r;
     for (r = 0; r < 3; r++)
-        out[r] = a[r * 3 + 0] * v[0] + a[r * 3 + 1] * v[1] +
+        tmp[r] = a[r * 3 + 0] * v[0] + a[r * 3 + 1] * v[1] +
                  a[r * 3 + 2] * v[2] + a[9 + r];
+    memcpy(out, tmp, sizeof(tmp));
 }
 
-/* math_scalar_util_5 — .../math_scalar_util_5.s: out = A3x3 * v. */
+/* math_scalar_util_5 — .../math_scalar_util_5.s: out = A3x3 * v.
+ * Alias-safe (callers may pass out == v). */
 void math_scalar_util_5(const float *a, const float *v, float *out)
 {
+    float tmp[3];
     int r;
     for (r = 0; r < 3; r++)
-        out[r] = a[r * 3 + 0] * v[0] + a[r * 3 + 1] * v[1] +
+        tmp[r] = a[r * 3 + 0] * v[0] + a[r * 3 + 1] * v[1] +
                  a[r * 3 + 2] * v[2];
+    memcpy(out, tmp, sizeof(tmp));
 }
 
-/* math_scalar_util_6 — .../math_scalar_util_6.s: out = b x c (cross). */
+/* math_scalar_util_6 — .../math_scalar_util_6.s: out = b x c (cross).
+ * Alias-safe (retail ASM loads b[0..2] and c[0..2] before storing out). */
 void math_scalar_util_6(float *out, const float *b, const float *c)
 {
-    out[0] = b[1] * c[2] - b[2] * c[1];
-    out[1] = b[2] * c[0] - b[0] * c[2];
-    out[2] = b[0] * c[1] - b[1] * c[0];
+    float x = b[1] * c[2] - b[2] * c[1];
+    float y = b[2] * c[0] - b[0] * c[2];
+    float z = b[0] * c[1] - b[1] * c[0];
+    out[0] = x;
+    out[1] = y;
+    out[2] = z;
 }
 
 /* mtx_inverse_3x3 — .../mtx_inverse_3x3.s: inverts top-left 3x3 of the
  * 3x4 input, translation row = -(t . inv rows). Reciprocal constant is
  * the float at guest 0x40021A80 = 1.0f (retail bytes 3f800000, verified
- * against the ROM image in the phase-2a lane). Expression order below
- * follows the ASM cofactors/store order exactly. */
+ * against the ROM image in the phase-2a lane). Alias-safe when out == in:
+ * retail ASM loads in[9..11] before storing out[9..11]. */
 void mtx_inverse_3x3(float *out, const float *in)
 {
     float a00 = in[0], a01 = in[1], a02 = in[2];
     float a10 = in[3], a11 = in[4], a12 = in[5];
     float a20 = in[6], a21 = in[7], a22 = in[8];
+    float tx = in[9], ty = in[10], tz = in[11];
     float c00 = a11 * a22 - a21 * a12;
     float d_a = a10 * a21 - a20 * a11;
     float d_b = a20 * a12 - a10 * a22;
     float det = a00 * c00 + a01 * d_b + a02 * d_a;
     float s = 1.0f / det;
+    float tmp[12];
 
-    out[0] = c00 * s;
-    out[1] = (a21 * a02 - a01 * a22) * s;
-    out[2] = (a01 * a12 - a11 * a02) * s;
-    out[3] = d_b * s;
-    out[4] = (a00 * a22 - a20 * a02) * s;
-    out[5] = (a10 * a02 - a00 * a12) * s;
-    out[6] = d_a * s;
-    out[7] = (a20 * a01 - a00 * a21) * s;
-    out[8] = (a00 * a11 - a10 * a01) * s;
-    out[9] = -(in[9] * out[0] + in[10] * out[1] + in[11] * out[2]);
-    out[10] = -(in[9] * out[3] + in[10] * out[4] + in[11] * out[5]);
-    out[11] = -(in[9] * out[6] + in[10] * out[7] + in[11] * out[8]);
+    tmp[0] = c00 * s;
+    tmp[1] = (a21 * a02 - a01 * a22) * s;
+    tmp[2] = (a01 * a12 - a11 * a02) * s;
+    tmp[3] = d_b * s;
+    tmp[4] = (a00 * a22 - a20 * a02) * s;
+    tmp[5] = (a10 * a02 - a00 * a12) * s;
+    tmp[6] = d_a * s;
+    tmp[7] = (a20 * a01 - a00 * a21) * s;
+    tmp[8] = (a00 * a11 - a10 * a01) * s;
+    tmp[9] = -(tx * tmp[0] + ty * tmp[1] + tz * tmp[2]);
+    tmp[10] = -(tx * tmp[3] + ty * tmp[4] + tz * tmp[5]);
+    tmp[11] = -(tx * tmp[6] + ty * tmp[7] + tz * tmp[8]);
+    memcpy(out, tmp, sizeof(tmp));
 }
 
 /* rand_next — .../rand_next.s:3-13. state at guest VA 0x40046740
@@ -187,7 +204,7 @@ static uint32_t pack_convert(float f, uint32_t exp_add)
 
 void rsp_matrix_pack(void *dst, const float *src)
 {
-    uint32_t *w = (uint32_t *)dst;
+    uint32_t w[16];
     int j;
     for (j = 0; j < 4; j++) {
         uint32_t exp_add = (j < 3) ? 0x08000000u : 0x0C000000u;
@@ -200,6 +217,7 @@ void rsp_matrix_pack(void *dst, const float *src)
         w[8 + 2 * j + 0] = (((c0 & 0xFFFFu)) << 16) | (c1 & 0xFFFFu);
         w[8 + 2 * j + 1] = (((c2 & 0xFFFFu)) << 16) | (c3 & 0xFFFFu);
     }
+    memcpy(dst, w, sizeof(w));
 }
 
 /* codec_backref_decompress — asm/nonmatchings/overlay/

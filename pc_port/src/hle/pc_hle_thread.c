@@ -2338,15 +2338,35 @@ static reg_t *find_reg(void *t, int create)
     for (int i = 0; i < g_nreg; i++)
         if (g_reg[i].thread == t)
             return &g_reg[i];
-    if (!create || g_nreg >= PC_MAX_THREADS)
+    if (!create)
         return NULL;
-    reg_t *r = &g_reg[g_nreg++];
-    memset(r, 0, sizeof(*r));
-    r->thread = t;
-    r->low_stack_slot = -1;
-    pthread_cond_init(&r->tok_cv, NULL);
-    r->tok_cv_init = 1;
-    return r;
+    if (g_nreg < PC_MAX_THREADS) {
+        reg_t *r = &g_reg[g_nreg++];
+        memset(r, 0, sizeof(*r));
+        r->thread = t;
+        r->low_stack_slot = -1;
+        pthread_cond_init(&r->tok_cv, NULL);
+        r->tok_cv_init = 1;
+        return r;
+    }
+    /* Reclaim a fully exited/destroyed slot (already reaped, stack freed) so
+     * long sessions never exhaust PC_MAX_THREADS across level transitions. */
+    for (int i = 0; i < g_nreg; i++) {
+        reg_t *r = &g_reg[i];
+        if ((r->exited || (!r->spawned && r->destroyed)) &&
+            !r->low_stack_base && r->tok_state == 0 &&
+            !(g_live_fiber_mask & (1ull << (unsigned)i))) {
+            pthread_cond_t saved_cv = r->tok_cv;
+            int saved_init = r->tok_cv_init;
+            memset(r, 0, sizeof(*r));
+            r->tok_cv = saved_cv;
+            r->tok_cv_init = saved_init;
+            r->thread = t;
+            r->low_stack_slot = -1;
+            return r;
+        }
+    }
+    return NULL;
 }
 
 static void *thread_main(void *p)

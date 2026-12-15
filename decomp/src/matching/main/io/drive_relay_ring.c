@@ -17,7 +17,7 @@ extern s32 drive_result_relay_ring_ptr_value;
 extern s32 drive_result_relay_ring_msgq;
 
 extern u32 drive_sync_wait_result(s32);
-extern s32 osPiStartDma(void *, s32, s32, s32, u32, u32, void *);
+extern s32 osPiStartDma(void *, s32, s32, s32, void *, u32, void *);
 extern s32 osRecvMesg(void *, void *, s32);
 extern void osYieldThread(void);
 extern s32 osSendMesg(void *, s32, s32);

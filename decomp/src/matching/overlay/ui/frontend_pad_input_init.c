@@ -114,20 +114,18 @@ void pad_buttons_clear_mask(u32 array_slot_index,u32 clear_mask_bits,u8 arg_flag
 
 /* --- member 7: pad_stick_x_get --- */
 
-void pad_stick_x_get(u8 byte_arg)
+f32 pad_stick_x_get(u8 byte_arg)
 
 {
-  pad_analog_x_raw_float(byte_arg);
-  return;
+  return pad_analog_x_raw_float(byte_arg);
 }
 
 /* --- member 8: pad_stick_y_get --- */
 
-void pad_stick_y_get(u8 byte_arg)
+f32 pad_stick_y_get(u8 byte_arg)
 
 {
-  pad_analog_y_raw_float((u32)byte_arg);
-  return;
+  return pad_analog_y_raw_float((u32)byte_arg);
 }
 
 /* --- member 9: pad_buttons_with_stick_read --- */

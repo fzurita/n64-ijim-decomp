@@ -1015,11 +1015,10 @@ void blend_layer_pair_composite(void *pOwnerObj, void *pLayerA, void *pLayerB, f
         pMatB->pos_x = (f32) (pMatA->scale_x * -96.0f);
         pMatB->flags = (s32) (((s32)((u32)pMatB->flags)) | 3);
         pMatB->pos_y = (f32) ((pMatA->scale_x * -128.0f) - 25.0f);
-        fade_bytes = (u8 *)&g_attract_logo_fade_master;
         alpha255FloatB = alphaFloat * 255.0f;
-        pMatB->r = fade_bytes[3];
-        pMatB->g = fade_bytes[3];
-        pMatB->b = fade_bytes[3];
+        pMatB->r = (u8)g_attract_logo_fade_master;
+        pMatB->g = (u8)g_attract_logo_fade_master;
+        pMatB->b = (u8)g_attract_logo_fade_master;
         alphaByte = (u32) alpha255FloatB;
         pMatB->a = (s8) alphaByte;
         if (alphaFloat > 0.0f) {
