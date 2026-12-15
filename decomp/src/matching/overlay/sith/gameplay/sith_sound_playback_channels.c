@@ -9,20 +9,20 @@
 extern s32 sithCogFunctionSound_PlaySoundGlobal(SithSoundPlaySlot *outRec, u8 storeFlag, s32 flagsArg, s32 unusedArg3, f32 panValue, f32 volumeArg, u16 soundId);
 
 extern s32 sithSoundMixer_PlayFlagsToChannelFlags();
-extern s32 sithSoundMixer_PlaySound(s32, s32, s32, f32, f32, s32, s32, s32, s32);
+extern s32 sithSoundMixer_PlaySound(u16, s32, void *, f32, f32, f32, f32, f32, u8);
 extern s32 is_rec_one_of_two_strided_bases(SithThing *arg0);
 extern s32 sithSoundMixer_PlaySoundThing(u16 arg0, SithThing *arg1, f32 arg2, f32 arg3, f32 arg4, u8 arg5);
 extern s32 sithSoundMixer_PlaySoundPos(u16, void *, s32, f32, f32, f32, u8);
 extern int sithSoundClass_PlayModeRandomEx();
-extern s32 sithSoundMixer_FadeVolume(s32, s32, f32);
-extern s32 sithSoundMixer_FadePitch(s32, s32, f32);
+extern void sithSoundMixer_FadeVolume(s32, f32, f32);
+extern void sithSoundMixer_FadePitch(s32, f32, f32);
 extern s32 sithSoundMixer_SetSectorAmbientSound(s32 arg0, s32 arg1, f32 arg2);
 extern s32 sithSoundClass_PlayModeRandom();
 extern s32 sithSoundMixer_StopAllSoundsThing();
 extern int sithSoundClass_StopMode();
 
-void sithCogFunctionSound_PlaySoundLocal(s32 fwd_a, u8 fwd_b, s32 fwd_c, s32 fwd_d, f32 fwd_e, u16 fwd_f) {
-    sithCogFunctionSound_PlaySoundGlobal(F5_PTR(void, fwd_a), fwd_b, fwd_c, fwd_d, 0, fwd_e, fwd_f);
+s32 sithCogFunctionSound_PlaySoundLocal(s32 fwd_a, u8 fwd_b, s32 fwd_c, s32 fwd_d, f32 fwd_e, u16 fwd_f) {
+    return sithCogFunctionSound_PlaySoundGlobal(F5_PTR(void, fwd_a), fwd_b, fwd_c, fwd_d, 0, fwd_e, fwd_f);
 }
 
 /* --- member 1: sithCogFunctionSound_PlaySoundGlobal --- */
@@ -127,13 +127,13 @@ void sithCogFunctionSound_WaitForSound(void *dst_rec_ptr, s32 ptr_value_to_store
 
 /* --- member 7: sithCogFunctionSound_ChangeVolume --- */
 
-void sithCogFunctionSound_ChangeVolume(s32 unusedArg1, f32 fwd_third, s32 fwd_second, s32 fwd_first) {
+void sithCogFunctionSound_ChangeVolume(s32 unusedArg1, f32 fwd_third, f32 fwd_second, s32 fwd_first) {
     sithSoundMixer_FadeVolume(fwd_first, fwd_second, fwd_third);
 }
 
 /* --- member 8: sithCogFunctionSound_ChangePitch --- */
 
-void sithCogFunctionSound_ChangePitch(s32 unusedArg1, f32 fwd_third, s32 fwd_second, s32 fwd_first) {
+void sithCogFunctionSound_ChangePitch(s32 unusedArg1, f32 fwd_third, f32 fwd_second, s32 fwd_first) {
     sithSoundMixer_FadePitch(fwd_first, fwd_second, fwd_third);
 }
 
@@ -153,7 +153,7 @@ void sithCogFunctionSound_SectorSound(s32 unusedSender, f32 volumeFloat, u16 sou
 s32 sithCogFunctionSound_PlaySoundClass(s32 unusedSender, s32 sndIndexArg, void *pSoundRecThing) {
     if (pSoundRecThing != NULL) {
         if ((((SithThing *)pSoundRecThing)->count_s32) != 0) {
-            return sithSoundClass_PlayModeRandom(pSoundRecThing);
+            return sithSoundClass_PlayModeRandom(pSoundRecThing, sndIndexArg);
         }
     }
     return -1;

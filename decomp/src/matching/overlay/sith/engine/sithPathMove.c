@@ -250,11 +250,11 @@ void sithPathMove_SkipToFrame(SithThing *pThing, s32 frame, f32 velocity) {
 /* match_v100: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
-void sithPathMove_MoveToFrame(SithThing *thingPtr, s32 frameIndex, s32 moveSpeedWord)
+void sithPathMove_MoveToFrame(SithThing *thingPtr, s32 frameIndex, f32 moveSpeedWord)
 {
   SithPathMoveToFrameState *sub = ((SithPathMoveToFrameState *)&thingPtr->flags3U.flags3);
   sub->path_move_state |= 4;
-  sub->move_speed_word = moveSpeedWord;
+  *(f32 *)&sub->move_speed_word = moveSpeedWord;
   if (sithCog_cutsceneSkipCountdown != -1)
   {
     sub->path_move_state |= 0x40;

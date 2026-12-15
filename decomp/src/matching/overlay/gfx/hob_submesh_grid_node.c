@@ -131,7 +131,7 @@ GridNode *grid_node_constructor(char *blendParam0Word, char *blendParam1Word, s3
                 q->dl_len_words = 0xC;
             }
             q->cmd_word = 0x0A0C9005;
-            q->tex_idx_word = (u32)F5_PTR(u16, node->tile_ids)[x + y * node->cols] << 16;
+            q->tex_idx_word = F5_PACK_MAT_ONLY(F5_PTR(u16, node->tile_ids)[x + y * node->cols]);
             q->uv0 = 0;
             q->uv1 = 0;
             q->uv2 = 0;
@@ -177,8 +177,8 @@ void tile_blend_op_dispatch(GridNode *node, char *src_a, char *src_b, s32 mode_f
     cfg.color_fmt = 2;
     cfg.flags_byte = 0;
     cfg.mode = 0x10;
-    cfg.w = (*(u8 *)((u8 *)&node->tile_w + 1));
-    cfg.h = (*(u8 *)((u8 *)&node->tile_h + 1));
+    cfg.w = F5_U16_LO8(&node->tile_w);
+    cfg.h = F5_U16_LO8(&node->tile_h);
     ctx_a = jpeg_open(src_a, &cfg, (u8 *)&info_buf);
     if (mode_flag == (1 << 27)) {
         cfg.color_fmt = 4;

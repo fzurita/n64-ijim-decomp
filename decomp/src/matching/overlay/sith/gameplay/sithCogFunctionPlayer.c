@@ -186,11 +186,10 @@ void sithCogFunctionPlayer_JewelFlyingStatus(s32 unusedSender, s32 pFlyTargetThi
 
 /* --- member 11: sithCogFunctionPlayer_StartJewelFlying --- */
 
-void sithCogFunctionPlayer_StartJewelFlying(void)
+s32 sithCogFunctionPlayer_StartJewelFlying(void)
 
 {
-  sithPlayerActions_StartJewelFlying();
-  return;
+  return sithPlayerActions_StartJewelFlying();
 }
 
 /* --- member 12: sithPlayerActions_SetElectricWhip --- */

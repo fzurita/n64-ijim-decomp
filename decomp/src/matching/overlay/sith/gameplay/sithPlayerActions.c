@@ -1239,7 +1239,7 @@ s32 sithPlayerActions_SearchClimbSurface(SithThing *actor, F5Vec3f *dir) {
     v_down.y = 0.0f;
     v_down.z = -1.0f;
 
-    if (sithInventory_GetCurrentWeapon() != 0) {
+    if (sithInventory_GetCurrentWeapon(actor) != 0) {
         return 0;
     }
     if (sithWeapon_IsMountingWeapon(actor) != 0) {
@@ -1574,7 +1574,7 @@ s32 sithPlayerActions_ClimbDownToIdle(SithThing *pActor) {
     dir.z = pActor->orient.uvec.y;
     sithCollision_SearchForCollisions(pActor->inSector.sectorIndex, pActor, &pActor->pos.x, &dir, (f32)pActor->movesizeU.movesize * 0.00024414062f, (f32)pActor->movesizeU.movesize * 0.00024414062f, 0xA00);
     while ((slot = sithCollision_PopStack()) != NULL) {
-        if ((slot->hit_kind_view.flags_w & 0x42000000) && ((u32 *)slot->hit_surf_view.surf) != NULL && (*((u32 *)slot->hit_surf_view.surf) & 0x2000)) {
+        if (F5_BE_U32_B0_MASK(slot->hit_kind_view.flags_w, 0x42U) && ((u32 *)slot->hit_surf_view.surf) != NULL && (*((u32 *)slot->hit_surf_view.surf) & 0x2000)) {
             pActor->moveStatusU.moveStatus = 9;
             sithPlayerActions_MoveToClimbSector(pActor, ((u32 *)slot->hit_surf_view.surf));
             sithThing_AttachThingToClimbSurface(pActor, ((u32 *)slot->hit_surf_view.surf), 1);

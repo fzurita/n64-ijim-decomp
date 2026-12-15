@@ -312,12 +312,11 @@ void jonesCog_SetDifficulty(s32 unusedArg0, s32 difficultyField20Word, s32 diffi
 
 /* --- member 22: sithCogFunction_CreateEffectTrail --- */
 
-void sithCogFunction_CreateEffectTrail(SithCogMsgNode *obj_ptr,u8 fwd_a,u32 fwd_b,u32 fwd_c,u32 fwd_d,
+s32 sithCogFunction_CreateEffectTrail(SithCogMsgNode *obj_ptr,u8 fwd_a,u32 fwd_b,u32 fwd_c,u32 fwd_d,
                  f32 fwd_e,f32 fwd_f,u32 fwd_g,u32 fwd_h)
 
 {
-  anim_move_sequencer_entry_alloc(fwd_h,fwd_g,fwd_f,fwd_e,fwd_d,fwd_c,obj_ptr->cog_id,fwd_b,fwd_a);
-  return;
+  return anim_move_sequencer_entry_alloc(fwd_h,fwd_g,fwd_f,fwd_e,fwd_d,fwd_c,obj_ptr->cog_id,fwd_b,fwd_a);
 }
 
 /* --- member 23: sithCogFunction_AttachActorToWorldSlot --- */

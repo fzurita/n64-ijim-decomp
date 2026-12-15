@@ -296,10 +296,10 @@ void dyn_task_msg_queue_init_release(void) {
 
 
 void scene_mutex_lock(void) {
-    if (scene_mutex_owner_tcb_w != os_running_thread || scene_mutex_depth_w++ == 0) {
+    if (scene_mutex_owner_tcb_w != F5_RUNNING_THREAD() || scene_mutex_depth_w++ == 0) {
         osRecvMesg(&dyn_task_msgq, 0, 1);
         scene_mutex_depth_w = 1;
-        scene_mutex_owner_tcb_w = os_running_thread;
+        scene_mutex_owner_tcb_w = F5_RUNNING_THREAD();
     }
 }
 
@@ -308,7 +308,7 @@ void scene_mutex_lock(void) {
 void scene_mutex_unlock(void)
 
 {
-  if ((scene_mutex_owner_tcb_w != os_running_thread) || (scene_mutex_depth_w = scene_mutex_depth_w + -1, scene_mutex_depth_w == 0))
+  if ((scene_mutex_owner_tcb_w != F5_RUNNING_THREAD()) || (scene_mutex_depth_w = scene_mutex_depth_w + -1, scene_mutex_depth_w == 0))
   {
     osSendMesg(((s32)&dyn_task_msgq),0,0);
     scene_mutex_depth_w = 0;

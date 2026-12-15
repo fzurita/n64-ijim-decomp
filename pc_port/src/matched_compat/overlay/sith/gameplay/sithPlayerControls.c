@@ -451,8 +451,7 @@ void sithPlayerControls_PuppetCallback(SithThing *pThing, s32 trackNumWord, s32 
     } else if ((pThing->moveStatusU.moveStatus == 0x3E) || (pThing->moveStatusU.moveStatus == 0x5A)) {
         if (markerTypeWord == 0) {
             pThing->puppet_mode_view.mode_code_u8_field_155 = 0;
-            /* [pc_port LE] SithSectorRec +0x00 is u16 flags (swapped16); BE u32 & 0x01020000 tests u16 & 0x0102. */
-            if ((F5_PTR_LOAD(&pThing->inSector.pInSector, u16)) != NULL && (*(F5_PTR_LOAD(&pThing->inSector.pInSector, u16)) & 0x0102u)) {
+            if ((F5_PTR_LOAD(&pThing->inSector.pInSector, SithPuppetSectorFlags)) != NULL && F5_BE_U32_HI16_MASK((F5_PTR_LOAD(&pThing->inSector.pInSector, SithPuppetSectorFlags))->sector_flags_u32, 0x0102U)) {
                 pThing->moveStatusU.moveStatus = 0xC;
                 if ((F5_PTR_LOAD(&pThing->pSubE0, SithPuppetCtrlSub))->moveMode != 1) {
                     sithPuppet_SetArmedMode(pThing, 1);

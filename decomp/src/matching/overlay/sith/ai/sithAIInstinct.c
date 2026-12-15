@@ -30,7 +30,7 @@ extern u32 sithTime_curFrame;
 extern void sithAIUtil_AIClearMode();
 extern void sithAIUtil_UpdateTargetSight();
 extern s32 sithAIAwareness_CreateEvent(void *, f32 *, s32, f32, SithThing *);
-extern s32 sithAIUtil_GetDistanceToTarget(void *, void *, void *, f32, f32, s32, void *, void *);
+extern s32 sithAIUtil_GetDistanceToTarget(void *, void *, void *, f32, f32, f32, void *, void *);
 extern void sithPhysics_ApplyForce();
 extern s32 sithSoundClass_PlayModeRandom(void *a0, u32 a1);
 extern void sithSoundMixer_StopAllSoundsThing(void *a0);

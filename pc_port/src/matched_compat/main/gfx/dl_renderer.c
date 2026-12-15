@@ -59,18 +59,6 @@ extern u16 g_dl_renderer_table_cursor;
 extern s16 child_link_frame_count;
 extern s16 frame_seg_counter;
 extern u16 g_dl_segment_stack_count;
-typedef union RingCounter {
-    s32 w;
-    struct {
-#ifdef PC_PORT
-        u16 lo;
-        u16 hi;
-#else
-        u16 hi;
-        u16 lo;
-#endif
-    } h;
-} RingCounter;
 typedef struct LightPool {
     u32 ptr;
     s32 count;
@@ -246,7 +234,7 @@ extern u8 g_dl_othermode_sel_flag;
 void dl_parity_buffer_set_activate(void) {
     s32 paritySlotIdx;
 
-    paritySlotIdx = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+    paritySlotIdx = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
     g_dl_lane_head_ptr_slots[paritySlotIdx] = (s32) &g_dl_parity_chunk_heads[coldtbl_ptr.dl_parity];
     dl_lane_a_chunk_head_ptrs[paritySlotIdx] = (s32) &dl_parity_pool_a_head_ptrs[coldtbl_ptr.dl_parity];
     dl_lane_b_chunk_head_ptrs[paritySlotIdx] = (s32) &dl_parity_pool_b_head_ptrs[coldtbl_ptr.dl_parity];
@@ -277,10 +265,10 @@ static __inline__ void dl_freelist_prepend_chain(DisplayListChunk *head) {
 
 void cblift_guarded_deref_host(void) {
     u8 p;
-    if ((void *)dl_mutex_owner_tcb_w != (void *)pc_hle_running_thread() || ++dl_mutex_recursion_count == 1) {
+    if ((void *)dl_mutex_owner_tcb_w != (void *)F5_RUNNING_THREAD() || ++dl_mutex_recursion_count == 1) {
         osRecvMesg(&resource_mgr_port, 0, 1);
         dl_mutex_recursion_count = 1;
-        dl_mutex_owner_tcb_w = (u32)(pc_hle_running_thread());
+        dl_mutex_owner_tcb_w = (u32)(F5_RUNNING_THREAD());
     }
     dl_freelist_prepend_chain((DisplayListChunk *)g_dl_parity_chunk_heads[coldtbl_ptr.dl_parity]);
     dl_freelist_prepend_chain((DisplayListChunk *)dl_parity_pool_a_head_ptrs[coldtbl_ptr.dl_parity]);
@@ -288,7 +276,7 @@ void cblift_guarded_deref_host(void) {
     p = coldtbl_ptr.dl_parity;
     g_dl_parity_chunk_heads[p] = dl_parity_pool_a_head_ptrs[p] = dl_parity_pool_b_head_ptrs[p] = 0;
     dl_parity_buffer_set_activate();
-    if ((void *)dl_mutex_owner_tcb_w != (void *)pc_hle_running_thread() || --dl_mutex_recursion_count == 0) {
+    if ((void *)dl_mutex_owner_tcb_w != (void *)F5_RUNNING_THREAD() || --dl_mutex_recursion_count == 0) {
         dl_mutex_recursion_count = 0; /* [pc_port H5] SMP unlock order */
         dl_mutex_owner_tcb_w = 0;
         __sync_synchronize();
@@ -302,10 +290,10 @@ void cblift_guarded_deref_host(void) {
 DisplayListChunk *dl_chunk_pop(void) {
     DisplayListChunk *c;
 
-    if ((void *)dl_mutex_owner_tcb_w != (void *)pc_hle_running_thread() || ++dl_mutex_recursion_count == 1) {
+    if ((void *)dl_mutex_owner_tcb_w != (void *)F5_RUNNING_THREAD() || ++dl_mutex_recursion_count == 1) {
         osRecvMesg(&resource_mgr_port, 0, 1);
         dl_mutex_recursion_count = 1;
-        dl_mutex_owner_tcb_w = (u32)(pc_hle_running_thread());
+        dl_mutex_owner_tcb_w = (u32)(F5_RUNNING_THREAD());
     }
     c = F5_PTR(DisplayListChunk, dl_arena_freelist_pp);
     if (c == 0) {
@@ -318,7 +306,7 @@ DisplayListChunk *dl_chunk_pop(void) {
         F5_PTR(DisplayListChunk, dl_arena_freelist_pp)->prev = (F5Ptr32)0;
     }
     dl_free_chunk_count_w--;
-    if ((void *)dl_mutex_owner_tcb_w != (void *)pc_hle_running_thread() || --dl_mutex_recursion_count == 0) {
+    if ((void *)dl_mutex_owner_tcb_w != (void *)F5_RUNNING_THREAD() || --dl_mutex_recursion_count == 0) {
         dl_mutex_recursion_count = 0; /* [pc_port H5] SMP unlock order */
         dl_mutex_owner_tcb_w = 0;
         __sync_synchronize();
@@ -359,10 +347,10 @@ static __inline__ void dl_inflight_freelist_prepend_chain(DisplayListChunk *head
 void dl_inflight_batch_freelist_drain(void) {
     InflightDlBatch *rec = (InflightDlBatch *)inflight_rec_list_head_pp;
     if (rec != 0) {
-        if ((void *)dl_mutex_owner_tcb_w != (void *)pc_hle_running_thread() || ++dl_mutex_recursion_count == 1) {
+        if ((void *)dl_mutex_owner_tcb_w != (void *)F5_RUNNING_THREAD() || ++dl_mutex_recursion_count == 1) {
             osRecvMesg(&resource_mgr_port, 0, 1);
             dl_mutex_recursion_count = 1;
-            dl_mutex_owner_tcb_w = (u32)(pc_hle_running_thread());
+            dl_mutex_owner_tcb_w = (u32)(F5_RUNNING_THREAD());
         }
         while (rec != 0) {
             u32 i;
@@ -376,7 +364,7 @@ void dl_inflight_batch_freelist_drain(void) {
                 rec = next;
             }
         }
-        if ((void *)dl_mutex_owner_tcb_w != (void *)pc_hle_running_thread() || --dl_mutex_recursion_count == 0) {
+        if ((void *)dl_mutex_owner_tcb_w != (void *)F5_RUNNING_THREAD() || --dl_mutex_recursion_count == 0) {
             dl_mutex_recursion_count = 0; /* [pc_port H5] SMP unlock order */
             dl_mutex_owner_tcb_w = 0;
             __sync_synchronize();
@@ -440,7 +428,7 @@ Gfx *dl_second_ctx_chunk_append(Gfx *entryGfxPtr) {
     F5_PTR_CELL(DisplayListChunk) *_slot;
     Gfx *cmds;
 
-    _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+    _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
     _chunk = dl_chunk_pop();
     if (F5_PTR_LOAD(dl_lane_a_chunk_head_ptrs[_lane], DisplayListChunk) == 0) {
         F5_PTR_STORE(dl_lane_a_chunk_head_ptrs[_lane], DisplayListChunk, _chunk);
@@ -491,7 +479,7 @@ do_flush:
     dl_chunk_cursor_p.total += len;
     dl_chunk_cursor_p.mode = flushModeWord;
     if (dl_chunk_cursor_p.rem == 0) {
-        s32 lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+        s32 lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
         DisplayListChunk *chunk = dl_chunk_pop();
         F5_PTR_CELL(DisplayListChunk) *slot;
         if (F5_PTR_LOAD(dl_lane_a_chunk_head_ptrs[lane], DisplayListChunk) == 0) {
@@ -520,7 +508,7 @@ do_flush:
         c_memcpy(F5_PTR(u8, dl_chunk_cursor_p.ptr), pChunkData, r);
         pChunkData = &((u8 *)pChunkData)[dl_chunk_cursor_p.rem];
         len -= dl_chunk_cursor_p.rem;
-        lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+        lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
         chunk = dl_chunk_pop();
         if (F5_PTR_LOAD(dl_lane_a_chunk_head_ptrs[lane], DisplayListChunk) == 0) {
             F5_PTR_STORE(dl_lane_a_chunk_head_ptrs[lane], DisplayListChunk, chunk);
@@ -569,7 +557,7 @@ do_flush:
         F5_PTR_CELL(DisplayListChunk) *_slot; \
         (cur)->words.dl_cmd_word = 0xB5000000U; \
         (cur)->words.dl_arg_word = 0; \
-        _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread(); \
+        _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD(); \
         _chunk = dl_chunk_pop(); \
         if (F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk) == 0) { \
             F5_PTR_STORE(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk, _chunk); \
@@ -733,7 +721,7 @@ Gfx *dl_group_open_both_ctx(Gfx *pGfxCur) {
     dl_cmd_cursor_b_pp.vtx_count = 0;
     dl_cmd_cursor_b_pp.has_tail = 0;
 
-    lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+    lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
     chunk = dl_chunk_pop();
     if (F5_PTR_LOAD(dl_lane_a_chunk_head_ptrs[lane], DisplayListChunk) == 0) {
         F5_PTR_STORE(dl_lane_a_chunk_head_ptrs[lane], DisplayListChunk, chunk);
@@ -774,7 +762,7 @@ typedef struct RectCmd {
             DisplayListChunk *_chunk; \
             _cur->words.dl_cmd_word = 0xB5000000U; \
             _cur->words.dl_arg_word = 0; \
-            _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread(); \
+            _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD(); \
             _chunk = dl_chunk_pop(); \
             if (F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk) == 0) { \
                 F5_PTR_STORE(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk, _chunk); \
@@ -941,7 +929,7 @@ void dl_cmd_append(u8 do_pass1, u8 do_pass0) {
         DisplayListChunk *_chunk; \
         (cur)->words.dl_cmd_word = 0xB5000000U; \
         (cur)->words.dl_arg_word = 0; \
-        _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread(); \
+        _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD(); \
         _chunk = dl_chunk_pop(); \
         if (F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk) == 0) { \
             F5_PTR_STORE(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk, _chunk); \
@@ -1008,7 +996,7 @@ void frame_bucket_splicer(void) {
 
 void ring_cursor_zeroer(void) {
     rec_edge_lo_a = 0;
-    coldtbl_ptr.owner_thread = pc_hle_running_thread();
+    coldtbl_ptr.owner_thread = F5_RUNNING_THREAD();
     rec_span_lo_b = 0;
     dl_cursor_snapshot = 0;
     rec_edge_hi_a = coldtbl_ptr.w - 1;
@@ -1056,7 +1044,7 @@ void dl_frame_consume(void) {
     {
         F5_PTR_CELL(Gfx) *wm = &dl_capacity_watermark;
         Gfx *cmds;
-        lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+        lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
         chunk = dl_chunk_pop();
         if (F5_PTR_LOAD(g_dl_lane_head_ptr_slots[lane], DisplayListChunk) == 0) {
             F5_PTR_STORE(g_dl_lane_head_ptr_slots[lane], DisplayListChunk, chunk);
@@ -1433,7 +1421,7 @@ void dl_frame_seal(void) {
         DisplayListChunkDlFrameSeal *chunk;
         cur->dl_cmd_word = 0xB5000000U;
         cur->dl_arg_word = 0;
-        lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+        lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
         chunk = dl_chunk_pop();
         if (F5_PTR_LOAD(g_dl_lane_head_ptr_slots[lane], DisplayListChunkDlFrameSeal) == 0) {
             F5_PTR_STORE(g_dl_lane_head_ptr_slots[lane], DisplayListChunkDlFrameSeal, chunk);
@@ -1559,22 +1547,16 @@ void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void
             while (F5_PTR_GET(te4_cursor, MeshPart) != 0) {
                 if (!(F5_PTR_GET(te4_cursor, MeshPart)->render_flags & 8) && !(F5_PTR_GET(te4_cursor, MeshPart)->flags & 0x100000) && (F5_PTR_GET(te4_cursor, MeshPart)->draw_enable != 0 || ctx->force_draw != 0)) {
                     u32 flags_c;
-                    /* [pc_port] On BE MIPS, packed_xform (+0x2C) holds two u16s:
-                     * +0x2C = {flags[15:12] | xform_idx[11:0]} (read by seal_tail_consumer)
-                     * +0x2E = inst_slot_idx (coldtbl chain head, 0xFFFF = empty).
-                     * On LE x86-64, shifting into bits 31..16 of the u32 clobbered
-                     * +0x2E (inst_slot_idx) with cnt and left +0x2C (xform_idx) zero,
-                     * breaking lighting AND corrupting the coldtbl freelist into a cycle! */
-                    ((u16 *)&F5_PTR_GET(te4_cursor, MeshPart)->packed_xform)[0] &= 0xF000U;
+                    F5_BE_U32_HI16_AND_EQ(F5_PTR_GET(te4_cursor, MeshPart)->packed_xform, 0xF000U);
                     if (first != 0) {
                         s32 cnt;
                         c_memcpy(F5_PTR_GET(xform_rec_array_base_pp, u8) + g_dl_xform_rec_counter.w * 0x30, local_rsp, 0x30);
                         cnt = g_dl_xform_rec_counter.w;
                         first = 0;
-                        ((u16 *)&F5_PTR_GET(te4_cursor, MeshPart)->packed_xform)[0] |= (u16)cnt;
+                        F5_BE_U32_HI16_OR_EQ(F5_PTR_GET(te4_cursor, MeshPart)->packed_xform, cnt);
                         g_dl_xform_rec_counter.w = cnt + 1;
                     } else {
-                        ((u16 *)&F5_PTR_GET(te4_cursor, MeshPart)->packed_xform)[0] |= (u16)(g_dl_xform_rec_counter.w - 1);
+                        F5_BE_U32_HI16_OR_EQ(F5_PTR_GET(te4_cursor, MeshPart)->packed_xform, g_dl_xform_rec_counter.w - 1);
                     }
                     flags_c = F5_PTR_GET(te4_cursor, MeshPart)->render_flags;
                     F5_PTR_GET(te4_cursor, MeshPart)->xform_parent = (flags_c & 2) ? (u16)g_dl_saved_xform_parent :
@@ -1674,7 +1656,7 @@ Gfx *dl_scissor_state_cmd_emit(Gfx *cur, f32 *rect) {
         DisplayListChunk *chunk;
         cur->words.dl_cmd_word = 0xB5000000U;
         cur->words.dl_arg_word = 0;
-        lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+        lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
         chunk = dl_chunk_pop();
         if (F5_PTR_LOAD(g_dl_lane_head_ptr_slots[lane], DisplayListChunk) == 0) {
             F5_PTR_STORE(g_dl_lane_head_ptr_slots[lane], DisplayListChunk, chunk);
@@ -1733,7 +1715,7 @@ typedef struct DlSegRecDlSegmentBegin {
         DisplayListChunk *_chunk; \
         F5_PTR_GET(dl_write_cursor_ptr, Gfx)->words.dl_cmd_word = 0xB5000000U; \
         F5_PTR_GET(dl_write_cursor_ptr, Gfx)->words.dl_arg_word = 0; \
-        _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread(); \
+        _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD(); \
         _chunk = dl_chunk_pop(); \
         if (F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk) == 0) { \
             F5_PTR_STORE(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk, _chunk); \
@@ -1774,7 +1756,7 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
 
     {
         F5_PTR_CELL(Gfx) *wm = &dl_capacity_watermark;
-        s32 lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+        s32 lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
         DisplayListChunk *chunk = dl_chunk_pop();
         if (F5_PTR_LOAD(g_dl_lane_head_ptr_slots[lane], DisplayListChunk) == 0) {
             F5_PTR_STORE(g_dl_lane_head_ptr_slots[lane], DisplayListChunk, chunk);
@@ -2012,7 +1994,7 @@ Gfx *cblift_guarded_assign_site(Gfx *cur, MeshDesc *desc, F5_PTR_CELL(Gfx) *wm, 
             DisplayListChunk *chunk;
             cur->words.dl_cmd_word = 0xB5000000U;
             cur->words.dl_arg_word = 0;
-            lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+            lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
             chunk = dl_chunk_pop();
             if (F5_PTR_LOAD(g_dl_lane_head_ptr_slots[lane], DisplayListChunk) == 0) {
                 F5_PTR_STORE(g_dl_lane_head_ptr_slots[lane], DisplayListChunk, chunk);
@@ -2036,7 +2018,7 @@ Gfx *cblift_guarded_assign_site(Gfx *cur, MeshDesc *desc, F5_PTR_CELL(Gfx) *wm, 
             DisplayListChunk *chunk;
             cur->words.dl_cmd_word = 0xB5000000U;
             cur->words.dl_arg_word = 0;
-            lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+            lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
             chunk = dl_chunk_pop();
             if (F5_PTR_LOAD(g_dl_lane_head_ptr_slots[lane], DisplayListChunk) == 0) {
                 F5_PTR_STORE(g_dl_lane_head_ptr_slots[lane], DisplayListChunk, chunk);
@@ -2446,7 +2428,7 @@ GfxThreadEntryLoop5 *dl_tri_quad_vertex_slot_emit(GfxThreadEntryLoop5 *pDlCursor
         u8 *chunk;
         *(u32 *) dl_cur = 0xB5000000U;
         *(u32 *) &dl_cur->force_bytes[4] = 0;
-        lane = dl_arena_owner != pc_hle_running_thread();
+        lane = dl_arena_owner != F5_RUNNING_THREAD();
         chunk = (u8 *) dl_chunk_pop();
         head_p = (F5_PTR_CELL(void) *)g_dl_lane_head_ptr_slots[lane];
         if (F5_PTR_LOAD(head_p, void) == NULL) {
@@ -2613,7 +2595,7 @@ GfxThreadEntryLoop5 *dl_tri_quad_vertex_slot_emit(GfxThreadEntryLoop5 *pDlCursor
         DisplayListChunk *_chunk; \
         (cur)->words.dl_cmd_word = 0xB5000000U; \
         (cur)->words.dl_arg_word = 0; \
-        _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread(); \
+        _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD(); \
         _chunk = dl_chunk_pop(); \
         if (F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk) == 0) { \
             F5_PTR_STORE(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk, _chunk); \
@@ -2748,7 +2730,7 @@ typedef struct LightNode {
             DisplayListChunk *_chunk; \
             (cur)->words.dl_cmd_word = 0xB5000000U; \
             (cur)->words.dl_arg_word = 0; \
-            _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread(); \
+            _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD(); \
             _chunk = dl_chunk_pop(); \
             if (F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk) == 0) { \
                 F5_PTR_STORE(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk, _chunk); \
@@ -2775,7 +2757,7 @@ Gfx *dl_chunk_light_chain_emit(Gfx *cur, MeshDesc *desc) {
     LightNode *node;
 
     if (tier0_bucket_ptr.ptr == 0 || tier0_bucket_ptr.count >= 10) {
-        s32 lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+        s32 lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
         DisplayListChunk *chunk = dl_chunk_pop();
         F5_PTR_CELL(F5_PTR_CELL(DisplayListChunk)) *tbl = (F5_PTR_CELL(F5_PTR_CELL(DisplayListChunk)) *)dl_lane_b_chunk_head_ptrs;
         F5_PTR_CELL(F5_PTR_CELL(DisplayListChunk)) *head_pp = &tbl[lane];
@@ -2824,7 +2806,7 @@ Gfx *dl_chunk_light_chain_emit(Gfx *cur, MeshDesc *desc) {
                             }
                         }
                         p->words.dl_arg_word = (row_iter << 24) | ((u32)batch_base & 0xFFFFFF);
-                        lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+                        lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
                         chunk = dl_chunk_pop();
                         head_pp = (F5_PTR_CELL(F5_PTR_CELL(DisplayListChunk)) *)&dl_lane_b_chunk_head_ptrs[lane];
                         if (F5_PTR_LOAD(F5_PTR_LOAD(head_pp, F5_PTR_CELL(DisplayListChunk)), DisplayListChunk) != 0) {
@@ -3048,7 +3030,7 @@ typedef struct TexMatEntryBucketDlEmit {
         F5_PTR_CELL(DisplayListChunk) *_slot; \
         (cur)->words.dl_cmd_word = 0xB5000000U; \
         (cur)->words.dl_arg_word = 0; \
-        _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread(); \
+        _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD(); \
         _chunk = dl_chunk_pop(); \
         if (F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk) == 0) { \
             F5_PTR_STORE(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk, _chunk); \
@@ -3267,7 +3249,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
     F5_PTR_CELL(Gfx) *_wm = &dl_capacity_watermark;
     s32 _lane;
     DisplayListChunk *_chunk;
-    _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+    _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
     _chunk = dl_chunk_pop();
     if ((F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk)) == NULL)
     {
@@ -3344,7 +3326,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
       DisplayListChunk *_chunk;
       _cur->words.dl_cmd_word = 0xB5000000U;
       _cur->words.dl_arg_word = 0;
-      _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+      _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
       _chunk = dl_chunk_pop();
       if ((F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk)) == NULL)
       {
@@ -3415,7 +3397,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
         DisplayListChunk *_chunk;
         _cur->words.dl_cmd_word = 0xB5000000U;
         _cur->words.dl_arg_word = 0;
-        _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+        _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
         _chunk = dl_chunk_pop();
         if ((F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk)) == NULL)
         {
@@ -3472,7 +3454,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
                   DisplayListChunk *_chunk;
                   _cur->words.dl_cmd_word = 0xB5000000U;
                   _cur->words.dl_arg_word = 0;
-                  _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+                  _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
                   _chunk = dl_chunk_pop();
                   if ((F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk)) == NULL)
                   {
@@ -3541,7 +3523,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
         DisplayListChunk *_chunk;
         _cur->words.dl_cmd_word = 0xB5000000U;
         _cur->words.dl_arg_word = 0;
-        _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+        _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
         _chunk = dl_chunk_pop();
         if ((F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk)) == NULL)
         {
@@ -3627,7 +3609,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
                   DisplayListChunk *_chunk;
                   _cur->words.dl_cmd_word = 0xB5000000U;
                   _cur->words.dl_arg_word = 0;
-                  _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+                  _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
                   _chunk = dl_chunk_pop();
                   if ((F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk)) == NULL)
                   {
@@ -3697,7 +3679,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
               DisplayListChunk *_chunk;
               _cur->words.dl_cmd_word = 0xB5000000U;
               _cur->words.dl_arg_word = 0;
-              _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+              _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
               _chunk = dl_chunk_pop();
               if ((F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk)) == NULL)
               {
@@ -3731,7 +3713,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
               DisplayListChunk *_chunk;
               _cur->words.dl_cmd_word = 0xB5000000U;
               _cur->words.dl_arg_word = 0;
-              _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+              _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
               _chunk = dl_chunk_pop();
               if ((F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk)) == NULL)
               {
@@ -3772,7 +3754,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
               DisplayListChunk *_chunk;
               _cur->words.dl_cmd_word = 0xB5000000U;
               _cur->words.dl_arg_word = 0;
-              _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+              _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
               _chunk = dl_chunk_pop();
               if ((F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk)) == NULL)
               {
@@ -3825,7 +3807,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
               DisplayListChunk *_chunk;
               _cur->words.dl_cmd_word = 0xB5000000U;
               _cur->words.dl_arg_word = 0;
-              _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+              _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
               _chunk = dl_chunk_pop();
               if ((F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk)) == NULL)
               {
@@ -3975,7 +3957,7 @@ void dl_quad_emit(s16 x0, s16 y0, s16 x1, s16 y1, f32 sx, f32 sy, s32 flags) {
             DisplayListChunk *chunk;
             p[0] = 0xB5000000U;
             p[1] = 0;
-            lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+            lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
             chunk = dl_chunk_pop();
             if (F5_PTR_LOAD(g_dl_lane_head_ptr_slots[lane], DisplayListChunk) == 0) {
                 F5_PTR_STORE(g_dl_lane_head_ptr_slots[lane], DisplayListChunk, chunk);
@@ -4141,7 +4123,7 @@ void tile_stream_emit(void *ctxWord, HobNode *obj, u8 hasOpaqueFlag, void *pFall
     u32 flags = obj->flags;
     if (flags & 8)
     {
-      s32 lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+      s32 lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
       obj->xlu_chunk_head =(u32)( 0);
       obj->flags = flags | 0x10;
       obj->opaque_chunk_head =(u32)( 0);
@@ -4159,7 +4141,7 @@ void tile_stream_emit(void *ctxWord, HobNode *obj, u8 hasOpaqueFlag, void *pFall
     DisplayListChunk *chunk;
     {
       F5_PTR_CELL(Gfx) *wm_p = &wm;
-      s32 lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+      s32 lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
       chunk = dl_chunk_pop();
       if ((F5_PTR_LOAD(g_dl_lane_head_ptr_slots[lane], DisplayListChunk)) == 0)
       {
@@ -4250,7 +4232,7 @@ void tile_stream_emit(void *ctxWord, HobNode *obj, u8 hasOpaqueFlag, void *pFall
     DisplayListChunk *chunk;
     {
       F5_PTR_CELL(Gfx) *wm_p = &wm;
-      s32 lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+      s32 lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
       chunk = dl_chunk_pop();
       if ((F5_PTR_LOAD(g_dl_lane_head_ptr_slots[lane], DisplayListChunk)) == 0)
       {
@@ -4375,18 +4357,14 @@ emit_cached_dl:
         } else {
             tile_stream_emit(F5_PTR(void, ctxHandleWord), pHobNode, 1U, thngRec);
         }
-        /* [pc_port] On BE MIPS, u2c.state_word bit 29 (0x20000000) is bit 13
-         * (0x2000) of the high u16 pad_2c (+0x2C), leaving inst_slot_idx (+0x2E)
-         * untouched. On LE x86-64, touching state_word bit 29 corrupted
-         * inst_slot_idx (turning 0xFFFF into 0xDFFF on clear and triggering
-         * false matches on every empty 0xFFFF node!). */
-        pHobNode->u2c.slot.pad_2c |= 0x2000;
+        F5_BE_U32_HI16_OR_EQ(pHobNode->u2c.state_word, 0x2000U);
     } else if ((thngFlagsWord & 0x18) == 0x18) {
         pHobNode = thngRec;
         goto emit_cached_dl;
     } else {
-        if (thngRec->u2c.slot.pad_2c & 0x2000) {
-            thngRec->u2c.slot.pad_2c &= (u16)~0x2000;
+        stateWord = thngRec->u2c.state_word;
+        if (F5_BE_U32_HI16_MASK(stateWord, 0x2000U)) {
+            *(s32 *)&thngRec->u2c.state_word = F5_BE_U32_HI16_CLEAR(stateWord, 0x2000U);
             if (commit_generation_counter == thngRec->frame_id) {
                 pHobNode = F5_PTR_GET(thngRec->target, HobNode);
                 goto emit_cached_dl;
@@ -4567,7 +4545,7 @@ typedef struct
 
 inline static Gfx *dl_alloc_chunk_out(F5_PTR_CELL(Gfx) *wm)
 {
-  s32 _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+  s32 _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
   DisplayListChunk *_chunk = dl_chunk_pop();
   Gfx *_cmds;
   if ((F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk)) == 0)
@@ -4591,7 +4569,7 @@ inline static Gfx *dl_alloc_chunk_out(F5_PTR_CELL(Gfx) *wm)
 
 inline static void dl_alloc_chunk_glob(F5_PTR_CELL(Gfx) *wm)
 {
-  s32 _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+  s32 _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
   DisplayListChunk *_chunk = dl_chunk_pop();
   if ((F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk)) == 0)
   {
@@ -4741,7 +4719,7 @@ void bucket_record_emit(s32 emitFlagsWord, HobNode *obj)
   if (obj_flags & 8)
   {
     s32 lane;
-    lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+    lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
     obj->xlu_chunk_head = 0;
     obj->opaque_chunk_head = 0;
     obj->flags = obj_flags | 0x10;
@@ -5046,7 +5024,7 @@ static __inline__ Gfx *emit_vtx(Gfx *dl, u16 *out_idx, VtxPos *src) {
         F5_PTR_CELL(DisplayListChunk) *_slot; \
         (cur)->words.dl_cmd_word = 0xB5000000U; \
         (cur)->words.dl_arg_word = 0; \
-        _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread(); \
+        _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD(); \
         _chunk = dl_chunk_pop(); \
         if (F5_PTR_LOAD(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk) == 0) { \
             F5_PTR_STORE(g_dl_lane_head_ptr_slots[_lane], DisplayListChunk, _chunk); \
@@ -5353,60 +5331,6 @@ typedef struct HobTriNode
 } HobTriNode;
 typedef struct 
 {
-  union 
-  {
-    u32 flags;
-    struct 
-    {
-#ifdef PC_PORT
-      u16 f2;
-      u16 f0;
-#else
-      u16 f0;
-      u16 f2;
-#endif
-    } h;
-  } u0;
-  u16 mat_idx;
-  u16 f6;
-  f32 f8;
-  f32 fC;
-  u8 f10;
-  u8 f11;
-  u8 f12;
-  u8 f13;
-  u32 f14;
-  u32 f18;
-  u16 f1C;
-  u16 f1E;
-  f32 f20;
-  f32 f24;
-  F5Ptr32 f28;
-  f32 f2C;
-  u16 f30;
-  u16 f32;
-  u16 f34;
-  u16 pad36;
-  u8 f38[0x10];
-  u8 f48[0x10];
-  u32 f58;
-  union 
-  {
-    s32 f5C;
-    struct 
-    {
-#ifdef PC_PORT
-      u8 f5F;
-      u8 pad5C[3];
-#else
-      u8 pad5C[3];
-      u8 f5F;
-#endif
-    } b;
-  } u5C;
-} HobBuilderModel;
-typedef struct 
-{
   u8 pad0[8];
   u32 flags;
   u8 padC[0x14];
@@ -5419,7 +5343,7 @@ typedef struct
   F5Ptr32 f40;
 } HobBuilderObj;
 static __inline__ Gfx *dl_chunk_new_inl(F5_PTR_CELL(void) *end_out) {
-    s32 lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+    s32 lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
     DisplayListChunk *chunk = dl_chunk_pop();
     F5_PTR_CELL(DisplayListChunk) *head = (F5_PTR_CELL(DisplayListChunk) *)g_dl_lane_head_ptr_slots[lane];
     if (F5_PTR_LOAD(head, DisplayListChunk) == 0) {
@@ -5458,7 +5382,7 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
   obj_flags = obj->flags;
   if (obj_flags & 8)
   {
-    s32 lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+    s32 lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
     obj->flags = obj_flags | 0x10;
     obj->f40 = (F5Ptr32)0;
     obj->f3C = (F5Ptr32)0;
@@ -5496,7 +5420,7 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
         cur->words.dl_arg_word = 0;
         {
           F5_PTR_CELL(Gfx) *_wm_loc;
-          _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+          _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
           _chunk = dl_chunk_pop();
           _wm_loc = _wm;
           if (F5_PTR_LOAD(F5_PTR_IDX_LOAD(g_dl_lane_head_ptr_slots, _lane, F5_PTR_CELL(DisplayListChunk)), DisplayListChunk) == 0)
@@ -5554,7 +5478,7 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
             cur->words.dl_arg_word = 0;
             {
               F5_PTR_CELL(Gfx) *_wm_loc;
-              _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+              _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
               _chunk = dl_chunk_pop();
               _wm_loc = _wm;
               if (F5_PTR_LOAD(F5_PTR_IDX_LOAD(g_dl_lane_head_ptr_slots, _lane, F5_PTR_CELL(DisplayListChunk)), DisplayListChunk) == 0)
@@ -5593,7 +5517,7 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
             cur->words.dl_arg_word = 0;
             {
               F5_PTR_CELL(Gfx) *_wm_loc;
-              _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+              _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
               _chunk = dl_chunk_pop();
               _wm_loc = _wm;
               if (F5_PTR_LOAD(F5_PTR_IDX_LOAD(g_dl_lane_head_ptr_slots, _lane, F5_PTR_CELL(DisplayListChunk)), DisplayListChunk) == 0)
@@ -5636,7 +5560,7 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
                 cur->words.dl_arg_word = 0;
                 {
                   F5_PTR_CELL(Gfx) *_wm_loc;
-                  _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+                  _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
                   _chunk = dl_chunk_pop();
                   _wm_loc = _wm;
                   if (F5_PTR_LOAD(F5_PTR_IDX_LOAD(g_dl_lane_head_ptr_slots, _lane, F5_PTR_CELL(DisplayListChunk)), DisplayListChunk) == 0)
@@ -5676,7 +5600,7 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
                 cur->words.dl_arg_word = 0;
                 {
                   F5_PTR_CELL(Gfx) *_wm_loc;
-                  _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+                  _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
                   _chunk = dl_chunk_pop();
                   _wm_loc = _wm;
                   if (F5_PTR_LOAD(F5_PTR_IDX_LOAD(g_dl_lane_head_ptr_slots, _lane, F5_PTR_CELL(DisplayListChunk)), DisplayListChunk) == 0)
@@ -5716,7 +5640,7 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
                 cur->words.dl_arg_word = 0;
                 {
                   F5_PTR_CELL(Gfx) *_wm_loc;
-                  _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+                  _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
                   _chunk = dl_chunk_pop();
                   _wm_loc = _wm;
                   if (F5_PTR_LOAD(F5_PTR_IDX_LOAD(g_dl_lane_head_ptr_slots, _lane, F5_PTR_CELL(DisplayListChunk)), DisplayListChunk) == 0)
@@ -5754,7 +5678,7 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
               cur->words.dl_arg_word = 0;
               {
                 F5_PTR_CELL(Gfx) *_wm_loc;
-                _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+                _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
                 _chunk = dl_chunk_pop();
                 _wm_loc = _wm;
                 if (F5_PTR_LOAD(F5_PTR_IDX_LOAD(g_dl_lane_head_ptr_slots, _lane, F5_PTR_CELL(DisplayListChunk)), DisplayListChunk) == 0)
@@ -5801,7 +5725,7 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
             cur->words.dl_arg_word = 0;
             {
               F5_PTR_CELL(Gfx) *_wm_loc;
-              _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+              _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
               _chunk = dl_chunk_pop();
               _wm_loc = _wm;
               if (F5_PTR_LOAD(F5_PTR_IDX_LOAD(g_dl_lane_head_ptr_slots, _lane, F5_PTR_CELL(DisplayListChunk)), DisplayListChunk) == 0)
@@ -5850,7 +5774,7 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
             cur->words.dl_arg_word = 0;
             {
               F5_PTR_CELL(Gfx) *_wm_loc;
-              _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+              _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
               _chunk = dl_chunk_pop();
               _wm_loc = _wm;
               if (F5_PTR_LOAD(F5_PTR_IDX_LOAD(g_dl_lane_head_ptr_slots, _lane, F5_PTR_CELL(DisplayListChunk)), DisplayListChunk) == 0)
@@ -5901,7 +5825,7 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
             cur->words.dl_arg_word = 0;
             {
               F5_PTR_CELL(Gfx) *_wm_loc;
-              _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+              _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
               _chunk = dl_chunk_pop();
               _wm_loc = _wm;
               if (F5_PTR_LOAD(F5_PTR_IDX_LOAD(g_dl_lane_head_ptr_slots, _lane, F5_PTR_CELL(DisplayListChunk)), DisplayListChunk) == 0)
@@ -5951,7 +5875,7 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
           cur->words.dl_arg_word = 0;
           {
             F5_PTR_CELL(Gfx) *_wm_loc;
-            _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+            _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
             _chunk = dl_chunk_pop();
             _wm_loc = _wm;
             if (F5_PTR_LOAD(F5_PTR_IDX_LOAD(g_dl_lane_head_ptr_slots, _lane, F5_PTR_CELL(DisplayListChunk)), DisplayListChunk) == 0)
@@ -6000,7 +5924,7 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
           cur->words.dl_arg_word = 0;
           {
             F5_PTR_CELL(Gfx) *_wm_loc;
-            _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+            _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
             _chunk = dl_chunk_pop();
             _wm_loc = _wm;
             if (F5_PTR_LOAD(F5_PTR_IDX_LOAD(g_dl_lane_head_ptr_slots, _lane, F5_PTR_CELL(DisplayListChunk)), DisplayListChunk) == 0)
@@ -6047,7 +5971,7 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
       cur->words.dl_arg_word = 0;
       {
         F5_PTR_CELL(Gfx) *_wm_loc;
-        _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+        _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
         _chunk = dl_chunk_pop();
         _wm_loc = _wm;
         if (F5_PTR_LOAD(F5_PTR_IDX_LOAD(g_dl_lane_head_ptr_slots, _lane, F5_PTR_CELL(DisplayListChunk)), DisplayListChunk) == 0)
@@ -6090,7 +6014,7 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
       cur->words.dl_arg_word = 0;
       {
         F5_PTR_CELL(Gfx) *_wm_loc;
-        _lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+        _lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
         _chunk = dl_chunk_pop();
         _wm_loc = _wm;
         if (F5_PTR_LOAD(F5_PTR_IDX_LOAD(g_dl_lane_head_ptr_slots, _lane, F5_PTR_CELL(DisplayListChunk)), DisplayListChunk) == 0)
@@ -6142,7 +6066,7 @@ typedef struct TexMatEntryActorNodeBuilder {
 
 
 static __inline__ Gfx *dl_alloc_chunk(F5_PTR_CELL(Gfx) *wm) {
-    s32 lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+    s32 lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
     DisplayListChunk *chunk = dl_chunk_pop();
     F5_PTR_CELL(DisplayListChunk) *tail_slot;
     if (F5_PTR_LOAD(g_dl_lane_head_ptr_slots[lane], DisplayListChunk) == NULL) {
@@ -6204,7 +6128,7 @@ void actor_node_builder(void *walkCtxPtr, HobNode *pActorNode) {
 
     pActorNode->frame_id = coldtbl_ptr.frame_counter;
     if (pActorNode->flags & 8) {
-        s32 lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+        s32 lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
         pActorNode->flags |= 0x10;
         pActorNode->xlu_chunk_head = NULL;
         pActorNode->opaque_chunk_head = NULL;
@@ -6461,7 +6385,7 @@ s32 coldtbl_init_caller(s16 widthWord, s16 heightWord, s16 heightExtraAWord, s16
 
 
 Gfx *dl_chunk_new(F5_PTR_CELL(Gfx) *end_out) {
-    s32 lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+    s32 lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
     DisplayListChunk *chunk = dl_chunk_pop();
     F5_PTR_CELL(DisplayListChunk) *head = (F5_PTR_CELL(DisplayListChunk) *)g_dl_lane_head_ptr_slots[lane];
     if (F5_PTR_LOAD(head, DisplayListChunk) == 0) {
@@ -6754,18 +6678,18 @@ void logo_float_table_fill(f32 *floatTablePtr, f32 roleValue) {
 void coldtbl_sync_acquire_gate(void)
 
 {
-  if ((dl_mutex_owner_tcb_w != pc_hle_running_thread()) ||
+  if ((dl_mutex_owner_tcb_w != F5_RUNNING_THREAD()) ||
      (dl_mutex_recursion_count = dl_mutex_recursion_count + 1, dl_mutex_recursion_count == 1)) {
     osRecvMesg(((s32)&resource_mgr_port),0,1);
     dl_mutex_recursion_count = 1;
-    dl_mutex_owner_tcb_w = (u32)(pc_hle_running_thread());
+    dl_mutex_owner_tcb_w = (u32)(F5_RUNNING_THREAD());
   }
   return;
 }
 
 /* --- member 73: coldtbl_sync_release_gate --- */
 void coldtbl_sync_release_gate(void) {
-    if ((dl_mutex_owner_tcb_w != pc_hle_running_thread()) || (--dl_mutex_recursion_count == 0)) {
+    if ((dl_mutex_owner_tcb_w != F5_RUNNING_THREAD()) || (--dl_mutex_recursion_count == 0)) {
         dl_mutex_recursion_count = 0; /* [pc_port H5] SMP unlock order */
         dl_mutex_owner_tcb_w = 0;
         __sync_synchronize();
@@ -6940,7 +6864,7 @@ void free_list_pair_unlink(FreeNode *pHead) {
 
 
 Gfx *append_dl_chunk_to_lane_list_and_return_cmds(void) {
-    s32 lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+    s32 lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
     DisplayListChunk *chunk = dl_chunk_pop();
     F5_PTR_CELL(DisplayListChunk) *head = (F5_PTR_CELL(DisplayListChunk) *)dl_lane_a_chunk_head_ptrs[lane];
     if (F5_PTR_LOAD(head, DisplayListChunk) == 0) {
@@ -6968,7 +6892,7 @@ int * dl_chunk_pop_head_link_return_cmds(void)
   int linkVal;
   int headTblBase;
   
-  otherLane = dl_arena_owner != pc_hle_running_thread();
+  otherLane = dl_arena_owner != F5_RUNNING_THREAD();
   chunkPtr = (int *)dl_chunk_pop();
   headTblBase = (int)&dl_lane_b_chunk_head_ptrs;
   headSlotPtr = (u32 *)((u32)otherLane * 4 + headTblBase);

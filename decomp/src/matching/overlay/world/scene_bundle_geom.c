@@ -148,7 +148,7 @@ SceneBundle *scene_bundle_build(s32 pBundleNameStr, s32 gridArgWord, u16 totalWi
             q = aQuadPtrs[idx];
             q->dl_len_words = 0xC;
             q->cmd_word = 0x0A0C9005;
-            q->tex_idx_word = ((u16)bundle->tex_ids_a[x + (y * bundle->grid_cols)]) << 0x10;
+            q->tex_idx_word = F5_PACK_MAT_ONLY((u16)bundle->tex_ids_a[x + (y * bundle->grid_cols)]);
             q->uv0_s = 0;
             q->uv0_t = 0;
             q->uv1_s = 0;
@@ -178,7 +178,7 @@ SceneBundle *scene_bundle_build(s32 pBundleNameStr, s32 gridArgWord, u16 totalWi
             q = aQuadPtrs[idx];
             q->dl_len_words = 0xC;
             q->cmd_word = 0x0A0C9005;
-            q->tex_idx_word = ((u16)bundle->tex_ids_b[x + (y * bundle->grid_cols)]) << 0x10;
+            q->tex_idx_word = F5_PACK_MAT_ONLY((u16)bundle->tex_ids_b[x + (y * bundle->grid_cols)]);
             q->uv0_s = 0;
             q->uv0_t = 0;
             q->uv1_s = 0x1000;
@@ -227,8 +227,8 @@ void record_grid_emit_dispatch(JpegTileGridNode *node, u32 src_a, u32 src_b, u8 
   cfg.color_fmt = 2;
   cfg.flags_byte = 0;
   cfg.mode = 0x10;
-  cfg.w = node->tile_w_src;
-  cfg.h = node->tile_h_src;
+  cfg.w = F5_U16_LO8(&((u16 *)&node->wh_pair)[0]);
+  cfg.h = F5_U16_LO8(&((u16 *)&node->wh_pair)[1]);
   ctx = jpeg_open(src_a, &cfg, (u8 *)&info_buf);
   for (row = 0; row < node->rows; row++)
   {
@@ -843,7 +843,7 @@ SceneBundleGradQuadObj *scene_bundle_grad_quad_create(s32 texDescIdxWord) {
 
     slot->dl_len_words = 0xE;
     slot->cmd_word = 0x0A0C9005;
-    slot->tex_idx_word = (u32)r << 16;
+    slot->tex_idx_word = F5_PACK_MAT_ONLY(r);
     slot->vtx_idx_0 = 0;
     slot->vtx_idx_1 = 1;
     slot->vtx_idx_2 = 2;

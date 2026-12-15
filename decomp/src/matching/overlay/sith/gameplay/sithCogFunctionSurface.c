@@ -19,9 +19,9 @@ extern int sithWorld_FindKeyEntry();
 extern void sithSurface_GetCenterPoint(u32 arg0, void *arg1);
 extern f32 global_vec3_scratch[3];
 
-void sithCogFunctionSurface_SetFaceGeoMode(s32 unusedArg0, s32 unusedArg1, s32 thingSlotForwardWord) {
+void sithCogFunctionSurface_SetFaceGeoMode(s32 unusedArg0, s32 geoModeArg, s32 thingSlotForwardWord) {
     if (thingSlotForwardWord != 0) {
-        sithSurface_SetFaceGeoMode(thingSlotForwardWord);
+        sithSurface_SetFaceGeoMode(thingSlotForwardWord, geoModeArg);
     }
 }
 

@@ -187,7 +187,7 @@ void engine_task_destroy(EngineTaskRec *engineTaskPtr) {
 EngineTaskRec *engine_task_self(void) {
     EngineTaskRec *t = (EngineTaskRec *)engine_task_roster;
     while (t != 0) {
-        if ((void *)t->thread == (void *)os_running_thread) {
+        if ((void *)t->thread == (void *)F5_RUNNING_THREAD()) {
             return t;
         }
         t = F5_PTR(struct EngineTaskRec, t->next);

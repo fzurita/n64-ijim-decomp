@@ -450,7 +450,7 @@ void sithPlayerControls_PuppetCallback(SithThing *pThing, s32 trackNumWord, s32 
     } else if ((pThing->moveStatusU.moveStatus == 0x3E) || (pThing->moveStatusU.moveStatus == 0x5A)) {
         if (markerTypeWord == 0) {
             pThing->puppet_mode_view.mode_code_u8_field_155 = 0;
-            if ((F5_PTR_LOAD(&pThing->inSector.pInSector, SithPuppetSectorFlags)) != NULL && ((F5_PTR_LOAD(&pThing->inSector.pInSector, SithPuppetSectorFlags))->sector_flags_u32 & 0x1020000)) {
+            if ((F5_PTR_LOAD(&pThing->inSector.pInSector, SithPuppetSectorFlags)) != NULL && F5_BE_U32_HI16_MASK((F5_PTR_LOAD(&pThing->inSector.pInSector, SithPuppetSectorFlags))->sector_flags_u32, 0x0102U)) {
                 pThing->moveStatusU.moveStatus = 0xC;
                 if ((F5_PTR_LOAD(&pThing->pSubE0, SithPuppetCtrlSub))->moveMode != 1) {
                     sithPuppet_SetArmedMode(pThing, 1);
@@ -1450,7 +1450,7 @@ void sithPlayerControls_ProcessJumpForwardMove(SithThing *pPlayerEnt, f32 secDel
 
     if (pPlayerEnt->attachFlags != 0 && pPlayerEnt->moveStatusU.moveStatus == 0xF) {
         pPlayerEnt->moveStatusU.moveStatus = 0;
-        sithPuppet_RemoveAllTracks();
+        sithPuppet_RemoveAllTracks(pPlayerEnt);
         return;
     }
     vec3_length(&s0->velocity);
@@ -3122,7 +3122,7 @@ void sithPlayerControls_GetClimbSurfaceCenter(s32 unused_arg0) {
     max_v.z = -1e30f;
     max_v.y = -1e30f;
     max_v.x = -1e30f;
-    ptr = link_word_tile_cell_lookup();
+    ptr = link_word_tile_cell_lookup(unused_arg0);
     wp = F5_PTR_GET(wp_ctx_ptr, WpCtx);
     verts = F5_PTR(SithWpNorm, wp->verts);
     do {

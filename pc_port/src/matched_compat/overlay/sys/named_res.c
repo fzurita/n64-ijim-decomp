@@ -243,9 +243,7 @@ void scene_boot_march(s32 levelIdxWord, u8 displayModeByte, u8 texFlagByte) {
         w->world_buf1_ptr.p = (u32)p1;
         w->world_buf2_ptr.p = (u32)p2;
         w->world_buf3_ptr.p = (u32)p3;
-        /* [pc_port] wrld +0x08 is a 32-bit surface_count; MIPS lhu at +0x0A
-         * reads its low 16 bits on big-endian, which is +0x08 on little-endian. */
-        w->record_count = (u16)(*(u32 *)((u8 *)hdr + 0x08));
+        w->record_count = hdr->surface_count;
         w->cell_count = hdr->sector_count;
         w->wrld_count_a = hdr->wrld_count_10;
         w->wrld_count_b = hdr->wrld_count_12;

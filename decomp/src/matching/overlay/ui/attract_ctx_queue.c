@@ -209,7 +209,7 @@ void audio_seq_unload(void *owner_rec_ptr, s32 slot_idx)
   ownerSlotArrayLocalAddr = &ownerSlotArrayPtr;
   if (1)
   {
-    audio_seq_group_pop();
+    audio_seq_group_pop(owner_rec_ptr, slot_idx);
     ;
     do
     {

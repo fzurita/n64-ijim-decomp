@@ -756,5 +756,73 @@ typedef enum SaveStorageDevice {
     SAVE_DEV_MEMPAK = 2
 } SaveStorageDevice;
 
+typedef union RingCounter {
+    s32 w;
+    struct {
+#ifdef PC_PORT
+        u16 lo;
+        u16 hi;
+#else
+        u16 hi;
+        u16 lo;
+#endif
+    } h;
+} RingCounter;
+
+typedef struct
+{
+  union
+  {
+    u32 flags;
+    struct
+    {
+#ifdef PC_PORT
+      u16 f2;
+      u16 f0;
+#else
+      u16 f0;
+      u16 f2;
+#endif
+    } h;
+  } u0;
+  u16 mat_idx;
+  u16 f6;
+  f32 f8;
+  f32 fC;
+  u8 f10;
+  u8 f11;
+  u8 f12;
+  u8 f13;
+  u32 f14;
+  u32 f18;
+  u16 f1C;
+  u16 f1E;
+  f32 f20;
+  f32 f24;
+  F5Ptr32 f28;
+  f32 f2C;
+  u16 f30;
+  u16 f32;
+  u16 f34;
+  u16 pad36;
+  u8 f38[0x10];
+  u8 f48[0x10];
+  u32 f58;
+  union
+  {
+    s32 f5C;
+    struct
+    {
+#ifdef PC_PORT
+      u8 f5F;
+      u8 pad5C[3];
+#else
+      u8 pad5C[3];
+      u8 f5F;
+#endif
+    } b;
+  } u5C;
+} HobBuilderModel;
+
 #endif
 

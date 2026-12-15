@@ -1006,7 +1006,7 @@ static __inline__ u8 mcmdLastKeyInline(SynthVoiceMacroView *svoice, MSTEP *cstep
 }
 
 static __inline__ u8 waitMsInline(SynthVoiceMacroView *svoice, MSTEP *cstep) {
-  ((u8 *)&cstep->para[1])[2] = 1;
+  F5_U32_B2(&cstep->para[1]) = 1;
   return mcmdWait(svoice, cstep);
 }
 

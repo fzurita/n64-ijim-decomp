@@ -74,14 +74,25 @@ typedef int (*code)();
 #define F5_FPTR_SET(cell, FnPtrT, v)    ((cell) = (v))
 #define F5_U32_HI16(p)                  (((u16 *)(p))[0])
 #define F5_U32_LO16(p)                  (((u16 *)(p))[1])
+#define F5_U32_B0(p)                    (((u8 *)(p))[0])
 #define F5_U32_B1(p)                    (((u8 *)(p))[1])
+#define F5_U32_B2(p)                    (((u8 *)(p))[2])
 #define F5_U32_B3(p)                    (((u8 *)(p))[3])
 #define F5_U32_B3_MASK(p, m)            ((*(u32 *)(p)) & (m))
+#define F5_BE_U32_HI16_MASK(w, m16)     ((w) & ((u32)(m16) << 16))
+#define F5_BE_U32_HI16_CONST(v16)       ((u32)(v16) << 16)
+#define F5_BE_U32_HI16_CLEAR(val, m16)  ((val) & ~((u32)(m16) << 16))
+#define F5_BE_U32_HI16_AND_EQ(w, m16)   ((w) &= (((u32)(m16) << 16) | 0xFFFFU))
+#define F5_BE_U32_HI16_OR_EQ(w, v16)    ((w) |= ((u32)(v16) << 16))
+#define F5_BE_U32_B0_MASK(w, m8)        ((w) & ((u32)(m8) << 24))
+#define F5_BE_U32_B0_CONST(v8)          ((u32)(v8) << 24)
 #define F5_U16_LO8(p)                   (((u8 *)(p))[1])
 #define F5_PACK_MAT_NVERTS(mat, nv)     (((u32)(mat) << 16) | ((u32)(nv) << 8))
 #define F5_PACK_MAT_ONLY(mat)           ((u32)(mat) << 16)
 #define F5_PACK_BE_U16_PAIR(hi, lo)     (((u32)(u16)(hi) << 16) | (u32)(u16)(lo))
+#define F5_COPY_TEX_HDR8(dst, src)      __builtin_memcpy((dst), (src), 8)
 #define F5_IDLE_FOREVER()               do { for (;;) {} } while (0)
+#define F5_RUNNING_THREAD()             (os_running_thread)
 #else
 static __inline__ void *_f5_ptr32_load(const void *addr) {
     u32 v;
@@ -128,15 +139,37 @@ static __inline__ void *_f5_ptr32_add(void *cell, s32 delta) {
 #define F5_FPTR_SET(cell, FnPtrT, v)    ((FnPtrT)(unsigned long)((cell) = (F5Ptr32)(u32)(unsigned long)(v)))
 #define F5_U32_HI16(p)                  (((u16 *)(p))[1])
 #define F5_U32_LO16(p)                  (((u16 *)(p))[0])
+#define F5_U32_B0(p)                    (((u8 *)(p))[3])
 #define F5_U32_B1(p)                    (((u8 *)(p))[2])
+#define F5_U32_B2(p)                    (((u8 *)(p))[1])
 #define F5_U32_B3(p)                    (((u8 *)(p))[0])
 #define F5_U32_B3_MASK(p, m)            (((u8 *)(p))[3] & (m))
+#define F5_BE_U32_HI16_MASK(w, m16)     ((u32)(w) & (u32)(u16)(m16))
+#define F5_BE_U32_HI16_CONST(v16)       ((u32)(u16)(v16))
+#define F5_BE_U32_HI16_CLEAR(val, m16)  ((u32)(val) & ~(u32)(u16)(m16))
+#define F5_BE_U32_HI16_AND_EQ(w, m16)   ((w) &= (0xFFFF0000U | (u32)(u16)(m16)))
+#define F5_BE_U32_HI16_OR_EQ(w, v16)    ((w) |= (u32)(u16)(v16))
+#define F5_BE_U32_B0_MASK(w, m8)        ((u32)(w) & (u32)(u8)(m8))
+#define F5_BE_U32_B0_CONST(v8)          ((u32)(u8)(v8))
 #define F5_U16_LO8(p)                   (((u8 *)(p))[0])
 #define F5_PACK_MAT_NVERTS(mat, nv)     ((u32)(u16)(mat) | ((u32)(u8)(nv) << 16))
 #define F5_PACK_MAT_ONLY(mat)           ((u32)(u16)(mat))
 #define F5_PACK_BE_U16_PAIR(hi, lo)     (((u32)(u16)(lo) << 16) | (u32)(u16)(hi))
+static __inline__ void _f5_copy_tex_hdr8(void *dst, const void *src) {
+    u32 w0, w1;
+    u16 h[2];
+    __builtin_memcpy(&w0, (const u8 *)src + 0, 4);
+    __builtin_memcpy(&w1, (const u8 *)src + 4, 4);
+    h[0] = (u16)(w1 >> 16);
+    h[1] = (u16)(w1 & 0xFFFFu);
+    __builtin_memcpy((u8 *)dst + 0, &w0, 4);
+    __builtin_memcpy((u8 *)dst + 4, h, 4);
+}
+#define F5_COPY_TEX_HDR8(dst, src)      _f5_copy_tex_hdr8((dst), (src))
 extern void pc_hle_idle_forever(void);
 #define F5_IDLE_FOREVER()               pc_hle_idle_forever()
+extern unsigned int pc_hle_running_thread(void);
+#define F5_RUNNING_THREAD()             pc_hle_running_thread()
 #endif
 
 #endif

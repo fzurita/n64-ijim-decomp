@@ -226,7 +226,6 @@ void sithPathMove_UpdateMove(SithThing *pThing) {
 /* --- member 4: sithPathMove_SkipToFrame --- */
 
 
-/* [pc_port ABI] Match callers (sith_thing_field_setters.c) passing f32 velocity. */
 void sithPathMove_SkipToFrame(SithThing *pThing, s32 frame, f32 velocity) {
     SithPathVelState *s0 = ((SithPathVelState *)&pThing->flags3U.flags3);
     u8 flags;
@@ -251,7 +250,6 @@ void sithPathMove_SkipToFrame(SithThing *pThing, s32 frame, f32 velocity) {
 /* match_v100: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
-/* [pc_port ABI] Match callers (sith_thing_field_setters.c) passing f32 moveSpeed. */
 void sithPathMove_MoveToFrame(SithThing *thingPtr, s32 frameIndex, f32 moveSpeedWord)
 {
   SithPathMoveToFrameState *sub = ((SithPathMoveToFrameState *)&thingPtr->flags3U.flags3);

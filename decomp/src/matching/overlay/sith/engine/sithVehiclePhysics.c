@@ -115,7 +115,7 @@ extern f32 g_sithPhysics_mineCarFlatSlopeThresh;
 extern f32 g_sithPhysics_mineCarSlopeDragScale;
 extern f32 dot_class_signed_result();
 extern f32 sithPhysics_GetThingHeight();
-extern s32 sithPhysics_SolveTrackSegmentStep();
+extern s32 sithPhysics_SolveTrackSegmentStep(s32 sectorArgWord, SithWpNorm *pTile, rdVector3 *pUVec, rdVector3 *pVVec, rdVector3 *pPointVec, Arg5Solver *pSolver);
 extern s32 sithPhysics_CheckForPointOnTrack(SithThing *pActor, F5Vec3f *pBasePos, F5_PTR_CELL(u32) *pOutHit, u8 hitFlagByte, void *unused_tile);
 extern void sithPhysics_AdvanceAlongTrackSegment(s32 unusedSender, void *pTrackSegmentRec, f32 *pRemainingAdvanceFloat, s32 unusedSenderArg3, void *pOutputPosFloats, f32 advanceScaleFloat);
 extern s32 mode_cell_ptr;
@@ -4123,7 +4123,7 @@ void sithVehicleControls_SearchWallSurface(SithThing *pThing, SithRaftWallProbeR
   slot = sithCollision_PopStack();
   if (slot != NULL)
   {
-    if ((slot->hit_kind_view.flags_w & 0x6000000) == 0x6000000)
+    if (F5_BE_U32_B0_MASK(slot->hit_kind_view.flags_w, 0x06U) == F5_BE_U32_B0_CONST(0x06U))
     {
       SithSurfRec *ht = ((SithSurfRec *)slot->hit_surf_view.surf);
       if (!(ht->flags & 1))

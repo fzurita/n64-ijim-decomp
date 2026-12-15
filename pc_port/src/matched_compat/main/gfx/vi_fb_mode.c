@@ -303,22 +303,19 @@ void vi_mode_record_setup(
         modes[2] = vi_display_mode_tables[vi_mode_record_table_second[get_disk_complete_flag()]];
 
         for (i = 0; i < 4; i++) {
-            /* [pc_port] vStart packs (vStart << 16) | vEnd; on BE MIPS ((u16 *)&vStart)[0]
-             * is the upper 16 bits (vStart) and [1] is the lower 16 bits (vEnd). */
-            u32 topAdj = (u32)((f32)vTop * invScale);
-            u32 botAdj = (u32)((f32)bot * invScale);
-            u32 v0 = modes[i].fldRegs[0].vStart;
-            u32 v1 = modes[i].fldRegs[1].vStart;
-            u16 v0_hi = (u16)((v0 >> 16) + topAdj - (u32)(palOff * 2));
-            u16 v0_lo = (u16)((v0 & 0xFFFF) - botAdj + (u32)(palOff * 2));
-            u16 v1_hi = (u16)((v1 >> 16) + topAdj - (u32)(palOff * 2));
-            u16 v1_lo = (u16)((v1 & 0xFFFF) - botAdj + (u32)(palOff * 2));
-            (void)vs;
-            modes[i].fldRegs[0].vStart = ((u32)v0_hi << 16) | v0_lo;
-            modes[i].fldRegs[1].vStart = ((u32)v1_hi << 16) | v1_lo;
+            vs = (u16 *)&modes[i].fldRegs[0].vStart;
+            F5_U32_HI16(vs) += (u32)((f32)vTop * invScale);
+            F5_U32_LO16(vs) -= (u32)((f32)bot * invScale);
+            F5_U32_HI16(vs) -= palOff * 2;
+            F5_U32_LO16(vs) += palOff * 2;
+            vs = (u16 *)&modes[i].fldRegs[1].vStart;
+            F5_U32_HI16(vs) += (u32)((f32)vTop * invScale);
+            F5_U32_LO16(vs) -= (u32)((f32)bot * invScale);
             modes[i].fldRegs[0].origin = width * 2;
             modes[i].fldRegs[1].origin = width * 4;
             modes[i].comRegs.xScale = (width << 10) / 640;
+            F5_U32_HI16(vs) -= palOff * 2;
+            F5_U32_LO16(vs) += palOff * 2;
             modes[i].fldRegs[0].yScale &= 0xFFFF0000;
             modes[i].fldRegs[1].yScale &= 0xFFFF0000;
 
@@ -339,18 +336,16 @@ void vi_mode_record_setup(
         modes[2] = modes[0];
 
         for (i = 0; i < 4; i++) {
-            /* [pc_port] vStart packs (vStart << 16) | vEnd (BE halfword order). */
-            u32 topAdj = (u16)(u32)((f32)vTop * invScale) * 2U;
-            u32 botAdj = (u16)(u32)((f32)bot * invScale) * 2U;
-            u32 v0 = modes[i].fldRegs[0].vStart;
-            u32 v1 = modes[i].fldRegs[1].vStart;
-            u16 v0_hi = (u16)((v0 >> 16) + topAdj - (u32)(palOff * 2));
-            u16 v0_lo = (u16)((v0 & 0xFFFF) - botAdj + (u32)(palOff * 2));
-            u16 v1_hi = (u16)((v1 >> 16) + topAdj - (u32)(palOff * 2));
-            u16 v1_lo = (u16)((v1 & 0xFFFF) - botAdj + (u32)(palOff * 2));
-            (void)vs;
-            modes[i].fldRegs[0].vStart = ((u32)v0_hi << 16) | v0_lo;
-            modes[i].fldRegs[1].vStart = ((u32)v1_hi << 16) | v1_lo;
+            vs = (u16 *)&modes[i].fldRegs[0].vStart;
+            F5_U32_HI16(vs) += (u16)(u32)((f32)vTop * invScale) * 2;
+            F5_U32_LO16(vs) -= (u16)(u32)((f32)bot * invScale) * 2;
+            F5_U32_HI16(vs) -= palOff * 2;
+            F5_U32_LO16(vs) += palOff * 2;
+            vs = (u16 *)&modes[i].fldRegs[1].vStart;
+            F5_U32_HI16(vs) += (u16)(u32)((f32)vTop * invScale) * 2;
+            F5_U32_LO16(vs) -= (u16)(u32)((f32)bot * invScale) * 2;
+            F5_U32_HI16(vs) -= palOff * 2;
+            F5_U32_LO16(vs) += palOff * 2;
 
             modes[i].fldRegs[1].origin = modes[i].fldRegs[0].origin = (vTop != 0) ? (width * 2) : 0;
             modes[i].comRegs.width = width;
@@ -680,10 +675,9 @@ void fb_display_mode_reinit_cycle(void) {
     }
     *dst = *(ViMode *)(base + offset);
     p = &vi_mode_block.fldRegs[0].vStartHi;
-    /* [pc_port] On LE x86, p[0]=vEnd (low 16) and p[1]=vStart (high 16); set vEnd=vStart. */
-    p[0] = p[1];
+    F5_U32_LO16(p) = F5_U32_HI16(p);
     p += 10;
-    p[0] = p[1];
+    F5_U32_LO16(p) = F5_U32_HI16(p);
     osViSetMode((u8 *)p - 0x44);
 }
 /* --- member 10: dc0_lock_round --- */

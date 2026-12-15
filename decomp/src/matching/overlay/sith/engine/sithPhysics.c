@@ -13,7 +13,7 @@ extern rdVector3 def_plane_nrm_x;
 
 extern f32 sithCollision_SearchForCollisions(void *, s32, void *, void *, f32, f32, s32);
 extern s32 sithCollision_IsPointInSector(u16 *, rdVector3 *);
-extern u32 sithCollision_FindSectorAtThing(WorldCellEntry *, SithVec3Padded *, rdVector3 *, s32);
+extern u32 sithCollision_FindSectorAtThing(WorldCellEntry *, SithVec3Padded *, rdVector3 *, f32);
 extern s32 sithPhysics_TryAttachFloor(SithThing *pThing, u8 attachFlagWord, s32 searchFlagsWord);
 extern void sithPhysics_GetAttachedSurfaceInfo(SithThing *pThing, SithVec3Padded *pOutNormal, f32 *pOutDistance, f32 *pOutDragFactor);
 extern f32 sithPhysics_GetThingHeight();
@@ -86,7 +86,7 @@ void sithPhysics_FindFloor(SithThing *pThing, u8 findFlagByte) {
     f184 = pThing->flags3U.flags3_s;
     if (*f24 & 2) {
         if (pThing->type == 0xA) {
-            sithPhysics_FindWaterSurface();
+            sithPhysics_FindWaterSurface(pThing);
         }
         return;
     }
@@ -302,7 +302,7 @@ void sithPhysics_UpdateThing(SithThing *pThing, f32 secDeltaTime) {
     }
     if (!(physFlags & 0x02000000)) {
         pInSector = F5_PTR(SithPhysicsUpdateFlags, pThing->inSector.pInSector);
-        if (pInSector->w & 0x01020000) {
+        if (F5_BE_U32_HI16_MASK(pInSector->w, 0x0102U)) {
             if (pThing->type != 0xA && (pInSector->h & 0x100)) {
                 sithPhysics_UpdateThingPhysics(pThing, secDeltaTime);
                 return;
@@ -462,7 +462,7 @@ void sithPhysics_UpdateAttachedThingPhysics(SithThing *pThing, f32 secDeltaTime)
     if ((((pThing->moveStatusU.moveStatus == 0x3E) || (pThing->moveStatusU.moveStatus == 0x5A)) && (((sithPhysics_ResetThingMovement(pThing), ((void *) pThing) == (F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(void)), void)))) || (pThing->flags2U.flags2 & 0x10000))) && (!(pThing->flags3U.flags3 & 0x0F000000U)))
     {
       SurfObj *s = F5_PTR(SurfObj, pThing->inSector.pInSector);
-      if ((s != NULL) && (s->u.flags & 0x01020000U))
+      if ((s != NULL) && F5_BE_U32_HI16_MASK(s->u.flags, 0x0102U))
       {
         pThing->moveStatusU.moveStatus = 0xC;
         if (F5_PTR(SithPuppetSubSlot, pThing->pSubE0)->byte_val_word != 1)
@@ -622,7 +622,7 @@ void sithPhysics_UpdateAttachedThingPhysics(SithThing *pThing, f32 secDeltaTime)
     {
       f32 vn = ((phys->velocity.x * surfNormalVec.x) + (phys->velocity.y * surfNormalVec.y)) + (phys->velocity.z * surfNormalVec.z);
       vn = (((vn < 0.0f) ? (-vn) : (vn)) > 0.00001f) ? (vn) : (0.0f);
-      if ((F5_PTR(SurfObj, pThing->inSector.pInSector) != NULL) && (F5_PTR(SurfObj, pThing->inSector.pInSector)->u.flags & 0x01020000U))
+      if ((F5_PTR(SurfObj, pThing->inSector.pInSector) != NULL) && F5_BE_U32_HI16_MASK(F5_PTR(SurfObj, pThing->inSector.pInSector)->u.flags, 0x0102U))
       {
         if (vn != 0.0f)
         {
@@ -786,7 +786,7 @@ void sithPhysics_UpdateThingPhysics(SithThing *ent, f32 dt) {
         if (ent->moveStatusU.moveStatus == 0x3E || ent->moveStatusU.moveStatus == 0x5A) {
             SithSectorRec *sec = F5_PTR(SithSectorRec, ent->inSector.pInSector);
             ent->puppet_mode_view.p_thing_sbyte = 0;
-            if (sec != (SithSectorRec *)0 && ((*(u32 *)sec & 0x01020000))) {
+            if (sec != (SithSectorRec *)0 && F5_BE_U32_HI16_MASK(*(u32 *)sec, 0x0102U)) {
                 ent->moveStatusU.moveStatus = 0xC;
                 if (F5_PTR(SithPuppetSubSlot, ent->pSubE0)->byte_val_word != 1) {
                     sithPuppet_SetArmedMode(ent, 1);

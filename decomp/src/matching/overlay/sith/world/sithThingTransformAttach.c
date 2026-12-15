@@ -88,7 +88,7 @@ void sithThing_SetPosAndOrientWithChildren(void *pThing, s32 orientSrcWord, f32 
     canDetachWord = bChildFlag == 0;
     if ((((SithThing *)pThing)->attachFlags != 0) && canDetachWord)
     {
-      sithThing_DetachThing();
+      sithThing_DetachThing(pThing);
     }
     if (orientSrcWord != 0)
     {

@@ -292,18 +292,18 @@ void vi_mode_record_setup(
 
         for (i = 0; i < 4; i++) {
             vs = (u16 *)&modes[i].fldRegs[0].vStart;
-            vs[0] += (u32)((f32)vTop * invScale);
-            vs[1] -= (u32)((f32)bot * invScale);
-            vs[0] -= palOff * 2;
-            vs[1] += palOff * 2;
+            F5_U32_HI16(vs) += (u32)((f32)vTop * invScale);
+            F5_U32_LO16(vs) -= (u32)((f32)bot * invScale);
+            F5_U32_HI16(vs) -= palOff * 2;
+            F5_U32_LO16(vs) += palOff * 2;
             vs = (u16 *)&modes[i].fldRegs[1].vStart;
-            vs[0] += (u32)((f32)vTop * invScale);
-            vs[1] -= (u32)((f32)bot * invScale);
+            F5_U32_HI16(vs) += (u32)((f32)vTop * invScale);
+            F5_U32_LO16(vs) -= (u32)((f32)bot * invScale);
             modes[i].fldRegs[0].origin = width * 2;
             modes[i].fldRegs[1].origin = width * 4;
             modes[i].comRegs.xScale = (width << 10) / 640;
-            vs[0] -= palOff * 2;
-            vs[1] += palOff * 2;
+            F5_U32_HI16(vs) -= palOff * 2;
+            F5_U32_LO16(vs) += palOff * 2;
             modes[i].fldRegs[0].yScale &= 0xFFFF0000;
             modes[i].fldRegs[1].yScale &= 0xFFFF0000;
 
@@ -325,15 +325,15 @@ void vi_mode_record_setup(
 
         for (i = 0; i < 4; i++) {
             vs = (u16 *)&modes[i].fldRegs[0].vStart;
-            vs[0] += (u16)(u32)((f32)vTop * invScale) * 2;
-            vs[1] -= (u16)(u32)((f32)bot * invScale) * 2;
-            vs[0] -= palOff * 2;
-            vs[1] += palOff * 2;
+            F5_U32_HI16(vs) += (u16)(u32)((f32)vTop * invScale) * 2;
+            F5_U32_LO16(vs) -= (u16)(u32)((f32)bot * invScale) * 2;
+            F5_U32_HI16(vs) -= palOff * 2;
+            F5_U32_LO16(vs) += palOff * 2;
             vs = (u16 *)&modes[i].fldRegs[1].vStart;
-            vs[0] += (u16)(u32)((f32)vTop * invScale) * 2;
-            vs[1] -= (u16)(u32)((f32)bot * invScale) * 2;
-            vs[0] -= palOff * 2;
-            vs[1] += palOff * 2;
+            F5_U32_HI16(vs) += (u16)(u32)((f32)vTop * invScale) * 2;
+            F5_U32_LO16(vs) -= (u16)(u32)((f32)bot * invScale) * 2;
+            F5_U32_HI16(vs) -= palOff * 2;
+            F5_U32_LO16(vs) += palOff * 2;
 
             modes[i].fldRegs[1].origin = modes[i].fldRegs[0].origin = (vTop != 0) ? (width * 2) : 0;
             modes[i].comRegs.width = width;
@@ -663,9 +663,9 @@ void fb_display_mode_reinit_cycle(void) {
     }
     *dst = *(ViMode *)(base + offset);
     p = &vi_mode_block.fldRegs[0].vStartHi;
-    p[1] = p[0];
+    F5_U32_LO16(p) = F5_U32_HI16(p);
     p += 10;
-    p[1] = p[0];
+    F5_U32_LO16(p) = F5_U32_HI16(p);
     osViSetMode((u8 *)p - 0x44);
 }
 /* --- member 10: dc0_lock_round --- */

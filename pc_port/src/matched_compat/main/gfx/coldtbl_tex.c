@@ -1781,7 +1781,7 @@ InstNode *coldtbl_find_instance(u16 rec_idx, s32 mode, u16 *head_idx_p, u8 force
                 (st == cur->tex_state_copy && !(tex_state_id_edc & 0x80))) {
                 cur->age = 0;
                 if (head_idx_p != 0) {
-                    s32 lane = (coldtbl_ptr.owner_thread != pc_hle_running_thread());
+                    s32 lane = (coldtbl_ptr.owner_thread != F5_RUNNING_THREAD());
                     F5Ptr32 *arr = (F5Ptr32 *)g_dl_lane_head_ptr_slots;
                     void *head_target = &g_dl_parity_chunk_heads[coldtbl_ptr.dl_parity];
                     if ((void *)arr[lane] != head_target || force_pin != 0) {
@@ -1881,7 +1881,7 @@ InstNode *inst_bucket_insert(u16 rec_idx, s32 mode, u16 *head_idx_p, u8 force_pi
         F5Ptr32 end_p;
         InstRec *rec;
 
-        lane = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+        lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
         if (head_idx_p != 0 && (((void *)g_dl_lane_head_ptr_slots[lane] != &g_dl_parity_chunk_heads[coldtbl_ptr.dl_parity]) | (force_pin != 0))) {
             u16 slot = instpool_pop();
             tex_instance_chain_entries[slot].next = *head_idx_p;
@@ -1893,7 +1893,7 @@ InstNode *inst_bucket_insert(u16 rec_idx, s32 mode, u16 *head_idx_p, u8 force_pi
         }
         node->block_ptr = (F5Ptr32)0;
         {
-            s32 l2 = coldtbl_ptr.owner_thread != pc_hle_running_thread();
+            s32 l2 = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
             head_save_p = (F5Ptr32 *)&g_dl_lane_head_ptr_slots[l2];
             saved_head = *head_save_p;
             tail_save_p = (F5Ptr32 *)&g_dl_lane_tail_ptr_slots[l2];
