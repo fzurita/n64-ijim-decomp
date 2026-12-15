@@ -80,10 +80,10 @@ cmake -S pc_port -B pc_port/build_win -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_TOOLCHAIN_FILE=pc_port/cmake/toolchain-mingw-pcport.cmake \
   -DPC_PORT_MATCHED_SOURCES=ON -DPC_PORT_HLE_THREADS=ON -DPC_PORT_INTERACTIVE=ON
 cmake --build pc_port/build_win -j3 --target pc_port_boot
-# Output: pc_port/build_win/pc_port_boot.exe (self-contained x86_64 PE, D3D12 + Vulkan + SDL3 + ImGui)
+# Output: pc_port/build_win/pc_port_boot.exe + build_win/third_party/rt64/{dxcompiler.dll,dxil.dll}
 ```
 
-Place `pc_port_boot.exe` next to `Indiana Jones and the Infernal Machine (USA).z64` on Windows and launch it directly.
+Stage `pc_port_boot.exe`, `dxcompiler.dll`, and `dxil.dll` alongside `Indiana Jones and the Infernal Machine (USA).z64` (or pass `--rom=<path>`). MinGW cross-builds default RT64 to Vulkan (`re-spirv`, avoiding DXC version coupling with `dxc-linux`; set `IJIM_RT64_API=d3d12` to opt into D3D12).
 
 ## Maintainer Note on `src/matched_compat/`
 

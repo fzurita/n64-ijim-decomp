@@ -409,7 +409,13 @@ if(PC_PORT_MATCHED_SOURCES)
     # linker-script assignment alone (fn_aliases.ld: _Printf =
     # fmt_vsnprintf -> "undefined symbol referenced in expression";
     # ELF ld pulls it). Force-pull the weak closure stubs with -u.
+    # Also pin ImageBase to 0x00400000 (non-ASLR, < 0x20000000) so every host
+    # function pointer fits losslessly in 32-bit guest struct fields (matching
+    # Linux -no-pie) and stays strictly below the 0x20000000 fiber stack pool.
     target_link_options(pc_port_boot PRIVATE
+      -Wl,--image-base,0x00400000
+      -Wl,--disable-dynamicbase
+      -Wl,--disable-high-entropy-va
       -Wl,-u,fmt_vsnprintf
       -Wl,-u,gsm_lpc_weighting_filter
       -Wl,-u,gsm_subframe_synthesis_decode

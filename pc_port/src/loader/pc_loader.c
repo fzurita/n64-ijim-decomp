@@ -165,12 +165,15 @@ static hostsym_t *read_host_syms(uint32_t *out_n)
     memcpy(&peoff, img + 0x3C, 4);
     if ((long)peoff + 24 > sz || memcmp(img + peoff, "PE\0\0", 4) != 0) { free(img); return NULL; }
     const uint8_t *coff = img + peoff + 4;
+    uint16_t nsects;
     uint32_t symoff, nsyms;
     uint16_t optsize;
+    memcpy(&nsects, coff + 2, 2);   /* NumberOfSections */
     memcpy(&symoff, coff + 8, 4);   /* PointerToSymbolTable */
     memcpy(&nsyms, coff + 12, 4);   /* NumberOfSymbols */
     memcpy(&optsize, coff + 16, 2);
     const uint8_t *opt = coff + 20;
+    const uint8_t *sec_hdrs = opt + optsize;
     uint16_t magic;
     memcpy(&magic, opt, 2);
     uint64_t imgbase = 0;
@@ -184,6 +187,8 @@ static hostsym_t *read_host_syms(uint32_t *out_n)
         imgbase = b32;
         memcpy(&imgsize, opt + 56, 4);
     } else { free(img); return NULL; }
+    uint64_t rtbase = (uint64_t)(uintptr_t)GetModuleHandleA(NULL);
+    if (rtbase) imgbase = rtbase;
     g_host_img_lo = imgbase;
     g_host_img_hi = imgbase + imgsize;
     if (!symoff || !nsyms || (long)(symoff + (size_t)nsyms * 18) > sz) {
@@ -199,11 +204,9 @@ static hostsym_t *read_host_syms(uint32_t *out_n)
     for (uint32_t k = 0; k < nsyms; ) {
         const uint8_t *s = img + symoff + (size_t)k * 18;
         uint32_t nameoff32;
-        uint16_t value16lo;
         uint32_t value;
         int16_t sected;
         uint8_t sclass = s[16], naux = s[17];
-        (void)value16lo;
         memcpy(&value, s + 8, 4); memcpy(&sected, s + 12, 2);
         const char *name = NULL;
         memcpy(&nameoff32, s, 4);
@@ -212,13 +215,21 @@ static hostsym_t *read_host_syms(uint32_t *out_n)
             memcpy(&stoff, s + 4, 4);
             name = strtab + stoff;
         } else {
-            name = (const char *)s; /* 8-byte inline name (NUL within) */
+            /* Inline 8-byte COFF name may not be NUL-terminated when len==8. */
+            char *short_nm = (char *)malloc(9);
+            if (short_nm) {
+                memcpy(short_nm, s, 8);
+                short_nm[8] = '\0';
+            }
+            name = short_nm;
         }
         int is_ext = (sclass == 2); /* IMAGE_SYM_CLASS_EXTERNAL */
-        if (is_ext && sected > 0 && value != 0 && name[0]) {
+        if (is_ext && sected >= 1 && sected <= (int16_t)nsects && name && name[0]) {
+            uint32_t sec_rva = 0;
+            memcpy(&sec_rva, sec_hdrs + (size_t)(sected - 1) * 40u + 12u, 4);
             if (n == cap) { cap = cap ? cap * 2 : 4096; tab = realloc(tab, cap * sizeof(*tab)); }
             tab[n].name = name;
-            tab[n].addr = (uintptr_t)(imgbase + value);
+            tab[n].addr = (uintptr_t)(imgbase + (uint64_t)sec_rva + (uint64_t)value);
             n++;
         }
         k += 1u + naux;

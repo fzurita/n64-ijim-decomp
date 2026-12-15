@@ -496,6 +496,20 @@ int pc_gfx_init(void)
 #endif
 #endif
     g_app = std::make_unique<RT64::Application>(core, appConfig);
+#if defined(_WIN32) && defined(__MINGW32__)
+    /* Linux-hosted MinGW cross-builds compile prebuilt DXIL libraries with
+     * dxc-linux 1.8.0.4461, which cannot be linked at runtime by upstream
+     * RT64's older dxcompiler.dll. Default to Vulkan (which uses RT64's
+     * built-in re-spirv SPIR-V linker with zero DXC version coupling) unless
+     * explicitly overridden via IJIM_RT64_API=d3d12. */
+    {
+        const char *api_env = std::getenv("IJIM_RT64_API");
+        if (!api_env || std::strcmp(api_env, "d3d12") != 0) {
+            g_app->appConfig.useConfigurationFile = false;
+            g_app->userConfig.graphicsAPI = RT64::UserConfiguration::GraphicsAPI::Vulkan;
+        }
+    }
+#endif
     auto res = g_app->setup(0);
     if (res != RT64::Application::SetupResult::Success) {
         std::fprintf(stderr,

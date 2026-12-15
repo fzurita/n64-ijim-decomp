@@ -472,3 +472,36 @@
      return (unsigned)__builtin_ctzll(val);
  #elif defined(__ICCARM__)
      return (unsigned)__builtin_ctzll(val);
+--- a/src/contrib/plume/plume_vulkan.cpp
++++ b/src/contrib/plume/plume_vulkan.cpp
+@@ -32,6 +32,15 @@
+ // TODO:
+ // - Fix resource pools.
+ 
++#if defined(__MINGW32__)
++/* [IJIM pcWinDeploy mingw-xbuild] MinGW static libgcc/emutls has a known
++ * __cxa_thread_atexit/emutls heap-corruption race when multiple short-lived
++ * std::threads construct/destroy thread_local std::vectors concurrently (as in
++ * RT64's RasterShaderUber pipeline workers). These are pure scratch buffers;
++ * using plain stack locals under MinGW avoids emutls completely. */
++#define thread_local
++#endif
++
+ namespace plume {
+     // IJIM descPool lane: descriptor-pool census counters (env-gated logging).
+     static uint64_t ijimDescPoolSeq = 0;
+--- a/src/contrib/re-spirv/re-spirv.cpp
++++ b/src/contrib/re-spirv/re-spirv.cpp
+@@ -17,6 +17,12 @@
+ 
+ #include "spirv/unified1/spirv.h"
+ 
++#if defined(__MINGW32__)
++/* [IJIM pcWinDeploy mingw-xbuild] Avoid MinGW static emutls heap-corruption
++ * race on thread_local scratch vectors across RT64 shader compiler threads. */
++#define thread_local
++#endif
++
+ namespace respv {
+     // Common.
+     

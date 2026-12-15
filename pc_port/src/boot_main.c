@@ -3140,10 +3140,50 @@ static void segv_bt_handler(int sig, siginfo_t *si, void *uctx)
     backtrace_symbols_fd(frames, n, 2);
     _exit(139);
 }
-#endif /* !_WIN32 segv handler ([pcWinDeploy] no sigaction SEGV seam) */
+#else
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+static LONG WINAPI win_crash_veh(EXCEPTION_POINTERS *ep)
+{
+    DWORD code = ep->ExceptionRecord->ExceptionCode;
+    if (code != EXCEPTION_ACCESS_VIOLATION &&
+        code != EXCEPTION_ILLEGAL_INSTRUCTION &&
+        code != EXCEPTION_STACK_OVERFLOW &&
+        code != EXCEPTION_INT_DIVIDE_BY_ZERO)
+        return EXCEPTION_CONTINUE_SEARCH;
+    fflush(stdout);
+    fflush(stderr);
+    fprintf(stderr,
+            "\n[pc_win_veh] FATAL code=0x%08lx rip=0x%016llx rsp=0x%016llx "
+            "addr=0x%016llx rw=%llu\n",
+            (unsigned long)code,
+            (unsigned long long)ep->ContextRecord->Rip,
+            (unsigned long long)ep->ContextRecord->Rsp,
+            (unsigned long long)(ep->ExceptionRecord->NumberParameters >= 2
+                                     ? ep->ExceptionRecord->ExceptionInformation[1] : 0),
+            (unsigned long long)(ep->ExceptionRecord->NumberParameters >= 1
+                                     ? ep->ExceptionRecord->ExceptionInformation[0] : 0));
+    fprintf(stderr,
+            "[pc_win_veh] rax=0x%016llx rbx=0x%016llx rcx=0x%016llx rdx=0x%016llx "
+            "rsi=0x%016llx rdi=0x%016llx rbp=0x%016llx\n",
+            (unsigned long long)ep->ContextRecord->Rax,
+            (unsigned long long)ep->ContextRecord->Rbx,
+            (unsigned long long)ep->ContextRecord->Rcx,
+            (unsigned long long)ep->ContextRecord->Rdx,
+            (unsigned long long)ep->ContextRecord->Rsi,
+            (unsigned long long)ep->ContextRecord->Rdi,
+            (unsigned long long)ep->ContextRecord->Rbp);
+    fflush(stderr);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+#endif /* _WIN32 VEH crash reporter */
 
 int main(int argc, char **argv)
 {
+#ifdef _WIN32
+    setvbuf(stderr, NULL, _IONBF, 0);
+    AddVectoredExceptionHandler(1, win_crash_veh);
+#endif
     /* [ws5Pack] config + quiet-gate tier-0: CLI flags must land before
      * pc_config_init_once() prints its summary and before any gated log.
      * Precedence: --verbose/IJIM_VERBOSE=1/config verbose=1 (any tier
