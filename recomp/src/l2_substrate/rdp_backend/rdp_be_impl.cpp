@@ -5623,6 +5623,17 @@ static void render_worker_loop()
 					}
 					cmd->begin_render_pass(rp);
 					VkViewport vp = cmd->get_viewport();
+					/* Sync external-UI disjoint layout against the ACTUAL
+					 * acquired swapchain viewport (post begin_frame) so a
+					 * resize frame never uses pre-recreate surface extents. */
+					if (ext_ui && vp.width > 0.f && vp.height > 0.f)
+					{
+						unsigned top_px = 0u, bot_px = 0u;
+						st.platform->get_ext_ui_insets(&top_px, &bot_px);
+						lay = ijim_layout_compute((unsigned)vp.width,
+						                          (unsigned)vp.height,
+						                          top_px, 0u, bot_px);
+					}
 					/* [ownerUiRegressionFixOUR832] GAME viewport = the layout's
 					 * game band, disjoint from every UI band by construction.
 					 * The swapchain extent equals the platform extent by
@@ -10782,6 +10793,14 @@ static int scanout_common(unsigned frame_index, const ijim_rdp_be_vi_t *vi,
 	}
 	cmd->begin_render_pass(rp);
 	VkViewport vp = cmd->get_viewport();
+	if (ext_ui_t && vp.width > 0.f && vp.height > 0.f)
+	{
+		unsigned top_px = 0u, bot_px = 0u;
+		st.platform->get_ext_ui_insets(&top_px, &bot_px);
+		lay_t = ijim_layout_compute((unsigned)vp.width,
+		                            (unsigned)vp.height,
+		                            top_px, 0u, bot_px);
+	}
 	/* game band from the law; disagreeing driver clamp bows ALL chrome out */
 	VkViewport gvp_t = vp;
 	if (lay_t.valid &&

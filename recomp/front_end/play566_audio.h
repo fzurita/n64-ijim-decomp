@@ -41,8 +41,13 @@
  * at exact realtime the queue would hold ~one chunk and any guest-thread
  * jitter starves the device (measured 14% of feeds arriving with <1 chunk
  * queued, clustered 2-per-VI-field). The stream therefore opens PAUSED and
- * resumes once IJIM_AUDIO_PREROLL_MS (default 120) of audio is queued — a
- * persistent cushion, since production==consumption preserves depth.
+ * resumes once IJIM_AUDIO_PREROLL_MS (default 120) of audio is queued. If a
+ * host stall (e.g. Win32 modal window resize drag, modal dialog, or level load
+ * silence) later drains the stream below 4 ms, it automatically pauses,
+ * rebuilds the preroll cushion, and resumes with a 4 ms click-free fade-in;
+ * gentle proportional dynamic rate control (SDL_SetAudioStreamFrequencyRatio)
+ * holds steady-state buffer depth at target across long sessions and rate
+ * switches without drift-induced underruns.
  * MusyX DACRATE changes (22047/24004/32006 measured in one leg) ride
  * SDL_SetAudioStreamFormat (queue preserved) instead of destroy/reopen.
  * IJIM_AUDIO_PREROLL_MS=0 restores immediate resume. IJIM_AUDIO_CRACKLE=1
