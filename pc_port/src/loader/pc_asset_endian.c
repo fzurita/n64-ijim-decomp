@@ -1201,6 +1201,39 @@ void *__wrap_res_load_by_name(char *name)
     return buf;
 }
 
+/* [decompcharge] Deterministic guest decompress-work charges.
+ * rc bills retired guest instructions (1 tick / 2 insns); pc runs
+ * the same code natively and cannot count insns, but the dominant
+ * boot burst is asset decompression whose work is an exact
+ * function of input sizes (jpeg pixels, LZ output bytes). Charge
+ * those here; the pending ticks flush at driver quiescence
+ * (pc_hle_charge_add). Ks are milli-ticks per unit, calibrated
+ * against recomp milestones. IJIM_DECOMPCHARGE=0 disables. */
+static int pc_decompcharge_on(void)
+{
+    /* Default OFF (measured 2026-12-15): jpeg charge calibrates the
+     * task850 field exactly (K=6300 -> 877 == rc) yet voice-steal
+     * victims and dropout windows are invariant to it (guest-CPU
+     * scheduling feedback, not global phase). Opt-in via
+     * IJIM_DECOMPCHARGE=1 for continued forensics. */
+    static int v = -1;
+    if (v < 0) { const char *e = getenv("IJIM_DECOMPCHARGE"); v = (e && e[0] == '1') ? 1 : 0; }
+    return v;
+}
+static uint64_t pc_jpegcharge_k(void)
+{
+    static uint64_t k = 0;
+    if (!k) { const char *e = getenv("IJIM_JPEGCHARGE_K"); k = e ? strtoull(e, 0, 0) : 6300; } /* calibrated: pc task850 field 877 == rc 877 (rc ENTER-trace tick); K=0 -> 864 */
+    return k;
+}
+static uint64_t pc_codeccharge_k(void)
+{
+    static uint64_t k = 0;
+    if (!k) { const char *e = getenv("IJIM_CODECCHARGE_K"); k = e ? strtoull(e, 0, 0) : 100; }
+    return k;
+}
+extern void pc_hle_charge_add(uint64_t ticks);
+
 /* ---------------- 4. LZ-compressed streams & level/ogeo lookup ----------- */
 
 extern void __real_codec_backref_decompress(void *src, void *dst);
@@ -1212,6 +1245,8 @@ void __wrap_codec_backref_decompress(void *src, void *dst)
         decomp_sz = ((size_t)s[0] << 16) | ((size_t)s[1] << 8) | (size_t)s[2];
     }
     __real_codec_backref_decompress(src, dst);
+    if (decomp_sz && pc_decompcharge_on())
+        pc_hle_charge_add((uint64_t)decomp_sz * pc_codeccharge_k() / 1000ull); /* [decompcharge] */
     if (!dst) return;
 
     /* Exactly 3 callers exist in the retail game:
@@ -1462,6 +1497,11 @@ extern int32_t __real_jpeg_decode_tile(void *ctx, uint8_t *dst, uint8_t swizzle)
 int32_t __wrap_jpeg_decode_tile(void *ctx, uint8_t *dst, uint8_t swizzle)
 {
     int32_t ret = __real_jpeg_decode_tile(ctx, dst, swizzle);
+    if (ret != 0 && ctx != NULL && pc_decompcharge_on()) {
+        const uint8_t *c = (const uint8_t *)ctx;
+        uint64_t px = (uint64_t)c[0] * (uint64_t)c[1];
+        if (px) pc_hle_charge_add(px * pc_jpegcharge_k() / 1000ull); /* [decompcharge] */
+    }
     if (ret != 0 && ctx != NULL && dst != NULL) {
         const uint8_t *c = (const uint8_t *)ctx;
         uint8_t param_w = c[0];

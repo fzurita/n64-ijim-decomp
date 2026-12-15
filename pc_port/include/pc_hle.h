@@ -49,6 +49,7 @@ uint32_t pc_hle_get_gp(void);
 void pc_hle_token_spin_advance(void);
 void pc_hle_virtual_tick_add(uint64_t n);
 void pc_hle_cpucharge_flush(void);
+void pc_hle_charge_add(uint64_t ticks);
 
 #ifdef __cplusplus
 }
