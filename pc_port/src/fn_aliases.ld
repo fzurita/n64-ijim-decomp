@@ -1951,7 +1951,10 @@ tick_buf_zero_init = hwInitMixerBufs;
 tile_cell_byte_store = inpSetMidiCtrl;
 tile_ctx_chunk_cell_release = jpeg_destroy_context;
 tile_pixel_decode_writer = jpeg_decode_tile;
-timer_ext_counter_read = osGetTime;
+/* timer_ext_counter_read deliberately NOT aliased to osGetTime:
+ * lus wall-clock version must not shadow Tier-1 virtual osGetTime
+ * (guest VI timestamps/dt derive from osGetTime; wall jitter
+ * breaks jump-arc grab windows vs recomp exact virtual dt). */
 timer_list_walk_guarded = __osInsertTimer;
 title_ctx_field_store = jpeg_open;
 title_parser_block_init = jpeg_reset_params;
