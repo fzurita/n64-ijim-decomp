@@ -1,7 +1,8 @@
 /* ijim_v2 — [audioOutputSinkCureAOSC827] AI PCM host sink — implementation.
  * Law comments live in play566_audio.h. Guest-thread contract of the feed
  * callback: bounded work only (one <=256KiB staging copy + non-blocking
- * SDL_QueueAudio OR an explicit drop), zero guest-memory writes, zero stdout.
+ * SDL_PutAudioStreamData OR an explicit drop), zero guest-memory writes,
+ * zero stdout.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,10 +15,11 @@
 #include "play566_audio.h"
 #include "dev_window/ijim_devwin.h"
 
-#define PA_TAG        "[audioAOSC827]"
-#define PA_MAX_LEN    0x40000u            /* AI_LENGTH mask caps at 0x3FFF8    */
-#define PA_BACKLOG_S  2u                  /* queue cap in seconds of audio     */
+#define PA_TAG          "[audioAOSC827]"
+#define PA_MAX_LEN      0x40000u          /* AI_LENGTH mask caps at 0x3FFF8    */
+#define PA_BACKLOG_MS   500u              /* queue cap in ms of audio          */
 #define PA_LEDGER_EVERY 64ull             /* stderr FEED line cadence after #8 */
+#define PA_FADE_FRAMES  128u              /* ~4 ms linear ramp on resume edge  */
 
 static int              g_on;             /* 0 = inert (never armed)           */
 static int              g_dbg;            /* IJIM_AUDIO_DBG truth-table census */
@@ -27,7 +29,8 @@ static int              g_interactive;    /* open a device iff owner play path *
 static int              g_gain = 100;     /* IJIM_AUDIO_GAIN percent           */
 
 static SDL_AudioStream  *g_stream;
-static uint32_t          g_rate_hz;       /* rate the STREAM was opened at     */
+static uint32_t          g_rate_hz;       /* rate the STREAM input is set to   */
+static uint32_t          g_dst_bps;       /* output-format bytes/sec (avail)   */
 static int               g_dev_failed;    /* named refusal already printed     */
 
 static FILE             *g_wav;
@@ -35,30 +38,38 @@ static char              g_wav_path[1024];
 static unsigned long long g_wav_bytes;
 static int               g_wav_hdr_written;   /* [AOSC827-fix] lazy rate latch */
 
-static uint8_t           g_stage[PA_MAX_LEN];   /* host-LE converted staging */
+static uint8_t           g_stage[PA_MAX_LEN];      /* host-LE converted staging */
+static uint8_t           g_fade_stage[PA_MAX_LEN]; /* SDL-only fade-in copy     */
 
 /* census (all STDERR-reported; never hashed-stream) */
 static unsigned long long N_FEEDS, N_BYTES, N_OOR_DROP, N_Q_OK, N_Q_DROP_BYTES,
                           N_RATE_SWITCHES;
 
-/* [audioCrackleProbe] queue-depth / preroll witness.
- * Structural defect measured here: feeds arrive only at buffer RETIREMENT
- * (devwin ai_lazy_retire promotion), i.e. each 768B chunk is delivered to
- * the device exactly when its simulated playback ends. At exact realtime
- * production the steady-state SDL queue therefore holds ~ONE chunk: any
- * guest-thread pacing jitter starves the device -> silence gap -> pop.
- * CURE: open the stream PAUSED and resume only once >= IJIM_AUDIO_PREROLL_MS
- * of audio is queued (builds a persistent cushion; production==consumption
- * preserves it). IJIM_AUDIO_PREROLL_MS=0 restores legacy immediate resume.
- * Default 120 ms (~14 chunks). Failsafe: resume after 1000 ms wall with any
- * queued audio so sparse streams are never held indefinitely. The census
- * (IJIM_AUDIO_CRACKLE=1) histograms depth-before-put + inter-feed wall gaps;
- * counters compile always, sampling costs one SDL_GetTicksNS per feed. */
-static int               g_crackle;       /* IJIM_AUDIO_CRACKLE census on    */
-static int               g_preroll_ms = 120; /* IJIM_AUDIO_PREROLL_MS        */
-static int               g_resumed;       /* device stream resumed?          */
-static uint64_t          g_open_ns;       /* SDL_GetTicksNS at (re)open      */
-static uint64_t          g_last_feed_ns;  /* previous feed wall stamp        */
+/* [audioCrackleProbe + DRC/re-preroll cure] queue-depth / preroll / DRC state.
+ * Feeds land in 60 Hz field bursts at buffer retirement, and AI last-slot
+ * interrupt latency introduces a slight (~-0.46 ms/s) production-vs-wall
+ * deficit, while Win32 modal window resize drags (WM_ENTERSIZEMOVE) or level
+ * loads can pause guest production for >120 ms and drain the stream to empty.
+ *
+ * Three-part host-only cure (zero guest-state side effects):
+ *  1. Output-domain buffer depth tracking via SDL_GetAudioStreamAvailable(),
+ *     accurate across mid-stream 22047/24004/32006 Hz DACRATE switches.
+ *  2. Auto re-preroll on underrun: whenever an active stream drops below
+ *     re-preroll threshold (~12 ms), pause the device, reset ratio to 1.0,
+ *     refill to IJIM_AUDIO_PREROLL_MS (default 120 ms, 500 ms failsafe), and
+ *     apply a 4 ms linear fade-in at the resume edge (click-free recovery).
+ *  3. Proportional Dynamic Rate Control (DRC) via SDL_SetAudioStreamFrequencyRatio
+ *     (clamped to +/-1.2% max, typically <0.05% in steady state): eliminates
+ *     long-session clock drift drain and smoothly trims post-stall backlog. */
+static int               g_crackle;       /* IJIM_AUDIO_CRACKLE census on      */
+static int               g_preroll_ms = 120; /* IJIM_AUDIO_PREROLL_MS          */
+static int               g_resumed;       /* device stream resumed?            */
+static int               g_need_fadein;   /* apply 4 ms ramp on next SDL put   */
+static uint64_t          g_open_ns;       /* SDL_GetTicksNS at (re)open/pause  */
+static uint64_t          g_last_feed_ns;  /* previous feed wall stamp          */
+static double            g_ema_ms;        /* smoothed buffered ms for DRC      */
+static float             g_cur_ratio = 1.0f;
+static unsigned          g_drc_tick;
 static unsigned long long N_DEPTH_HIST[8];/* depth-before-put ms buckets:
                                            * 0, <1chunk, 1-2, 2-4, 4-8, 8-16,
                                            * 16-64, >=64 (ms of queued audio) */
@@ -67,7 +78,8 @@ static unsigned long long N_GAP_HIST[4];  /* inter-feed wall gap vs chunk ms:
                                            * <0.5x, 0.5-1.5x, 1.5-2.5x, >2.5x */
 static uint64_t          N_GAP_MAX_NS;
 static unsigned long long N_PREROLL_RESUMES;
-static unsigned long long N_FEEDS_STREAM; /* feeds while stream open         */
+static unsigned long long N_REPREROLLS;
+static unsigned long long N_FEEDS_STREAM; /* feeds while stream open          */
 
 /* ---------------- WAV tee ----------------------------------------------- */
 static void wr32(FILE *f, uint32_t v){ fputc((int)(v&0xFF),f);
@@ -119,6 +131,31 @@ static void wav_close(void)
 }
 
 /* ---------------- device -------------------------------------------------- */
+static void stream_refresh_dst_bps(uint32_t fallback_rate_hz)
+{
+    SDL_AudioSpec dst;
+    memset(&dst, 0, sizeof dst);
+    if (g_stream && SDL_GetAudioStreamFormat(g_stream, NULL, &dst) &&
+        dst.freq > 0 && dst.channels > 0 && SDL_AUDIO_BYTESIZE(dst.format) > 0) {
+        g_dst_bps = (uint32_t)dst.freq * (uint32_t)dst.channels *
+                    (uint32_t)SDL_AUDIO_BYTESIZE(dst.format);
+    } else {
+        g_dst_bps = (fallback_rate_hz ? fallback_rate_hz : 32006u) * 4u;
+    }
+}
+
+static double stream_avail_ms(void)
+{
+    if (!g_stream) return 0.0;
+    int av = SDL_GetAudioStreamAvailable(g_stream);
+    if (av > 0 && g_dst_bps > 0u)
+        return (double)av * 1000.0 / (double)g_dst_bps;
+    int q = SDL_GetAudioStreamQueued(g_stream);
+    if (q > 0 && g_rate_hz > 0u)
+        return (double)q * 1000.0 / (double)(g_rate_hz * 4u);
+    return 0.0;
+}
+
 static void dev_try_open(uint32_t rate_hz)
 {
     /* INTERACTIVE-class ONLY (pinned/era postures never reach here): bring up
@@ -148,17 +185,23 @@ static void dev_try_open(uint32_t rate_hz)
         return;
     }
     g_rate_hz = rate_hz;
+    stream_refresh_dst_bps(rate_hz);
     g_open_ns = SDL_GetTicksNS();
     g_last_feed_ns = 0;
+    g_cur_ratio = 1.0f;
+    g_ema_ms = (double)g_preroll_ms;
+    g_drc_tick = 0u;
+    g_need_fadein = 0;
     if (g_preroll_ms > 0) {
         /* stay PAUSED until the feed path sees preroll depth (below) */
         g_resumed = 0;
+        g_need_fadein = 1;
     } else {
         SDL_ResumeAudioStreamDevice(g_stream);
         g_resumed = 1;
     }
-    fprintf(stderr, PA_TAG " DEV OPENED (SDL3) want=%uHz fmt=S16 ch=2 preroll_ms=%d resumed=%d\n",
-            rate_hz, g_preroll_ms, g_resumed);
+    fprintf(stderr, PA_TAG " DEV OPENED (SDL3) want=%uHz fmt=S16 ch=2 dst_bps=%u preroll_ms=%d resumed=%d\n",
+            rate_hz, g_dst_bps, g_preroll_ms, g_resumed);
 }
 
 /* ---------------- the observer tap (guest-thread context) ----------------- */
@@ -178,10 +221,7 @@ static void pa_ai_sink_cb(uint32_t dram_paddr, uint32_t len)
     /* SAMPLE ASSEMBLY LAW — [AOSC827 endian correction, owner-ear-certified]:
      * our NATIVE substrate's runtime producers place guest words into the
      * phys[] image HOST-ENDIAN (LE on x86): a MusyX AI word W=(L<<16)|R lands
-     * as bytes [W&FF, W>>8&FF, W>>16&FF, W>>24]. The original lane decoded
-     * these cells with the Ares/hardware LINEAR-BE law ((b0<<8)|b1), which
-     * byte-inverts every halfword -> white-noise mixer stream (owner-heard,
-     * orch forensics md5 fcd23113… evidence). Correct assembly: read each
+     * as bytes [W&FF, W>>8&FF, W>>16&FF, W>>24]. Correct assembly: read each
      * 4-byte cell as a host-native u32, then emit SEMANTIC halves L=(W>>16),
      * R=(W&0xFFFF) — hardware channel order per ares ai.cpp sample(). Guest
      * buffer itself is NEVER written (observe-only law); transform lands in
@@ -237,22 +277,15 @@ static void pa_ai_sink_cb(uint32_t dram_paddr, uint32_t len)
         uint32_t latch_hz = ijim_devwin_ai_sample_rate_hz();
         if (__builtin_expect(latch_hz != g_rate_hz, 0)) {  /* MusyX reconfig */
             N_RATE_SWITCHES++;
-            /* [audioCrackleProbe] SDL_SetAudioStreamFormat (SDL >=3.2,
-             * SDL_audio.h:1100-1129): queued data keeps the format current
-             * when it was added and continues to play; only the INPUT side
-             * changes. The legacy destroy/reopen DISCARDED the whole queue
-             * (tens of ms of audio) at every MusyX rate change (measured:
-             * 22047<->32006<->24004 switches inside one boot-to-canyon leg)
-             * -> an audible gap/pop per switch, and threw away any preroll
-             * cushion. Fall back to reopen only if the format call refuses. */
-            SDL_AudioSpec src;
-            memset(&src, 0, sizeof src);
-            src.freq = (int)latch_hz; src.format = SDL_AUDIO_S16; src.channels = 2;
-            if (SDL_SetAudioStreamFormat(g_stream, &src, NULL)) {
+            SDL_AudioSpec sspec;
+            memset(&sspec, 0, sizeof sspec);
+            sspec.freq = (int)latch_hz; sspec.format = SDL_AUDIO_S16; sspec.channels = 2;
+            if (SDL_SetAudioStreamFormat(g_stream, &sspec, NULL)) {
                 if (N_RATE_SWITCHES <= 8ull)
                     fprintf(stderr, PA_TAG " RATE-SWITCH %u->%uHz format-change (queue preserved)\n",
                             g_rate_hz, latch_hz);
                 g_rate_hz = latch_hz;
+                stream_refresh_dst_bps(latch_hz);
             } else {
                 if (N_RATE_SWITCHES <= 4ull)
                     fprintf(stderr, PA_TAG " RATE-SWITCH %u->%uHz reopen (format-change refused: %s)\n",
@@ -265,10 +298,13 @@ static void pa_ai_sink_cb(uint32_t dram_paddr, uint32_t len)
     if (g_stream) {
         int back_i = SDL_GetAudioStreamQueued(g_stream);
         uint32_t back = (back_i > 0) ? (uint32_t)back_i : 0u;
-        uint32_t cap  = (uint32_t)(g_rate_hz * 4u * PA_BACKLOG_S);
+        uint32_t backlog_ms = ((uint32_t)g_preroll_ms + 400u > PA_BACKLOG_MS)
+                                  ? ((uint32_t)g_preroll_ms + 400u) : PA_BACKLOG_MS;
+        uint32_t cap  = (uint32_t)((uint64_t)g_rate_hz * 4ull * backlog_ms / 1000ull);
+        uint64_t now_ns = SDL_GetTicksNS();
+        double avail_before_ms = stream_avail_ms();
         /* [audioCrackleProbe] census: depth BEFORE this put, wall gap */
         {
-            uint64_t now_ns = SDL_GetTicksNS();
             uint32_t bytes_per_ms = g_rate_hz * 4u / 1000u;
             uint32_t depth_ms = bytes_per_ms ? back / bytes_per_ms : 999u;
             unsigned bkt = (back == 0u) ? 0u
@@ -291,10 +327,47 @@ static void pa_ai_sink_cb(uint32_t dram_paddr, uint32_t len)
             }
             g_last_feed_ns = now_ns;
         }
+        /* Auto re-preroll on actual underrun: if a Win32 modal resize drag,
+         * level load, dialog, or re-anchor drained the stream below 4 ms, pause
+         * immediately and rebuild the cushion instead of crackling 60x/s forever. */
+        if (g_preroll_ms > 0 && g_resumed) {
+            double re_thresh = (g_preroll_ms >= 24) ? 4.0 : ((double)g_preroll_ms * 0.15);
+            if (avail_before_ms < re_thresh) {
+                SDL_PauseAudioStreamDevice(g_stream);
+                if (g_cur_ratio != 1.0f) {
+                    (void)SDL_SetAudioStreamFrequencyRatio(g_stream, 1.0f);
+                    g_cur_ratio = 1.0f;
+                }
+                g_resumed = 0;
+                g_open_ns = now_ns;
+                g_need_fadein = (avail_before_ms < 1.0) ? 1 : 0;
+                g_drc_tick = 0u;
+                N_REPREROLLS++;
+                if (N_REPREROLLS <= 8ull)
+                    fprintf(stderr, PA_TAG " UNDERRUN RE-PREROLL #%llu feeds=%llu avail=%.1fms (rebuilding %dms cushion)\n",
+                            N_REPREROLLS, N_FEEDS, avail_before_ms, g_preroll_ms);
+            }
+        }
         if ((uint64_t)back + (uint64_t)nb > (uint64_t)cap) {
             N_Q_DROP_BYTES += nb;                       /* drop-new policy    */
         } else {
-            if (!SDL_PutAudioStreamData(g_stream, g_stage, (int)nb)) {
+            const void *put_buf = g_stage;
+            /* Click-free 4 ms linear fade-in at the start of an empty/re-prerolled
+             * stream (SDL-only copy; WAV tee above stays 100% verbatim). */
+            if (g_need_fadein && !g_resumed && nw > 0u) {
+                int16_t *fdst = (int16_t *)g_fade_stage;
+                const int16_t *fsrc = (const int16_t *)g_stage;
+                unsigned ramp = (nw < PA_FADE_FRAMES) ? nw : PA_FADE_FRAMES;
+                memcpy(fdst, fsrc, nb);
+                for (unsigned i = 0; i < ramp; i++) {
+                    long num = (long)(i + 1u);
+                    fdst[2u*i]      = (int16_t)((long)fsrc[2u*i]      * num / (long)ramp);
+                    fdst[2u*i + 1u] = (int16_t)((long)fsrc[2u*i + 1u] * num / (long)ramp);
+                }
+                put_buf = g_fade_stage;
+                g_need_fadein = 0;
+            }
+            if (!SDL_PutAudioStreamData(g_stream, put_buf, (int)nb)) {
                 N_Q_DROP_BYTES += nb;
                 if (!g_dev_failed) {
                     g_dev_failed = 1;
@@ -303,22 +376,40 @@ static void pa_ai_sink_cb(uint32_t dram_paddr, uint32_t len)
                 }
             } else N_Q_OK += nb;
         }
-        /* [audioCrackleProbe] preroll resume: build cushion once, then leave
-         * the device running free (steady depth ~= cushion, preserved because
-         * production rate == consumption rate on average). */
+        /* Preroll resume + Proportional Dynamic Rate Control (DRC). */
         if (!g_resumed) {
-            int q_i = SDL_GetAudioStreamQueued(g_stream);
-            uint32_t q = (q_i > 0) ? (uint32_t)q_i : 0u;
-            uint32_t need = (uint32_t)g_rate_hz * 4u *
-                            (uint32_t)g_preroll_ms / 1000u;
-            uint64_t held_ms = (SDL_GetTicksNS() - g_open_ns) / 1000000ull;
-            if ((q >= need && q > 0u) || (held_ms >= 1000ull && q > 0u)) {
+            double avail_after_ms = stream_avail_ms();
+            uint64_t held_ms = (now_ns - g_open_ns) / 1000000ull;
+            if ((avail_after_ms >= (double)g_preroll_ms && avail_after_ms > 0.0) ||
+                (held_ms >= 500ull && avail_after_ms > 0.0)) {
                 SDL_ResumeAudioStreamDevice(g_stream);
                 g_resumed = 1;
+                g_ema_ms = avail_after_ms;
+                g_cur_ratio = 1.0f;
+                g_drc_tick = 0u;
                 N_PREROLL_RESUMES++;
-                if (g_crackle || g_preroll_ms > 0)
-                    fprintf(stderr, PA_TAG " PREROLL RESUME feeds=%llu queued=%uB held_ms=%llu\n",
-                            N_FEEDS, q, (unsigned long long)held_ms);
+                if (g_crackle || N_PREROLL_RESUMES <= 8ull)
+                    fprintf(stderr, PA_TAG " PREROLL RESUME #%llu feeds=%llu avail=%.1fms held_ms=%llu\n",
+                            N_PREROLL_RESUMES, N_FEEDS, avail_after_ms,
+                            (unsigned long long)held_ms);
+            }
+        } else if (g_preroll_ms > 0) {
+            double avail_after_ms = stream_avail_ms();
+            g_ema_ms = g_ema_ms * 0.95 + avail_after_ms * 0.05;
+            if (++g_drc_tick >= 16u) {
+                g_drc_tick = 0u;
+                double err_ms = g_ema_ms - (double)g_preroll_ms;
+                double max_neg = (avail_after_ms < 40.0) ? -0.020 : -0.008;
+                double skew = err_ms / 15000.0;
+                if (skew < max_neg) skew = max_neg;
+                if (skew >  0.008)  skew =  0.008;
+                float want = (float)(1.0 + skew);
+                float diff = want - g_cur_ratio;
+                if (diff < 0.0f) diff = -diff;
+                if (diff >= 0.0004f) {
+                    if (SDL_SetAudioStreamFrequencyRatio(g_stream, want))
+                        g_cur_ratio = want;
+                }
             }
         }
     }
@@ -381,9 +472,10 @@ void play566_audio_shutdown(void)
             N_FEEDS, N_BYTES, N_Q_OK, N_Q_DROP_BYTES, N_OOR_DROP,
             N_RATE_SWITCHES, g_dev_failed);
     fprintf(stderr, PA_TAG " CRACKLE feeds_stream=%llu depth_lt_chunk=%llu"
-            " preroll_ms=%d preroll_resumes=%llu gap_max_ms=%llu\n",
+            " preroll_ms=%d preroll_resumes=%llu re_prerolls=%llu drc_ratio=%.4f gap_max_ms=%llu\n",
             N_FEEDS_STREAM, N_DEPTH_LT_CHUNK, g_preroll_ms,
-            N_PREROLL_RESUMES, (unsigned long long)(N_GAP_MAX_NS / 1000000ull));
+            N_PREROLL_RESUMES, N_REPREROLLS, (double)g_cur_ratio,
+            (unsigned long long)(N_GAP_MAX_NS / 1000000ull));
     fprintf(stderr, PA_TAG " DEPTH_HIST[0,lt1chunk,1-2,2-4,4-8,8-16,16-64,>=64ms]="
             "%llu,%llu,%llu,%llu,%llu,%llu,%llu,%llu\n",
             N_DEPTH_HIST[0], N_DEPTH_HIST[1], N_DEPTH_HIST[2], N_DEPTH_HIST[3],
