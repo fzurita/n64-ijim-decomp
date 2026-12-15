@@ -845,70 +845,183 @@ static void svc_post(void *mq, void *msg, int flags)
 /* All pass posts below route through svc_post (legacy = direct). */
 #define sync_release(mq, msg, flags) svc_post((mq), (msg), (flags))
 
-static void service_pi_dma_locked(void)
+/* [piTiming] Retail PI DMA duration model (capture-fitted law ported
+ * from recomp/src/l2_substrate/pi.c ijim_pi_completion_tick: DOM1
+ * latches LAT=0x40/PWD=0x12/PGS=7/RLS=3, page-setup 14, buffer-quantum
+ * 28, SCALE_X3=3, CYCLES_PER_TICK=4 in recomp substrate ticks at
+ * 46.875 MHz; pc ticks run at 937500/s (= recomp ticks/50), so pc
+ * duration = cycles*3/(4*50) = cycles*3/200. Transfers serialize
+ * through a FIFO; the copy lands at the due tick (retail order:
+ * data arrives at completion, never early). IJIM_PI_TIMING=0
+ * restores the legacy instant completion. */
+static uint64_t pc_pi_duration_ticks(uint32_t cart_off, uint32_t len)
+{
+    if (!len) return 0;
+    const uint32_t page_shift = 7u + 2u;
+    const uint32_t page_size = 1u << page_shift;
+    const uint32_t page_mask = page_size - 1u;
+    uint32_t first = cart_off & ~1u;
+    uint32_t last = first + (len >= 2u ? (len - 2u) : 0u);
+    uint64_t pages = (last >> page_shift) - (first >> page_shift) + 1u;
+    uint64_t buffers = 0, partials = 0;
+    if (pages == 1u) {
+        if (len == 128u) buffers = 1u; else partials = len;
+    } else {
+        if ((first & page_mask) == 0u) buffers += 1u;
+        else partials += page_size - (first & page_mask);
+        if (((last + 2u) & page_mask) == 0u) buffers += 1u;
+        else partials += (last & page_mask) + 2u;
+        if ((first >> page_shift) + 1u < (last >> page_shift))
+            buffers += (pages - 2u) * (page_size / 128u);
+    }
+    uint64_t cycles = (uint64_t)(14u + 0x40u + 1u) * pages
+        + (uint64_t)(0x12u + 1u + 3u + 1u) * (len / 2u)
+        + buffers * 28u + partials;
+    uint64_t t = cycles * 3u / 200u;
+    return t ? t : 1u;
+}
+static int pc_pi_timing_on(void)
+{
+    static int v = -1;
+    if (v < 0) { const char *e = getenv("IJIM_PI_TIMING"); v = (e && e[0] == '0') ? 0 : 1; }
+    return v && g_virtual_mode;
+}
+struct pi_pend { int dir; uint32_t dram_raw, cart, len; uint64_t due; };
+static struct pi_pend g_pi_q[8];
+static int g_pi_q_head, g_pi_q_tail, g_pi_q_count;
+static int g_pi_inflight_dir[2];
+static void pi_post_complete(void)
+{
+    if (g_virtual_mode) {
+        uint32_t q8 = REG32(0x4006acb0u + 8u * 8u);
+        uint32_t m8 = REG32(0x4006acb0u + 8u * 8u + 4u);
+        if (q8 != 0)
+            sync_release((void *)(uintptr_t)q8, (void *)(uintptr_t)m8, 0);
+        else if (svc_mq_space((const volatile uint32_t *)&piEventQueue))
+            sync_release(&piEventQueue, (void *)(uintptr_t)0x22222222u, 0);
+    } else {
+        sync_release(&piEventQueue, (void *)(uintptr_t)0x22222222u, 0);
+    }
+}
+static int pi_do_copy(int dir, uint32_t dram_raw, uint32_t cart, uint32_t len)
 {
     FILE *rom = g_poll_rom;
+    int copied = 0;
+    uint32_t dram = dram_raw & 0x1FFFFFFFu;
+    uint32_t dst_va = ((dram_raw >= 0x1F800000u && dram_raw < 0x30000000u) ||
+                       (dram_raw >= 0x40000000u && dram_raw < 0x80000000u))
+                          ? dram_raw
+                          : 0x80000000u + dram;
+    uint64_t dst_limit = (dst_va >= 0x80000000u) ? 0xA0000000ull
+                       : (dst_va >= 0x40000000u) ? 0x80000000ull
+                                                 : 0x30000000ull;
+    int dst_ok = dram_raw != 0xFFFFFFFFu &&
+                 (uint64_t)dst_va + len <= dst_limit;
+    if (dir == 0 && !dst_ok)
+        fprintf(stderr,
+                "[boot] PI-DMA-REFUSED #%u cart=0x%08x dram_raw=0x%08x len=%u (invalid/wrapping destination)\n",
+                g_pi_dma + 1, cart, dram_raw, len);
+    if (dir == 0 && len <= 0x400000u && dst_ok) {
+        uint32_t off = cart - 0x10000000u;
+        uint8_t *dst = (uint8_t *)pc_guest_ptr(dst_va);
+        if (g_rom_mmap && (uint64_t)off + len <= g_rom_size) {
+            if (len)
+                memcpy(dst, g_rom_mmap + off, len);
+            copied = 1;
+        } else if (rom && fseeko(rom, (off_t)off, SEEK_SET) == 0) {
+            if (len == 0 || fread(dst, 1, len, rom) == len)
+                copied = 1;
+        }
+    }
+    return copied;
+}
+static void service_pi_dma_locked(void)
+{
+    static int s_trace_pi = -1;
+    if (s_trace_pi < 0) s_trace_pi = getenv("PC_BOOT_TRACE_PI") ? 1 : 0;
+    const int timing = pc_pi_timing_on();
+    if (timing) {
+        uint64_t now = pc_hle_virtual_tick();
+        while (g_pi_q_count > 0 && now >= g_pi_q[g_pi_q_head].due) {
+            struct pi_pend e = g_pi_q[g_pi_q_head];
+            g_pi_q_head = (g_pi_q_head + 1) & 7;
+            g_pi_q_count--;
+            g_pi_inflight_dir[e.dir] = 0;
+            REG32(e.dir == 0 ? PI_WR_LEN : PI_RD_LEN) = 0;
+            int copied = pi_do_copy(e.dir, e.dram_raw, e.cart, e.len);
+            g_pi_dma++;
+            if (g_pi_dma <= 20 || g_pi_dma % 200 == 0)
+                if (pc_verbose()) fprintf(stderr,
+                        "[boot] PI DMA #%u dir=%d %s cart=0x%08x dram=0x%08x len=%u copied=%d (timed)\n",
+                        g_pi_dma, e.dir, e.dir == 0 ? "rd" : "wr", e.cart, e.dram_raw, e.len, copied);
+            if (g_pi_q_count == 0)
+                REG32(PI_STATUS) &= ~1u;
+            /* Post OS_EVENT_PI only when registered/initialized (raw
+             * boot DMA polls status directly; see legacy path). */
+            pi_post_complete();
+        }
+    }
     for (int dir = 0; dir < 2; dir++) {
+        if (g_pi_inflight_dir[dir])
+            continue;
         uint32_t lenreg_va = dir == 0 ? PI_WR_LEN : PI_RD_LEN;
         uint32_t lenreg = REG32(lenreg_va);
         if (lenreg == 0)
             continue;
         uint32_t dram_raw = REG32(PI_DRAM_ADDR);
-        uint32_t dram = dram_raw & 0x1FFFFFFFu;
         uint32_t cart = REG32(PI_CART_ADDR);
         uint32_t len = (lenreg & 0x3FFFFFu) + 1;
-        int copied = 0;
-        static int s_trace_pi = -1;
-        if (s_trace_pi < 0) s_trace_pi = getenv("PC_BOOT_TRACE_PI") ? 1 : 0;
         if (s_trace_pi)
             if (pc_verbose()) fprintf(stderr,
                     "[boot] PI-DMA-TRACE #%u dir=%d cart=0x%08x dram=0x%08x len=%u\n",
-                    g_pi_dma + 1, dir, cart, dram, len);
-        uint32_t dst_va = ((dram_raw >= 0x1F800000u && dram_raw < 0x30000000u) ||
-                           (dram_raw >= 0x40000000u && dram_raw < 0x80000000u))
-                              ? dram_raw
-                              : 0x80000000u + dram;
-        uint64_t dst_limit = (dst_va >= 0x80000000u) ? 0xA0000000ull
-                           : (dst_va >= 0x40000000u) ? 0x80000000ull
-                                                     : 0x30000000ull;
-        int dst_ok = dram_raw != 0xFFFFFFFFu &&
-                     (uint64_t)dst_va + len <= dst_limit;
-        if (dir == 0 && !dst_ok)
-            fprintf(stderr,
-                    "[boot] PI-DMA-REFUSED #%u cart=0x%08x dram_raw=0x%08x len=%u (invalid/wrapping destination)\n",
-                    g_pi_dma + 1, cart, dram_raw, len);
-        if (dir == 0 && len <= 0x400000u && dst_ok) {
-            uint32_t off = cart - 0x10000000u;
-            uint8_t *dst = (uint8_t *)pc_guest_ptr(dst_va);
-            if (g_rom_mmap && (uint64_t)off + len <= g_rom_size) {
-                if (len)
-                    memcpy(dst, g_rom_mmap + off, len);
-                copied = 1;
-            } else if (rom && fseeko(rom, (off_t)off, SEEK_SET) == 0) {
-                if (len == 0 || fread(dst, 1, len, rom) == len)
-                    copied = 1;
+                    g_pi_dma + 1, dir, cart, dram_raw, len);
+        if (timing) {
+            uint32_t dram = dram_raw & 0x1FFFFFFFu;
+            uint32_t dst_va = ((dram_raw >= 0x1F800000u && dram_raw < 0x30000000u) ||
+                               (dram_raw >= 0x40000000u && dram_raw < 0x80000000u))
+                                  ? dram_raw
+                                  : 0x80000000u + dram;
+            uint64_t dst_limit = (dst_va >= 0x80000000u) ? 0xA0000000ull
+                               : (dst_va >= 0x40000000u) ? 0x80000000ull
+                                                         : 0x30000000ull;
+            int dst_ok = dram_raw != 0xFFFFFFFFu &&
+                         (uint64_t)dst_va + len <= dst_limit;
+            if (dir == 0 && !dst_ok) {
+                fprintf(stderr,
+                        "[boot] PI-DMA-REFUSED #%u cart=0x%08x dram_raw=0x%08x len=%u (invalid/wrapping destination)\n",
+                        g_pi_dma + 1, cart, dram_raw, len);
+                REG32(lenreg_va) = 0;
+                g_pi_dma++;
+                pi_post_complete();
+                continue;
             }
+            if (g_pi_q_count >= 8)
+                continue; /* queue full: retry next pass (lenreg stays) */
+            uint32_t off = (cart >= 0x10000000u) ? (cart - 0x10000000u) : cart;
+            uint64_t now = pc_hle_virtual_tick();
+            uint64_t base = now;
+            if (g_pi_q_count > 0) {
+                int tail = (g_pi_q_tail + 7) & 7;
+                if (g_pi_q[tail].due > base) base = g_pi_q[tail].due;
+            }
+            struct pi_pend *e = &g_pi_q[g_pi_q_tail];
+            e->dir = dir; e->dram_raw = dram_raw; e->cart = cart; e->len = len;
+            e->due = base + pc_pi_duration_ticks(off, len);
+            g_pi_q_tail = (g_pi_q_tail + 1) & 7;
+            g_pi_q_count++;
+            g_pi_inflight_dir[dir] = 1;
+            REG32(PI_STATUS) |= 1u;
+            continue;
         }
+        int copied = pi_do_copy(dir, dram_raw, cart, len);
         g_pi_dma++;
         if (g_pi_dma <= 20 || g_pi_dma % 200 == 0)
             if (pc_verbose()) fprintf(stderr,
                     "[boot] PI DMA #%u dir=%d %s cart=0x%08x dram=0x%08x len=%u copied=%d\n",
-                    g_pi_dma, dir, dir == 0 ? "rd" : "wr", cart, dram, len, copied);
+                    g_pi_dma, dir, dir == 0 ? "rd" : "wr", cart, dram_raw, len, copied);
         REG32(lenreg_va) = 0;
         REG32(PI_STATUS) &= ~1u;
-        /* Post OS_EVENT_PI (tab[8] / piEventQueue) only when registered or
-         * initialized (pre-PiMgr raw boot DMA in mode_starter polls
-         * osPiGetStatus() directly and expects no stray event post). */
-        if (g_virtual_mode) {
-            uint32_t q8 = REG32(0x4006acb0u + 8u * 8u);
-            uint32_t m8 = REG32(0x4006acb0u + 8u * 8u + 4u);
-            if (q8 != 0)
-                sync_release((void *)(uintptr_t)q8, (void *)(uintptr_t)m8, 0);
-            else if (svc_mq_space((const volatile uint32_t *)&piEventQueue))
-                sync_release(&piEventQueue, (void *)(uintptr_t)0x22222222u, 0);
-        } else {
-            sync_release(&piEventQueue, (void *)(uintptr_t)0x22222222u, 0);
-        }
+        pi_post_complete();
     }
 }
 
@@ -2817,6 +2930,8 @@ int pc_virtual_advance_next_event(void)
 {
     if (!g_run || !g_virtual_mode)
         return 0;
+    { extern void pc_spdma_flush_charge(void); pc_spdma_flush_charge(); }
+    { extern void pc_hle_cpucharge_flush(void); pc_hle_cpucharge_flush(); } /* [cpucharge] */
 #ifdef PC_PORT_INTERACTIVE
     /* [pcInteractive] Settings>Pause: freeze virtual advance (guest
      * threads park in token waits; resume flips the atomic). Wall time
