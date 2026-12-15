@@ -1572,8 +1572,14 @@ struct Rs3dLoGroupRec {
 
 
 struct Rs3dLoPadStatePollBytes {
+#if defined(__mips__) || defined(_MIPS_SZPTR)
     u8 pad0[7];
     u8 fld_7;
+#else
+    u8 pad0[4];
+    u8 fld_7;
+    u8 pad5[3];
+#endif
 };
 
 struct Rs3dLoGuest6Ctx {
@@ -2508,10 +2514,17 @@ struct Rs3dLoPadEnt {
   u32 cfg_word14_u32;
   u32 cfg_word18_u32;
   u32 cfg_word1c_u32;
+#if defined(__mips__) || defined(_MIPS_SZPTR)
   u8 level_health_hi;
   u8 level_health_lo;
   u8 quick_slots_hi;
   u8 quick_slots_lo;
+#else
+  u8 level_health_lo;
+  u8 level_health_hi;
+  u8 quick_slots_lo;
+  u8 quick_slots_hi;
+#endif
   u8 pad14[0x22];
   u8 max_level;
   u8 difficulty;

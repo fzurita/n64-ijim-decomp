@@ -344,11 +344,11 @@ void save_slot_progress_commit(u8 padSlotIndexByte)
     c_memcpy(padSlotAddrPtr + 0x38, (s32) (&pak_eeprom_staging_bytes), 0x16);
     pakStageBasePtr = (&pak_eeprom_staging_bytes) - 0x37;
     pakWordValueA = (((EngineGameState *)pakStageBasePtr)->cfg_bytes_u.fields.cfg_points);
-    *((s8 *) (((s8 *) ((u32)padSlotAddrPtr)) + 0x26)) = (s8) (pakWordValueA >> 8);
-    *((s8 *) (((s8 *) ((u32)padSlotAddrPtr)) + 0x27)) = (s8) pakWordValueA;
+    F5_U16_HI8(((u8 *)((u32)padSlotAddrPtr)) + 0x26) = (u8) (pakWordValueA >> 8);
+    F5_U16_LO8(((u8 *)((u32)padSlotAddrPtr)) + 0x26) = (u8) pakWordValueA;
     pakWordValueB = (((EngineGameState *)pakStageBasePtr)->cfg_bytes_u.fields.cfg_points);
-    *((s8 *) (((s8 *) ((u32)padSlotAddrPtr)) + 0x16)) = (s8) (pakWordValueB >> 8);
-    *((s8 *) (((s8 *) ((u32)padSlotAddrPtr)) + 0x17)) = (s8) pakWordValueB;
+    F5_U16_HI8(((u8 *)((u32)padSlotAddrPtr)) + 0x16) = (u8) (pakWordValueB >> 8);
+    F5_U16_LO8(((u8 *)((u32)padSlotAddrPtr)) + 0x16) = (u8) pakWordValueB;
     save_slot_commit_and_flush(padSlotAddrPtr, padSlotIndex);
   }
 }

@@ -191,12 +191,12 @@ u16 containing_sector_index_resolve(void *pos_rec, u16 hint_sector) {
 }
 /* --- member 4: rig_pose_update_chain --- */
 
-void rig_pose_update_chain(int ctx_base)
+void rig_pose_update_chain(u32 ctx_base)
 {
   drive_register_movement(F5_PTR(void, ctx_base));
-  basis_orthonormalize(ctx_base);
-  basis_matrix_scaled_copy(ctx_base + 0x30, ctx_base, ((WpCtx *)wp_ctx_ptr)->v_z, 0);
-  sine_osc_anim_step(F5_PTR(void, ctx_base + 0x60), ctx_base + 0x30);
+  basis_orthonormalize(F5_PTR(void, ctx_base));
+  basis_matrix_scaled_copy(F5_PTR(void, ctx_base + 0x30), F5_PTR(void, ctx_base), ((WpCtx *)wp_ctx_ptr)->v_z, 0);
+  sine_osc_anim_step(F5_PTR(void, ctx_base + 0x60), F5_PTR(void, ctx_base + 0x30));
 }
 
 /* --- member 5: cam_rec_triple_zero12 --- */

@@ -571,11 +571,11 @@ void sithWhip_WhipClimbDismount(SithThing *pThing)
 
 /* --- member 12: sithWhip_FinishWhipClimbDismount --- */
 
-void sithWhip_FinishWhipClimbDismount(s32 pThing) {
+void sithWhip_FinishWhipClimbDismount(u32 pThing) {
     F5_PTR(SithThing, pThing)->puppet_mode_view.mode_code_u8_field_155 = 0;
     if (whip_climb_finished_flag != 0) {
         whip_climb_finished_flag = 0;
-        sithWhip_WhipClimbDismount(pThing);
+        sithWhip_WhipClimbDismount(F5_PTR(SithThing, pThing));
         return;
     }
     sithPuppet_PlayMode(pThing, 0x29, 0, 0);

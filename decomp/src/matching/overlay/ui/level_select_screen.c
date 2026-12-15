@@ -663,7 +663,7 @@ void level_select_treasures_panel_update(LevelSelectPanelCtx *pTexmatCtx, s32 te
         }
         mat_id = ((TexMatEntry *)texmat_table)[idx].mat_id;
         {
-            s32 base = (s32)inst_rec_tbl;
+            u32 base = inst_rec_tbl;
             rec = (InstRec *)(mat_id * sizeof(InstRec) + base);
         }
         w = rec->w;

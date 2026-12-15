@@ -11,15 +11,15 @@
 
 extern void sithWeapon_SetMountWait(f32 arg0);
 
-extern void sithWeapon_SetAimWait(s32 arg0, f32 arg1);
+extern void sithWeapon_SetAimWait(void *arg0, f32 arg1);
 extern s32 sithWeapon_SetWeaponModel();
 extern u32 slot_desc_res_ptr;
 extern s32 sithWeapon_ResetWeaponModel();
 extern void sithWeapon_ActivateWeapon(void *arg0, f32 arg1);
-extern f32 sithWeapon_DeactivateWeapon(s32 arg0);
+extern f32 sithWeapon_DeactivateWeapon(void *arg0);
 extern int sithWeapon_DeactivateCurrentWeapon();
 extern void sithWeapon_SetFireWait(SithThing *, f32);
-extern void *sithWeapon_FireProjectile(s32, s32, u16, s32, void *, void *, f32, s32, f32, f32);
+extern void *sithWeapon_FireProjectile(void *, void *, u16, s32, void *, void *, f32, s32, f32, f32);
 extern s32 slot_state_tbl_ptr;
 extern s32 sithWeapon_SelectWeapon();
 extern s32 sithInventory_IsWeapon();
@@ -51,7 +51,7 @@ void sithCogFunction_SetAimWait(s32 unusedSender, f32 deadlineDeltaSec, void *pT
     if ((pThing != NULL) & ((-1.0f) <= deadlineDeltaSec)) {
         u8 thingTypeByte = *((u8 *)&((SithThing *)pThing)->type);
         if ((thingTypeByte == 0xA) | (thingTypeByte == 2)) {
-            sithWeapon_SetAimWait((s32)pThing, deadlineDeltaSec);
+            sithWeapon_SetAimWait(pThing, deadlineDeltaSec);
         }
     }
 }
@@ -91,8 +91,8 @@ void sithCogFunction_ActivateWeapon(s32 unusedArg0, f32 timerDurationFloat, void
 /* --- member 5: sithCogFunction_DeactivateWeapon --- */
 /* @rodata_f32 0xbf800000=kRodata_get_thing_timer_elapsed_or_last_result_neg_one_f32 */
 
-f32 sithCogFunction_DeactivateWeapon(s32 unusedSender, s32 pThing) {
-    if (pThing != 0) {
+f32 sithCogFunction_DeactivateWeapon(s32 unusedSender, void *pThing) {
+    if (pThing != NULL) {
         return sithWeapon_DeactivateWeapon(pThing);
     }
     return (-1.0f);
@@ -100,10 +100,10 @@ f32 sithCogFunction_DeactivateWeapon(s32 unusedSender, s32 pThing) {
 
 /* --- member 6: sithCogFunction_DeactivateCurrentWeapon --- */
 
-void sithCogFunction_DeactivateCurrentWeapon(u32 unusedArg1,int target)
+void sithCogFunction_DeactivateCurrentWeapon(u32 unusedArg1,void *target)
 
 {
-  if (target != 0) {
+  if (target != NULL) {
     sithWeapon_DeactivateCurrentWeapon(target);
   }
   return;
@@ -123,13 +123,13 @@ void sithCogFunction_SetFireWait(s32 unusedSender, f32 duration, SithThing *pThi
 
 /* --- member 8: sithCogFunction_FireProjectile --- */
 
-s32 sithCogFunction_FireProjectile(s32 unusedSender, f32 autoAimFovZFloat, f32 autoAimFovXFloat, s32 fireFlags, f32 extraFloat, s32 pAimErrorVec, s32 pFireOffsetVec, s32 puppetSubMode, u16 fireSoundHandleU16, s32 pProjectileTemplateThing, s32 pShooterThing)
+s32 sithCogFunction_FireProjectile(s32 unusedSender, f32 autoAimFovZFloat, f32 autoAimFovXFloat, s32 fireFlags, f32 extraFloat, void *pAimErrorVec, void *pFireOffsetVec, s32 puppetSubMode, u16 fireSoundHandleU16, void *pProjectileTemplateThing, void *pShooterThing)
 {
   s32 projectileThingIdxOrMinus1;
   s32 projectileIdxOrMinus1;
   void *pProjectileThing;
  do { projectileThingIdxOrMinus1 = -1; } while (0);
-  if (pShooterThing != 0)
+  if (pShooterThing != NULL)
   {
     pProjectileThing = sithWeapon_FireProjectile(pShooterThing, pProjectileTemplateThing, fireSoundHandleU16, puppetSubMode, pFireOffsetVec, pAimErrorVec, extraFloat, fireFlags, autoAimFovXFloat, autoAimFovZFloat);
     projectileIdxOrMinus1 = -1;

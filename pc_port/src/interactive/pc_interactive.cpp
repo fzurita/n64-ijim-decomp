@@ -393,10 +393,15 @@ void latch_pad_state() {
         phx = (double)SDL_GetGamepadAxis(g_pad, SDL_GAMEPAD_AXIS_LEFTX) / 32768.0;
         phy = (double)SDL_GetGamepadAxis(g_pad, SDL_GAMEPAD_AXIS_LEFTY) / 32768.0;
     }
-    // ijim_pad_merge law: buttons OR; stick pad > keyboard (demo/script
-    // override lives in boot_main pad_ch0_state, above this latch).
+    // ijim_pad_merge law: buttons OR; stick uses gamepad when deflected,
+    // otherwise falls back to keyboard WASD/Numpad so keyboard movement
+    // keeps working even when a gamepad is connected.
     int8_t sx = ksx, sy = ksy;
-    if (have_pad) stick_map(phx, phy, &sx, &sy);
+    if (have_pad) {
+        int8_t psx = 0, psy = 0;
+        stick_map(phx, phy, &psx, &psy);
+        if (psx != 0 || psy != 0) { sx = psx; sy = psy; }
+    }
     uint16_t nb2 = (uint16_t)(btn | pbtn);
     // [ws2Window] input isolation: UI capture freezes guest pad input.
     const bool capture = g_ui_capture.load();
@@ -802,26 +807,26 @@ int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
     g_vi.store(vi_fields);
     g_submits.store(gfx_submits);
     test_hooks(vi_fields);
-    // Pump WITHOUT consuming: RT64's SDL event filter (installed on
-    // its window when the inspector exists) processes events into
-    // the inspector context as they are pumped; keyboard/gamepad
-    // state arrays update here. Never SDL_PollEvent: consuming
-    // would steal events from the filter queue.
-    SDL_PumpEvents();
-    // Window-close detection by PEEK (leaves events queued; the
-    // filter passes QUIT/CLOSE through untouched).
+    // Drain the SDL3 event queue on every poll.
+    // RT64's ApplicationWindow::sdlEventFilter is installed via
+    // SDL_SetEventFilter and runs synchronously INSIDE SDL_PumpEvents() /
+    // SDL_PushEvent() BEFORE an event enters the queue. Draining the queue
+    // afterwards never steals events from RT64's inspector, whereas leaving
+    // events un-drained caused gamepad/mouse motion to fill SDL3's 65k queue
+    // and made SDL_PeepEvents linearly scan 65k nodes on every poll (freezing
+    // the game in-game when moving around).
     {
         SDL_Event ev{};
         uint32_t wid = pc_gfx_window_id();
-        bool q = SDL_PeepEvents(&ev, 1, SDL_PEEKEVENT,
-                                SDL_EVENT_QUIT, SDL_EVENT_QUIT) > 0;
-        if (!q && wid &&
-            SDL_PeepEvents(&ev, 1, SDL_PEEKEVENT,
-                           SDL_EVENT_WINDOW_CLOSE_REQUESTED,
-                           SDL_EVENT_WINDOW_CLOSE_REQUESTED) > 0 &&
-            (uint32_t)ev.window.windowID == wid) {
-            std::fprintf(stderr, "[pc-interactive] RT64 window close requested (peek)\n");
-            q = true;
+        bool q = false;
+        while (SDL_PollEvent(&ev)) {
+            if (ev.type == SDL_EVENT_QUIT) {
+                q = true;
+            } else if (wid && ev.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED &&
+                       (uint32_t)ev.window.windowID == wid) {
+                std::fprintf(stderr, "[pc-interactive] RT64 window close requested\n");
+                q = true;
+            }
         }
         if (q) g_quit.store(true);
     }
