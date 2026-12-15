@@ -368,7 +368,7 @@ static void apply_clean_style(void)
 static void draw_controls_window(const play566_imgui_frame_info_t *info)
 {
     if (!g_ui.show_controls) return;
-    ImGui::SetNextWindowSize(ImVec2(480.0f, 390.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(500.0f, 510.0f), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("Controls & Gamepad", &g_ui.show_controls,
                       ImGuiWindowFlags_NoCollapse)) {
         ImGui::End();
@@ -396,10 +396,10 @@ static void draw_controls_window(const play566_imgui_frame_info_t *info)
     ImGui::Separator();
     if (g_ui.capture_act >= 0 && g_ui.capture_act < IJIM_ACT_COUNT) {
         ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.25f, 1.0f),
-                           "Listening for [%s]: press any keyboard key or gamepad button (ESC cancels)...",
+                           "Listening for [%s]: press a key, gamepad button, trigger, or right stick (ESC cancels)...",
                            ijim_bind_action_name(g_ui.capture_act));
     } else {
-        ImGui::TextDisabled("Click Rebind on any action to map a key or gamepad button.");
+        ImGui::TextDisabled("Click Rebind on any action to map a key, gamepad button, trigger, or right stick.");
     }
 
     if (ImGui::BeginTable("bindings_tbl", 3,
@@ -426,7 +426,7 @@ static void draw_controls_window(const play566_imgui_frame_info_t *info)
             const int pb = bd->b[a].pad_btn;
             const char *pn = (pb >= 0 && pb < SDL_GAMEPAD_BUTTON_COUNT)
                                  ? SDL_GetGamepadStringForButton((SDL_GamepadButton)pb)
-                                 : nullptr;
+                                 : ijim_pad_virtual_name(pb);
             snprintf(desc, sizeof desc, "%s%s%s%s%s",
                      (k0 && k0[0]) ? k0 : "-",
                      (k1 && k1[0]) ? " / " : "",
@@ -448,7 +448,7 @@ static void draw_controls_window(const play566_imgui_frame_info_t *info)
     }
 
     ImGui::Spacing();
-    ImGui::TextDisabled("C-Buttons: ; , . /   |   Stick: Gamepad Left Stick or WASD / Numpad | D-Pad: Arrows");
+    ImGui::TextDisabled("Analog Stick: Gamepad Left Stick or WASD / Numpad (2/4/6/8)");
     if (ImGui::Button("Reset Defaults")) {
         ijim_bindings_default(bd);
         g_ui.capture_act = -1;
@@ -938,6 +938,9 @@ int play566_imgui_handle_key_capture(SDL_Scancode sc)
         return 0;
     ijim_bindings *bd = ijim_rdp_be_menu_bindings();
     bd->b[g_ui.capture_act].key_sdl[0] = (int16_t)sc;
+    bd->b[g_ui.capture_act].key_sdl[1] = (int16_t)IJIM_BIND_NONE;
+    bd->b[g_ui.capture_act].key_x11[0] = IJIM_BIND_NONE;
+    bd->b[g_ui.capture_act].key_x11[1] = IJIM_BIND_NONE;
     save_bindings_disk(bd, g_ui.controls_status, sizeof g_ui.controls_status);
     g_ui.capture_act = -1;
     return 1;

@@ -2029,7 +2029,8 @@ struct XlibPlatform : PlatformBase
 				menu_load_cfg_locked();
 				static const uint16_t act_bit[IJIM_ACT_COUNT] = {
 					0x8000u, 0x4000u, 0x2000u, 0x1000u, 0x0020u,
-					0x0010u, 0x0800u, 0x0400u, 0x0200u, 0x0100u
+					0x0010u, 0x0800u, 0x0400u, 0x0200u, 0x0100u,
+					0x0008u, 0x0004u, 0x0002u, 0x0001u
 				};
 				/* [kbdUncond] UNCONDITIONAL split: 'w'/'a'/'s'/'d' bound
 				 * to a D-action row contribute the STICK only (below),
@@ -2046,10 +2047,6 @@ struct XlibPlatform : PlatformBase
 						b |= act_bit[a];
 				}
 			}
-			if (held(';')) b |= 0x0008u; /* CU */
-			if (held('.')) b |= 0x0004u; /* CD */
-			if (held(',')) b |= 0x0002u; /* CL */
-			if (held('/')) b |= 0x0001u; /* CR */
 			if (held(0xFFB6u /* KP_6 */) || held('d')) x = (int8_t)(x + 64);
 			if (held(0xFFB4u /* KP_4 */) || held('a')) x = (int8_t)(x - 64);
 			/* [kbdYFlip] wire Y FORWARD-positive (SD3; ares :408). */

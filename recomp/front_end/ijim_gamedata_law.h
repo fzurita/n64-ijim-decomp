@@ -274,9 +274,33 @@ enum ijim_bind_action {
 	IJIM_ACT_A = 0, IJIM_ACT_B, IJIM_ACT_Z, IJIM_ACT_START,
 	IJIM_ACT_L, IJIM_ACT_R,
 	IJIM_ACT_DUP, IJIM_ACT_DDOWN, IJIM_ACT_DLEFT, IJIM_ACT_DR,
+	IJIM_ACT_CUP, IJIM_ACT_CDOWN, IJIM_ACT_CLEFT, IJIM_ACT_CRIGHT,
 	IJIM_ACT_COUNT
 };
 #define IJIM_BIND_NONE (-1)
+
+/* Virtual gamepad input codes (above SDL_GAMEPAD_BUTTON_COUNT) for analog
+ * triggers and right-stick directions, usable anywhere pad_btn is stored. */
+#define IJIM_PAD_LTRIGGER  100
+#define IJIM_PAD_RTRIGGER  101
+#define IJIM_PAD_RSTICK_U  102
+#define IJIM_PAD_RSTICK_D  103
+#define IJIM_PAD_RSTICK_L  104
+#define IJIM_PAD_RSTICK_R  105
+
+static inline const char *ijim_pad_virtual_name(int code)
+{
+	switch (code)
+	{
+	case IJIM_PAD_LTRIGGER: return "LT";
+	case IJIM_PAD_RTRIGGER: return "RT";
+	case IJIM_PAD_RSTICK_U: return "R-Stick Up";
+	case IJIM_PAD_RSTICK_D: return "R-Stick Down";
+	case IJIM_PAD_RSTICK_L: return "R-Stick Left";
+	case IJIM_PAD_RSTICK_R: return "R-Stick Right";
+	default:                return NULL;
+	}
+}
 
 typedef struct ijim_binding
 {
@@ -313,11 +337,15 @@ static inline const char *ijim_bind_action_name(int act)
 	case IJIM_ACT_START: return "START";
 	case IJIM_ACT_L:     return "L";
 	case IJIM_ACT_R:     return "R";
-	case IJIM_ACT_DUP:   return "D-UP";
-	case IJIM_ACT_DDOWN: return "D-DOWN";
-	case IJIM_ACT_DLEFT: return "D-LEFT";
-	case IJIM_ACT_DR:    return "D-RIGHT";
-	default:             return "?";
+	case IJIM_ACT_DUP:    return "D-UP";
+	case IJIM_ACT_DDOWN:  return "D-DOWN";
+	case IJIM_ACT_DLEFT:  return "D-LEFT";
+	case IJIM_ACT_DR:     return "D-RIGHT";
+	case IJIM_ACT_CUP:    return "C-UP";
+	case IJIM_ACT_CDOWN:  return "C-DOWN";
+	case IJIM_ACT_CLEFT:  return "C-LEFT";
+	case IJIM_ACT_CRIGHT: return "C-RIGHT";
+	default:              return "?";
 	}
 }
 
