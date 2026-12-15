@@ -199,7 +199,7 @@ typedef struct {
      * layout is 10 slots: rbx,rbp,rdi,rsi,r12,r13,r14,r15,rsp,rip.
      * Slot indices go through PC_FIBER_IDX_* below (single definition). */
 #ifdef _WIN32
-    uint64_t fiber_ctx[10];
+    uint64_t fiber_ctx[32];
 #else
     uint64_t fiber_ctx[8];
 #endif
@@ -218,6 +218,32 @@ typedef struct {
 #define PC_LOW_STACK_SLOTS  64
 static uint8_t g_low_stack_used[PC_LOW_STACK_SLOTS];
 static pthread_mutex_t g_low_stack_mu = PTHREAD_MUTEX_INITIALIZER;
+#ifdef _WIN32
+static uint8_t g_low_stack_reserved[PC_LOW_STACK_SLOTS];
+
+/* Pre-reserve every free 4 MiB slot in [0x20000000, 0x30000000) during early
+ * boot (before SDL3 / Vulkan / audio drivers initialize) so OS and GPU driver
+ * allocations can never eat into the <2 GiB guest fiber stack pool. Per-slot
+ * reservation tolerates any pre-existing Windows heap inside the range. */
+void pc_hle_reserve_low_stack_pool(void)
+{
+    int count = 0;
+    for (int i = 0; i < PC_LOW_STACK_SLOTS; i++) {
+        if (g_low_stack_reserved[i]) { count++; continue; }
+        uintptr_t addr = (uintptr_t)PC_LOW_STACK_BASE +
+                         (uintptr_t)i * (uintptr_t)PC_LOW_STACK_SIZE;
+        void *r = VirtualAlloc((LPVOID)addr, PC_LOW_STACK_SIZE,
+                               MEM_RESERVE, PAGE_NOACCESS);
+        if (r == (void *)addr) {
+            g_low_stack_reserved[i] = 1;
+            count++;
+        }
+    }
+    if (pc_verbose())
+        fprintf(stderr, "[pc_hle_thread] pre-reserved %d/%d <2 GiB stack slots\n",
+                count, PC_LOW_STACK_SLOTS);
+}
+#endif
 
 static void *low_stack_alloc(int *slot_out)
 {
@@ -228,16 +254,26 @@ static void *low_stack_alloc(int *slot_out)
         uintptr_t addr = (uintptr_t)PC_LOW_STACK_BASE +
                          (uintptr_t)i * (uintptr_t)PC_LOW_STACK_SIZE;
 #ifdef _WIN32
-        /* [pcWinDeploy] VirtualAlloc at a fixed hint fails cleanly when
-         * the range is occupied — the MAP_FIXED_NOREPLACE analogue. */
-        void *p = VirtualAlloc((LPVOID)addr, PC_LOW_STACK_SIZE,
-                               MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
-        if (!p || p != (LPVOID)addr)
-            continue;
-        DWORD old_prot = 0;
-        if (!VirtualProtect(p, PC_LOW_STACK_GUARD, PAGE_NOACCESS, &old_prot)) {
-            VirtualFree(p, 0, MEM_RELEASE);
-            continue;
+        void *p = NULL;
+        if (g_low_stack_reserved[i]) {
+            /* Commit above the 4 KiB guard page inside the pre-reserved slot. */
+            void *c = VirtualAlloc((LPVOID)(addr + PC_LOW_STACK_GUARD),
+                                   PC_LOW_STACK_SIZE - PC_LOW_STACK_GUARD,
+                                   MEM_COMMIT, PAGE_READWRITE);
+            if (!c)
+                continue;
+            p = (void *)addr;
+        } else {
+            /* Fallback: VirtualAlloc at a fixed hint fails cleanly when occupied. */
+            p = VirtualAlloc((LPVOID)addr, PC_LOW_STACK_SIZE,
+                             MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+            if (!p || p != (LPVOID)addr)
+                continue;
+            DWORD old_prot = 0;
+            if (!VirtualProtect(p, PC_LOW_STACK_GUARD, PAGE_NOACCESS, &old_prot)) {
+                VirtualFree(p, 0, MEM_RELEASE);
+                continue;
+            }
         }
 #else
         void *p = mmap((void *)addr, PC_LOW_STACK_SIZE,
@@ -270,7 +306,12 @@ static void low_stack_free(void *base, int slot)
     if (!base)
         return;
 #ifdef _WIN32
-    VirtualFree(base, 0, MEM_RELEASE);
+    if (slot >= 0 && slot < PC_LOW_STACK_SLOTS && g_low_stack_reserved[slot]) {
+        VirtualFree((char *)base + PC_LOW_STACK_GUARD,
+                    PC_LOW_STACK_SIZE - PC_LOW_STACK_GUARD, MEM_DECOMMIT);
+    } else {
+        VirtualFree(base, 0, MEM_RELEASE);
+    }
 #else
     munmap(base, PC_LOW_STACK_SIZE);
 #endif
@@ -364,8 +405,8 @@ static uint64_t g_quantum_epoch = 1;
 static uint64_t g_quantum_clean_epoch;
 static uint64_t g_live_fiber_mask; /* bit i = g_reg[i] is spawned && !exited && !destroyed */
 #ifdef _WIN32
-static uint64_t g_sched_ctx[10];
-static uint64_t g_dead_ctx[10];
+static uint64_t g_sched_ctx[32];
+static uint64_t g_dead_ctx[32];
 #else
 static uint64_t g_sched_ctx[8];
 static uint64_t g_dead_ctx[8];
@@ -2455,9 +2496,11 @@ void os_start_thread(void *t)
         memset(r->fiber_ctx, 0, sizeof(r->fiber_ctx));
         /* [pcWinDeploy] ctx slot indices per ABI (see fiber_ctx layout). */
 #ifdef _WIN32
-        r->fiber_ctx[4] = (uint64_t)(uintptr_t)r; /* r12 = reg_t * */
-        r->fiber_ctx[8] = (uint64_t)sp_top;       /* rsp (16B aligned) */
-        r->fiber_ctx[9] = (uint64_t)(uintptr_t)&pc_fiber_trampoline_asm;
+        r->fiber_ctx[4]  = (uint64_t)(uintptr_t)r; /* r12 = reg_t * */
+        r->fiber_ctx[8]  = (uint64_t)sp_top;       /* rsp (16B aligned) */
+        r->fiber_ctx[9]  = (uint64_t)(uintptr_t)&pc_fiber_trampoline_asm;
+        r->fiber_ctx[10] = (uint64_t)((uintptr_t)sbase + PC_LOW_STACK_SIZE);  /* TEB StackBase */
+        r->fiber_ctx[11] = (uint64_t)((uintptr_t)sbase + PC_LOW_STACK_GUARD); /* TEB StackLimit */
 #else
         r->fiber_ctx[2] = (uint64_t)(uintptr_t)r; /* %r12 = reg_t * */
         r->fiber_ctx[6] = (uint64_t)sp_top;       /* %rsp (16B aligned) */

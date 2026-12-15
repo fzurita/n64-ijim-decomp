@@ -42,9 +42,9 @@ rm -rf "$DEST/src/contrib/mupen64plus-win32-deps" \
        "$DEST/src/contrib/zstd/tests" \
        "$DEST/src/contrib/zstd/programs" \
        "$DEST/src/contrib/zstd/examples"
-rm -f "$DEST/src/contrib/dxc/bin/x64/dxcompiler.dll" \
-      "$DEST/src/contrib/dxc/bin/x64/dxil.dll" \
-      "$DEST/src/contrib/dxc/bin/x64/dxc.exe" \
+# Keep dxcompiler.dll and dxil.dll so Windows / MinGW cross-builds can stage
+# them alongside pc_port_boot.exe automatically (RT64 D3D12 runtime dep).
+rm -f "$DEST/src/contrib/dxc/bin/x64/dxc.exe" \
       "$DEST/src/contrib/dxc/bin/x64/dxc-macos" \
       "$DEST/src/contrib/dxc/lib/x64/libdxcompiler.dylib"
 find "$DEST/src/contrib" \( -name premake5 -o -name premake5.exe \) -delete

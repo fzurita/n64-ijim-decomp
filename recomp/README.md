@@ -63,6 +63,33 @@ ctest --test-dir recomp/build --output-on-failure
 
 *(Even without generating `gen/recomp/ijim_game.c`, running `cmake -S recomp -B recomp/build -G Ninja && cmake --build recomp/build -j3 && ctest --test-dir recomp/build` compiles all host runtime libraries and executes all 10 pure-substrate unit tests.)*
 
+### 5. Windows x86_64 Cross-Build from Linux (MinGW)
+
+Requires `sudo apt-get install -y mingw-w64`, Khronos Vulkan headers (`/usr/include/vulkan` or a Vulkan SDK), and a MinGW x86_64 SDL3 prefix (`SDL3.dll` + `libSDL3.dll.a` + `include/`):
+
+```bash
+# Generate the MinGW Vulkan import library from the checked-in Khronos export list:
+mkdir -p recomp/build_win_deps
+x86_64-w64-mingw32-dlltool -d recomp/winport/vulkan-1.def \
+  -l recomp/build_win_deps/libvulkan-1.a --as=x86_64-w64-mingw32-as
+
+cmake -S recomp -B recomp/build_win -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE=recomp/cmake/toolchain-mingw-posix.cmake \
+  -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DCMAKE_C_FLAGS_RELWITHDEBINFO="-O2 -g" \
+  -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="-O2 -g" \
+  -DIJIM_ENABLE_RDP_BACKEND=ON -DIJIM_PLAY566_SDL=ON \
+  -DIJIM_PRDP_SHADER_DIR_WINDOWS=shaders \
+  -DVulkan_INCLUDE_DIR=/usr/include \
+  -DVulkan_LIBRARY="$PWD/recomp/build_win_deps/libvulkan-1.a" \
+  -DIJIM_PLAY566_SDL_LIB=/path/to/sdl3-win/x86_64-w64-mingw32/lib/libSDL3.dll.a \
+  -DIJIM_PLAY566_SDL_INC=/path/to/sdl3-win/x86_64-w64-mingw32/include
+cmake --build recomp/build_win -j3 --target ijim_v2_exec
+x86_64-w64-mingw32-strip --strip-debug recomp/build_win/src/app/ijim_v2_exec.exe
+```
+
+Stage `ijim_v2_exec.exe`, `ijim_game.elf`, `SDL3.dll`, and a merged `shaders/` directory containing both `recomp/third_party/prdp_src/parallel-rdp/shaders/` and `recomp/third_party/prdp_src/Granite/assets/shaders/` (providing `shaders/inc/debug_channel.h`), then launch with `GRANITE_DEFAULT_BUILTIN_DIRECTORY=%~dp0` and `IJIM_PLAY566_INTERACTIVE=1`.
+
 ## Running `ijim_v2_exec`
 
 ```bash
