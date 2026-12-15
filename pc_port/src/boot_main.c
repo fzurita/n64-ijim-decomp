@@ -2852,11 +2852,19 @@ int pc_virtual_advance_next_event(void)
      * quiescence with tok_mu held -- rendering freezes virtual time for
      * the frame duration, guest-visible order unchanged). Render is
      * throttled to ~60fps wall inside pc_interactive_poll. */
-    if (g_interactive_on && g_fiber_mode &&
-        pc_interactive_poll(g_vi_ticks, pc_gfx_submitted_count())) {
-        fprintf(stderr, "[pc-interactive] quit requested at vi=%u (fiber driver)\n", g_vi_ticks);
-        g_run = 0;
-        return 0;
+    if (g_interactive_on && g_fiber_mode) {
+        /* Poll SDL3 once per VI field (60 Hz) instead of on every sub-field
+         * AI/SP event (~300 Hz), keeping input latency <= 16 ms while avoiding
+         * redundant Win32/SDL message-pump overhead. */
+        static unsigned s_last_poll_vi = ~0u;
+        if (g_vi_ticks != s_last_poll_vi) {
+            s_last_poll_vi = g_vi_ticks;
+            if (pc_interactive_poll(g_vi_ticks, pc_gfx_submitted_count())) {
+                fprintf(stderr, "[pc-interactive] quit requested at vi=%u (fiber driver)\n", g_vi_ticks);
+                g_run = 0;
+                return 0;
+            }
+        }
     }
 #endif
     if (g_target_vi_fields > 0 && g_vi_ticks >= g_target_vi_fields) {
