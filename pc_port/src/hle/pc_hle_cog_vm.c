@@ -324,14 +324,38 @@ static inline void vm_assign_sym(CogVmState *vm, uint32_t sym_idx)
     }
 }
 
+/* Reentrant <2GiB guest-VA value stack pool inside committed KUSEG
+ * [0x40000000,0x48000000) (0x47F80000..0x47F80400, 16 nested levels x 64 B = 1 KiB).
+ * Committed RW on BOTH Linux and Windows (above RCP shadow MMIO 0x43..0x46xxxxxx).
+ * Guarantees &vm.s_vals[sp] ALWAYS fits in a 32-bit guest VA even when
+ * cog_program_step is invoked from a 64-bit host stack (e.g. FIBERS=0,
+ * Win64 main thread, or unit tests). */
+#define COG_VM_STACK_POOL_VA   0x47F80000u
+#define COG_VM_MAX_NEST_DEPTH  16u
+static uint32_t g_cog_vm_nest_depth = 0u;
+
 /* Strong definition overriding weak stub in pc_hle_closure_stubs.c */
 void cog_program_step(void *rec_ptr)
 {
     if (!rec_ptr) return;
 
-    uint32_t stack_vals[16];
+    uint32_t stack_vals_fallback[16];
     uint8_t  stack_types[16];
-    memset(stack_vals, 0, sizeof(stack_vals));
+    uint32_t *stack_vals;
+    int used_pool = 0;
+
+    if ((uintptr_t)stack_vals_fallback >= 0x10000ULL &&
+        (uintptr_t)stack_vals_fallback < 0xC0000000ULL) {
+        /* Already on a <3 GiB fiber stack (0x20000000..0x30000000) or guest window. */
+        stack_vals = stack_vals_fallback;
+    } else if (g_cog_vm_nest_depth < COG_VM_MAX_NEST_DEPTH) {
+        stack_vals = (uint32_t *)(uintptr_t)(COG_VM_STACK_POOL_VA + g_cog_vm_nest_depth * 64u);
+        g_cog_vm_nest_depth++;
+        used_pool = 1;
+    } else {
+        stack_vals = stack_vals_fallback;
+    }
+    memset(stack_vals, 0, 16u * sizeof(uint32_t));
     memset(stack_types, 0, sizeof(stack_types));
 
     uint8_t *rec = (uint8_t *)rec_ptr;
@@ -683,5 +707,8 @@ void cog_program_step(void *rec_ptr)
         rec[0x11] = 1;
         rec[0x19] = t;
         *(uint32_t *)(rec + 0x1C) = v;
+    }
+    if (used_pool) {
+        g_cog_vm_nest_depth--;
     }
 }

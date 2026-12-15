@@ -214,7 +214,7 @@ extern u8 tile_map_ready_latch;
 extern u32 texmat_table;
 extern u32 inst_rec_tbl;
 extern u8 save_slot_unlocked_level_calc();
-extern HobModel *grid_node_constructor(char *, char *, s32, s32, s32, s32, s32, s32);
+extern HobModel *grid_node_constructor(char *, char *, s32, s32, s32, s32, s32, void *);
 extern void packed_three_char_code_decode(void *src, char *out);
 extern TitleSaveSlotCode g_title_save_slot_codes[3];
 extern void rot_matrix_angle_fill(void *, f32);

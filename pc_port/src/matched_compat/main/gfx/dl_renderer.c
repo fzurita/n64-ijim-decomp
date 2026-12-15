@@ -62,8 +62,13 @@ extern u16 g_dl_segment_stack_count;
 typedef union RingCounter {
     s32 w;
     struct {
+#ifdef PC_PORT
+        u16 lo;
+        u16 hi;
+#else
         u16 hi;
         u16 lo;
+#endif
     } h;
 } RingCounter;
 typedef struct LightPool {
@@ -1554,16 +1559,22 @@ void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void
             while (F5_PTR_GET(te4_cursor, MeshPart) != 0) {
                 if (!(F5_PTR_GET(te4_cursor, MeshPart)->render_flags & 8) && !(F5_PTR_GET(te4_cursor, MeshPart)->flags & 0x100000) && (F5_PTR_GET(te4_cursor, MeshPart)->draw_enable != 0 || ctx->force_draw != 0)) {
                     u32 flags_c;
-                    F5_PTR_GET(te4_cursor, MeshPart)->packed_xform &= 0xF000FFFF;
+                    /* [pc_port] On BE MIPS, packed_xform (+0x2C) holds two u16s:
+                     * +0x2C = {flags[15:12] | xform_idx[11:0]} (read by seal_tail_consumer)
+                     * +0x2E = inst_slot_idx (coldtbl chain head, 0xFFFF = empty).
+                     * On LE x86-64, shifting into bits 31..16 of the u32 clobbered
+                     * +0x2E (inst_slot_idx) with cnt and left +0x2C (xform_idx) zero,
+                     * breaking lighting AND corrupting the coldtbl freelist into a cycle! */
+                    ((u16 *)&F5_PTR_GET(te4_cursor, MeshPart)->packed_xform)[0] &= 0xF000U;
                     if (first != 0) {
                         s32 cnt;
                         c_memcpy(F5_PTR_GET(xform_rec_array_base_pp, u8) + g_dl_xform_rec_counter.w * 0x30, local_rsp, 0x30);
                         cnt = g_dl_xform_rec_counter.w;
                         first = 0;
-                        F5_PTR_GET(te4_cursor, MeshPart)->packed_xform |= cnt << 16;
+                        ((u16 *)&F5_PTR_GET(te4_cursor, MeshPart)->packed_xform)[0] |= (u16)cnt;
                         g_dl_xform_rec_counter.w = cnt + 1;
                     } else {
-                        F5_PTR_GET(te4_cursor, MeshPart)->packed_xform |= (g_dl_xform_rec_counter.w - 1) << 16;
+                        ((u16 *)&F5_PTR_GET(te4_cursor, MeshPart)->packed_xform)[0] |= (u16)(g_dl_xform_rec_counter.w - 1);
                     }
                     flags_c = F5_PTR_GET(te4_cursor, MeshPart)->render_flags;
                     F5_PTR_GET(te4_cursor, MeshPart)->xform_parent = (flags_c & 2) ? (u16)g_dl_saved_xform_parent :
@@ -4364,14 +4375,18 @@ emit_cached_dl:
         } else {
             tile_stream_emit(F5_PTR(void, ctxHandleWord), pHobNode, 1U, thngRec);
         }
-        pHobNode->u2c.state_word |= 0x20000000;
+        /* [pc_port] On BE MIPS, u2c.state_word bit 29 (0x20000000) is bit 13
+         * (0x2000) of the high u16 pad_2c (+0x2C), leaving inst_slot_idx (+0x2E)
+         * untouched. On LE x86-64, touching state_word bit 29 corrupted
+         * inst_slot_idx (turning 0xFFFF into 0xDFFF on clear and triggering
+         * false matches on every empty 0xFFFF node!). */
+        pHobNode->u2c.slot.pad_2c |= 0x2000;
     } else if ((thngFlagsWord & 0x18) == 0x18) {
         pHobNode = thngRec;
         goto emit_cached_dl;
     } else {
-        stateWord = thngRec->u2c.state_word;
-        if (stateWord & 0x20000000) {
-            *(s32 *)&thngRec->u2c.state_word = stateWord & 0xDFFFFFFF;
+        if (thngRec->u2c.slot.pad_2c & 0x2000) {
+            thngRec->u2c.slot.pad_2c &= (u16)~0x2000;
             if (commit_generation_counter == thngRec->frame_id) {
                 pHobNode = F5_PTR_GET(thngRec->target, HobNode);
                 goto emit_cached_dl;
@@ -5343,8 +5358,13 @@ typedef struct
     u32 flags;
     struct 
     {
+#ifdef PC_PORT
+      u16 f2;
+      u16 f0;
+#else
       u16 f0;
       u16 f2;
+#endif
     } h;
   } u0;
   u16 mat_idx;
@@ -5375,8 +5395,13 @@ typedef struct
     s32 f5C;
     struct 
     {
+#ifdef PC_PORT
+      u8 f5F;
+      u8 pad5C[3];
+#else
       u8 pad5C[3];
       u8 f5F;
+#endif
     } b;
   } u5C;
 } HobBuilderModel;

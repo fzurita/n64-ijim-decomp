@@ -700,10 +700,17 @@ union
     u32 w;
     struct 
     {
+#ifdef PC_PORT
+      u8 b3;
+      u8 b2;
+      u8 b1;
+      u8 b0;
+#else
       u8 b0;
       u8 b1;
       u8 b2;
       u8 b3;
+#endif
     } b;
   } scale_flags_view;
   s32 bfsScore;

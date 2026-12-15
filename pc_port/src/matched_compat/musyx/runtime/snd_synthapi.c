@@ -190,10 +190,10 @@ s32 sndFXPedal(u32 vid, u8 ped) {
 /* --- member 4: sndSetHooks --- */
 
 
-void sndSetHooks(void)
+void sndSetHooks(void *hooks)
 
 {
-  hwSetHooks();
+  hwSetHooks(hooks);
   return;
 }
 
@@ -623,20 +623,20 @@ void synthSetStudioVolume(u8 studio_idx_byte,u8 volume_byte)
 /* --- member 33: synthAddStudioCallback --- */
 /* musyx: snd_synthapi.c (synthAddStudioCallback) */
 
-void synthAddStudioCallback(u8 forwarded_studio_arg)
+void synthAddStudioCallback(u8 forwarded_studio_arg, void *cb)
 
 {
-  hwAddStudioCallback(forwarded_studio_arg);
+  hwAddStudioCallback(forwarded_studio_arg, cb);
   return;
 }
 
 /* --- member 34: synthRemoveStudioCallback --- */
 /* musyx: snd_synthapi.c (synthRemoveStudioCallback) */
 
-void synthRemoveStudioCallback(u8 forwarded_studio_arg)
+void synthRemoveStudioCallback(u8 forwarded_studio_arg, void *cb)
 
 {
-  hwRemoveStudioCallback(forwarded_studio_arg);
+  hwRemoveStudioCallback(forwarded_studio_arg, cb);
   return;
 }
 

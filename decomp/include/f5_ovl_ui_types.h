@@ -821,8 +821,13 @@ typedef union FadeColor {
   s32 w;
   struct 
   {
+#ifdef PC_PORT
+    u8 color_r;
+    u8 pad0[3];
+#else
     u8 pad0[3];
     u8 color_r;
+#endif
   } b;
 } FadeColor;
 

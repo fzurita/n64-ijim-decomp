@@ -2923,10 +2923,17 @@ struct Rs3dLoScenePool {
 
 struct Rs3dLoSceneStepCtx {
     u8 pad_0[0x84C];
+#ifdef PC_PORT
+    u8 menu_lock_flag;
+    u8 quit_flag;
+    u8 exit_flag;
+    u8 save_exit_flag;
+#else
     u32 menu_lock_flag : 8;
     u32 quit_flag : 8;
     u32 exit_flag : 8;
     u32 save_exit_flag : 8;
+#endif
 };
 
 struct Rs3dLoScratch {

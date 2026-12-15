@@ -1639,8 +1639,13 @@ typedef struct AudioChanSlot {
     /* 0x2C */ f32 fade_vol;
     /* 0x30 */ f32 fade_dur;
     /* 0x34 */ f32 pitch;
+#ifdef PC_PORT
+    /* 0x38 */ union { s16 w; struct { u8 lo; u8 hi; } b; } pan_l;
+    /* 0x3A */ union { s16 w; struct { u8 lo; u8 hi; } b; } pan_r;
+#else
     /* 0x38 */ union { s16 w; struct { u8 hi; u8 lo; } b; } pan_l;
     /* 0x3A */ union { s16 w; struct { u8 hi; u8 lo; } b; } pan_r;
+#endif
     /* 0x3C */ u32 actor;
     /* 0x40 */ F5Vec3f pos;
     /* 0x4C */ u16 sound_id;
@@ -1697,7 +1702,11 @@ typedef struct SithWpNode {
 typedef struct SithActiveAnimEntry {
     /* 0x00 */ s32 id;
     /* 0x04 */ s32 flags;
+#ifdef PC_PORT
+    /* 0x08 */ union { u32 sith_player_control_block_ptr; struct { u16 task_register_u16; u16 pad_8; } h; } control_ptr_view;
+#else
     /* 0x08 */ union { u32 sith_player_control_block_ptr; struct { u16 pad_8; u16 task_register_u16; } h; } control_ptr_view;
+#endif
     /* 0x0C */ u32 sub;
     /* 0x10 */ u32 thing;
     /* 0x14 */ s32 prev_surf;

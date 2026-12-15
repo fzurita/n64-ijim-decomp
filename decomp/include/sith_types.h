@@ -271,7 +271,11 @@ struct sSithThing {
     u8 pad_B9[0x3];    /* 0xB9 */
     u16 attachFlags;      /* 0xBC PC SithAttach.flags (SURFACE1/THINGFACE2/THING4/NOMOVE8/CLIMB0x10/TAIL0x40) */
     u16 surfDistScaled;      /* 0xBE */
+#ifdef PC_PORT
+    union { u32 surfIdx; s32 surfIdx_s; struct { u16 _surfIdx_lo; u16 surfIdx_h; }; } surfIdxU; /* 0xC0 */
+#else
     union { u32 surfIdx; s32 surfIdx_s; u16 surfIdx_h; } surfIdxU; /* 0xC0 */
+#endif
     s16 attachOffX;      /* 0xC4 */
     s16 attachOffY;      /* 0xC6 */
     s16 attachOffZ;      /* 0xC8 */
@@ -388,8 +392,13 @@ struct sSithAIClass {
     s32 attackDelayMsec;     /* 0x70 */
     s32 intArg2;     /* 0x74 */
     s32 intArg3;     /* 0x78 */
+#ifdef PC_PORT
+    u8 allowBackApproach; /* 0x7C: low byte of swap32'd s32 at +0x7C */
+    u8 pad_7C[0x3];
+#else
     u8 pad_7C[0x3];   /* 0x7C */
     u8 allowBackApproach;      /* 0x7F */
+#endif
     s32 intArg5;     /* 0x80 */
     s32 weaponNum_i6;     /* 0x84 */
     s32 intArg7;     /* 0x88 */
@@ -710,11 +719,20 @@ typedef struct sSithAIClassN64 {
 
 /* N64 AI class byte view (0x06/0x07 overlap in sithAI_Create) */
 typedef struct sSithAIClassHeader {
+#ifdef PC_PORT
+    u8 pad_00[4];
+    union {
+        u16 baseSubIdx;
+        struct { u8 puppetSubByte; u8 pad_05; } b;
+    } sub_u;
+    u8 pad_06[2];
+#else
     u8 pad_00[6];
     union {
         u16 baseSubIdx;
         struct { u8 pad_06; u8 puppetSubByte; } b;
     } sub_u;
+#endif
     u8 pad_08[0x24];
     u8 numInstincts;       /* 0x2C */
 } SithAIClassHeader;

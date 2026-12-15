@@ -921,15 +921,53 @@ static void swap_sith_thing_one(uint8_t *buf, size_t sz, size_t off)
     swap16_span(buf, sz, off + 0x0BC, 2);   /* attachFlags, surfDistScaled */
     swap32_at(buf, sz, off + 0x0C0);        /* surfIdx */
     swap16_span(buf, sz, off + 0x0C4, 3);   /* attachOffX/Y/Z */
-    swap32_span(buf, sz, off + 0x0CC, 27);  /* +0x0CC..+0x137: count_s32..eyeOffset */
-    swap16_span(buf, sz, off + 0x138, 4);   /* +0x138..+0x13F: 4 x s16 head angle limits */
-    swap32_span(buf, sz, off + 0x140, 3);   /* +0x140..+0x14B: fireOffset */
-    swap16_at(buf, sz, off + 0x14E);        /* slotId */
-    swap32_at(buf, sz, off + 0x150);        /* parent */
-    /* +0x154..+0x155: flags_u8, puppet_mode_view raw */
-    swap16_at(buf, sz, off + 0x156);        /* aiArmedModeState */
-    /* +0x158..+0x15B: aiState, pad, base_fwd_fld, pad raw */
-    swap32_span(buf, sz, off + 0x15C, 5);   /* +0x15C..+0x16F: secWeapon timers */
+    swap32_span(buf, sz, off + 0x0CC, 14);  /* +0x0CC..+0x103: count_s32..pShadowNodes */
+    /* +0x104..+0x173 is a type-specific union keyed by SithThing.type (+0x004):
+     *   type==3  (WEAPON):    +0x104..+0x127 9x u32/f32, +0x128 u16 explodeTemplateIdx, +0x12A u8 ricochetCount
+     *   type==6  (EXPLOSION): +0x104..+0x107 2x u16 (flags, child_tmpl_id),
+     *                         +0x108..+0x14B 17x u32/f32 (timers, damage, from_pos/to_pos, spawned_ptr),
+     *                         +0x14C..+0x16F 18x u16 (sprite_tmpl_id, sub_actor_id, child_template_ids[16])
+     *   type==11 (PARTICLE):  +0x104..+0x11F 7x u32/f32, +0x120 u8 particleStyle raw, +0x124..+0x137 5x u32/f32
+     *   type==13 (SPRITE):    +0x104 u32 pOwnerThing, +0x108..+0x10F u8 color/joint bytes raw, +0x110..+0x137 10x u32/f32
+     *   default  (ACTOR/PLAYER/etc.): +0x104..+0x137 13x u32/f32, +0x138..+0x13F 4x s16 head limits,
+     *                         +0x140..+0x14B 3x f32 fireOffset, +0x14C u16 explodeTemplateIdx,
+     *                         +0x14E s16 slotId, +0x150 u32 parent, +0x156 s16 aiArmedModeState,
+     *                         +0x15C..+0x16F 5x f32 secWeapon timers */
+    switch (buf[off + 4]) {
+    case 3: /* SITH_THING_WEAPON */
+        swap32_span(buf, sz, off + 0x104, 9);   /* +0x104..+0x127 */
+        swap16_at(buf, sz, off + 0x128);        /* explodeTemplateIdx */
+        /* +0x12A ricochetCount (u8), +0x12B pad raw */
+        swap32_span(buf, sz, off + 0x12C, 3);   /* +0x12C..+0x137 */
+        break;
+    case 6: /* SITH_THING_EXPLOSION */
+        swap16_span(buf, sz, off + 0x104, 2);   /* flags_u16, child_template_id_u16 */
+        swap32_span(buf, sz, off + 0x108, 17);  /* +0x108..+0x14B: timers, damage, from/to pos, ptr */
+        swap16_span(buf, sz, off + 0x14C, 18);  /* +0x14C..+0x16F: sprite_tmpl, sub_actor, child_tmpls[16] */
+        break;
+    case 11: /* SITH_THING_PARTICLE */
+        swap32_span(buf, sz, off + 0x104, 7);   /* +0x104..+0x11F */
+        /* +0x120 particleStyle (u8) raw */
+        swap32_span(buf, sz, off + 0x124, 5);   /* +0x124..+0x137 */
+        break;
+    case 13: /* SITH_THING_SPRITE */
+        swap32_at(buf, sz, off + 0x104);        /* pOwnerThing */
+        /* +0x108..+0x10F jointIdx / RGBA color bytes raw */
+        swap32_span(buf, sz, off + 0x110, 10);  /* +0x110..+0x137 */
+        break;
+    default:
+        swap32_span(buf, sz, off + 0x104, 13);  /* +0x104..+0x137: flags2..eyeOffset */
+        swap16_span(buf, sz, off + 0x138, 4);   /* +0x138..+0x13F: 4 x s16 head angle limits */
+        swap32_span(buf, sz, off + 0x140, 3);   /* +0x140..+0x14B: fireOffset */
+        swap16_at(buf, sz, off + 0x14C);        /* explodeTemplateIdx */
+        swap16_at(buf, sz, off + 0x14E);        /* slotId */
+        swap32_at(buf, sz, off + 0x150);        /* parent */
+        /* +0x154..+0x155: flags_u8, puppet_mode_view raw */
+        swap16_at(buf, sz, off + 0x156);        /* aiArmedModeState */
+        /* +0x158..+0x15B: aiState, pad, base_fwd_fld, pad raw */
+        swap32_span(buf, sz, off + 0x15C, 5);   /* +0x15C..+0x16F: secWeapon timers */
+        break;
+    }
     /* +0x170..+0x173: selected/cur/deselectedWeaponID, weaponSwapRefNum raw */
     swap32_span(buf, sz, off + 0x174, 30);  /* +0x174..+0x1EB: weaponVec..phys..v_d_z */
     /* +0x1EC..+0x1F3: motionFlags, pad, p_obj_byte, numEntries, curEntryIdx, pad raw */

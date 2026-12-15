@@ -87,7 +87,7 @@ void sithPhysics_FindFloor(SithThing *pThing, u8 findFlagByte) {
     f184 = pThing->flags3U.flags3_s;
     if (*f24 & 2) {
         if (pThing->type == 0xA) {
-            sithPhysics_FindWaterSurface();
+            sithPhysics_FindWaterSurface(pThing);
         }
         return;
     }
@@ -303,7 +303,8 @@ void sithPhysics_UpdateThing(SithThing *pThing, f32 secDeltaTime) {
     }
     if (!(physFlags & 0x02000000)) {
         pInSector = F5_PTR(SithPhysicsUpdateFlags, pThing->inSector.pInSector);
-        if (pInSector->w & 0x01020000) {
+        /* [pc_port LE] SithSectorRec +0x00 is u16 flags (swapped16); BE u32 & 0x01020000 tests u16 & 0x0102. */
+        if (pInSector->h & 0x0102u) {
             if (pThing->type != 0xA && (pInSector->h & 0x100)) {
                 sithPhysics_UpdateThingPhysics(pThing, secDeltaTime);
                 return;
@@ -463,7 +464,7 @@ void sithPhysics_UpdateAttachedThingPhysics(SithThing *pThing, f32 secDeltaTime)
     if ((((pThing->moveStatusU.moveStatus == 0x3E) || (pThing->moveStatusU.moveStatus == 0x5A)) && (((sithPhysics_ResetThingMovement(pThing), ((void *) pThing) == (F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(void)), void)))) || (pThing->flags2U.flags2 & 0x10000))) && (!(pThing->flags3U.flags3 & 0x0F000000U)))
     {
       SurfObj *s = F5_PTR(SurfObj, pThing->inSector.pInSector);
-      if ((s != NULL) && (s->u.flags & 0x01020000U))
+      if ((s != NULL) && (s->u.flags16 & 0x0102U))
       {
         pThing->moveStatusU.moveStatus = 0xC;
         if (F5_PTR(SithPuppetSubSlot, pThing->pSubE0)->byte_val_word != 1)
@@ -623,7 +624,7 @@ void sithPhysics_UpdateAttachedThingPhysics(SithThing *pThing, f32 secDeltaTime)
     {
       f32 vn = ((phys->velocity.x * surfNormalVec.x) + (phys->velocity.y * surfNormalVec.y)) + (phys->velocity.z * surfNormalVec.z);
       vn = (((vn < 0.0f) ? (-vn) : (vn)) > 0.00001f) ? (vn) : (0.0f);
-      if ((F5_PTR(SurfObj, pThing->inSector.pInSector) != NULL) && (F5_PTR(SurfObj, pThing->inSector.pInSector)->u.flags & 0x01020000U))
+      if ((F5_PTR(SurfObj, pThing->inSector.pInSector) != NULL) && (F5_PTR(SurfObj, pThing->inSector.pInSector)->u.flags16 & 0x0102U))
       {
         if (vn != 0.0f)
         {
@@ -787,7 +788,7 @@ void sithPhysics_UpdateThingPhysics(SithThing *ent, f32 dt) {
         if (ent->moveStatusU.moveStatus == 0x3E || ent->moveStatusU.moveStatus == 0x5A) {
             SithSectorRec *sec = F5_PTR(SithSectorRec, ent->inSector.pInSector);
             ent->puppet_mode_view.p_thing_sbyte = 0;
-            if (sec != (SithSectorRec *)0 && ((*(u32 *)sec & 0x01020000))) {
+            if (sec != (SithSectorRec *)0 && ((*(u16 *)sec & 0x0102u))) {
                 ent->moveStatusU.moveStatus = 0xC;
                 if (F5_PTR(SithPuppetSubSlot, ent->pSubE0)->byte_val_word != 1) {
                     sithPuppet_SetArmedMode(ent, 1);

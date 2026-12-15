@@ -16,7 +16,7 @@ extern void mem_zero_dcache(void *, s32);
 extern s32 tex_desc_relay(void *, void *);
 extern void heap_free(void *);
 
-extern u8 *texture_upload_mip_levels_swizzled(s32, s32, u16, u16, s32, F5Ptr32 *, s32);
+extern u8 *texture_upload_mip_levels_swizzled(s32, s32, u16, u16, s32, F5Ptr32 *, u8 *);
 extern s32 dl_timg_texture_load_commands_emit(void *, void *, s32, s32, s32, s16 *, s32 *, s32, F5Ptr32 *);
 extern u32 texmat_table;
 extern u32 inst_rec_tbl;

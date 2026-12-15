@@ -17,13 +17,20 @@
 
 /* vec3_cross_product(a0=$4, a1=$5, a2=$6): 4-float quaternion product
  * a (x) b written to out, component formulas transcribed from
- * vec3_cross_product.s (loads/muls/subs in order). */
+ * vec3_cross_product.s (loads/muls/subs in order).
+ * Alias-safe: anim_channel.c calls vec3_cross_product(&q_slerp, &q1, &q1)
+ * and vec3_cross_product(&q2, &q1, &q1) with out == b. */
 void vec3_cross_product(const float *a, const float *b, float *out)
 {
-    out[0] = a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3];
-    out[1] = a[2] * b[3] - a[3] * b[2] + a[0] * b[1] + a[1] * b[0];
-    out[2] = a[3] * b[1] - a[1] * b[3] + a[0] * b[2] + a[2] * b[0];
-    out[3] = a[1] * b[2] - a[2] * b[1] + a[0] * b[3] + a[3] * b[0];
+    float tmp[4];
+    tmp[0] = a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3];
+    tmp[1] = a[2] * b[3] - a[3] * b[2] + a[0] * b[1] + a[1] * b[0];
+    tmp[2] = a[3] * b[1] - a[1] * b[3] + a[0] * b[2] + a[2] * b[0];
+    tmp[3] = a[1] * b[2] - a[2] * b[1] + a[0] * b[3] + a[3] * b[0];
+    out[0] = tmp[0];
+    out[1] = tmp[1];
+    out[2] = tmp[2];
+    out[3] = tmp[3];
 }
 
 /* vec2_cross_product($4,$5) -> f32: a0*b1 - a1*b0 (vec2_cross_product.s). */
@@ -596,7 +603,7 @@ void gsm_lpc_weighting_filter(int16_t xmaxc, int16_t Mc, int16_t *xMcr,
     static const int8_t wt[8] = {
         (int8_t)0xc7, (int8_t)0xd7, (int8_t)0xe3, (int8_t)0xe7,
         (int8_t)0xf1, (int8_t)0xf3, (int8_t)0xf5, (int8_t)0xf7};
-    int32_t shift, w9, coef, round1, i;
+    int32_t shift, w9, coef, i;
     int16_t *erp = (int16_t *)erpv;
     if ((int32_t)xmaxc - 7 > 0) {
         shift = ((int32_t)xmaxc - 8) >> 3;
@@ -609,12 +616,12 @@ void gsm_lpc_weighting_filter(int16_t xmaxc, int16_t Mc, int16_t *xMcr,
     coef = (w9 << 11) + 0x47FF;
     {
         int32_t sh10 = 6 - shift;
-        round1 = 1 << ((sh10 - 1) & 31);
+        uint32_t round1 = 1u << ((uint32_t)(sh10 - 1) & 31u);
         for (i = 0; i < 13; i++) {
             int32_t v = (int32_t)xMcr[i];
-            v = (v << 13) - 0x7000;
+            v = (int32_t)(((uint32_t)v << 13) - 0x7000u);
             v = pc_gsm_mulhi15(v, coef);
-            v += round1;
+            v = (int32_t)((uint32_t)v + round1);
             v >>= (sh10 & 31);
             xMcr[i] = (int16_t)v;
         }
@@ -647,7 +654,7 @@ void gsm_synthesis_filter_add(void *Sv, int16_t Ncr, int16_t bcr, void *erpv)
         int32_t idx = 120 - k + i;
         int32_t v = pc_gsm_mulhi15(pc_gsm_lh(S, (unsigned)idx * 2u), gain);
         v += erp[i];
-        pc_gsm_sh(S, (unsigned)i * 2u, (int16_t)v);
+        pc_gsm_sh(S, 0xF0u + (unsigned)i * 2u, (int16_t)v);
     }
 }
 
@@ -667,7 +674,7 @@ static uint16_t pc_gsm_clip(int32_t x)
     else
         t = (x >> 2) + 0x6600;
     y = (t - 0x7FFF <= 0) ? t : 0x7FFF;
-    if (!neg)
+    if (neg)
         y = -y;
     return (uint16_t)y;
 }
@@ -730,16 +737,11 @@ void gsm_subframe_synthesis_decode(void *Sv, int32_t srcWord, int32_t dstWord)
         for (i = 0; i < 8; i++)
             packed[i] = pc_gsm_variant(sf, pc_gsm_lh(arrA, (unsigned)i * 2u),
                                        pc_gsm_lh(arrB, (unsigned)i * 2u));
-        /* tap order in func_410b4560: {hi25,lo25,hi24,lo24,hi15,lo15,
-         * hi14,lo14} = {v6,v7,v4,v5,v2,v3,v0,v1}, sign-extended. */
-        c[0] = (int16_t)packed[6];
-        c[1] = (int16_t)packed[7];
-        c[2] = (int16_t)packed[4];
-        c[3] = (int16_t)packed[5];
-        c[4] = (int16_t)packed[2];
-        c[5] = (int16_t)packed[3];
-        c[6] = (int16_t)packed[0];
-        c[7] = (int16_t)packed[1];
+        /* tap order in glabel_mid_410b4560: t9={v6,v7}, t8={v4,v5},
+         * t7={v2,v3}, t6={v0,v1}; evaluated from v7 down to v0 against
+         * s7 down to s0, updating s[k+1] = mulhi15(v[k], x) + s[k] for k=6..0. */
+        for (i = 0; i < 8; i++)
+            c[i] = (int16_t)packed[i];
         /* func_410b4560: $11+1 samples; $9=src+sf_off, $8=dst+sf_off */
         {
             int32_t nrep = cnt_m11[sf] + 1;
@@ -748,24 +750,25 @@ void gsm_subframe_synthesis_decode(void *Sv, int32_t srcWord, int32_t dstWord)
             int16_t *dp = dst + off_bytes[sf] / 2u;
             for (si = 0; si < nrep; si++) {
                 int32_t x = *sp++;
-                int32_t oldst[8];
                 int ti;
-                memcpy(oldst, st, sizeof(oldst));
-                for (ti = 0; ti < 8; ti++) {
+                for (ti = 7; ti >= 0; ti--) {
                     int32_t t = c[ti];
-                    x -= pc_gsm_mulhi15(oldst[7 - ti], t);
+                    x -= pc_gsm_mulhi15(st[ti], t);
                     if (ti < 7)
-                        st[7 - ti] = pc_gsm_mulhi15(t, x) + oldst[6 - ti];
-                    else
-                        st[1] = pc_gsm_mulhi15(t, x) + oldst[0];
+                        st[ti + 1] = pc_gsm_mulhi15(t, x) + st[ti];
                 }
                 st[0] = x;
                 nrp7 = x + pc_gsm_mulhi15(0x6E14, nrp7);
                 {
-                    int32_t tt = (((nrp7 << 1) >> 15) + 1) >> 1;
-                    int32_t outv =
-                        (tt == 0 || tt < 0) ? ((nrp7 << 1) & 0xFFF8)
-                                            : (0x7FFF & 0xFFF8);
+                    int32_t scaled = (int32_t)((uint32_t)nrp7 << 1);
+                    int32_t tt = ((scaled >> 15) + 1) >> 1;
+                    int32_t outv;
+                    if (tt == 0)
+                        outv = scaled & 0xFFF8;
+                    else if (tt < 0)
+                        outv = (-32768) & 0xFFF8;
+                    else
+                        outv = 0x7FFF & 0xFFF8;
                     *dp++ = (int16_t)outv;
                 }
             }
