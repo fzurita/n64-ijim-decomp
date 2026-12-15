@@ -28,12 +28,12 @@ extern u32 world_ptr;
 extern F5_PTR_CELL(s32) cur_actor_ptr;
 extern s32 g_sithOverlayMap_minUnseenHintIdx;
 extern void sithFX_UpdateSpriteTintPulse();
-extern u32 sithCollision_FindSectorAtThing();
+extern u32 sithCollision_FindSectorAtThing(u32, void *, u32, f32);
 extern s32 sithSector_GetSectorIndex();
 extern EngineGameState g_engine_game_state;
 extern f32 time_accum_f;
 extern u8 hud_config_dirty_flag;
-extern s32 anim_move_sequencer_entry_alloc();
+extern s32 anim_move_sequencer_entry_alloc(u32, u32, f32, f32, u32, u32, u32, u32, u8);
 extern s32 sithFX_LinkActorSubrecordSlot();
 
 void sithCogFunction_SetMountWait(f32 durationFloat, s32 unusedArg1, s32 latchCtxPtrWord) {
@@ -313,7 +313,7 @@ void jonesCog_SetDifficulty(s32 unusedArg0, s32 difficultyField20Word, s32 diffi
 /* --- member 22: sithCogFunction_CreateEffectTrail --- */
 
 void sithCogFunction_CreateEffectTrail(SithCogMsgNode *obj_ptr,u8 fwd_a,u32 fwd_b,u32 fwd_c,u32 fwd_d,
-                 u32 fwd_e,u32 fwd_f,u32 fwd_g,u32 fwd_h)
+                 f32 fwd_e,f32 fwd_f,u32 fwd_g,u32 fwd_h)
 
 {
   anim_move_sequencer_entry_alloc(fwd_h,fwd_g,fwd_f,fwd_e,fwd_d,fwd_c,obj_ptr->cog_id,fwd_b,fwd_a);

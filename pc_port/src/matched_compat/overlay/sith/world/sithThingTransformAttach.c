@@ -26,7 +26,7 @@ extern void sithThing_SetSector(void *, void *, u8);
 extern void sithThing_DetachThing();
 extern s32 player_ctrl_ptr;
 extern F5_PTR_CELL(s32) cur_actor_ptr;
-extern u32 sithCollision_FindSectorAtThing();
+extern u32 sithCollision_FindSectorAtThing(u32, void *, void *, f32);
 
 void sithSurface_GetFaceVertexAndNormal(u32 packedKeyWord, F5Vec3f *pOutVertex, F5Vec3f *pOutNormal) {
     s32 vertBaseWord;

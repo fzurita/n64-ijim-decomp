@@ -50,7 +50,7 @@ extern u32 world_ptr;
 extern void sithAI_FreeAI();
 extern s32 sithAIUtil_ClearAIWaypoint();
 extern void sithAIMove_AIStop(void *);
-extern s32 sithAIUtil_AIMoveToNextWpnt(SithAIControlBlock *, f32, s32, s32);
+extern s32 sithAIUtil_AIMoveToNextWpnt(SithAIControlBlock *, f32, f32, s32);
 extern u16 rs3d_byte_counter_h;
 extern u8 sith_ai_table[];
 extern void heap_free(void *);

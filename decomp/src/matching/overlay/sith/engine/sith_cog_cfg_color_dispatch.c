@@ -30,9 +30,9 @@ extern s32 rand_next();
 extern F5Vec3f global_vec3_scratch;
 extern void math_scalar_util_5(void *a0, s32 a1, F5Vec3f *a2);
 extern F5Vec3f def_plane_org_x;
-extern int math_scalar_util_2();
+extern f32 math_scalar_util_2(void *);
 extern int xform_euler_wrap_trio();
-extern int vec3_length();
+extern f32 vec3_length(void *);
 extern void *sithAnimate_StartMaterialAnim(u16 arg0, f32 arg1, s32 arg2);
 extern void *tex_inst_rec_ptr_by_entry_get(u32);
 extern s32 anim_task_pause_frame_set(void *, s32);
@@ -51,7 +51,7 @@ extern void sithCamera_SetCameraFocus();
 extern void sithCamera_SetExtCameraLookOffset();
 extern int sithCamera_RestoreExtCamera();
 extern void sithCamera_SetCameraPosition();
-extern s32 sithCamera_SetPOVShake(s32, s32, s32, f32);
+extern s32 sithCamera_SetPOVShake(s32, s32, f32, f32);
 extern s32 sithAI_StopAllAttackingAIs();
 extern s32 sithCamera_EnsureCameraInitialized();
 extern void sithThing_DestroyThing();
@@ -612,11 +612,10 @@ f32 sithCogFunction_VectorDot(s32 unusedArg0, void *vecAPtr, void *vecBPtr) {
 
 /* --- member 48: sithCogFunction_VectorLen --- */
 
-void sithCogFunction_VectorLen(u32 unusedArg1,u32 forwarded_arg)
+f32 sithCogFunction_VectorLen(u32 unusedArg1,u32 forwarded_arg)
 
 {
-  vec3_length(forwarded_arg);
-  return;
+  return vec3_length((void *)forwarded_arg);
 }
 
 /* --- member 49: sithCogFunction_VectorX --- */
@@ -943,7 +942,7 @@ void sithCogFunctionThing_ResetCameraFOV(s32 unusedSender, f32 zoomDurationSec, 
 
 /* --- member 74: sithCogFunction_SetPOVShake --- */
 
-void sithCogFunction_SetPOVShake(s32 unusedSender, f32 fwd_fourth, s32 fwd_third, s32 fwd_second, s32 fwd_first) {
+void sithCogFunction_SetPOVShake(s32 unusedSender, f32 fwd_fourth, f32 fwd_third, s32 fwd_second, s32 fwd_first) {
     sithCamera_SetPOVShake(fwd_first, fwd_second, fwd_third, fwd_fourth);
 }
 

@@ -1991,7 +1991,7 @@ typedef struct StagePairCtx {
 
     s32 sweep_arg_0;
     s32 stream_key_src_4;
-    s32 sweep_arg_8;
+    f32 sweep_arg_8;
     u8 pad_C[4];
     u8 mode_code_u8;
     u8 pad_11;

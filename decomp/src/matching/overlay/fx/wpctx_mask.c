@@ -24,8 +24,8 @@ extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern void sticky_lock_target_set();
 extern f32 vec3_length(void *arg0);
 extern f32 math_ease_in_out_quad(f32 arg0);
-extern void cast_walk_rec_init_triple(void *arg0, u32 arg1, u32 arg2, u32 arg3);
-extern s32 sithSoundMixer_PlaySound(s32 arg0, s32 arg1, s32 arg2, f32 arg3, s32 arg4, s32 arg5, f32 arg6, f32 arg7, s32 arg8);
+extern void cast_walk_rec_init_triple(void *arg0, f32 arg1, f32 arg2, f32 arg3);
+extern s32 sithSoundMixer_PlaySound(s32 arg0, s32 arg1, s32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, f32 arg7, s32 arg8);
 extern u32 world_ptr;
 
 Rs3dLoStickyLockCtxObj *sticky_lock_ctx_construct(void) {
@@ -165,7 +165,7 @@ void target_sticky_lock_update(Rs3dLoTargetObj *pTargetObj, F5_PTR_CELL(Rs3dLoTa
         elems->alpha_mid_byte = (u8)(u32)(alpha_mid * 255.0f);
     }
 
-    cast_walk_rec_init_triple(&pTargetObj->init_triple_u8, pos->x, pos->y, pos->z);
+    cast_walk_rec_init_triple(&pTargetObj->init_triple_u8, ((F5Vec3f *)pos)->x, ((F5Vec3f *)pos)->y, ((F5Vec3f *)pos)->z);
     {
         Rs3dLoTargetObj *next = F5_PTR_LOAD(ppPrevTarget, Rs3dLoTargetObj);
         F5_PTR_STORE(ppPrevTarget, Rs3dLoTargetObj, pTargetObj);

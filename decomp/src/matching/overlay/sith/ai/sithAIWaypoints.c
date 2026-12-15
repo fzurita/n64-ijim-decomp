@@ -29,7 +29,7 @@ extern void sithAIUtil_CheckWpntMoveAlign();
 extern void sithAIUtil_AIClearMode();
 extern F5Vec3f def_plane_org_x;
 extern F5_PTR_CELL(F5_PTR_CELL(SithThing)) cur_actor_ptr;
-extern s32 sithAIUtil_CheckPathToPoint(s32 arg0, s32 arg1, f32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6);
+extern s32 sithAIUtil_CheckPathToPoint(void *arg0, void *arg1, f32 arg2, void *arg3, void *arg4, s32 arg5, s32 arg6);
 extern void *heap_alloc(s32, s32);
 extern void mem_zero_dcache(void *, s32);
 extern void sithAIUtil_AITraverseWpnts(void *pLocal, u32 wpntIdx, f32 moveSpeed, f32 degTurn, u32 mode);
@@ -480,7 +480,7 @@ s32 sithAIUtil_AIFindNearestWpnt(SithThing *pThing, s32 wpntSearchModeWord) {
         i = head;
         while (i != 0) {
             best = i;
-            if (sithAIUtil_CheckPathToPoint((s32)pThing, (s32)ai_waypoint_node_table_60[i].pos, (f32)pThing->movesizeU.movesize * 0.00024414062f, (s32)&varA0, (s32)buf60, 1, 0) == 0) {
+            if (sithAIUtil_CheckPathToPoint(pThing, ai_waypoint_node_table_60[i].pos, (f32)pThing->movesizeU.movesize * 0.00024414062f, &varA0, buf60, 1, 0) == 0) {
                 found = 1;
                 break;
             }
@@ -507,7 +507,7 @@ s32 sithAIUtil_AIFindNearestWpnt(SithThing *pThing, s32 wpntSearchModeWord) {
             for (j = 0; j < ai_waypoint_node_table_60[best].count; j++) {
                 if (ai_waypoint_node_table_60[best].neighbors[j] == i) {
                     steps++;
-                    if (sithAIUtil_CheckPathToPoint((s32)pThing, (s32)ai_waypoint_node_table_60[i].pos, (f32)pThing->movesizeU.movesize * 0.00024414062f, (s32)&varA0, (s32)buf60, 1, 0) == 0) {
+                    if (sithAIUtil_CheckPathToPoint(pThing, ai_waypoint_node_table_60[i].pos, (f32)pThing->movesizeU.movesize * 0.00024414062f, &varA0, buf60, 1, 0) == 0) {
                         path[pathLen] = i;
                         pathLen++;
                         break;

@@ -246,12 +246,12 @@ void rot_matrix_angle_scaled_call(s32 dst, f32 deg) {
 
 typedef struct CastWalkRec {
     f32 identity_mat3[3][3];
-    u32 triple_a;
-    u32 triple_b;
-    u32 triple_c;
+    f32 triple_a;
+    f32 triple_b;
+    f32 triple_c;
 } CastWalkRec;
 
-void cast_walk_rec_init_triple(CastWalkRec *rec, u32 a, u32 b, u32 c) {
+void cast_walk_rec_init_triple(CastWalkRec *rec, f32 a, f32 b, f32 c) {
     f32 one = 1.0f;
     f32 zero = 0.0f;
     rec->triple_a = a;

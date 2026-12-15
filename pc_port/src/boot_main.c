@@ -690,6 +690,7 @@ static pthread_mutex_t g_svc_mu = PTHREAD_RECURSIVE_MUTEX_INITIALIZER_NP;
 static uint64_t g_target_vi_fields;
 static int g_realtime_pace;
 static struct timespec g_boot_wall0;
+static void pc_realtime_sleep_until(const struct timespec *target);
 static pthread_mutex_t g_prog_mu = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t g_prog_cv = PTHREAD_COND_INITIALIZER;
 
@@ -2862,11 +2863,9 @@ int pc_virtual_advance_next_event(void)
         virtual_signal_progress();
         return 0;
     }
-    unsigned vi_before;
     unsigned vi_after;
     if (!g_fiber_mode)
         pthread_mutex_lock(&g_svc_mu);
-    vi_before = g_vi_ticks;
     uint64_t now = pc_hle_virtual_tick();
     uint64_t dl = g_next_field_tick;
     if (g_ai_due_tick != ~0ull && g_ai_due_tick < dl) dl = g_ai_due_tick;
@@ -2879,17 +2878,41 @@ int pc_virtual_advance_next_event(void)
     vi_after = g_vi_ticks;
     if (!g_fiber_mode)
         pthread_mutex_unlock(&g_svc_mu);
-    /* Optional 60 Hz wall-clock pacing (--realtime / IJIM_REALTIME=1) */
-    if (g_realtime_pace && vi_after > vi_before && g_run) {
-        uint64_t target_ns = (uint64_t)vi_after * 16666667ull;
-        struct timespec target = g_boot_wall0;
-        target.tv_sec += (time_t)(target_ns / 1000000000ull);
-        target.tv_nsec += (long)(target_ns % 1000000000ull);
-        if (target.tv_nsec >= 1000000000L) {
-            target.tv_sec++;
-            target.tv_nsec -= 1000000000L;
+    /* Optional 60 Hz wall-clock pacing (--realtime / IJIM_REALTIME=1).
+     * Track s_last_paced_vi (not just vi_after > vi_before) so VI fields
+     * delivered during claimant service passes are still paced, and
+     * re-anchor g_boot_wall0 if wall time drifts by >250ms (e.g. window
+     * drag/resize/sleep) so resume never fast-forwards in a burst. */
+    if (g_realtime_pace && g_run) {
+        static unsigned s_last_paced_vi;
+        if (vi_after > s_last_paced_vi) {
+            struct timespec now_ts, target;
+            uint64_t target_ns = ((uint64_t)vi_after * 1000000000ull) / 60ull;
+            int64_t rem_ns;
+            s_last_paced_vi = vi_after;
+            target = g_boot_wall0;
+            target.tv_sec += (time_t)(target_ns / 1000000000ull);
+            target.tv_nsec += (long)(target_ns % 1000000000ull);
+            if (target.tv_nsec >= 1000000000L) {
+                target.tv_sec++;
+                target.tv_nsec -= 1000000000L;
+            }
+            clock_gettime(CLOCK_MONOTONIC, &now_ts);
+            rem_ns = (int64_t)(target.tv_sec - now_ts.tv_sec) * 1000000000LL +
+                     (int64_t)(target.tv_nsec - now_ts.tv_nsec);
+            if (rem_ns < -250000000LL || rem_ns > 500000000LL) {
+                int64_t anchor_ns = (int64_t)now_ts.tv_sec * 1000000000LL +
+                                    (int64_t)now_ts.tv_nsec - (int64_t)target_ns;
+                g_boot_wall0.tv_sec = (time_t)(anchor_ns / 1000000000LL);
+                g_boot_wall0.tv_nsec = (long)(anchor_ns % 1000000000LL);
+                if (g_boot_wall0.tv_nsec < 0) {
+                    g_boot_wall0.tv_sec--;
+                    g_boot_wall0.tv_nsec += 1000000000L;
+                }
+            } else if (rem_ns > 0) {
+                pc_realtime_sleep_until(&target);
+            }
         }
-        clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &target, NULL);
     }
     if (g_target_vi_fields > 0 && vi_after >= g_target_vi_fields) {
         virtual_signal_progress();
@@ -3140,9 +3163,58 @@ static void segv_bt_handler(int sig, siginfo_t *si, void *uctx)
     backtrace_symbols_fd(frames, n, 2);
     _exit(139);
 }
+
+static void pc_realtime_sleep_until(const struct timespec *target)
+{
+    while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, target, NULL) == EINTR) {
+        if (!g_run)
+            break;
+    }
+}
 #else
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
+#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
+#endif
+static void pc_realtime_sleep_until(const struct timespec *target)
+{
+    /* MinGW winpthreads clock_nanosleep() rejects CLOCK_MONOTONIC with
+     * EINVAL and returns immediately without sleeping. Pace with a Windows
+     * high-resolution waitable timer plus a short (<0.5ms) spin finish. */
+    static HANDLE s_hi_timer = NULL;
+    static int s_hi_timer_init = 0;
+    if (!s_hi_timer_init) {
+        s_hi_timer_init = 1;
+        s_hi_timer = CreateWaitableTimerExW(
+            NULL, NULL, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+        if (!s_hi_timer)
+            s_hi_timer = CreateWaitableTimerW(NULL, TRUE, NULL);
+    }
+    for (;;) {
+        struct timespec now;
+        int64_t rem_ns;
+        clock_gettime(CLOCK_MONOTONIC, &now);
+        rem_ns = (int64_t)(target->tv_sec - now.tv_sec) * 1000000000LL +
+                 (int64_t)(target->tv_nsec - now.tv_nsec);
+        if (rem_ns <= 0 || !g_run)
+            return;
+        if (rem_ns > 600000LL && s_hi_timer) {
+            LARGE_INTEGER due;
+            due.QuadPart = -((rem_ns - 500000LL) / 100LL);
+            if (due.QuadPart < 0 &&
+                SetWaitableTimer(s_hi_timer, &due, 0, NULL, NULL, FALSE)) {
+                WaitForSingleObject(s_hi_timer, INFINITE);
+                continue;
+            }
+        }
+        if (rem_ns > 2000000LL) {
+            Sleep((DWORD)((rem_ns - 1000000LL) / 1000000LL));
+            continue;
+        }
+        YieldProcessor();
+    }
+}
 static LONG WINAPI win_crash_veh(EXCEPTION_POINTERS *ep)
 {
     DWORD code = ep->ExceptionRecord->ExceptionCode;

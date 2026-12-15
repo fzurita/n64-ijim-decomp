@@ -32,7 +32,7 @@ extern void sithAIMove_StartQuetzStrike(F5_PTR_CELL(SithThing) *);
 extern void sithAIUtil_RandomRotate(float *jitter_vec,float jitter_scale);
 extern void sithCog_SendMessageEx(void *, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
 extern void sithCog_ThingSendMessageEx(SithThing *, s32, s32, s32, u32, s32, s32);
-extern void sithPuppet_PlayForceMoveMode(SithThing *, s32, s32, s32);
+extern void sithPuppet_PlayForceMoveMode(SithThing *, s32, s32, f32);
 extern s32 sithWeapon_AIFireProjectile(SithThing *, SithLoItemInfo *, SithVec3Padded *, u8 *, s32, s32, f32, s32, s32);
 extern s32 sithWeapon_IsAiming(SithThing *);
 extern s32 sithWeapon_IsMountingWeapon(SithThing *);

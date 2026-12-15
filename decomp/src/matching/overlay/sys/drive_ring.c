@@ -34,7 +34,7 @@ extern u16 containing_sector_index_resolve(void *pos_rec, u16 hint_sector);
 extern F5Ptr32 sithCamera_pCutsceneCameraState;
 extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern s32 sithIntersect_IsSphereInSector(void *, u16);
-extern void basis_matrix_scaled_copy();
+extern void basis_matrix_scaled_copy(void *, void *, f32, s32);
 extern u8 g_sithCamera_bUseRigCamera;
 
 void drive_register_movement(Rs3dLoDriveRingVec3Triad *pDriveObj) {
@@ -195,7 +195,7 @@ void rig_pose_update_chain(int ctx_base)
 {
   drive_register_movement(F5_PTR(void, ctx_base));
   basis_orthonormalize(ctx_base);
-  basis_matrix_scaled_copy(ctx_base + 0x30, ctx_base, *(u32 *)&((WpCtx *)wp_ctx_ptr)->v_z, 0);
+  basis_matrix_scaled_copy(ctx_base + 0x30, ctx_base, ((WpCtx *)wp_ctx_ptr)->v_z, 0);
   sine_osc_anim_step(F5_PTR(void, ctx_base + 0x60), ctx_base + 0x30);
 }
 

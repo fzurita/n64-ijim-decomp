@@ -61,8 +61,8 @@ extern void math_scalar_util_5(void *, void *, void *);
 extern void anim_channel_reverse_start(void *, s32, f32);
 extern void sithPhysics_FindFloor(void *, s32);
 extern void sithPhysics_ResetThingMovement();
-extern f32 sithPlayerActions_SearchForCollision(s32, s32, s32, s32, s32);
-extern void sithPlayerActions_ActorGrabLedge(s32, f32, s32, s32, s32);
+extern f32 sithPlayerActions_SearchForCollision(void *, void *, void *, void *, void *);
+extern void sithPlayerActions_ActorGrabLedge(void *, f32, void *, s32, void *);
 extern void sithPlayerControls_SnapToClimbSurfacePlane(s32, s32);
 extern void sithWhip_SetActorWhipClimbIdle(void *);
 extern void sithWhip_FinishWhipClimbDismount(void *);
@@ -74,7 +74,7 @@ extern void sithCamera_RestoreExtCamera(void);
 extern s32 sithCog_SendMessageEx(void *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7, s32 arg8, s32 arg9, s32 arg10);
 extern u32 sithCog_ThingSendMessageEx(SithThing *arg0, u32 arg1, s32 arg2, u32 arg3, u32 arg4, u32 arg5, u32 arg6);
 extern f32 sithCollision_CheckDistance(SithThing *arg0, SithVec3Padded *arg1);
-extern void sithPlayerActions_ClimbMove(SithThing *arg0, s32 arg1, s32 arg2);
+extern void sithPlayerActions_ClimbMove(SithThing *arg0, f32 arg1, s32 arg2);
 extern void sithPlayerActions_UnmountWall(SithThing *arg0);
 extern void sithPlayerActions_Jump(SithThing *arg0);
 extern void sithPlayerActions_Crawl(SithThing *arg0);
@@ -1010,9 +1010,9 @@ void sithPuppet_StopForceMove(u8 *attach_rec, u8 branch_flag) {
             grabPosVec.x = ((SithThing *)attach_rec)->orient.rvec.y;
             grabPosVec.y = ((SithThing *)attach_rec)->orient.lvec.y;
             grabPosVec.z = ((SithThing *)attach_rec)->orient.uvec.y;
-            ret = sithPlayerActions_SearchForCollision((s32)attach_rec, (s32)&grabPosVec, (s32)&surfacePosVec, (s32)&surfHitDistWord, (s32)&ledgeGrabDist);
+            ret = sithPlayerActions_SearchForCollision(attach_rec, &grabPosVec, &surfacePosVec, &surfHitDistWord, &ledgeGrabDist);
             if (0.0f <= ret) {
-                sithPlayerActions_ActorGrabLedge((s32)attach_rec, ret, (s32)&surfacePosVec, surfHitDistWord, ledgeGrabDist);
+                sithPlayerActions_ActorGrabLedge(attach_rec, ret, &surfacePosVec, surfHitDistWord, F5_PTR(void, ledgeGrabDist));
             } else {
                 ((SithThing *)attach_rec)->moveStatusU.moveStatus = 0xF;
                 sithPuppet_PlayForceMoveMode(attach_rec, 0x53, 0, 0.25f);
@@ -1390,7 +1390,7 @@ void sithPuppet_DefaultCallback(SithThing *pPuppetThing, s32 track, s32 markerTy
         break;
     case RDKEYMARKER_JUMPUP:
         if (pPuppetThing->attachFlags != 0) {
-            sithPlayerActions_ClimbMove(pPuppetThing, 0x40000000, 0);
+            sithPlayerActions_ClimbMove(pPuppetThing, 2.0f, 0);
             if (pPuppetThing->controlType == 2) {
                 F5_PTR(SithAIControlBlock, pPuppetThing->pAIControl)->modeU.mode_s |= 1;
             }
@@ -1474,7 +1474,7 @@ void sithPuppet_DefaultCallback(SithThing *pPuppetThing, s32 track, s32 markerTy
 /* --- member 9: sithPuppet_SynchMode --- */
 
 
-s32 sithPuppet_SynchMode(SithThing *ctx, s32 src_id, s32 dst_id, u32 syncArg4, u8 bReverse) {
+s32 sithPuppet_SynchMode(SithThing *ctx, s32 src_id, s32 dst_id, f32 syncArg4, u8 bReverse) {
     s16 *src_key_ptr;
     s16 *dst_key_ptr;
     u32 entry_idx;

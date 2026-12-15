@@ -497,7 +497,7 @@ check_place:
 /* --- member 1: sithPlayerActions_ClimbMove --- */
 
 
-void sithPlayerActions_ClimbMove(SithThing *pThing, s32 pSurf, s32 climbDir) {
+void sithPlayerActions_ClimbMove(SithThing *pThing, f32 pSurf, s32 climbDir) {
     SithVec3Padded climbMoveDirVec;
     SithVec3Padded localClimbDirVec;
     SithVec3Padded worldClimbDirVec;
@@ -1442,7 +1442,7 @@ s32 sithPlayerActions_SearchClimbSurface(SithThing *actor, F5Vec3f *dir) {
 /* --- member 12: sithPlayerActions_ActorGrabLedge --- */
 
 
-void sithPlayerActions_ActorGrabLedge(SithThing *pThing, s32 unusedArg1Word, rdVector3 *pHitSurfNormalVec, u32 hitFacePackedWord, SithThing *pHitMesh)
+void sithPlayerActions_ActorGrabLedge(SithThing *pThing, f32 unusedArg1Word, rdVector3 *pHitSurfNormalVec, u32 hitFacePackedWord, SithThing *pHitMesh)
 {
   SithWpNorm *pMeshElem;
   SithVec3Padded ledgePointVec;

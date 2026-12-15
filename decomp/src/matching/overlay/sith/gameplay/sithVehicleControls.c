@@ -108,7 +108,7 @@ extern void sithPhysics_ResetThingMovement(void *arg0);
 extern void sithFX_CreateRaftWake(void *arg0);
 extern void sithInventory_SetInventoryDisabled(s32 slot_idx, u8 set_flag);
 extern void sithSoundClass_StopMode(SithThing *arg0, u32 arg1);
-extern s32 sithPuppet_PlayForceMoveMode(SithThing *a0, s32 a1, s32 a2, s32 a3);
+extern s32 sithPuppet_PlayForceMoveMode(SithThing *a0, s32 a1, s32 a2, f32 a3);
 extern void sithPuppet_StopKey(s32 a0, s32 a1, f32 a2);
 extern s32 sithPuppet_IsModeOnTrack(SithThing *a0, s32 a1);
 extern s32 sithPhysics_CreateMineCarUserBlock(void);

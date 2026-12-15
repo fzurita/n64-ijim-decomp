@@ -171,7 +171,8 @@ const pc_data_span_t g_pc_data_layout[] = {
     { 0x40048938u, 0x00008u, 4u },
     { 0x40048940u, 0x00002u, 2u },
     { 0x40048942u, 0x00002u, 1u },
-    { 0x40048944u, 0x0002cu, 4u },
+    { 0x40048944u, 0x00010u, 4u },
+    { 0x40048954u, 0x0001cu, 1u }, /* g_hud_slot_item_gather_ids u8[] */
     { 0x40048970u, 0x00004u, 1u },
     { 0x40048974u, 0x0000cu, 4u },
     { 0x40048980u, 0x00008u, 1u },
@@ -279,7 +280,9 @@ const pc_data_span_t g_pc_data_layout[] = {
     { 0x40048d64u, 0x00004u, 1u },
     { 0x40048d68u, 0x00008u, 4u },
     { 0x40048d70u, 0x00004u, 1u },
-    { 0x40048d74u, 0x0006cu, 4u },
+    { 0x40048d74u, 0x0000cu, 4u },
+    { 0x40048d80u, 0x00040u, 1u }, /* glyph_advance_deltas / tex_record_ptr_value (char, s8) pairs */
+    { 0x40048dc0u, 0x00020u, 4u },
     { 0x40048de0u, 0x00144u, 1u },
     { 0x40048f24u, 0x00004u, 4u },
     { 0x40048f28u, 0x00008u, 2u },
@@ -631,7 +634,8 @@ const pc_data_span_t g_pc_data_layout[] = {
     { 0x4004a670u, 0x00010u, 1u },
     { 0x4004a680u, 0x000c4u, 4u },
     { 0x4004a744u, 0x00004u, 1u },
-    { 0x4004a748u, 0x01404u, 4u },
+    { 0x4004a748u, 0x013f8u, 4u },
+    { 0x4004bb40u, 0x0000cu, 1u }, /* sith_intersect_projection_axes_table u8[3][2] */
     { 0x4004bb4cu, 0x00004u, 1u },
     { 0x4004bb50u, 0x000e4u, 4u },
     { 0x4004bc34u, 0x00008u, 2u },
