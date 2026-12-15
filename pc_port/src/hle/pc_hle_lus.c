@@ -241,14 +241,13 @@ s32 osSpTaskYielded(void *taskRecPtr) {
 u32 field_clock_bit_test(void) { return REG32(VI_BASE + 0x10) & 1u; }
 
 u32 timer_ext_counter_read(void) {
-    /* osGetTime matched shape with a host monotonic counter standing
-     * in for COP0 COUNT (no guest counter exists on host). */
-    static u32 s_base = 0;
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    u32 now = (u32)(ts.tv_sec * 46875000ull + ts.tv_nsec / 21ull);
-    if (s_base == 0) s_base = now;
-    return now - s_base;
+    /* [audit] Was wall-clock monotonic standing in for COP0 COUNT.
+     * Guest-visible time must be virtual (recomp law): delegate to
+     * pc_hle_count (virtual tick-derived when token/virtual mode
+     * is on; legacy wall fallback only in IJIM_VIRTUAL_INJECT=0
+     * stage-1 mode, same as osGetCount). */
+    extern uint32_t pc_hle_count(void);
+    return pc_hle_count();
 }
 
 /* ---------------- VI context (matched viswapcontext/vi.c bodies) ---- */
