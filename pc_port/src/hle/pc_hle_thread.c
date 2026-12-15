@@ -1139,6 +1139,18 @@ void pc_hle_cpucharge_flush(void)
     g_cpu_pending_ticks = 0;
     if (n) pc_hle_virtual_tick_add(n);
 }
+/* [decompcharge] Deterministic guest-work charge accumulation
+ * (asset decompress doors in pc_asset_endian.c): same deferred
+ * pending counter as cpucharge, flushed at driver quiescence.
+ * Charges are exact functions of guest input sizes, so the
+ * timeline stays deterministic (unlike host-cycle billing). */
+void pc_hle_charge_add(uint64_t ticks)
+{
+    if (!ticks) return;
+    if (!pc_hle_virtual_inject_enabled()) return;
+    g_cpu_pending_ticks += ticks;
+}
+
 
 void pc_hle_token_shutdown_wake(void)
 {
