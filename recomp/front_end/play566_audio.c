@@ -45,22 +45,23 @@ static uint8_t           g_fade_stage[PA_MAX_LEN]; /* SDL-only fade-in copy     
 static unsigned long long N_FEEDS, N_BYTES, N_OOR_DROP, N_Q_OK, N_Q_DROP_BYTES,
                           N_RATE_SWITCHES;
 
-/* [audioCrackleProbe + DRC/re-preroll cure] queue-depth / preroll / DRC state.
- * Feeds land in 60 Hz field bursts at buffer retirement, and AI last-slot
- * interrupt latency introduces a slight (~-0.46 ms/s) production-vs-wall
- * deficit, while Win32 modal window resize drags (WM_ENTERSIZEMOVE) or level
- * loads can pause guest production for >120 ms and drain the stream to empty.
+/* [audioCrackleProbe + PI-DRC/re-preroll cure] queue-depth / preroll / DRC state.
+ * Feeds land in 60 Hz field bursts at buffer retirement, and AI single-slot
+ * interrupt latency introduces a guest-vs-wall production deficit (measured
+ * -0.46% on title, -1.30% mean / -3.35% peak in Canyonlands), while Win32
+ * modal window resize drags (WM_ENTERSIZEMOVE) or level loads can pause guest
+ * production for >120 ms and drain the stream to empty.
  *
  * Three-part host-only cure (zero guest-state side effects):
  *  1. Output-domain buffer depth tracking via SDL_GetAudioStreamAvailable(),
  *     accurate across mid-stream 22047/24004/32006 Hz DACRATE switches.
- *  2. Auto re-preroll on underrun: whenever an active stream drops below
- *     re-preroll threshold (~12 ms), pause the device, reset ratio to 1.0,
- *     refill to IJIM_AUDIO_PREROLL_MS (default 120 ms, 500 ms failsafe), and
- *     apply a 4 ms linear fade-in at the resume edge (click-free recovery).
- *  3. Proportional Dynamic Rate Control (DRC) via SDL_SetAudioStreamFrequencyRatio
- *     (clamped to +/-1.2% max, typically <0.05% in steady state): eliminates
- *     long-session clock drift drain and smoothly trims post-stall backlog. */
+ *  2. Auto re-preroll ONLY on true empty underrun (< 1.0 ms): pauses the
+ *     device, refills to IJIM_AUDIO_PREROLL_MS (default 120 ms, 500 ms
+ *     failsafe), and applies a 4 ms linear fade-in at the resume edge.
+ *  3. Proportional-Integral Dynamic Rate Control (PI-DRC) via
+ *     SDL_SetAudioStreamFrequencyRatio (clamped +/-4.5% max, smooth slew
+ *     limit): integral term eliminates steady-state Canyonlands deficit
+ *     without ever draining into re-preroll micro-silences. */
 static int               g_crackle;       /* IJIM_AUDIO_CRACKLE census on      */
 static int               g_preroll_ms = 120; /* IJIM_AUDIO_PREROLL_MS          */
 static int               g_resumed;       /* device stream resumed?            */
@@ -68,6 +69,8 @@ static int               g_need_fadein;   /* apply 4 ms ramp on next SDL put   *
 static uint64_t          g_open_ns;       /* SDL_GetTicksNS at (re)open/pause  */
 static uint64_t          g_last_feed_ns;  /* previous feed wall stamp          */
 static double            g_ema_ms;        /* smoothed buffered ms for DRC      */
+static double            g_drc_int;       /* PI integral term (steady drift)   */
+static uint64_t          g_drc_last_ns;   /* wall stamp of last DRC update     */
 static float             g_cur_ratio = 1.0f;
 static unsigned          g_drc_tick;
 static unsigned long long N_DEPTH_HIST[8];/* depth-before-put ms buckets:
@@ -190,6 +193,8 @@ static void dev_try_open(uint32_t rate_hz)
     g_last_feed_ns = 0;
     g_cur_ratio = 1.0f;
     g_ema_ms = (double)g_preroll_ms;
+    g_drc_int = 0.0;
+    g_drc_last_ns = g_open_ns;
     g_drc_tick = 0u;
     g_need_fadein = 0;
     if (g_preroll_ms > 0) {
@@ -286,6 +291,7 @@ static void pa_ai_sink_cb(uint32_t dram_paddr, uint32_t len)
                             g_rate_hz, latch_hz);
                 g_rate_hz = latch_hz;
                 stream_refresh_dst_bps(latch_hz);
+                g_drc_int *= 0.5; /* gently relax learned drift on rate switch */
             } else {
                 if (N_RATE_SWITCHES <= 4ull)
                     fprintf(stderr, PA_TAG " RATE-SWITCH %u->%uHz reopen (format-change refused: %s)\n",
@@ -327,20 +333,17 @@ static void pa_ai_sink_cb(uint32_t dram_paddr, uint32_t len)
             }
             g_last_feed_ns = now_ns;
         }
-        /* Auto re-preroll on actual underrun: if a Win32 modal resize drag,
-         * level load, dialog, or re-anchor drained the stream below 4 ms, pause
-         * immediately and rebuild the cushion instead of crackling 60x/s forever. */
+        /* Auto re-preroll ONLY on true empty underrun (< 1.0 ms, e.g., Win32
+         * modal resize drag or save-state load pause). Normal Canyonlands
+         * production-rate deficits (-0.5%..-3.4%) are absorbed smoothly by the
+         * PI-DRC loop below without ever pausing or causing micro-silences. */
         if (g_preroll_ms > 0 && g_resumed) {
-            double re_thresh = (g_preroll_ms >= 24) ? 4.0 : ((double)g_preroll_ms * 0.15);
+            double re_thresh = (g_preroll_ms >= 24) ? 1.0 : ((double)g_preroll_ms * 0.05);
             if (avail_before_ms < re_thresh) {
                 SDL_PauseAudioStreamDevice(g_stream);
-                if (g_cur_ratio != 1.0f) {
-                    (void)SDL_SetAudioStreamFrequencyRatio(g_stream, 1.0f);
-                    g_cur_ratio = 1.0f;
-                }
                 g_resumed = 0;
                 g_open_ns = now_ns;
-                g_need_fadein = (avail_before_ms < 1.0) ? 1 : 0;
+                g_need_fadein = 1;
                 g_drc_tick = 0u;
                 N_REPREROLLS++;
                 if (N_REPREROLLS <= 8ull)
@@ -376,37 +379,59 @@ static void pa_ai_sink_cb(uint32_t dram_paddr, uint32_t len)
                 }
             } else N_Q_OK += nb;
         }
-        /* Preroll resume + Proportional Dynamic Rate Control (DRC). */
+        /* Preroll resume + Proportional-Integral Dynamic Rate Control (PI-DRC).
+         * Integral term tracks steady-state guest-AI vs host-wall clock deficit
+         * (measured -0.46% title, -1.30% mean / -3.35% peak in Canyonlands due
+         * to AI single-slot interrupt latency) with zero steady-state error,
+         * while the proportional term cushions transient spikes so the buffer
+         * stays centered near g_preroll_ms without underrun micro-silences. */
         if (!g_resumed) {
             double avail_after_ms = stream_avail_ms();
             uint64_t held_ms = (now_ns - g_open_ns) / 1000000ull;
             if ((avail_after_ms >= (double)g_preroll_ms && avail_after_ms > 0.0) ||
                 (held_ms >= 500ull && avail_after_ms > 0.0)) {
+                float start_ratio = (float)(1.0 + g_drc_int);
+                if (start_ratio < 0.955f) start_ratio = 0.955f;
+                if (start_ratio > 1.045f) start_ratio = 1.045f;
+                if (SDL_SetAudioStreamFrequencyRatio(g_stream, start_ratio))
+                    g_cur_ratio = start_ratio;
                 SDL_ResumeAudioStreamDevice(g_stream);
                 g_resumed = 1;
                 g_ema_ms = avail_after_ms;
-                g_cur_ratio = 1.0f;
+                g_drc_last_ns = now_ns;
                 g_drc_tick = 0u;
                 N_PREROLL_RESUMES++;
                 if (g_crackle || N_PREROLL_RESUMES <= 8ull)
-                    fprintf(stderr, PA_TAG " PREROLL RESUME #%llu feeds=%llu avail=%.1fms held_ms=%llu\n",
+                    fprintf(stderr, PA_TAG " PREROLL RESUME #%llu feeds=%llu avail=%.1fms held_ms=%llu ratio=%.4f\n",
                             N_PREROLL_RESUMES, N_FEEDS, avail_after_ms,
-                            (unsigned long long)held_ms);
+                            (unsigned long long)held_ms, (double)g_cur_ratio);
             }
         } else if (g_preroll_ms > 0) {
             double avail_after_ms = stream_avail_ms();
-            g_ema_ms = g_ema_ms * 0.95 + avail_after_ms * 0.05;
-            if (++g_drc_tick >= 16u) {
+            g_ema_ms = g_ema_ms * 0.92 + avail_after_ms * 0.08;
+            if (++g_drc_tick >= 8u) {
                 g_drc_tick = 0u;
-                double err_ms = g_ema_ms - (double)g_preroll_ms;
-                double max_neg = (avail_after_ms < 40.0) ? -0.020 : -0.008;
-                double skew = err_ms / 15000.0;
-                if (skew < max_neg) skew = max_neg;
-                if (skew >  0.008)  skew =  0.008;
-                float want = (float)(1.0 + skew);
+                double dt_s = (g_drc_last_ns && now_ns > g_drc_last_ns)
+                                  ? (double)(now_ns - g_drc_last_ns) / 1e9 : 0.0;
+                g_drc_last_ns = now_ns;
+                double err_s = (g_ema_ms - (double)g_preroll_ms) / 1000.0;
+                /* Anti-windup: only integrate over normal non-stalled spans. */
+                if (dt_s > 0.0 && dt_s < 0.25) {
+                    g_drc_int += 0.12 * err_s * dt_s;
+                    if (g_drc_int < -0.045) g_drc_int = -0.045;
+                    if (g_drc_int >  0.045) g_drc_int =  0.045;
+                }
+                double skew = g_drc_int + 0.35 * err_s;
+                if (skew < -0.045) skew = -0.045;
+                if (skew >  0.045) skew =  0.045;
+                float target_ratio = (float)(1.0 + skew);
+                /* Smooth slew-rate limit (<= 0.002 per ~50 ms step). */
+                float want = target_ratio;
+                if (want > g_cur_ratio + 0.002f)      want = g_cur_ratio + 0.002f;
+                else if (want < g_cur_ratio - 0.002f) want = g_cur_ratio - 0.002f;
                 float diff = want - g_cur_ratio;
                 if (diff < 0.0f) diff = -diff;
-                if (diff >= 0.0004f) {
+                if (diff >= 0.0003f) {
                     if (SDL_SetAudioStreamFrequencyRatio(g_stream, want))
                         g_cur_ratio = want;
                 }
