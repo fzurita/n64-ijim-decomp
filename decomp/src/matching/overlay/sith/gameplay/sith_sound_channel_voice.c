@@ -117,7 +117,7 @@ void sithSoundMixer_Update(void) {
                         ch->pos.y = pos->pos.y;
                         ch->pos.z = pos->pos.z;
                     }
-                    sithSoundMixer_CalcCameraRelativeSoundMix(((F5Vec3f *)&ch->pos), ch->vol, ch->min_dist, ch->max_dist, &panVolOutFloat, (s16 *)&ch->pan_l.b.hi, (s16 *)&ch->pan_r.b.hi);
+                    sithSoundMixer_CalcCameraRelativeSoundMix(((F5Vec3f *)&ch->pos), ch->vol, ch->min_dist, ch->max_dist, &panVolOutFloat, &ch->pan_l.w, &ch->pan_r.w);
                     if ((panVolOutFloat > 0.0f) && (ch->keyed_off != 0)) {
                         ch->handle = sndFXStartEx(ch->sound_id, 0xFF, ch->pan_l.b.lo, 0);
                         if (ch->handle != chan_dead) {
@@ -155,7 +155,7 @@ void sithSoundMixer_Update(void) {
                         ch->pos.y = pos->pos.y;
                         ch->pos.z = pos->pos.z;
                     }
-                    sithSoundMixer_CalcCameraRelativeSoundMix(((F5Vec3f *)&ch->pos), ch->vol, ch->min_dist * 1.5f, ch->max_dist * 1.5f, &panVolScaledOutFloat, (s16 *)&ch->pan_l.b.hi, (s16 *)&ch->pan_r.b.hi);
+                    sithSoundMixer_CalcCameraRelativeSoundMix(((F5Vec3f *)&ch->pos), ch->vol, ch->min_dist * 1.5f, ch->max_dist * 1.5f, &panVolScaledOutFloat, &ch->pan_l.w, &ch->pan_r.w);
                     sndStreamMixParameter(ch->handle, sithSoundMixer_QuantizeVolumeByte(panVolScaledOutFloat, 2), ch->pan_l.b.lo, ch->pan_r.b.lo, 0);
                 }
                 goto update_envelopes;

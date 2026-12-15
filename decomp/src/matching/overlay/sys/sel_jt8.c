@@ -19,8 +19,8 @@ extern u32 * crc32_table_build();
 extern s32 g_crc32_ring_slot_hashes[8];
 extern u32 *heap_alloc(s32, s32);
 
-s32 sel_jt8_dispatch(void) {
-    s32 slot = hashed_ring_slot_find();
+s32 sel_jt8_dispatch(void *entry) {
+    s32 slot = hashed_ring_slot_find(entry);
     switch (slot) {
     case CHEAT_SLOT_ALL_LEVELS:
         g_engine_game_state.opt_flags.w |= 0x40;

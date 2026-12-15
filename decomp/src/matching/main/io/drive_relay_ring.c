@@ -123,11 +123,10 @@ s32 drive_dma_completion_release_cycle(void) {
 
 /* --- member 4: drive_handle_position_compute_forward_thunk --- */
 
-void drive_handle_position_compute_forward_thunk(void)
+s32 drive_handle_position_compute_forward_thunk(s32 handleIdx)
 
 {
-  drive_handle_position_compute();
-  return;
+  return drive_handle_position_compute(handleIdx);
 }
 
 /* --- member 5: set_drive_max_chunk_aligned16 --- */

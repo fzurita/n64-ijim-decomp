@@ -81,7 +81,7 @@ Rs3dLoTrailAnimObj *waypoint_trail_alloc(u16 wp_id, f32 *pos_a, f32 *pos_b, f32 
   s58->f20_u.f20_h = (u32)s18->f20_h;
   sac->prim_type = 0x8E;
   sac->draw_flags = 0xA0C9005;
-  sac->tex_id_packed = ((u32) ((WpRenderEntry *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->render_entries), void))[wp_id].tex_idx) << 16;
+  sac->tex_id_packed = F5_PACK_MAT_ONLY(((WpRenderEntry *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->render_entries), void))[wp_id].tex_idx);
   for (i = 3; i >= 0; i--)
   {
     sac->vert_indices[i] = (s16) i;

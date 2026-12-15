@@ -4,13 +4,12 @@
 
 extern void arm_poll_timer(f32 arg0);
 extern void hud_quick_slots_input_update(SithThing *);
-/* [pc_port ABI] Match callee sithPlayerControls_Process(SithThing *, f32). */
 extern void sithPlayerControls_Process(SithThing *, f32);
 extern void sithWeapon_ProcessWeaponControls(SithThing *);
 extern void jonesCog_EndLevelFunc(s32);
 extern f32 actor_input_float_table[];
 extern s32 mode_cell_ptr;
-extern s32 frame_dt;
+extern f32 frame_dt;
 extern s8 sithCog_cutsceneSkipCountdown;
 extern f32 time_accum_f;
 extern u8 title_timeout_flag;

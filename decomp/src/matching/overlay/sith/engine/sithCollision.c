@@ -273,7 +273,7 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
 
     sithCollision_bConsecutiveSurfaceHit = 0;
     if (pThing == F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing) && !(phys->flagsU.flags & 0x0F000000) && (st = pThing->moveStatusU.moveStatus) < 6 && st != 0) {
-        if (*(F5_PTR_LOAD(&pThing->inSector.pInSector, s32)) & 0x01020000) {
+        if (F5_BE_U32_HI16_MASK(*(F5_PTR_LOAD(&pThing->inSector.pInSector, s32)), 0x0102U)) {
             pThing->moveStatusU.moveStatus = 0xC;
         } else if (pThing->attachFlags != 0) {
             s32 res;

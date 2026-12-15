@@ -2816,9 +2816,15 @@ struct Rs3dLoLightBlendRec {
 
 
 struct Rs3dLoRecBits {
+#ifdef PC_PORT
+    u32 lo : 12;
+    u32 mid : 12;
+    u32 hi : 8;
+#else
     u32 hi : 8;
     u32 mid : 12;
     u32 lo : 12;
+#endif
 };
 
 struct Rs3dLoRecEntry {
@@ -3864,7 +3870,11 @@ struct Rs3dLoWorldParamsCtx {
 };
 
 struct Rs3dLoWorldParamsHdr {
+#ifdef PC_PORT
+    u8 pad_0[0x8]; u16 surface_count; u16 surface_count_hi;
+#else
     u8 pad_0[0xA]; u16 surface_count;
+#endif
     u8 pad_1[0x4]; u16 wrld_count_10; u16 wrld_count_12; u16 sector_count;
     u8 pad_2[0x2]; u16 model_count; u16 wrld_count_1a; u16 head_attach_count; u16 thing_count;
     u16 wrld_count_20; u16 wrld_count_22; u16 thing_scan_start;

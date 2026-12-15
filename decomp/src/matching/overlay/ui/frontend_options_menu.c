@@ -2384,7 +2384,7 @@ void matrix_scatter_copy_orthonormalize(rdMatrix34 *destMatrix, rdMatrix34 *srcM
     destMatrix->uvec.x = srcMatrix->rvec.z;
     destMatrix->uvec.y = srcMatrix->lvec.z;
     destMatrix->uvec.z = srcMatrix->uvec.z;
-    basis_orthonormalize();
+    basis_orthonormalize((s32)destMatrix);
 }
 
 /* --- member 29: basis_orthonormalize --- */

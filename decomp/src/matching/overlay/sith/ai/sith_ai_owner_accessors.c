@@ -162,7 +162,7 @@ void sithCogFunctionAI_AIClearMode(u32 unusedSender, u32 clear_mask_c, u32 thing
       new_flags = thing_addr & ~clear_mask_c;
       ai->modeU.mode = new_flags;
       if (thing_addr != new_flags) {
-        sithAI_EmitEvent(ai, 0x100);
+        sithAI_EmitEvent(ai, 0x100, thing_addr);
       }
     }
   }
@@ -660,10 +660,10 @@ void sithCogFunctionAI_AIRunOver(SithCogMsgNode *srcCog, s32 moveArg1, f32 durat
 
 /* --- member 39: sithCogFunctionAI_AISetLookPos --- */
 
-void sithCogFunctionAI_AISetLookPos(u32 unusedSender, u32 unusedLookPosArg, SithThing *thing)
+void sithCogFunctionAI_AISetLookPos(u32 unusedSender, u32 lookPosArg, SithThing *thing)
 {
   if ((thing != NULL) && (thing->pAIControl != 0)) {
-    sithAIMove_AISetLookPos(thing->pAIControl);
+    sithAIMove_AISetLookPos(thing->pAIControl, lookPosArg);
   }
 }
 

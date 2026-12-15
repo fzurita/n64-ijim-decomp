@@ -214,7 +214,7 @@ extern u8 tile_map_ready_latch;
 extern u32 texmat_table;
 extern u32 inst_rec_tbl;
 extern u8 save_slot_unlocked_level_calc();
-extern HobModel *grid_node_constructor(char *, char *, s32, s32, s32, s32, s32, s32);
+extern HobModel *grid_node_constructor(char *, char *, s32, s32, s32, s32, s32, void *);
 extern void packed_three_char_code_decode(void *src, char *out);
 extern TitleSaveSlotCode g_title_save_slot_codes[3];
 extern void rot_matrix_angle_fill(void *, f32);
@@ -1479,8 +1479,8 @@ void *title_letter_wheel_create(void) {
         b->vtx_idx_2 = i * 4 + 3;
         a->vtx_idx_2 = i * 4 + 3;
 
-        b->tile_word = tile << 0x10;
-        a->tile_word = tile << 0x10;
+        b->tile_word = F5_PACK_MAT_ONLY(tile);
+        a->tile_word = F5_PACK_MAT_ONLY(tile);
         b->vtx_idx_0 = i * 4;
         a->vtx_idx_0 = i * 4;
         b->char_idx = i;
@@ -1808,8 +1808,8 @@ void title_tile_streamer(void)
   mem_zero_dcache(&cfg, 0x20);
   titleAssetWord = 0;
   map = F5_PTR_LOAD((((u8 *) blocking_acquire_wrapper(tile_stream_obj)) + 0x34), TileMap);
-  cfg.w = map->tile_w;
-  cfg.h = map->tile_h;
+  cfg.w = F5_U16_LO8(&((u16 *)&map->hdr_type)[0]);
+  cfg.h = F5_U16_LO8(&((u16 *)&map->hdr_type)[1]);
   cfg.color_fmt = 2;
   cfg.flags_byte = 0;
   cfg.mode = 0x10;
@@ -1832,8 +1832,8 @@ void title_tile_streamer(void)
             jpeg_destroy_context(ctx);
           }
           name_table_entry_walk(name, (char *) msg->name);
-          cfg.w = map->tile_w;
-          cfg.h = map->tile_h;
+          cfg.w = F5_U16_LO8(&((u16 *)&map->hdr_type)[0]);
+          cfg.h = F5_U16_LO8(&((u16 *)&map->hdr_type)[1]);
           ctx = jpeg_open(name, &cfg, &ctxOutSlotWord);
           y = 0;
           map = (TileMap *) F5_PTR(TileCfgHeader, msg->cfg_hdr);

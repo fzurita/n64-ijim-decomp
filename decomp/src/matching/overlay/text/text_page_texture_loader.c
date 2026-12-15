@@ -53,7 +53,7 @@ void text_page_record_formatter(TextPageObj *obj, TexDescReq *req, s32 pageNumWo
     cfg.h = (u8)obj->tile_h;
     cfg.dim_w = (u8)obj->dim_w;
     cfg.dim_h_byte = (u8)obj->dim_h;
-    cfg.color_fmt = ((u8 *)F5_PTR(TextPageDim, obj->dim))[3];
+    cfg.color_fmt = F5_U32_B3(&F5_PTR(TextPageDim, obj->dim)->flags);
     cfg.flags_byte = 0;
     cfg.mode = 0x10;
     mem_zero_dcache(req, 0x58);
@@ -287,7 +287,7 @@ TextPageObj *text_page_record_assemble(s32 formatterCtxArg, s32 allocCtxArg, s16
         obj->dim_h = objField5ValArg;
     }
     text_page_record_formatter(obj, buf, formatterCtxArg);
-    build_text_page_tile_entries(obj, buf, (((u16 *)((u8 *)&obj->tile_count))[1]));
+    build_text_page_tile_entries(obj, buf, F5_U32_LO16(&obj->tile_count));
     dim = F5_PTR(TextPageDim, obj->dim);
     layer = F5_PTR(LayerRec, obj->layer);
     layer->w = (s16)((s32)dim->w / pageDivWArg);

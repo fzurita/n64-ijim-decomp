@@ -69,7 +69,7 @@ u32 sndStreamAlloc(u32 sid, u32 frq, u8 fx, u8 vol, u8 pan, u8 span, u8 prio, u8
     if (i == 2) return 0xFFFFFFFF;
     st = &msx_strm_slots[i];
     osCreateMesgQueue(st->mq, st->msgs, 2);
-    if (frq == 0) { if (((u8 *)seek_entry_tbl_pp)[sid * 4] == 0) frq = 0x1F40; else frq = 0x3E80; }
+    if (frq == 0) { if (F5_U32_B0(&((u32 *)seek_entry_tbl_pp)[sid]) == 0) frq = 0x1F40; else frq = 0x3E80; }
     st->prio = fx;
     st->frq = (f32)frq;
     st->vol = vol; st->pan = pan; st->span = span; st->fx = prio; st->studio = studio;
@@ -400,7 +400,7 @@ s32 streamUpdateCallback(s32 bufPtr, s32 deltaLen, s32 totalPosArg, s32 wrapPos,
 void streamDmaCallback(u32 dmaSrc,u32 dmaDst,u32 dmaLenUnused,u32 releaseQueuePtr)
 
 {
-  stream_dma_enqueue_no_wait(dmaDst,dmaSrc);
+  stream_dma_enqueue_no_wait(dmaDst,dmaSrc,dmaLenUnused);
   osSendMesg(releaseQueuePtr,0,1);
   return;
 }

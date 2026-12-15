@@ -307,12 +307,12 @@ void rom_block_read_wait(s32 romHandle, s32 romOffsetBytes, s32 byteCount, s32 d
 
 /* --- member 8: drive_dma_slot_request_then_remainder_pump --- */
 
-void drive_dma_slot_request_then_remainder_pump(void)
+void drive_dma_slot_request_then_remainder_pump(u32 slotCmdWord, u8 *pBuf, u32 byteCountWord)
 
 {
   u32 dmaSlotVal;
   
-  dmaSlotVal = drive_dma_read_slot_request();
+  dmaSlotVal = drive_dma_read_slot_request(slotCmdWord, pBuf, byteCountWord);
   drive_dma_remainder_chunk_pump(dmaSlotVal);
   return;
 }
@@ -340,10 +340,10 @@ void heap_alloc_with_fallback(u32 allocSize)
 
 /* --- member 11: heap_free_forward_arg_thunk --- */
 
-void heap_free_forward_arg_thunk(void)
+void heap_free_forward_arg_thunk(void *ptr)
 
 {
-  heap_free();
+  heap_free(ptr);
   return;
 }
 

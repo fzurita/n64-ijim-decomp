@@ -5,7 +5,7 @@
 
 /* --- member 0 (head): sithCogExec_Execute --- */
 
-extern int cog_program_step();
+extern void cog_program_step(void *);
 
 extern s32 cog_message_pair_enqueue();
 extern u32 g_sithCog_pUiControlCog;
@@ -13,7 +13,7 @@ extern u32 g_sithCog_pUiControlCog;
 void sithCogExec_Execute(SithCogMsgNode *cog)
 {
   cog->active_state = 1;
-  cog_program_step();
+  cog_program_step((void *)cog);
 }
 
 /* --- member 1: sithCogExec_ExecuteMessage --- */
@@ -42,7 +42,7 @@ void sithCogExec_ExecuteMessage(void *cogRecordPtr, s32 unusedArg1, SithCogMsgPa
         ((SithCogMsgNode *)cogRecordPtr)->msg_pending_flag = 0;
 dispatch_cog:
         ((SithCogMsgNode *)cogRecordPtr)->msg_param_u16 = msgPayloadPtr->msg_param_u16;
-        ((SithCogMsgNode *)cogRecordPtr)->mode_code = msgPayloadPtr->hdr.b.mode_code;
+        ((SithCogMsgNode *)cogRecordPtr)->mode_code = F5_U16_LO8(&msgPayloadPtr->hdr.code_u16);
         sithCogExec_Execute(cogRecordPtr);
         if ((((SithCogMsgNode *)cogRecordPtr)->active_state) == 3) {
             ((SithCogMsgNode *)cogRecordPtr)->active_state = 1U;

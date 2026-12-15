@@ -2480,7 +2480,7 @@ void sithAIMove_AIJump(void *pLocal, void *movePos, f32 a3) {
 void sithAIMove_AIStop(void *aiControlPtrWord) {
     void *ownerThingPtrWord;
 
-    sithAIMove_StopAIMovement();
+    sithAIMove_StopAIMovement(aiControlPtrWord);
     sithAIMove_ResetAILook(aiControlPtrWord);
     ownerThingPtrWord = F5_PTR(void, ((SithAIControlBlock *)aiControlPtrWord)->pOwner);
     ((SithAIControlBlock *)aiControlPtrWord)->movePos.x = ((SithThing *)ownerThingPtrWord)->pos.x;

@@ -436,7 +436,7 @@ f32 sithThing_SetPosAndOrient(SithThing *pThing, rdVector3 *pPos, s32 orientMatr
 
 void sithThing_RemoveThing(s32 rec_ptr)
 {
-  sithThing_FreeThing();
+  sithThing_FreeThing(rec_ptr);
   sithThing_FreeThingIndex((rec_ptr - (s32)((WorldCtx *)world_ptr)->things) * -0x10204081 >> 2);
 }
 

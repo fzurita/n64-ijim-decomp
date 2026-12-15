@@ -649,7 +649,7 @@ f32 sithPuppet_UpdateThingMove(SithThing *actor, s32 callbackArgWord) {
         break;
     case SITHPLAYERMOVE_SWIMIDLE: {
         SithPuppetFlagWord *p24 = F5_PTR(SithPuppetFlagWord, actor->inSector.pInSector);
-        if ((p24->w & 0x01020000) != 0x20000) {
+        if (F5_BE_U32_HI16_MASK(p24->w, 0x0102U) != F5_BE_U32_HI16_CONST(0x0002U)) {
             flag_s2 = 1;
         }
         if (p24 != NULL) {
@@ -1201,7 +1201,7 @@ void sithPuppet_DefaultCallback(SithThing *pPuppetThing, s32 track, s32 markerTy
             if ((pPuppetThing == F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing) || (pPuppetThing->flags2U.flags2 & 0x10000)) && !(pPuppetThing->flags3U.flags3 & 0x0F000000)) {
                 SithThingTypeFlags *p24 = F5_PTR(SithThingTypeFlags, pPuppetThing->inSector.pInSector);
                 pPuppetThing->puppet_mode_view.p_thing_sbyte = 0;
-                if (p24 != NULL && (p24->w & 0x01020000)) {
+                if (p24 != NULL && F5_BE_U32_HI16_MASK(p24->w, 0x0102U)) {
                     SithPuppetSubSlot *pe0 = F5_PTR(SithPuppetSubSlot, pPuppetThing->pSubE0);
                     pPuppetThing->moveStatusU.moveStatus = 0xC;
                     if (pe0->byte_val_word != 1) {
@@ -1794,7 +1794,7 @@ f32 sithPuppet_GetThingLocalVelocityAxis(SithThing *pThing, s32 *pAxis, f32 *pVe
   }
   mat3_transform_vec(&localVel, &pPhysics->velX, ((f32 *)&pThing->orient));
   pLocalX = &localVel.x;
-  if (((pThing->attachFlags == 0) && (!(pPhysics->flags_s32 & 0x2000))) && (!((*F5_PTR(s32, pThing->inSector.pInSector)) & 0x01020000)))
+  if (((pThing->attachFlags == 0) && (!(pPhysics->flags_s32 & 0x2000))) && (!F5_BE_U32_HI16_MASK(*F5_PTR(s32, pThing->inSector.pInSector), 0x0102U)))
   {
     *pVelX = localVel.x;
     *pVelY = localVel.y;

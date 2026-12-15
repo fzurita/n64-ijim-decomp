@@ -289,32 +289,6 @@ u32 synthStartSound(u32 id_prio_max, u8 key, u8 vol, u8 panning, u8 midi, u8 mid
 #define CLAMP_INV(value, min, max) ((value) < (min) ? (min) : (value) > (max) ? (max) : (value))
 
 
-typedef struct SynthMasterFaderVoiceView {
-  union {
-    s32 w;
-    struct {
-      s16 hi;
-      u16 lo;
-    } h;
-  } volume;
-  s32 target;
-  s32 delta;
-  s32 time;
-  u32 seqId;
-  u8 type;
-  u8 seqMode;
-  u16 pad_16;
-  union {
-    s32 w;
-    struct {
-      s16 hi;
-      u16 lo;
-    } h;
-  } pauseVol;
-  s32 pauseTarget;
-  s32 pauseDelta;
-  s32 pauseTime;
-} SynthMasterFaderVoiceView;
 
 
 typedef struct SynthVoiceFaderView {

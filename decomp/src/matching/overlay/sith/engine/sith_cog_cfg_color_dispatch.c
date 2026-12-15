@@ -30,7 +30,7 @@ extern s32 rand_next();
 extern F5Vec3f global_vec3_scratch;
 extern void math_scalar_util_5(void *a0, s32 a1, F5Vec3f *a2);
 extern F5Vec3f def_plane_org_x;
-extern f32 math_scalar_util_2(void *);
+extern f32 math_scalar_util_2(void *, void *);
 extern int xform_euler_wrap_trio();
 extern f32 vec3_length(void *);
 extern void *sithAnimate_StartMaterialAnim(u16 arg0, f32 arg1, s32 arg2);
@@ -534,18 +534,20 @@ s32 sithCogFunction_BitClear(s32 unusedArg0, s32 mask_bits_to_clear, s32 base_bi
 
 /* --- member 39: sithCogFunction_VectorSet --- */
 
-void sithCogFunction_VectorSet(s32 unusedArg0, s32 value_at_offset8, s32 value_at_offset4, s32 value_at_offset0) {
+f32 *sithCogFunction_VectorSet(s32 unusedArg0, s32 value_at_offset8, s32 value_at_offset4, s32 value_at_offset0) {
     (*(s32 *)(((s32 *)(&global_vec3_scratch)))) = value_at_offset0;
     (*(s32 *)&((F5Vec3f *)&global_vec3_scratch)->y) = value_at_offset4;
     (*(s32 *)&((F5Vec3f *)&global_vec3_scratch)->z) = value_at_offset8;
+    return &global_vec3_scratch.x;
 }
 
 /* --- member 40: sithCogFunction_VectorAdd --- */
 
-void sithCogFunction_VectorAdd(s32 unusedArg0, void *firstVecPtr, void *secondVecPtr) {
+f32 *sithCogFunction_VectorAdd(s32 unusedArg0, void *firstVecPtr, void *secondVecPtr) {
     global_vec3_scratch.x = (((F5Vec3f *)firstVecPtr)->x) + (((F5Vec3f *)secondVecPtr)->x);
     global_vec3_scratch.y = (f32) ((((F5Vec3f *)firstVecPtr)->y) + (((F5Vec3f *)secondVecPtr)->y));
     global_vec3_scratch.z = (f32) ((((F5Vec3f *)firstVecPtr)->z) + (((F5Vec3f *)secondVecPtr)->z));
+    return &global_vec3_scratch.x;
 }
 
 /* --- member 41: sithCogFunction_VectorScale --- */
@@ -580,18 +582,20 @@ F5Vec3f *sithCogFunction_VectorTransformToOrient(s32 unusedSender, s32 pSrcVecAd
 
 /* --- member 44: sithCogFunction_VectorSub --- */
 
-void sithCogFunction_VectorSub(s32 unusedArg0, void *subtrahendVecPtr, void *minuendVecPtr) {
+f32 *sithCogFunction_VectorSub(s32 unusedArg0, void *subtrahendVecPtr, void *minuendVecPtr) {
     global_vec3_scratch.x = (((F5Vec3f *)minuendVecPtr)->x) - (((F5Vec3f *)subtrahendVecPtr)->x);
     global_vec3_scratch.y = (f32) ((((F5Vec3f *)minuendVecPtr)->y) - (((F5Vec3f *)subtrahendVecPtr)->y));
     global_vec3_scratch.z = (f32) ((((F5Vec3f *)minuendVecPtr)->z) - (((F5Vec3f *)subtrahendVecPtr)->z));
+    return &global_vec3_scratch.x;
 }
 
 /* --- member 45: sithCogFunction_VectorNorm --- */
 
-u8 * sithCogFunction_VectorNorm(void)
+u8 * sithCogFunction_VectorNorm(s32 unusedArg0, void *srcVec)
 
 {
-  math_scalar_util_2(((int *)(&global_vec3_scratch)));
+  (void)unusedArg0;
+  math_scalar_util_2(((int *)(&global_vec3_scratch)), srcVec);
   return ((int *)(&global_vec3_scratch));
 }
 

@@ -82,7 +82,7 @@ extern s32 vi_period_seed_w;
 extern s32 osResetType;
 extern u8 osAppNMIBuffer[0x40];
 extern s32 ai_done_rsp_msgq;
-extern s32 osCreateThread();
+extern void osCreateThread(void *, s32, void *, void *, void *, s32);
 extern s32 osStartThread();
 extern s32 osCreateViManager();
 extern s32 osYieldThread();
@@ -506,7 +506,7 @@ void mode_starter_task_entry_sndinit_dispatch(s32 starterArg) {
     ModeSndCfg *sndCfg;
 
     osDestroyThread((s32) &boot_threads_then_yield_thread);
-    dl_arena_owner = os_running_thread;
+    dl_arena_owner = F5_RUNNING_THREAD();
     pad_gate_msgq_init();
     modeCfg = (ModeCfg *)mode_starter_fptr_pp;
     if (modeCfg->freq_args_lo.s10lo.a1 != 0) {

@@ -771,9 +771,9 @@ s32 sithAIUtil_CreateAIWaypoint(F5_PTR_CELL(void) *thingPtrSlotArg, f32 turnAngl
 
 /* --- member 14: sithAIUtil_ClearAIWaypoint --- */
 
-void sithAIUtil_ClearAIWaypoint(void) {
+void sithAIUtil_ClearAIWaypoint(void *ai) {
     s32 idx;
-    idx = sithAIUtil_GetAIWaypointNum();
+    idx = sithAIUtil_GetAIWaypointNum(ai);
     if (idx >= 0) {
         sithAIUtil_aWpntOwners[idx].a = -1;
         sithAIUtil_aWpntOwners[idx].b = 0;

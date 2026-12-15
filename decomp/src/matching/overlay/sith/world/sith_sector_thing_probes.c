@@ -78,21 +78,9 @@ void sithCogFunctionSector_SetSectorFlags(s32 unusedSender, s32 flagBitsWord, s3
 
 void sithCogFunctionSector_ClearSectorFlags(s32 unusedSender, s32 flagBitsWord, s32 pThing)
 {
-  int guardLatchWord;
-  if (1)
+  if ((pThing != 0) & (flagBitsWord != 0))
   {
-    if (guardLatchWord)
-    {
-      guardLatchWord = (pThing != 0) & (flagBitsWord != 0);
-    }
-    else
-    {
-      ;
-    }
-    if ((pThing != 0) & (flagBitsWord != 0))
-    {
-      sithThing_ClearThingFlags(pThing);
-    }
+    sithThing_ClearThingFlags(pThing, flagBitsWord);
   }
 }
 

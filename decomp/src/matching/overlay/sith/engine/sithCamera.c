@@ -333,7 +333,7 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
         f32 inv_dist_w;
         f32 pitch_deg;
 
-        if (*F5_PTR(u32, act->pInSector) & 0x01020000) {
+        if (F5_BE_U32_HI16_MASK(*F5_PTR(u32, act->pInSector), 0x0102U)) {
             sithCamera_bUnderwater = 1;
         } else {
             sithCamera_bUnderwater = 0;

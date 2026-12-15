@@ -41,7 +41,7 @@ extern void hwStopVoice(HW_VOICE_N64 *);
 extern int hwActivateVoice();
 extern void salCalcVolume(s16 *outL, s16 *outR, u32 vol, u32 pan, u32 span, s16 *outS, u32 auxVol, s16 *outAux);
 extern s32 hwRemoveVoiceFromStudio(u8);
-extern int hwAllocStudioBuf();
+extern void hwAllocStudioBuf(u8, void *);
 extern int hwFreeStudioBuf();
 extern int os_writeback_dcache();
 extern s32 msx_hw_hooks_transAddr;
@@ -375,10 +375,10 @@ void hwDeactivateVoice(u32 voiceIdRaw)
 
 /* --- member 21: hwAddInput --- */
 
-void hwAddInput(u8 forwarded_studio_input_arg)
+void hwAddInput(u8 forwarded_studio_input_arg, void *in)
 
 {
-  hwAllocStudioBuf(forwarded_studio_input_arg);
+  hwAllocStudioBuf(forwarded_studio_input_arg, in);
   return;
 }
 

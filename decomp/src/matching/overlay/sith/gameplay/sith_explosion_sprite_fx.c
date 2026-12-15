@@ -46,7 +46,7 @@ void sithExplosion_Update(SithExplosionObj *pThing)
   u32 msecBlastTimeWord;
   if ((pThing->explosion_sub.flags_u16 & 2) && (((u32) pThing->blast_age_time) <= ((u32)sub->linked_thing_or_deadline_word)))
   {
-    sithExplosion_MakeBlast();
+    sithExplosion_MakeBlast(pThing);
     pThing->explosion_sub.flags_u16 &= 0xFFFD;
   }
   if (((sub->flags_view.h.f0_lo & 8) && (((f32) ((SithExplosionParams *)sub)->childSpawnTime) <= gate_thresh_f)) && (pThing->tmpl_cache_id != 0))

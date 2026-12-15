@@ -75,7 +75,7 @@ extern void sithThing_ResetSwapList();
 extern void sithPathMove_StartMoveToPos(void *, void *, void *, f32);
 extern void sithPathMove_RotateToPYR(void *arg0, void *arg1, f32 arg2);
 extern void write_puppet_state_mode_byte_and_frame_short_from_value(void *arg0, s32 arg1);
-extern void sithActor_SetHeadPYR(void *arg0);
+extern void sithActor_SetHeadPYR(void *arg0, void *arg1);
 extern int sithThing_SetThingModel();
 extern void sithCamera_Update();
 extern s32 sithPhysics_FindFloor();
@@ -94,7 +94,7 @@ extern s32 sithPuppet_StopMode(s32 arg0, s32 arg1, f32 arg2);
 extern void sithPuppet_SynchMode(s32, s32, s32, f32, u8);
 extern int sithThing_SetPosAndOrientWithChildren();
 extern s32 *sithAnimate_GetAnim();
-extern s32 sithPuppet_GetModeTrack(void *arg0);
+extern s32 sithPuppet_GetModeTrack(void *arg0, s32 arg1);
 
 s32 sithCogFunctionThing_IsModePlaying(s32 unusedArg0, s32 cellIndex, SithThing *actorPtr)
 {
@@ -317,10 +317,10 @@ s32 sithCogFunctionThing_AnimateSpriteSize(s32 unusedArg0, f32 timeDeltaFloat, s
 
 /* --- member 6: sithCogFunctionThing_ApplyForce --- */
 
-void sithCogFunctionThing_ApplyForce(s32 unusedSender, s32 unusedSecondArg, void *pThing) {
+void sithCogFunctionThing_ApplyForce(s32 unusedSender, s32 forceVecArg, void *pThing) {
     if (pThing != NULL) {
         if ((((SithThing *)pThing)->state_5) == 1) {
-            sithPhysics_ApplyForce(pThing);
+            sithPhysics_ApplyForce(pThing, forceVecArg);
         }
     }
 }
@@ -1239,7 +1239,7 @@ void sithCogFunctionThing_HealThing(s32 unusedArg0, f32 timerDeltaFloat, u8 *thi
 
 s32 sithCog_hasThingPhysicsGravity(s32 unusedArg0, void *thingPtr) {
     if ((thingPtr != NULL) && ((((SithThing *)thingPtr)->state_5) == 1)) {
-        return (*(u16 *)&((SithThing *)thingPtr)->flags3U.flags3_s) & 1;
+        return F5_U32_HI16(&((SithThing *)thingPtr)->flags3U.flags3_s) & 1;
     }
     return -1;
 }
@@ -1439,12 +1439,11 @@ s32 sithCogFunctionThing_PauseKey(s32 unusedArg0, s32 slotIndexValue, void *pupp
 }
 /* --- member 87: sithCogFunctionThing_PlayKey --- */
 
-void sithCogFunctionThing_PlayKey(u32 fwd_a,u8 fwd_b,u32 fwd_c,int fwd_d,u32 fwd_e,
+s32 sithCogFunctionThing_PlayKey(u32 fwd_a,u8 fwd_b,u32 fwd_c,int fwd_d,u32 fwd_e,
                  u32 fwd_f)
 
 {
-  sithCogFunctionThing_PlayKeyEx(fwd_a,fwd_b,fwd_c,fwd_d + 2,fwd_d,fwd_e,fwd_f);
-  return;
+  return sithCogFunctionThing_PlayKeyEx(fwd_a,fwd_b,fwd_c,fwd_d + 2,fwd_d,fwd_e,fwd_f);
 }
 
 /* --- member 88: sithCogFunctionThing_PlayKeyEx --- */
@@ -1536,7 +1535,7 @@ void sithCogFunctionThing_RestoreThingMesh(u32 unusedSender, s32 mode_selector, 
       sithThing_ResetSwapList(interact_target);
     }
     else {
-      sithThing_RemoveSwapEntry();
+      sithThing_RemoveSwapEntry(interact_target, mode_selector);
     }
   }
   return;
@@ -1731,7 +1730,7 @@ void sithCogFunctionThing_SetHeadPYR(s32 unusedArg0, f32 *headAnglesPtr, SithThi
                     v = (f32)sub->headYawMax;
                 }
                 headAnglesPtr[1] = v;
-                sithActor_SetHeadPYR(actor);
+                sithActor_SetHeadPYR(actor, headAnglesPtr);
             }
         }
     }
@@ -1788,11 +1787,11 @@ void sithCogFunctionThing_SetLifeleft(s32 unusedArg0, f32 durationSecFloat, void
 
 /* --- member 110: sithCogFunctionThing_SetThingLVec --- */
 
-void sithCogFunctionThing_SetThingLVec(u32 unusedArg1,u32 unusedArg2,int obj_ptr)
+void sithCogFunctionThing_SetThingLVec(u32 unusedArg1,u32 vecArg,int obj_ptr)
 
 {
   if (obj_ptr != 0) {
-    rs3d_forward_then_zero_trio(obj_ptr + 0x40);
+    rs3d_forward_then_zero_trio(obj_ptr + 0x40, vecArg);
   }
   return;
 }
@@ -2199,7 +2198,7 @@ void sithCogFunctionThing_WaitForStop(void *dstRecordPtr, void *pathThingPtr) {
 s32 sithCogFunctionThing_WaitMode(SithCogWaitRecord *followerRecPtr, s32 unusedArg1, void *puppetTrackOwnerPtr) {
     s32 idx;
     if (puppetTrackOwnerPtr != NULL) {
-        idx = sithPuppet_GetModeTrack(puppetTrackOwnerPtr);
+        idx = sithPuppet_GetModeTrack(puppetTrackOwnerPtr, unusedArg1);
         if (idx >= 0) {
             s32 off = idx * sizeof(RdPuppetTrack);
             RdPuppet *puppet;

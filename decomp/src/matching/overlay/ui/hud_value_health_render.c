@@ -164,7 +164,7 @@ AtlasCtx *paged_res_ctx_construct(s32 consumerWordA, s32 consumerWordB, s32 size
         F5_PTR_STORE(&ctx->upload_buf, u8, (u8 *)heap_alloc(0x8000, 0));
         for (i = 0; i < 0x10U; i++) {
             sprintf(path_buf, &g_backdrop_aqua_path_fmt, i);
-            texture_res_load_upload(&((u8 *)ctx->upload_buf)[i << 0xB], path_buf, ((TrigraphCodePair *)mode_desc_tbl_pp)->packed_lo & 1);
+            texture_res_load_upload(&((u8 *)ctx->upload_buf)[i << 0xB], path_buf, F5_U16_LO8(&((TrigraphCodePair *)mode_desc_tbl_pp)->packed_hi) & 1);
         }
     }
     return ctx;
@@ -209,7 +209,7 @@ void tex_atlas_level_textures_load(Rs3dLoPagedResConsumerArg *pConsumerCtx, Rs3d
 
         rom_block_read_wait(pPagedCtx->rom_handle, archive_row_toff_fetch(pPagedCtx, row_id), 0x4C, buf);
         F5_PTR(u16, pConsumerCtx->id_map)[row_id] = i;
-        __builtin_memcpy(&F5_PTR(Rs3dLoTexEntry, pConsumerCtx->entries)[i], buf, 8);
+        F5_COPY_TEX_HDR8(&F5_PTR(Rs3dLoTexEntry, pConsumerCtx->entries)[i], buf);
 
         w1_hi = (u16)buf->tex_hdr_word1_u32;
         w0 = buf->tex_hdr_word0_u32;

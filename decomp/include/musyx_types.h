@@ -2037,4 +2037,41 @@ typedef struct SEQ_INSTANCE {
   SEQ_SECTION section[16];
 } SEQ_INSTANCE;
 
+typedef struct SynthMasterFaderVoiceView {
+  union {
+    s32 w;
+    struct {
+#ifdef PC_PORT
+      u16 lo;
+      s16 hi;
+#else
+      s16 hi;
+      u16 lo;
+#endif
+    } h;
+  } volume;
+  s32 target;
+  s32 delta;
+  s32 time;
+  u32 seqId;
+  u8 type;
+  u8 seqMode;
+  u16 pad_16;
+  union {
+    s32 w;
+    struct {
+#ifdef PC_PORT
+      u16 lo;
+      s16 hi;
+#else
+      s16 hi;
+      u16 lo;
+#endif
+    } h;
+  } pauseVol;
+  s32 pauseTarget;
+  s32 pauseDelta;
+  s32 pauseTime;
+} SynthMasterFaderVoiceView;
+
 #endif /* IJIM_MUSYX_TYPES_H */
