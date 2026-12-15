@@ -82,7 +82,7 @@ extern s32 vi_period_seed_w;
 extern s32 osResetType;
 extern u8 osAppNMIBuffer[0x40];
 extern s32 ai_done_rsp_msgq;
-extern s32 osCreateThread();
+extern void osCreateThread(void *, s32, void *, void *, void *, s32);
 extern s32 osStartThread();
 extern s32 osCreateViManager();
 extern s32 osYieldThread();

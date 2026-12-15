@@ -158,8 +158,13 @@ typedef struct DriveReply {
     /* 0x08 */ union {
         s32 result;
         struct {
+#ifdef PC_PORT
+            u8 err_code;
+            u8 pad_8[3];
+#else
             u8 pad_8[3];
             u8 err_code;
+#endif
         } err_view;
     } u_result;
     /* 0x0C */ u8 pad_c[0x34];

@@ -19,7 +19,7 @@ extern void sithWeapon_ActivateWeapon(void *arg0, f32 arg1);
 extern f32 sithWeapon_DeactivateWeapon(s32 arg0);
 extern int sithWeapon_DeactivateCurrentWeapon();
 extern void sithWeapon_SetFireWait(SithThing *, f32);
-extern void *sithWeapon_FireProjectile(s32, s32, u16, s32, s32, s32, f32, s32, f32, f32);
+extern void *sithWeapon_FireProjectile(s32, s32, u16, s32, void *, void *, f32, s32, f32, f32);
 extern s32 slot_state_tbl_ptr;
 extern s32 sithWeapon_SelectWeapon();
 extern s32 sithInventory_IsWeapon();

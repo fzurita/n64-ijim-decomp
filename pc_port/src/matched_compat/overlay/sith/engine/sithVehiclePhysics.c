@@ -4126,7 +4126,8 @@ void sithVehicleControls_SearchWallSurface(SithThing *pThing, SithRaftWallProbeR
   slot = sithCollision_PopStack();
   if (slot != NULL)
   {
-    if ((slot->hit_kind_view.flags_w & 0x6000000) == 0x6000000)
+    /* [pc_port LE] hit_kind_view.kind is u8 at +0; BE flags_w & 0x06000000 tests kind & 0x06. */
+    if ((slot->hit_kind_view.kind & 0x06u) == 0x06u)
     {
       SithSurfRec *ht = ((SithSurfRec *)slot->hit_surf_view.surf);
       if (!(ht->flags & 1))

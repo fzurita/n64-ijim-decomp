@@ -25,7 +25,7 @@ extern void sithSoundMixer_PlaySoundPos(u16 arg0, s32 arg1, s32 arg2, f32 arg3, 
 extern int heap_alloc();
 extern int mem_zero_dcache();
 
-void sithThing_RefreshSlotBitmapState(void *unused_pThing)
+void sithThing_RefreshSlotBitmapState(void *pThing)
 {
   u32 slot_idx;
   u32 gate_val;
@@ -33,7 +33,7 @@ void sithThing_RefreshSlotBitmapState(void *unused_pThing)
   u8 *alt_bitmap_base;
   u8 *bitmap_byte_ptr;
   dyn = F5_PTR(DynTaskCtx, F5_PTR(WpCtx, wp_ctx_ptr)->dyn_task_ctx);
-  slot_idx = sithWorld_FindKeyEntry();
+  slot_idx = sithWorld_FindKeyEntry(pThing);
   osRecvMesg(F5_PTR(DynTaskCtx, F5_PTR(WpCtx, wp_ctx_ptr)->dyn_task_ctx)->mutex, 0, 1);
   if (((((s32)((u32)dyn->loaded_bitmap[slot_idx >> 3])) >> (slot_idx & 7)) & 1U) != 0)
   {

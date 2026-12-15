@@ -52,9 +52,7 @@ const pc_data_span_t g_pc_data_layout[] = {
     { 0x400458c4u, 0x00010u, 2u },
     { 0x400458d4u, 0x00004u, 4u },
     { 0x400458d8u, 0x00020u, 1u },
-    { 0x400458f8u, 0x00024u, 4u },
-    { 0x4004591cu, 0x00008u, 1u },
-    { 0x40045924u, 0x00d64u, 4u },
+    { 0x400458f8u, 0x00d90u, 4u }, /* merged 0x4004591c..0x40045924 f32 (11.9f, 14.0f) */
     { 0x40046688u, 0x00048u, 1u },
     { 0x400466d0u, 0x00040u, 4u },
     { 0x40046710u, 0x0001cu, 1u },
@@ -71,7 +69,7 @@ const pc_data_span_t g_pc_data_layout[] = {
     { 0x400475e4u, 0x0034cu, 4u },
     { 0x40047930u, 0x00004u, 1u },
     { 0x40047934u, 0x0003cu, 4u },
-    { 0x40047970u, 0x00008u, 8u },
+    { 0x40047970u, 0x00008u, 8u }, /* OSTime osClockRate (u64); g_vi_ticks_per_frame aliases low u32 in data_symbols.S */
     { 0x40047978u, 0x000a8u, 4u },
     { 0x40047a20u, 0x00004u, 2u },
     { 0x40047a24u, 0x00028u, 4u },
@@ -616,11 +614,7 @@ const pc_data_span_t g_pc_data_layout[] = {
     { 0x40049a40u, 0x00004u, 1u },
     { 0x40049a44u, 0x00018u, 4u },
     { 0x40049a5cu, 0x00024u, 1u },
-    { 0x40049a80u, 0x0005cu, 4u },
-    { 0x40049adcu, 0x00008u, 1u },
-    { 0x40049ae4u, 0x00020u, 4u },
-    { 0x40049b04u, 0x00008u, 1u },
-    { 0x40049b0cu, 0x00234u, 4u },
+    { 0x40049a80u, 0x002c0u, 4u }, /* merged stream_track_table_float_table_first/second f32s */
     { 0x40049d40u, 0x00008u, 8u },
     { 0x40049d48u, 0x001f8u, 4u },
     { 0x40049f40u, 0x00008u, 8u },
@@ -639,9 +633,7 @@ const pc_data_span_t g_pc_data_layout[] = {
     { 0x4004bb4cu, 0x00004u, 1u },
     { 0x4004bb50u, 0x000e4u, 4u },
     { 0x4004bc34u, 0x00008u, 2u },
-    { 0x4004bc3cu, 0x00088u, 4u },
-    { 0x4004bcc4u, 0x00008u, 1u },
-    { 0x4004bcccu, 0x00134u, 4u },
+    { 0x4004bc3cu, 0x001c4u, 4u }, /* merged jeepWheelsLooseMaxPitch (2.6f) & PitchScale (3.5f) */
     { 0x4004be00u, 0x00004u, 1u },
     { 0x4004be04u, 0x00014u, 4u },
     { 0x4004be18u, 0x00004u, 1u },
@@ -715,11 +707,9 @@ const pc_data_span_t g_pc_data_layout[] = {
     { 0x4004c206u, 0x00008u, 2u },
     { 0x4004c20eu, 0x00002u, 1u },
     { 0x4004c210u, 0x00004u, 2u },
-    { 0x4004c214u, 0x00040u, 4u },
-    { 0x4004c254u, 0x00008u, 1u },
-    { 0x4004c25cu, 0x00048u, 4u },
-    { 0x4004c2a4u, 0x00008u, 1u },
-    { 0x4004c2acu, 0x00070u, 4u },
+    { 0x4004c214u, 0x000ccu, 4u }, /* merged f32s (0.79f, 0.75f, 0.95f) + g_title_map_fade_level_mask + legal ptrs */
+    { 0x4004c2e0u, 0x00030u, 2u }, /* g_boot_screen_{no_,}exp_pak_line_y[12] s16[] */
+    { 0x4004c310u, 0x0000cu, 4u },
     { 0x4004c31cu, 0x00004u, 1u },
     { 0x4004c320u, 0x00004u, 2u },
     { 0x4004c324u, 0x00002u, 1u },
@@ -729,9 +719,7 @@ const pc_data_span_t g_pc_data_layout[] = {
     { 0x4004c330u, 0x00004u, 1u },
     { 0x4004c334u, 0x00030u, 4u },
     { 0x4004c364u, 0x00024u, 1u },
-    { 0x4004c388u, 0x00020u, 4u },
-    { 0x4004c3a8u, 0x00010u, 1u },
-    { 0x4004c3b8u, 0x00020u, 4u },
+    { 0x4004c388u, 0x00050u, 4u }, /* merged 0x4004c3a8..0x4004c3b8 f32 (0.95f, 0.95f, 0.95f, 0.0f) */
     { 0x4004c3d8u, 0x00008u, 2u },
     { 0x4004c3e0u, 0x00008u, 4u },
     { 0x4004c3e8u, 0x00004u, 1u },
@@ -902,7 +890,10 @@ const pc_data_span_t g_pc_data_layout[] = {
     { 0x410badf4u, 0x00004u, 4u },
     { 0x410badf8u, 0x00008u, 1u },
     { 0x410bae00u, 0x00004u, 4u },
-    { 0x410bae04u, 0x00030u, 1u },
+    { 0x410bae04u, 0x00004u, 2u }, /* g_text_grad1_name_template TexRef.flags/hmt_idx u16[2] */
+    { 0x410bae08u, 0x00010u, 1u }, /* "GRAD1" */
+    { 0x410bae18u, 0x00004u, 2u }, /* g_text_grad2_name_template TexRef.flags/hmt_idx u16[2] */
+    { 0x410bae1cu, 0x00018u, 1u }, /* "GRAD2" + "GRAD1A" */
     { 0x410bae34u, 0x00008u, 4u },
     { 0x410bae3cu, 0x0001cu, 1u },
     { 0x410bae58u, 0x00004u, 4u },

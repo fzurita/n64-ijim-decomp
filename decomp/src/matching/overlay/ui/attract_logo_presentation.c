@@ -81,7 +81,7 @@ extern void attract_logo_particles_init();
 extern void attract_logo_particles_update();
 static inline void logo_tex_name_special_flags_apply(HmtEntry *texNameRecPtrWord);
 static inline void factor5_preload_worker(void);
-extern void *grid_node_constructor(const char *, const char *, s32, s32, s32, s32, s32, s32);
+extern void *grid_node_constructor(const char *, const char *, s32, s32, s32, s32, s32, void *);
 extern void width_fold_helper_caller(s32, u8);
 extern void *particle_table_zero_init(s32);
 extern s32 g_attract_f5_logo_ambient_light;

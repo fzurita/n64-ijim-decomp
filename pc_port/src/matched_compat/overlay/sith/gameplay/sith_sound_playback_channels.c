@@ -136,7 +136,8 @@ void sithCogFunctionSound_ChangeVolume(s32 unusedArg1, f32 fwd_third, f32 fwd_se
 
 /* --- member 8: sithCogFunctionSound_ChangePitch --- */
 
-void sithCogFunctionSound_ChangePitch(s32 unusedArg1, f32 fwd_third, s32 fwd_second, s32 fwd_first) {
+/* [pc_port ABI] MIPS passes both fwd_second (pitch) and fwd_third (ramp) as f32 to sithSoundMixer_FadePitch. */
+void sithCogFunctionSound_ChangePitch(s32 unusedArg1, f32 fwd_third, f32 fwd_second, s32 fwd_first) {
     sithSoundMixer_FadePitch(fwd_first, fwd_second, fwd_third);
 }
 

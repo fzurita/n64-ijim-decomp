@@ -7,6 +7,7 @@
 #include "pc_hle.h"
 #include "pc_guestmem.h"
 
+#include <math.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -170,14 +171,15 @@ void entry_point_init_pass(void)
  * the FP regs the fallthrough would consume — not reproducible in C),
  * no side effects. TODO-HLE2B if a boot path ever depends on the
  * continuation at 0x4105d770. */
+/* sithPlayerActions_JumpForward — retail MIPS 0x4105d760 loads
+ * $f0 = *(f32*)0x410B881C (0.4f) and $f2 = *(f32*)0x410B8820 (0.75f)
+ * and falls straight through into sithPlayerControls_StartJumpVelocity
+ * (0x4105d770). Delegate directly to the compat C body which loads the
+ * same two guest-memory constants. */
+extern void sithPlayerControls_StartJumpVelocity(void *pThing);
 void sithPlayerActions_JumpForward(void *arg)
 {
-    volatile float f0, f2;
-    (void)arg;
-    f0 = *(const volatile float *)pc_guest_cptr(0x410B881Cu);
-    f2 = *(const volatile float *)pc_guest_cptr(0x410B8820u);
-    (void)f0;
-    (void)f2;
+    sithPlayerControls_StartJumpVelocity(arg);
 }
 
 /* rsp_matrix_pack — asm/nonmatchings/main/rsp_matrix_pack.s:3-11 plus
@@ -199,7 +201,8 @@ static uint32_t pack_convert(float f, uint32_t exp_add)
     memcpy(&bits, &f, 4);
     bits += exp_add;
     memcpy(&g, &bits, 4);
-    return (uint32_t)(int32_t)g;
+    /* Retail MIPS 0x40021af4 uses cvt.w.s (round-to-nearest-even), not trunc.w.s. */
+    return (uint32_t)(int32_t)lrintf(g);
 }
 
 void rsp_matrix_pack(void *dst, const float *src)
