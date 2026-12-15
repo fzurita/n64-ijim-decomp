@@ -34,6 +34,11 @@
 #define PC_PERSISTENCE_H
 
 #include <stdint.h>
+#include <stdio.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #define PC_PERSIST_EEP_MAX 2048u
 #define PC_PERSIST_PAK_SIZE 32768u
@@ -59,6 +64,11 @@ enum pc_persist_census_kind {
 
 /* Lazy singleton; parses env on first use. Safe to call repeatedly. */
 void pc_persist_init_once(void);
+/* [menuParity] Storage-window introspection + explicit flush. */
+const char *pc_persist_eep_path(void);   /* "" when disabled */
+const char *pc_persist_pak_path(void);   /* "" when disabled */
+void pc_persist_default_data_dir(char *buf, unsigned len);
+int  pc_persist_flush_now(void);         /* 0 ok, -1 any enabled flush failed */
 int pc_persist_eep_enabled(void);
 int pc_persist_pak_enabled(void);
 uint32_t pc_persist_eep_size(void); /* 0 when disabled, else 512/2048 */
@@ -88,5 +98,9 @@ uint8_t pc_persist_data_crc(const uint8_t data[32]);
  * packet on channels 0..4. Printed at exit iff IJIM_PIF_CENSUS=1. */
 void pc_persist_census_hit(int channel, int kind);
 void pc_persist_census_print(void);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* PC_PERSISTENCE_H */

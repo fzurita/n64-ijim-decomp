@@ -68,6 +68,7 @@ struct ImGuiState {
     bool show_controls = false;
     bool show_storage  = false;
     bool show_states   = false;
+    bool show_about    = false;   /* [menuParity] Help>About (pc_port parity) */
     bool show_stats    = true;
     /* [saveEepromAndStatesUi] floating toast + manual state path */
     char     toast_msg[192] = {};
@@ -535,6 +536,27 @@ static void draw_storage_window(void)
     ImGui::End();
 }
 
+/* [menuParity] Help>About window (mirrors pc_port About text). */
+static void draw_about_window(void)
+{
+    if (!g_ui.show_about) return;
+    ImGui::SetNextWindowSize(ImVec2(420.0f, 230.0f), ImGuiCond_FirstUseEver);
+    if (!ImGui::Begin("About", &g_ui.show_about, ImGuiWindowFlags_NoCollapse)) {
+        ImGui::End();
+        return;
+    }
+    ImGui::TextUnformatted("Indiana Jones and the Infernal Machine");
+    ImGui::TextWrapped("Native static-recompilation port (N64Recomp + paraLLEl-RDP) "
+                       "with SDL3 + Dear ImGui host chrome. Virtual time is "
+                       "guest-integral; wall clock only paces presentation.");
+    ImGui::TextDisabled("Menus mirror the shipped pc_port app (Game/States/Help).");
+    ImGui::Separator();
+    ImGui::TextDisabled("Hotkeys: F5 quick save, F7 quick load, F6 cycle slot, "
+                        "Ctrl+0-9 select slot, Ctrl+S/L state files, F8 turbo, F11 fullscreen, P pause.");
+    if (ImGui::Button("Close")) g_ui.show_about = false;
+    ImGui::End();
+}
+
 static void draw_ui_widgets(const play566_imgui_frame_info_t *info)
 {
     ImGuiIO &io = ImGui::GetIO();
@@ -576,6 +598,31 @@ static void draw_ui_widgets(const play566_imgui_frame_info_t *info)
             }
             if (ImGui::MenuItem("Fullscreen", "F11", is_fs))
                 g_ui.pending.request_toggle_fullscreen = 1;
+            /* [menuParity] pc_port Settings parity items */
+            if (ImGui::MenuItem("Pause", "P", info && info->paused))
+                g_ui.pending.request_pause = 1;
+            ImGui::Separator();
+            {
+                int vol = info ? info->volume : 100;
+                if (vol < 0) vol = 100;
+                ImGui::Text("Volume: %d%%", vol);
+                ImGui::SetNextItemWidth(180.0f);
+                if (ImGui::SliderInt("##vol", &vol, 0, 150, "%d%%"))
+                    g_ui.pending.request_volume = vol;
+                bool mute = info && info->mute;
+                if (ImGui::Checkbox("Mute", &mute))
+                    g_ui.pending.request_mute = mute ? 1 : 0;
+            }
+            {
+                bool wide = info && info->widescreen;
+                if (ImGui::MenuItem("Widescreen Window (16:9)", nullptr, wide))
+                    g_ui.pending.request_widescreen = wide ? 0 : 1;
+                /* recomp substrate is 8 MiB RDRAM unconditionally
+                 * (IJIM_RDRAM_SIZE); shown for pc_port menu parity. */
+                ImGui::BeginDisabled(true);
+                ImGui::MenuItem("8 MiB RAM (Expansion Pak, always on)", nullptr, true);
+                ImGui::EndDisabled();
+            }
             ImGui::Separator();
             if (ImGui::MenuItem("Show Stats Bar", nullptr, &g_ui.show_stats)) {
                 /* [saveEepromAndStatesUi] persist immediately */
@@ -636,6 +683,21 @@ static void draw_ui_widgets(const play566_imgui_frame_info_t *info)
             ImGui::EndMenu();
         }
 
+        /* [menuParity] Help menu (pc_port parity) */
+        if (ImGui::BeginMenu("Help")) {
+            menu_open = true;
+            if (ImGui::MenuItem("About..."))
+                g_ui.show_about = true;
+            ImGui::EndMenu();
+        }
+
+        if (info && info->paused) {
+            const char *badge = "[PAUSED]";
+            const float bw = ImGui::CalcTextSize(badge).x + 12.0f;
+            ImGui::SetCursorPosX(ImGui::GetWindowWidth() - bw -
+                                 ((turbo_on) ? (ImGui::CalcTextSize("[TURBO]").x + 12.0f) : 0.0f));
+            ImGui::TextColored(ImVec4(1.0f, 0.72f, 0.20f, 1.0f), "%s", badge);
+        }
         if (turbo_on) {
             const char *badge = "[TURBO]";
             const float bw = ImGui::CalcTextSize(badge).x + 12.0f;
@@ -649,6 +711,7 @@ static void draw_ui_widgets(const play566_imgui_frame_info_t *info)
     draw_controls_window(info);
     draw_storage_window();
     draw_states_window();
+    draw_about_window();
     draw_toast();
 
     /* 3. Bottom Docked Status Bar */
@@ -726,7 +789,7 @@ static void draw_ui_widgets(const play566_imgui_frame_info_t *info)
                             std::memory_order_relaxed);
     g_ui.bottom_inset_px.store((unsigned)(bot_h_logical * fb_scale_y + 0.5f),
                                std::memory_order_relaxed);
-    const bool any_modal = g_ui.show_controls || g_ui.show_storage || g_ui.show_states;
+    const bool any_modal = g_ui.show_controls || g_ui.show_storage || g_ui.show_states || g_ui.show_about;
     g_ui.ui_active.store(menu_open || any_modal || io.WantCaptureMouse || io.WantTextInput,
                          std::memory_order_relaxed);
     g_ui.want_kbd.store(io.WantTextInput || g_ui.capture_act >= 0,
@@ -922,10 +985,11 @@ int play566_imgui_handle_escape(void)
         g_ui.capture_act = -1;
         return 1;
     }
-    if (g_ui.show_controls || g_ui.show_storage || g_ui.show_states) {
+    if (g_ui.show_controls || g_ui.show_storage || g_ui.show_states || g_ui.show_about) {
         g_ui.show_controls = false;
         g_ui.show_storage  = false;
         g_ui.show_states   = false;
+        g_ui.show_about    = false;
         return 1;
     }
     return 0;
@@ -964,6 +1028,9 @@ void play566_imgui_build_frame(const play566_imgui_frame_info_t *info,
     if (out_actions) {
         memset(out_actions, 0, sizeof *out_actions);
         out_actions->request_set_speed = -1;
+        out_actions->request_widescreen = -1;
+        out_actions->request_volume = -1;
+        out_actions->request_mute = -1;
     }
     std::lock_guard<std::recursive_mutex> lk(g_ui.mtx);
     if (g_ui.mode == MODE_NONE) return;
@@ -972,6 +1039,9 @@ void play566_imgui_build_frame(const play566_imgui_frame_info_t *info,
 
     memset(&g_ui.pending, 0, sizeof g_ui.pending);
     g_ui.pending.request_set_speed = -1;
+    g_ui.pending.request_widescreen = -1;
+    g_ui.pending.request_volume = -1;
+    g_ui.pending.request_mute = -1;
 
     if (g_ui.mode == MODE_SDLRENDERER) {
         ImGui_ImplSDLRenderer3_NewFrame();
@@ -992,7 +1062,7 @@ void play566_imgui_build_frame(const play566_imgui_frame_info_t *info,
         *out_actions = g_ui.pending;
         out_actions->capture_active = (g_ui.capture_act >= 0) ? 1 : 0;
         out_actions->want_capture_keyboard = g_ui.want_kbd.load(std::memory_order_relaxed) ? 1 : 0;
-        out_actions->modal_open = (g_ui.show_controls || g_ui.show_storage || g_ui.show_states) ? 1 : 0;
+        out_actions->modal_open = (g_ui.show_controls || g_ui.show_storage || g_ui.show_states || g_ui.show_about) ? 1 : 0;
     }
 }
 

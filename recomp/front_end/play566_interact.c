@@ -32,6 +32,7 @@
 #include "ijim_gamedata_law.h"  /* [ownerMenuUiOUM829] title/speed/bindings */
 #include "ijim_window_layout_law.h" /* aspect-preserving letterbox fit      */
 #include "play566_imgui.h"      /* Dear ImGui + SDL3 menu & stats UI        */
+#include "play566_audio.h"      /* [menuParity] live gain/mute setters      */
 #endif
 
 /* OSContPad.button CONT_* bit values (libultra PR/os_cont.h; layout law as
@@ -322,6 +323,7 @@ static unsigned      g_stage_cap;
 static int           g_frame_ready;  /* staged bytes awaiting present        */
 static unsigned      g_ready_w, g_ready_h;
 static int           g_quit;
+static int           g_paused;   /* [menuParity] Game>Pause (engine-thread only) */
 static int           g_direct_vk;    /* 1 = direct Vulkan WSI swapchain (zero readback) */
 static int           g_fullscreen;   /* 1 = SDL3 fullscreen active           */
 static uint64_t      g_last_ui_present_ns;
@@ -437,6 +439,10 @@ static void play566_tick_imgui(void)
     info.fullscreen       = g_fullscreen;
     info.turbo_on         = ijim_rdp_be_turbo_active();
     info.speed_mult       = ijim_rdp_be_menu_speed();
+    info.paused           = g_paused;
+    info.volume           = play566_audio_gain();
+    info.mute             = play566_audio_mute();
+    info.widescreen       = play566_ui_prefs()->widescreen;
     info.pad_name         = g_pad ? SDL_GetGamepadName(g_pad) : NULL;
     info.device_name      = ijim_rdp_be_device_name();
 
@@ -452,6 +458,29 @@ static void play566_tick_imgui(void)
         play566_toggle_fullscreen();
     if (act.request_set_speed >= 0)
         play566_apply_speed(act.request_set_speed);
+    /* [menuParity] pause / widescreen / volume / mute (pc_port parity) */
+    if (act.request_pause) {
+        g_paused = g_paused ? 0 : 1;
+        if (!g_paused) g_pace_was_unpaced = 1;   /* re-anchor pacing grid */
+        fprintf(stderr, "[play566] PAUSE %s (menu)\n", g_paused ? "ON" : "OFF");
+    }
+    if (act.request_widescreen >= 0) {
+        play566_ui_prefs()->widescreen = act.request_widescreen ? 1 : 0;
+        play566_ui_prefs_save_now();
+        if (g_win)
+            SDL_SetWindowSize(g_win, act.request_widescreen ? 1280 : 640,
+                                     act.request_widescreen ? 720 : 526);
+    }
+    if (act.request_volume >= 0) {
+        play566_audio_set_gain(act.request_volume);
+        play566_ui_prefs()->volume = act.request_volume;
+        play566_ui_prefs_save_now();
+    }
+    if (act.request_mute >= 0) {
+        play566_audio_set_mute(act.request_mute);
+        play566_ui_prefs()->mute = act.request_mute;
+        play566_ui_prefs_save_now();
+    }
 }
 
 /* One SDL3 event drain pass (used by BOTH Direct-VK SDL3+Vulkan+ImGui AND
@@ -514,7 +543,13 @@ static void drain_events(const char *site)
                  * select slot, Ctrl+S/Ctrl+L file dialogs. The rebind
                  * capture above wins while armed (want_capture covers it). */
                 const int slot = play566_ui_prefs()->state_slot;
-                if (ev.key.key == SDLK_F5) {
+                if (ev.key.key == SDLK_P) {
+                    /* [menuParity] pause hotkey (pc_port parity; menu item
+                     * carries the same "P" shortcut label) */
+                    g_paused = g_paused ? 0 : 1;
+                    if (!g_paused) g_pace_was_unpaced = 1;
+                    fprintf(stderr, "[play566] PAUSE %s (hotkey)\n", g_paused ? "ON" : "OFF");
+                } else if (ev.key.key == SDLK_F5) {
                     play566_slot_req(PLAY566_STATE_REQ_SAVE);
                 } else if (ev.key.key == SDLK_F7) {
                     play566_slot_req(PLAY566_STATE_REQ_LOAD);
@@ -1083,6 +1118,32 @@ static void present_staged(void)
 void play566_pump(int *quit_out)
 {
     if (g_p.state != 1) return;                    /* runtime double-gate     */
+    /* [menuParity] PAUSE: freeze guest stepping (this engine thread stops
+     * advancing between bodies) while events/menu stay live in a drain
+     * loop. Unpause re-anchors pacing (g_pace_was_unpaced). Wall time
+     * spent paused never enters guest-visible state. */
+    if (g_paused) {
+        while (g_paused && !g_quit) {
+            drain_events("pause");
+            present_staged();
+            if (!g_paused || g_quit) break;
+            SDL_Delay(10);
+        }
+        g_pace_was_unpaced = 1;
+        if (g_quit) *quit_out = 1;
+        if (g_paused) return;   /* quit latched while paused */
+    }
+    {   /* [menuParity] apply persisted volume/mute/widescreen once */
+        static int s_prefs_applied = 0;
+        if (!s_prefs_applied) {
+            s_prefs_applied = 1;
+            ijim_ui_prefs *pf = play566_ui_prefs();
+            if (pf->volume >= 0) play566_audio_set_gain(pf->volume);
+            if (pf->mute) play566_audio_set_mute(1);
+            if (pf->widescreen && g_win)
+                SDL_SetWindowSize(g_win, 1280, 720);
+        }
+    }
     g_tmq810_pump_calls++;                         /* [tmq810 probe] only this
                                                     * caller feeds quit_out   */
     const uint64_t t_pm0 = g_st_on ? perf570_now() : 0;  /* [perf570] pump    */

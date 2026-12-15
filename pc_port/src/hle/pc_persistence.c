@@ -247,6 +247,39 @@ void pc_persist_init_once(void)
     }
 }
 
+const char *pc_persist_eep_path(void)
+{
+    pc_persist_init_once();
+    return g_persist.eep_enabled ? g_persist.eep_path : "";
+}
+
+const char *pc_persist_pak_path(void)
+{
+    pc_persist_init_once();
+    return g_persist.pak_enabled ? g_persist.pak_path : "";
+}
+
+void pc_persist_default_data_dir(char *buf, unsigned len)
+{
+    if (!buf || !len) return;
+    default_data_dir(buf, len);
+}
+
+int pc_persist_flush_now(void)
+{
+    pc_persist_init_once();
+    int rc = 0;
+    if (g_persist.eep_enabled &&
+        atomic_flush(g_persist.eep_path, g_persist.eep, g_persist.eep_size) != 0)
+        rc = -1;
+    if (g_persist.pak_enabled &&
+        atomic_flush(g_persist.pak_path, g_persist.pak, PC_PERSIST_PAK_SIZE) != 0)
+        rc = -1;
+    return rc;
+}
+
+
+
 int pc_persist_eep_enabled(void)
 {
     pc_persist_init_once();

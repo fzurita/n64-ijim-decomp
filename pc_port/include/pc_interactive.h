@@ -71,6 +71,9 @@ int  pc_interactive_ui_capture(void);
 /* [ws2Window] Overlay frames drawn (Inspector::newFrame cadence);
  * 0 while RT64 present is suppressed (offscreen default). */
 unsigned pc_interactive_overlay_frames(void);
+/* [menuParity] Emulation speed multiplier for boot_main pacing:
+ * 1, 2, 4 (fields per 60 Hz present), 0 = unlimited/turbo. */
+int pc_interactive_speed(void);
 
 #ifdef __cplusplus
 }

@@ -9,6 +9,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <errno.h>
+#include <stdatomic.h>
 
 #include <SDL3/SDL.h>
 
@@ -26,7 +27,8 @@ static int              g_dbg;            /* IJIM_AUDIO_DBG truth-table census *
 static int              g_dbg_done;       /* printed once at first NON-ZERO cell */
 static ijim_mem_t      *g_mem;
 static int              g_interactive;    /* open a device iff owner play path */
-static int              g_gain = 100;     /* IJIM_AUDIO_GAIN percent           */
+static _Atomic int      g_gain = 100;     /* IJIM_AUDIO_GAIN percent [menuParity: live-settable] */
+static _Atomic int      g_mute = 0;       /* [menuParity] menu mute (0=gain law) */
 
 static SDL_AudioStream  *g_stream;
 static uint32_t          g_rate_hz;       /* rate the STREAM input is set to   */
@@ -238,11 +240,13 @@ static void pa_ai_sink_cb(uint32_t dram_paddr, uint32_t len)
         memcpy(&w, src + 4u*i, 4u);      /* host-native placement             */
         short sL = (short)(uint16_t)(w >> 16);
         short sR = (short)(uint16_t)(w & 0xFFFFu);
-        if (g_gain != 100) {
-            long gl = (long)sL * g_gain / 100, gr = (long)sR * g_gain / 100;
+        { const int eff_gain = atomic_load_explicit(&g_mute, memory_order_relaxed) ? 0
+                                      : atomic_load_explicit(&g_gain, memory_order_relaxed);
+        if (eff_gain != 100) {
+            long gl = (long)sL * eff_gain / 100, gr = (long)sR * eff_gain / 100;
             sL = (short)(gl > 32767 ? 32767 : (gl < -32768 ? -32768 : gl));
             sR = (short)(gr > 32767 ? 32767 : (gr < -32768 ? -32768 : gr));
-        }
+        } }
         dst[2u*i] = sL; dst[2u*i + 1u] = sR;
     }
     unsigned nb = nw * 4u;               /* == len (bytes preserved)          */
@@ -475,6 +479,26 @@ int play566_audio_arm(ijim_mem_t *mem, int interactive_armed)
             g_interactive, g_gain, (wavp && wavp[0]) ? wavp : "(none)",
             g_preroll_ms, g_crackle);
     return 1;
+}
+
+/* [menuParity] live setters (UI thread -> guest-thread sink via atomics) */
+void play566_audio_set_gain(int percent)
+{
+    if (percent < 0) percent = 0;
+    if (percent > 150) percent = 150;
+    atomic_store_explicit(&g_gain, percent, memory_order_relaxed);
+}
+int play566_audio_gain(void)
+{
+    return atomic_load_explicit(&g_gain, memory_order_relaxed);
+}
+void play566_audio_set_mute(int mute)
+{
+    atomic_store_explicit(&g_mute, mute ? 1 : 0, memory_order_relaxed);
+}
+int play566_audio_mute(void)
+{
+    return atomic_load_explicit(&g_mute, memory_order_relaxed);
 }
 
 void play566_audio_shutdown(void)

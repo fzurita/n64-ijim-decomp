@@ -682,6 +682,7 @@ void pc_hle_virtual_tick_add(uint64_t n)
     __sync_fetch_and_add((volatile uint64_t *)&g_virt_tick, n);
 }
 
+
 /* Advance the tick to just past the next field boundary so the
  * next service pass performs exactly one more VI field. Called
  * by the boot_main driver only (quiescence / stagnation). */

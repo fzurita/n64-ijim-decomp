@@ -58,8 +58,11 @@ static int pc_boot_setenv(const char *name_, const char *value_)
 #ifdef PC_PORT_INTERACTIVE
 #include "pc_interactive.h"
 static int g_interactive_on;
-static uint32_t g_ai_last_addr, g_ai_last_len;
 #endif
+static uint32_t g_ai_last_addr, g_ai_last_len;
+/* hoisted from service-pass function statics (shared across passes) */
+static int g_sp_armed;
+static uint32_t g_sp_last_status;
 
 extern void boot_config_zero_and_aux_pump_spawn(void);
 /* PI DMA-complete event post (pcPortPhase2c): piEventQueue is the
@@ -2285,8 +2288,7 @@ static void poller_service_pass(void)
          *     taskdone bit9 + halted bit0), and post tab[4] after ~2 ms. */
         {
             static int sp_due_in;
-            static int sp_armed; /* [tickTT8] 0x2B00-arm seen, not yet fired */
-            static uint32_t last_sp_status;
+            /* sp_armed/last_sp_status hoisted to file scope (shared across passes). */
             /* [tickTT8] ai_done guest-state transition sampler:
              * log-on-change of the rsp_task_state/flag/task2/pending
              * tuple + msx latches + ai_done/ring queue valid counts,
@@ -2334,8 +2336,8 @@ static void poller_service_pass(void)
             pc_spdma_service_pending();
             if (!g_virtual_mode) {
             uint32_t sps = REG32(SP_STATUS);
-            if (sps != last_sp_status) {
-                last_sp_status = sps;
+            if (sps != g_sp_last_status) {
+                g_sp_last_status = sps;
                 if ((sps & 0x2B00u) == 0x2B00u && !(sps & 1u)) {
                     /* halted latch for SetPc; also the per-load arm
                      * edge (PC_DRAM value is identical 0x04001000 on
@@ -2395,7 +2397,7 @@ static void poller_service_pass(void)
                             pc_gfx_submit_dl(ds & 0x1FFFFFFFu, de - ds);
                     }
                     REG32(SP_STATUS) = (REG32(SP_STATUS) & ~0x1Cu) | 0x201u;
-                    sp_armed = 1;
+                    g_sp_armed = 1;
                     if (g_virtual_mode) {
                         static int spdue_tr = -1;
                         uint64_t ntick = pc_hle_virtual_tick();
@@ -2439,11 +2441,11 @@ static void poller_service_pass(void)
                      * window mid-slice. If no 0x2B00 arm was seen for
                      * this task and no completion is pending, treat
                      * the StartGo edge as the arm. */
-                    if (g_virtual_mode && !sp_armed && g_sp_due_tick == ~0ull) {
+                    if (g_virtual_mode && !g_sp_armed && g_sp_due_tick == ~0ull) {
                         uint32_t ds = REG32(DPC_START), de = REG32(DPC_END);
                         uint64_t ntick = pc_hle_virtual_tick();
                         g_sp_tasks++;
-                        sp_armed = 1;
+                        g_sp_armed = 1;
                         if (de > ds) {
                             if (door_worker_enabled()) {
                                 struct door_req r = {ds & 0x1FFFFFFFu, de - ds, 0, 0, 0};
@@ -2488,7 +2490,7 @@ static void poller_service_pass(void)
                                 pc_virtual_service_from_driver(), g_svc_passes);
                     }
                 }
-                sp_armed = 0;
+                g_sp_armed = 0;
                 if (g_virtual_mode) {
                     g_sp_due_tick = ~0ull;
                     /* Hardware SP task completion: HALT=1 | BROKE=1 | TASKDONE=1 */
@@ -2810,6 +2812,7 @@ static void poller_service_pass(void)
  * are parked). Jumps virtual clock directly to the earliest scheduled hardware
  * event (VI / AI / SP / gate) with zero wall sleep, services it, and returns 1
  * while the simulation should continue. */
+
 int pc_virtual_advance_next_event(void)
 {
     if (!g_run || !g_virtual_mode)
@@ -2893,9 +2896,33 @@ int pc_virtual_advance_next_event(void)
      * drag/resize/sleep) so resume never fast-forwards in a burst. */
     if (g_realtime_pace && g_run) {
         static unsigned s_last_paced_vi;
-        if (vi_after > s_last_paced_vi) {
+        /* [menuParity] emulation speed (1/2/4 fields per 60 Hz present,
+         * 0 = unlimited): divisor scales the pacing target; unlimited
+         * skips the nap entirely (turbo). Re-anchor on multiplier change
+         * so the epoch stays continuous (same law as pause). */
+        static int s_last_mult = 1;
+        int mult = 1;
+#ifdef PC_PORT_INTERACTIVE
+        if (g_interactive_on) mult = pc_interactive_speed();
+#endif
+        if (mult != s_last_mult) {
+            struct timespec now_ts;
+            clock_gettime(CLOCK_MONOTONIC, &now_ts);
+            if (mult > 0) {
+                uint64_t anchor_ns = (uint64_t)now_ts.tv_sec * 1000000000ull +
+                                     (uint64_t)now_ts.tv_nsec -
+                                     ((uint64_t)vi_after * 1000000000ull) / (60ull * (uint64_t)mult);
+                g_boot_wall0.tv_sec = (time_t)(anchor_ns / 1000000000ull);
+                g_boot_wall0.tv_nsec = (long)(anchor_ns % 1000000000ull);
+            }
+            s_last_mult = mult;
+            s_last_paced_vi = vi_after;
+        }
+        if (mult == 0) {
+            s_last_paced_vi = vi_after;
+        } else if (vi_after > s_last_paced_vi) {
             struct timespec now_ts, target;
-            uint64_t target_ns = ((uint64_t)vi_after * 1000000000ull) / 60ull;
+            uint64_t target_ns = ((uint64_t)vi_after * 1000000000ull) / (60ull * (uint64_t)mult);
             int64_t rem_ns;
             s_last_paced_vi = vi_after;
             target = g_boot_wall0;
