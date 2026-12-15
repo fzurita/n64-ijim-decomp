@@ -193,6 +193,9 @@ typedef struct {
      * slice grants) need both, recorded under g_tok_mu at claim. */
     uint64_t ai_slice_due;
     uint64_t ai_slice_grants0;
+    /* [cpucharge] rdtsc slice stamp (0=unbilled) + sub-quantum carry */
+    uint64_t cpu_t0;
+    uint64_t cpu_carry;
     /* [pcPortPerf] Cooperative user-space fiber context.
      * SysV layout (8): rbx,rbp,r12,r13,r14,r15,rsp,rip.
      * [pcWinDeploy] Windows x64 ABI also preserves rdi/rsi, so the WIN32
@@ -1056,7 +1059,86 @@ static void tok_wake_all_locked(void)
 static __thread int tok_tls_in_service;
 
 void pc_hle_token_service_enter(void) { tok_tls_in_service++; }
+
+/* [spdmaTiming] Spin-door advancement: a guest fiber pure-spinning on
+ * a device busy bit (e.g. __osSpDeviceBusy during osSpTaskLoad) never
+ * parks, so the discrete-event driver never reaches quiescence and
+ * virtual time freezes before the DMA due tick. Busy doors call this
+ * to drive one advance step (same protocol as tok_acquire_wait). */
+void pc_hle_token_spin_advance(void)
+{
+    if (!g_in_fiber_loop || tok_tls_in_service) return;
+    tok_tls_in_service++;
+    if (pc_virtual_advance_next_event)
+        (void)pc_virtual_advance_next_event();
+    tok_tls_in_service--;
+}
 void pc_hle_token_service_leave(void) { if (tok_tls_in_service > 0) tok_tls_in_service--; }
+
+/* [cpucharge] Boot-phase guest-CPU duration charge. rc bills
+ * 1 tick per 2 retired guest instructions (exec_mem BLKCHG law:
+ * 1 insn = 1 cycle @93.75MHz, sim tick 46.875MHz => 2 cycles/tick).
+ * pc runs guest code natively, so retired-insn counts are
+ * unobservable; we bill host slice cycles / K instead (K env
+ * IJIM_CPUCHARGE_K, calibrated against rc milestones). Deferred:
+ * accumulated at yield, flushed into the tick only at driver
+ * quiescence (boot_main advance entry) — never bump tick inside a
+ * fiber slice (park-stamp law, see boot_main [siTiming] incident).
+ * Host cycles vary run-to-run, so charging is capped to the boot
+ * phase (tick < IJIM_CPUCHARGE_CAP, default 9,000,000 ≈ field 576):
+ * past the cap the timeline is exact again (loads at field 900+
+ * stay byte-deterministic). IJIM_CPUCHARGE=0 disables. */
+static uint64_t g_cpu_pending_ticks;
+static int pc_cpucharge_on(void)
+{
+    /* Default OFF (measured 2026-12-15): host-cycle billing is
+     * run-to-run noise (K-sweep firstnz 865-899, non-monotonic) and
+     * did not move content lag or dropout windows; rc's exact
+     * retired-insn billing needs deterministic block counting pc
+     * does not have for natively compiled guest code. Opt-in only. */
+    static int v = -1;
+    if (v < 0) { const char *e = getenv("IJIM_CPUCHARGE"); v = (e && e[0] == '1') ? 1 : 0; }
+    return v;
+}
+static uint64_t pc_cpucharge_k(void)
+{
+    static uint64_t k = 0;
+    if (!k) { const char *e = getenv("IJIM_CPUCHARGE_K"); uint64_t v = e ? strtoull(e, 0, 0) : 0; k = v ? v : 125; }
+    return k;
+}
+static uint64_t pc_cpucharge_cap(void)
+{
+    static uint64_t c = 0;
+    if (!c) { const char *e = getenv("IJIM_CPUCHARGE_CAP"); c = e ? strtoull(e, 0, 0) : 9000000ull; }
+    return c;
+}
+#if defined(__x86_64__) || defined(__i386__)
+static inline uint64_t pc_rdtsc(void) { unsigned lo, hi; __asm__ volatile("rdtsc" : "=a"(lo), "=d"(hi)); return ((uint64_t)hi << 32) | lo; }
+#else
+static inline uint64_t pc_rdtsc(void) { return 0; }
+#endif
+static void tok_cpu_begin(reg_t *self)
+{
+    if (pc_cpucharge_on() && g_in_fiber_loop) self->cpu_t0 = pc_rdtsc();
+}
+static void tok_cpu_end(reg_t *self)
+{
+    uint64_t t0 = self->cpu_t0;
+    if (!t0) return;
+    self->cpu_t0 = 0;
+    if (!g_in_fiber_loop) return;
+    if (pc_hle_virtual_tick() >= pc_cpucharge_cap()) { self->cpu_carry = 0; return; }
+    uint64_t tot = self->cpu_carry + (pc_rdtsc() - t0);
+    uint64_t k = pc_cpucharge_k();
+    self->cpu_carry = tot % k;
+    g_cpu_pending_ticks += tot / k;
+}
+void pc_hle_cpucharge_flush(void)
+{
+    uint64_t n = g_cpu_pending_ticks;
+    g_cpu_pending_ticks = 0;
+    if (n) pc_hle_virtual_tick_add(n);
+}
 
 void pc_hle_token_shutdown_wake(void)
 {
@@ -1113,6 +1195,7 @@ static int tok_acquire_locked(reg_t *self)
                 if (self->tok_state == 4) self->revoke_field = 0;
                 g_tok_owner = self;
                 self->tok_state = 2;
+                tok_cpu_begin(self); /* [cpucharge] slice stamp */
                 self->acquire_ready = 0;
                 self->posted_yielded = 0;
                 self->grant_field = g_tok_field;
@@ -1224,6 +1307,7 @@ static void fiber_dispatch_from(reg_t *from)
         if (winner->tok_state == 4) winner->revoke_field = 0;
         g_tok_owner = winner;
         winner->tok_state = 2;
+        tok_cpu_begin(winner); /* [cpucharge] fiber-slice stamp */
         winner->acquire_ready = 0;
         winner->posted_yielded = 0;
         winner->grant_field = g_tok_field;
@@ -1342,6 +1426,7 @@ static void tok_yield_point(reg_t *self)
 {
     if (tok_tls_in_service)
         return; /* mid-service: outer pass completes; no re-arbitration */
+    tok_cpu_end(self); /* [cpucharge] bill slice host cycles */
     if (g_in_fiber_loop) {
         self->tok_state = 1;
         self->ready_seq = ++g_ready_seq_ctr;

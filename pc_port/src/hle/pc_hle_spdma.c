@@ -925,6 +925,34 @@ unsigned pc_spdma_musyx_stats(unsigned kind)
     }
 }
 
+/* [spdmaTiming] Retail SP DMA duration charge-at-kick (mirror of
+ * recomp rx_dma_batch_cost: (len+8)/8*3 RSP cycles; RSP 62.5 MHz ->
+ * pc ticks (937500/s) = cycles*3/200). The copy stays synchronous at
+ * the issuer (guest busy-bit spins observe completion immediately,
+ * as before); the duration is charged to the virtual clock at copy
+ * time so later events land at retail ticks. Busy-bit gating was
+ * tried and deadlocked the guest raw-register spin (no door to
+ * advance through). IJIM_SPDMA_TIMING=0 disables; inert outside
+ * virtual-clock mode (same gate as boot_main g_virtual_mode). */
+extern void pc_hle_virtual_tick_add(uint64_t);
+static uint64_t s_pending_charge; /* [spdmaTiming] deferred, flushed by driver */
+/* [spdmaTiming] driver-quiescence flush (boot_main advance entry):
+ * never bump tick inside the issuer fiber (park stamps assume
+ * driver-owned tick steps; see boot_main [siTiming] incident). */
+void pc_spdma_flush_charge(void)
+{
+    uint64_t n = __sync_lock_test_and_set(&s_pending_charge, 0);
+    if (n) pc_hle_virtual_tick_add(n);
+}
+extern int pc_hle_token_enabled(void);
+extern int pc_hle_virtual_inject_enabled(void);
+static int pc_spdma_timing_on(void)
+{
+    static int v = -1;
+    if (v < 0) { const char *e = getenv("IJIM_SPDMA_TIMING"); v = (e && e[0] == '0') ? 0 : 1; }
+    return v && pc_hle_token_enabled() && pc_hle_virtual_inject_enabled();
+}
+
 /* Service every pending SP DMA kick (both len registers). */
 void pc_spdma_service_pending(void)
 {
@@ -940,9 +968,6 @@ void pc_spdma_service_pending(void)
         uint32_t sp_off = spmem & 0xFFFu;
         int is_imem = (spmem & 0x1000u) != 0;
         uint32_t win_va = (is_imem ? IMEM_VA_BASE : DMEM_VA_BASE) + sp_off;
-        /* PI destination law (boot_main PI service): KUSEG verbatim,
-         * else KSEG0 phys; osVirtualToPhysical returns identity VA
-         * for main-segment buffers, phys for KSEG0. */
         uint32_t dram_va = ((dram_raw >= 0x1F800000u && dram_raw < 0x30000000u) ||
                             (dram_raw >= 0x40000000u && dram_raw < 0x80000000u))
                                ? dram_raw
@@ -963,9 +988,14 @@ void pc_spdma_service_pending(void)
             uint8_t *spp = (uint8_t *)pc_guest_ptr(win_va);
             uint8_t *drp = (uint8_t *)pc_guest_ptr(dram_va);
             if (sdir == 0)
-                memcpy(spp, drp, len); /* DRAM -> DMEM/IMEM */
+                memcpy(spp, drp, len);
             else
-                memcpy(drp, spp, len); /* DMEM/IMEM -> DRAM */
+                memcpy(drp, spp, len);
+            if (pc_spdma_timing_on()) {
+                uint64_t cyc = (uint64_t)((len + 8u) / 8u * 3u);
+                uint64_t dt = cyc * 3u / 200u;
+                if (dt) __sync_fetch_and_add(&s_pending_charge, dt);
+            }
             if (n <= 5 || n % 200 == 0)
                 if (pc_verbose()) fprintf(stderr,
                         "[spdma] #%u dir=%s %s+0x%x dram=0x%08x len=%u\n",
@@ -974,7 +1004,6 @@ void pc_spdma_service_pending(void)
             if (sdir == 0 && !is_imem && sp_off == 0xFC0u && len >= 0x20u) {
                 uint32_t tw[8];
                 memcpy(tw, spp, sizeof(tw));
-                /* snapshot (type@0, ucode@16, ucode_data@24) */
                 int dup = 0;
                 for (unsigned i = 0; i < s_snap_n; i++)
                     if (s_snap[i][0] == tw[0] && s_snap[i][1] == tw[4] &&
@@ -1003,7 +1032,7 @@ void pc_spdma_service_pending(void)
         }
         if (sdir == 0) s_rd = n; else s_wr = n;
         REG32(lenreg_va) = 0;
-        REG32(SP_STATUS) &= ~0x1Cu; /* DMA-busy bits: release guest spin */
+        REG32(SP_STATUS) &= ~0x1Cu;
     }
     pthread_mutex_unlock(&s_lock);
 }
