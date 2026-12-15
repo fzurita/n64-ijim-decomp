@@ -4042,7 +4042,16 @@ void stamp_bucket_writer(HobNode *obj, u8 *out_opaque, u8 *out_alpha) {
         MeshPrim *prim = F5_PTR(MeshPrim, chunk->prims);
         u32 i;
         for (i = 0; i < chunk->prim_count; i++) {
+            /* [pc_port] Capacity bound: retail invariant is stamped prims
+             * per object <= emit bucket capacity (g_dl_emit_stat_count);
+             * pc ogeo chunk prim_count can exceed it on attract-restart
+             * meshes (7680 vs 1152 measured), overrunning the bucket into
+             * the next heap block header -> crash in heap_alloc. Stop
+             * stamping at capacity (excess prims still render via DL). */
             if (!(prim->flags & 0x100)) {
+                if (g_dl_emit_stat_count != 0 &&
+                    (u32)cursor >= emit_base_statics_ptr_w + g_dl_emit_stat_count * 8u)
+                    return;
                 s32 slot = prim->mat_idx;
                 StampLink *link;
                 u8 *sb_tags;
