@@ -629,7 +629,6 @@ static uint32_t msx_voice_stage(msx_state_t *st, const uint8_t *voices,
             s_msx_adpcm_subs++;
             msx_load_samples_adpcm(sub, samples, &segbase, &offset);
         }
-
         msx_mix_voice_samples(st, sub, samples, segbase, offset,
                               last_sample_base ? (last_sample_base + i * 8u) : NULL);
 
@@ -718,11 +717,18 @@ static void msx_interleave_stage_v2(msx_state_t *st, uint16_t mask_16,
     int16_t subframe[MSX_FRAMES];
     memset(subframe, 0, sizeof(subframe));
 
+    /* [audcmp fix] The mixer scratch (previous cc0/reverb subframe) FOLDS
+     * INTO the voice-stage L/R planes additively (L+=v, R-=v, Dolby DPL
+     * surround extraction); it must NOT overwrite them. Overwriting (the
+     * previous behavior) discarded the direct voice signal whenever the
+     * rec's own studio pair was not among the mixed pairs, costing ~2x
+     * RMS level vs recomp (measured: buf0-250 RMS 352 vs 1023 recomp;
+     * additive fold: 704). */
     if (scratch) {
         for (unsigned i = 0; i < MSX_FRAMES; ++i) {
             int16_t v = msx_s16(scratch, i * 2u);
-            st->left[i]  = v;
-            st->right[i] = msx_clamp_s16(-(int32_t)v);
+            st->left[i]  = msx_clamp_s16((int32_t)st->left[i] + v);
+            st->right[i] = msx_clamp_s16((int32_t)st->right[i] - v);
         }
     } else {
         memset(st->left, 0, sizeof(st->left));
