@@ -561,6 +561,24 @@ static void drain_events(const char *site)
         case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
             (void)play566_imgui_handle_pad_capture((int)ev.gbutton.button);
             break;
+        case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+            if (play566_imgui_want_capture_keyboard()) {
+                const int ax = (int)ev.gaxis.axis;
+                const int v  = (int)ev.gaxis.value;
+                if (ax == SDL_GAMEPAD_AXIS_LEFT_TRIGGER && v > 18000)
+                    (void)play566_imgui_handle_pad_capture(IJIM_PAD_LTRIGGER);
+                else if (ax == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER && v > 18000)
+                    (void)play566_imgui_handle_pad_capture(IJIM_PAD_RTRIGGER);
+                else if (ax == SDL_GAMEPAD_AXIS_RIGHTY && v < -20000)
+                    (void)play566_imgui_handle_pad_capture(IJIM_PAD_RSTICK_U);
+                else if (ax == SDL_GAMEPAD_AXIS_RIGHTY && v > 20000)
+                    (void)play566_imgui_handle_pad_capture(IJIM_PAD_RSTICK_D);
+                else if (ax == SDL_GAMEPAD_AXIS_RIGHTX && v < -20000)
+                    (void)play566_imgui_handle_pad_capture(IJIM_PAD_RSTICK_L);
+                else if (ax == SDL_GAMEPAD_AXIS_RIGHTX && v > 20000)
+                    (void)play566_imgui_handle_pad_capture(IJIM_PAD_RSTICK_R);
+            }
+            break;
         default:
             break;
         }
@@ -852,6 +870,29 @@ static void play566_on_raise(uint64_t ordinal, uint64_t tick)
  * merge-law inputs: a CONT_* button mask driven by the live bindings table
  * plus raw left-stick host axes (SDL3 LEFTX/LEFTY are right+/down+, matching
  * N64 wire signs). Shared by BOTH Direct-VK and SDL3 Renderer paths. */
+static int gwpc825_pad_input_held(SDL_Gamepad *pad, int code)
+{
+    if (!pad || code < 0) return 0;
+    if (code < SDL_GAMEPAD_BUTTON_COUNT)
+        return SDL_GetGamepadButton(pad, (SDL_GamepadButton)code) ? 1 : 0;
+    switch (code) {
+    case IJIM_PAD_LTRIGGER:
+        return SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 16384;
+    case IJIM_PAD_RTRIGGER:
+        return SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16384;
+    case IJIM_PAD_RSTICK_U:
+        return SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY) < -14746;
+    case IJIM_PAD_RSTICK_D:
+        return SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY) > 14746;
+    case IJIM_PAD_RSTICK_L:
+        return SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX) < -14746;
+    case IJIM_PAD_RSTICK_R:
+        return SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX) > 14746;
+    default:
+        return 0;
+    }
+}
+
 static void gwpc825_read_pad(uint16_t *pad_btn_out, double *hx_out, double *hy_out)
 {
     const ijim_bindings *bd = ijim_rdp_be_menu_bindings();
@@ -860,12 +901,11 @@ static void gwpc825_read_pad(uint16_t *pad_btn_out, double *hx_out, double *hy_o
     uint16_t b = 0u;
     static const uint16_t act_bit[IJIM_ACT_COUNT] = {
         P566_A, P566_B, P566_Z, P566_START, P566_L,
-        P566_R, P566_UP, P566_DOWN, P566_LEFT, P566_RIGHT
+        P566_R, P566_UP, P566_DOWN, P566_LEFT, P566_RIGHT,
+        P566_CU, P566_CD, P566_CL, P566_CR
     };
     for (int a = 0; a < IJIM_ACT_COUNT; a++) {
-        const int pb = bd->b[a].pad_btn;
-        if (pb >= 0 && pb < SDL_GAMEPAD_BUTTON_COUNT &&
-            SDL_GetGamepadButton(g_pad, (SDL_GamepadButton)pb))
+        if (gwpc825_pad_input_held(g_pad, bd->b[a].pad_btn))
             b |= act_bit[a];
     }
     /* Keep historical X/WEST -> B secondary convenience when B is default EAST. */
@@ -881,13 +921,14 @@ static void sample_input(void)
 {
     uint32_t b = 0u;
     int8_t kbd_sx = 0, kbd_sy = 0;
+    const ijim_bindings *bd = ijim_rdp_be_menu_bindings();
     if (!play566_imgui_want_capture_keyboard()) {
         int nk = 0;
         const bool *kb = SDL_GetKeyboardState(&nk);
-        const ijim_bindings *bd = ijim_rdp_be_menu_bindings();
         static const uint32_t act_bit[IJIM_ACT_COUNT] = {
             P566_A, P566_B, P566_Z, P566_START, P566_L,
-            P566_R, P566_UP, P566_DOWN, P566_LEFT, P566_RIGHT
+            P566_R, P566_UP, P566_DOWN, P566_LEFT, P566_RIGHT,
+            P566_CU, P566_CD, P566_CL, P566_CR
         };
         /* [kbdUncond] UNCONDITIONAL split: WASD bound to a D-action row
          * contributes the STICK only (below), never the D-pad bit; arrows
@@ -913,10 +954,6 @@ static void sample_input(void)
                 kc_hit)
                 b |= act_bit[a];
         }
-        if (SDL_SCANCODE_SEMICOLON < nk && kb[SDL_SCANCODE_SEMICOLON]) b |= P566_CU;
-        if (SDL_SCANCODE_COMMA     < nk && kb[SDL_SCANCODE_COMMA])     b |= P566_CL;
-        if (SDL_SCANCODE_PERIOD    < nk && kb[SDL_SCANCODE_PERIOD])    b |= P566_CD;
-        if (SDL_SCANCODE_SLASH     < nk && kb[SDL_SCANCODE_SLASH])     b |= P566_CR;
         /* [kbdUncond] arrows = D-pad bits only (loop above, never here);
          * numpad + WASD = stick only. */
         const int r_held = (SDL_SCANCODE_KP_6  < nk && kb[SDL_SCANCODE_KP_6])  ||
@@ -940,7 +977,7 @@ static void sample_input(void)
     ijim_pad_src_t src;
     src.kbd_btn = (uint16_t)b;
     src.kbd_sx = kbd_sx; src.kbd_sy = kbd_sy;
-    src.have_pad = g_pad ? 1 : 0;
+    src.have_pad = (g_pad && bd->device != IJIM_DEV_KEYBOARD) ? 1 : 0;
     src.pad_btn = pad_btn; src.pad_hx = phx; src.pad_hy = phy;
     src.stick_demo = g_p.stick_demo;
     src.demo_x = g_p.stick_demo_x; src.demo_y = g_p.stick_demo_y;

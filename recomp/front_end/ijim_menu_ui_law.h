@@ -93,7 +93,7 @@ static inline int ijim_menu_rows(int screen)
 	switch (screen)
 	{
 	case IJIM_UI_MAIN:    return 8;
-	case IJIM_UI_GAMEPAD: return 13;   /* 2 device + 10 actions + back    */
+	case IJIM_UI_GAMEPAD: return 2 + IJIM_ACT_COUNT + 1; /* 2 device + actions + back */
 	case IJIM_UI_STORAGE: return 4;
 	default:              return 0;
 	}
@@ -146,7 +146,7 @@ static inline int ijim_menu_hit(const ijim_menu_ui *u, int x, int y)
 	case IJIM_UI_GAMEPAD:
 		if (row == 0) return IJIM_UIACT_DEV_KBD;
 		if (row == 1) return IJIM_UIACT_DEV_PAD;
-		if (row >= 2 && row <= 11)
+		if (row >= 2 && row < 2 + IJIM_ACT_COUNT)
 			return IJIM_UIACT_CAPTURE_BASE + (row - 2);
 		return IJIM_UIACT_BACK;
 	case IJIM_UI_STORAGE:
@@ -211,7 +211,7 @@ static inline int ijim_menu_hit_layout(const ijim_menu_ui *u, int x, int y,
 	case IJIM_UI_GAMEPAD:
 		if (row == 0) return IJIM_UIACT_DEV_KBD;
 		if (row == 1) return IJIM_UIACT_DEV_PAD;
-		if (row >= 2 && row <= 11)
+		if (row >= 2 && row < 2 + IJIM_ACT_COUNT)
 			return IJIM_UIACT_CAPTURE_BASE + (row - 2);
 		return IJIM_UIACT_BACK;
 	case IJIM_UI_STORAGE:
@@ -369,7 +369,7 @@ static inline void ijim_menu_rasterize(const ijim_menu_ui *u,
 			sbp806_draw_text(rgba, w, h, IJIM_MENU_PAD + 2u, y + 4u, buf, 1u, MENU_WARN);
 			y += IJIM_MENU_ROW_H;
 		}
-		ijim_menu_row(rgba, w, h, y, "< Back", u->hover == 12, NULL);
+		ijim_menu_row(rgba, w, h, y, "< Back", u->hover == 2 + IJIM_ACT_COUNT, NULL);
 		return;
 	}
 

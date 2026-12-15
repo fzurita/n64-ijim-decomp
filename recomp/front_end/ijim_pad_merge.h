@@ -58,7 +58,16 @@ static inline void ijim_pad_merge(const ijim_pad_src_t *s,
         *sx_out = s->demo_x;
         *sy_out = s->demo_y;
     } else if (s->have_pad) {
-        ijim_stick_map(s->pad_hx, s->pad_hy, s->dz, sx_out, sy_out);
+        int8_t px = 0, py = 0;
+        ijim_stick_map(s->pad_hx, s->pad_hy, s->dz, &px, &py);
+        if (px != 0 || py != 0) {
+            *sx_out = px;
+            *sy_out = py;
+        } else {
+            /* Gamepad stick is centered in deadzone: allow keyboard stick. */
+            *sx_out = s->kbd_sx;
+            *sy_out = s->kbd_sy;
+        }
     } else {
         *sx_out = s->kbd_sx;
         *sy_out = s->kbd_sy;

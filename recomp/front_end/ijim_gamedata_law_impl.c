@@ -207,7 +207,9 @@ int ijim_storage_load(const char *path, ijim_storage *out)
  * unbound slot prints as -1.
  */
 static const char *const s_act_tag[IJIM_ACT_COUNT] = {
-	"A", "B", "Z", "START", "L", "R", "DUP", "DDOWN", "DLEFT", "DR"
+	"A", "B", "Z", "START", "L", "R",
+	"DUP", "DDOWN", "DLEFT", "DR",
+	"CUP", "CDOWN", "CLEFT", "CRIGHT"
 };
 
 void ijim_bindings_default(ijim_bindings *o)
@@ -233,25 +235,30 @@ void ijim_bindings_default(ijim_bindings *o)
 	DEFK(IJIM_ACT_START, 0x0000ff0d /*Return*/, IJIM_BIND_NONE,    40 /*RETURN*/, -1);
 	DEFK(IJIM_ACT_L,     0x00000071 /*q*/,     IJIM_BIND_NONE,    20 /*Q*/, -1);
 	DEFK(IJIM_ACT_R,     0x00000065 /*e*/,     IJIM_BIND_NONE,    8 /*E*/, -1);
-	DEFK(IJIM_ACT_DUP,   0x0000ff52 /*Up*/,    0x00000077 /*w*/,  82 /*UP*/, 26 /*W*/);
-	DEFK(IJIM_ACT_DDOWN, 0x0000ff54 /*Down*/,  0x00000073 /*s*/,  81 /*DOWN*/, 22 /*S*/);
-	DEFK(IJIM_ACT_DLEFT, 0x0000ff51 /*Left*/,  0x00000061 /*a*/,  80 /*LEFT*/, 4 /*A*/);
-	DEFK(IJIM_ACT_DR,    0x0000ff53 /*Right*/, 0x00000064 /*d*/,  79 /*RIGHT*/, 7 /*D*/);
+	DEFK(IJIM_ACT_DUP,    0x0000ff52 /*Up*/,    IJIM_BIND_NONE,  82 /*UP*/,    -1);
+	DEFK(IJIM_ACT_DDOWN,  0x0000ff54 /*Down*/,  IJIM_BIND_NONE,  81 /*DOWN*/,  -1);
+	DEFK(IJIM_ACT_DLEFT,  0x0000ff51 /*Left*/,  IJIM_BIND_NONE,  80 /*LEFT*/,  -1);
+	DEFK(IJIM_ACT_DR,     0x0000ff53 /*Right*/, IJIM_BIND_NONE,  79 /*RIGHT*/, -1);
+	DEFK(IJIM_ACT_CUP,    0x0000003b /*;*/,     IJIM_BIND_NONE,  51 /*;*/,     -1);
+	DEFK(IJIM_ACT_CDOWN,  0x0000002e /*.*/,     IJIM_BIND_NONE,  55 /*.*/,     -1);
+	DEFK(IJIM_ACT_CLEFT,  0x0000002c /*,*/,     IJIM_BIND_NONE,  54 /*,*/,     -1);
+	DEFK(IJIM_ACT_CRIGHT, 0x0000002f /* slash */, IJIM_BIND_NONE,  56 /* slash */, -1);
 #undef DEFK
-	/* Gamepad slots: EXACT gwpc825_read_pad map (SDL_CONTROLLER_BUTTON_*).
-	 * NOTE (staged): the shipped pad also aliases X->B; the remap model is
-	 * one pad button per action, so B keeps SDL B; the X alias is dropped
-	 * from the EDITABLE map (documented in the lane report). */
-	o->b[IJIM_ACT_A].pad_btn     = 0;   /* A                */
-	o->b[IJIM_ACT_B].pad_btn     = 1;   /* B                */
-	o->b[IJIM_ACT_Z].pad_btn     = 3;   /* Y                */
-	o->b[IJIM_ACT_START].pad_btn = 6;   /* START            */
-	o->b[IJIM_ACT_L].pad_btn     = 9;   /* LEFTSHOULDER   */
-	o->b[IJIM_ACT_R].pad_btn     = 10;  /* RIGHTSHOULDER  */
-	o->b[IJIM_ACT_DUP].pad_btn   = 11;  /* DPAD_UP        */
-	o->b[IJIM_ACT_DDOWN].pad_btn = 12;  /* DPAD_DOWN      */
-	o->b[IJIM_ACT_DLEFT].pad_btn = 13;  /* DPAD_LEFT      */
-	o->b[IJIM_ACT_DR].pad_btn    = 14;  /* DPAD_RIGHT     */
+	/* Gamepad slots: SDL_GAMEPAD_BUTTON_* indices + virtual trigger/R-stick codes. */
+	o->b[IJIM_ACT_A].pad_btn      = 0;   /* A / South       */
+	o->b[IJIM_ACT_B].pad_btn      = 1;   /* B / East        */
+	o->b[IJIM_ACT_Z].pad_btn      = 3;   /* Y / North       */
+	o->b[IJIM_ACT_START].pad_btn  = 6;   /* START           */
+	o->b[IJIM_ACT_L].pad_btn      = 9;   /* LEFTSHOULDER    */
+	o->b[IJIM_ACT_R].pad_btn      = 10;  /* RIGHTSHOULDER   */
+	o->b[IJIM_ACT_DUP].pad_btn    = 11;  /* DPAD_UP         */
+	o->b[IJIM_ACT_DDOWN].pad_btn  = 12;  /* DPAD_DOWN       */
+	o->b[IJIM_ACT_DLEFT].pad_btn  = 13;  /* DPAD_LEFT       */
+	o->b[IJIM_ACT_DR].pad_btn     = 14;  /* DPAD_RIGHT      */
+	o->b[IJIM_ACT_CUP].pad_btn    = IJIM_PAD_RSTICK_U;
+	o->b[IJIM_ACT_CDOWN].pad_btn  = IJIM_PAD_RSTICK_D;
+	o->b[IJIM_ACT_CLEFT].pad_btn  = IJIM_PAD_RSTICK_L;
+	o->b[IJIM_ACT_CRIGHT].pad_btn = IJIM_PAD_RSTICK_R;
 }
 
 int ijim_bindings_save(const char *path, const ijim_bindings *b)
@@ -349,6 +356,15 @@ int ijim_bindings_load(const char *path, ijim_bindings *out)
 		}
 	}
 	fclose(f);
+	/* Strip legacy stale WASD secondary slots on D-pad rows from older
+	 * bindings.cfg files (WASD drives the analog stick, not the D-pad). */
+	for (int d = IJIM_ACT_DUP; d <= IJIM_ACT_DR; d++)
+	{
+		if (ijim_kbd_dir_skip_sdl(d, out->b[d].key_sdl[1]))
+			out->b[d].key_sdl[1] = (int16_t)IJIM_BIND_NONE;
+		if (ijim_kbd_dir_skip_x11(d, out->b[d].key_x11[1]))
+			out->b[d].key_x11[1] = IJIM_BIND_NONE;
+	}
 	return parsed_any ? 0 : -2;
 }
 
@@ -372,6 +388,10 @@ static const char *keysym_name(int32_t ks)
 	case 0x00000075: return "u";  case 0x00000076: return "v";
 	case 0x00000077: return "w";  case 0x00000078: return "x";
 	case 0x00000079: return "y";  case 0x0000007a: return "z";
+	case 0x0000003b: return ";";
+	case 0x0000002c: return ",";
+	case 0x0000002e: return ".";
+	case 0x0000002f: return "/";
 	case 0x0000ff0d: return "ENTER";
 	case 0x0000ffe1: return "SHIFT";
 	case 0x0000ffe3: return "CTRL";
@@ -392,7 +412,8 @@ static const char *pad_btn_name(int btn)
 	case 8: return "PAD-RSTICK"; case 9: return "PAD-L1";
 	case 10: return "PAD-R1";  case 11: return "PAD-DUP";
 	case 12: return "PAD-DDOWN"; case 13: return "PAD-DLEFT";
-	case 14: return "PAD-DRIGHT"; default: return NULL;
+	case 14: return "PAD-DRIGHT";
+	default: return ijim_pad_virtual_name(btn);
 	}
 }
 
