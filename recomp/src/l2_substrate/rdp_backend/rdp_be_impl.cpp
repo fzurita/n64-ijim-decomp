@@ -9411,11 +9411,18 @@ static int scanout_common(unsigned frame_index, const ijim_rdp_be_vi_t *vi,
 		if (s_nopace_fast < 0)
 			s_nopace_fast = getenv("IJIM_PLAY566_NOPACE") ? 1 : 0;
 		const int turbo_now = g_turbo_runtime.load(std::memory_order_relaxed);
+		const int wdi_ff_fast = (turbo_now != 0 ||
+		                         ijim_rdp_be_menu_speed() != IJIM_SPEED_1X) ? 1 : 0;
+		const bool keep_weave_field =
+			!wdi_ff_fast && !s_nopace_fast &&
+			wdi791_deint_mode() == WDI791_MODE_WEAVE &&
+			(vi->control & RDP::VI_CONTROL_SERRATE_BIT) != 0u;
 		const uint64_t now_ns = p570_now();
 		const uint64_t dt_ns = now_ns - st.wsi_last_present_ns;
 		const uint64_t min_interval_ns =
 			thk789_coalesce_min_interval_ns(s_nopace_fast, turbo_now);
 		const bool want_skip =
+			!keep_weave_field &&
 			!(vi->width_px >= 512u && (vi->control & RDP::VI_CONTROL_SERRATE_BIT)) &&
 			same_ctrl_w &&
 			!idle_drain_due &&
@@ -9705,6 +9712,17 @@ static int scanout_common(unsigned frame_index, const ijim_rdp_be_vi_t *vi,
 		static int s_nopace_env = -1;
 		if (s_nopace_env < 0)
 			s_nopace_env = getenv("IJIM_PLAY566_NOPACE") ? 1 : 0;
+		/* Present every consecutive interlaced (serrate) field at 1x speed
+		 * when WEAVE mode is active — including 3D / in-game pause menu
+		 * widths (hw400/448). Skipping one field of an even/odd pair leaves
+		 * wdi_prev_img_par at the same parity as the next present, forcing
+		 * continuous bob<->weave switching and flickering in the pause menu
+		 * and gameplay. Fast-forward/turbo (wdi_ff / s_nopace_env) latches
+		 * steady BOB and keeps coalescing intact. */
+		if (!wdi_ff && !s_nopace_env &&
+		    wdi_mode == WDI791_MODE_WEAVE &&
+		    (vi->control & RDP::VI_CONTROL_SERRATE_BIT))
+			return false;
 		const uint64_t now_ns = p570_now();
 		const uint64_t dt_ns = now_ns - st.wsi_last_present_ns;
 		const bool ext_ui_busy = st.platform && st.platform->ext_ui_needs_present();
