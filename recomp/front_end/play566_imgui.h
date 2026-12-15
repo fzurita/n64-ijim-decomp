@@ -24,6 +24,10 @@ typedef struct {
     int         fullscreen;
     int         turbo_on;
     int         speed_mult;       /* enum ijim_speed                         */
+    int         paused;           /* [menuParity] 1 while guest paused       */
+    int         volume;           /* [menuParity] 0..150 percent             */
+    int         mute;             /* [menuParity] 0/1                        */
+    int         widescreen;       /* [menuParity] 0/1 host-window 16:9       */
     const char *pad_name;         /* NULL when no gamepad connected          */
     const char *device_name;      /* GPU / renderer name                     */
 } play566_imgui_frame_info_t;
@@ -32,6 +36,10 @@ typedef struct {
     int request_quit;
     int request_toggle_fullscreen;
     int request_set_speed;        /* -1 = unchanged, else enum ijim_speed    */
+    int request_pause;            /* [menuParity] 1 = flip pause state       */
+    int request_widescreen;       /* [menuParity] -1 unchanged, else 0/1     */
+    int request_volume;           /* [menuParity] -1 unchanged, else 0..150  */
+    int request_mute;             /* [menuParity] -1 unchanged, else 0/1     */
     int capture_active;           /* 1 = waiting for key/gamepad bind        */
     int want_capture_keyboard;    /* 1 = suppress guest keyboard input       */
     int modal_open;               /* 1 = a settings window is open           */

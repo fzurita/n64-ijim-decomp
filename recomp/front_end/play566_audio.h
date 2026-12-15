@@ -68,4 +68,14 @@ int play566_audio_arm(ijim_mem_t *mem, int interactive_armed);
  * Idempotent; safe when never armed (no-op). */
 void play566_audio_shutdown(void);
 
+/* [menuParity] Live volume/mute control from the Game menu (pc_port
+ * Settings parity). Gain is integer percent 0..150 clamped; applied to
+ * device + WAV tee staging identically (same law as IJIM_AUDIO_GAIN).
+ * Safe before arm (values take effect at arm) and from the UI thread
+ * while the sink runs on the guest thread (atomics). */
+void play566_audio_set_gain(int percent);
+int  play566_audio_gain(void);
+void play566_audio_set_mute(int mute);
+int  play566_audio_mute(void);
+
 #endif /* PLAY566_AUDIO_H */

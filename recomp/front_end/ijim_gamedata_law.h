@@ -240,6 +240,12 @@ typedef struct ijim_ui_prefs
 {
 	int show_stats;
 	int state_slot;
+	/* [menuParity] pc_port Settings parity. volume -1 = unset (env/default
+	 * law owns it); mute/widescreen default 0. Old ui_prefs.cfg files
+	 * without these keys load with defaults (backward compatible). */
+	int volume;      /* -1 unset, else 0..150 percent */
+	int mute;        /* 0/1 */
+	int widescreen;  /* 0/1 host-window 16:9 preference (next-arm size) */
 } ijim_ui_prefs;
 
 void ijim_ui_prefs_default(ijim_ui_prefs *o);

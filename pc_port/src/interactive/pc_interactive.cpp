@@ -43,6 +43,7 @@
 #include "pc_config.h" /* [ws5Pack] user config */
 
 #include <SDL3/SDL.h>
+#include <SDL3/SDL_filesystem.h> /* [menuParity] SDL_Mkdir for states dir */
 #include "imgui.h"
 
 #include <cstring>
@@ -80,7 +81,10 @@ static inline int unsetenv(const char *name_) {
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <mutex>
+#include <sys/stat.h>
+#include "pc_persistence.h" /* [menuParity] storage window paths/flush */
 
 namespace {
 
@@ -100,6 +104,13 @@ std::atomic<bool> g_paused{false};
 std::atomic<bool> g_quit{false};
 std::atomic<int> g_gain_pct{100}; // IJIM_AUDIO_GAIN / menu slider
 std::atomic<bool> g_mute{false};
+/* [menuParity] emulation speed: 1/2/4 = fields per 60 Hz present, 0 = turbo */
+std::atomic<int> g_speed_mult{1};
+std::atomic<int> g_device_mode{0}; /* 0=gamepad+keyboard, 1=keyboard only */
+/* [menuParity] live status-bar rates (poll-thread written, draw-thread read) */
+std::atomic<int> g_fps_x10{0};
+std::atomic<int> g_virate_x10{0};
+std::atomic<int> g_res_w{0}, g_res_h{0};
 
 
 // [ws2Window] Cross-thread overlay state. Written ONLY by the overlay
@@ -137,6 +148,17 @@ unsigned long long g_snap_seq = 0;
 
 // Overlay widget state. Touched ONLY on the draw thread.
 bool g_show_controls = false, g_show_about = false, g_show_stats = true;
+bool g_show_storage = false;
+/* [menuParity] toast + storage/states window scratch (draw thread only) */
+char g_toast_msg[192] = {};
+int  g_toast_error = 0;
+uint64_t g_toast_until_ms = 0;
+char g_storage_edit[512] = {};
+bool g_storage_edit_loaded = false;
+char g_storage_status[160] = {};
+char g_controls_status[160] = {};
+/* [menuParity] live state-request queue (UI post -> boot_main drain).
+ * kind atomic; path/label mutex-guarded (latest wins, recomp law). */
 
 double dz_axis(double v, double dz) {
     double a = std::fabs(v);
@@ -372,7 +394,8 @@ void latch_pad_state() {
     }
     uint16_t pbtn = 0;
     double phx = 0.0, phy = 0.0;
-    const bool have_pad = g_pad != nullptr;
+    /* [menuParity] Keyboard Only device mode: gamepad ignored entirely */
+    const bool have_pad = g_pad != nullptr && g_device_mode.load() == 0;
     if (have_pad) {
         // ijim_bindings_default pad slots (SDL3 standard mapping).
         auto pb = [&](SDL_GamepadButton b) { return SDL_GetGamepadButton(g_pad, b); };
@@ -517,31 +540,246 @@ void apply_clean_style() {
     st.Colors[ImGuiCol_WindowBg] = ImVec4(0.09f, 0.10f, 0.13f, 0.96f);
 }
 
+/* [menuParity] slot/data-dir law (mirrors recomp ijim_storage_*):
+ * <data_dir>/states/slot_<N>.ck, N clamped 0..9. Data dir = dirname of
+ * the configured EEPROM path, else the persistence default data dir. */
+void pc_data_dir_resolved(char *buf, unsigned len)
+{
+    const pc_config_t *cfg = pc_config_get();
+    if (cfg->eeprom_path[0]) {
+        snprintf(buf, len, "%s", cfg->eeprom_path);
+        char *s = strrchr(buf, '/');
+#ifdef _WIN32
+        char *s2 = strrchr(buf, '\\');
+        if (s2 && (!s || s2 > s)) s = s2;
+#endif
+        if (s) *s = 0;
+        if (buf[0]) return;
+    }
+    char def[512];
+    pc_persist_default_data_dir(def, sizeof(def));
+    snprintf(buf, len, "%s", def);
+}
+
+/* [menuParity] toast + SDL dialogs (mirror recomp law) */
+void pc_toast(const char *msg, int is_error)
+{
+    snprintf(g_toast_msg, sizeof(g_toast_msg), "%s", msg ? msg : "");
+    g_toast_error = is_error ? 1 : 0;
+    g_toast_until_ms = SDL_GetTicks() + 3000;
+}
+static void SDLCALL pc_folder_dialog_cb(void *, const char *const *filelist, int)
+{
+    if (!filelist || !filelist[0]) return;
+    snprintf(g_storage_edit, sizeof(g_storage_edit), "%s", filelist[0]);
+    g_storage_edit_loaded = true;
+}
+static SDL_Window *pc_ui_window(void)
+{
+    uint32_t id = pc_gfx_window_id();
+    return id ? SDL_GetWindowFromID(id) : nullptr;
+}
+static void draw_toast(void)
+{
+    if (!g_toast_msg[0]) return;
+    uint64_t now = SDL_GetTicks();
+    if (now >= g_toast_until_ms) { g_toast_msg[0] = '\0'; return; }
+    const float remain = (float)(g_toast_until_ms - now) / 3000.0f;
+    ImVec4 col = g_toast_error ? ImVec4(0.95f, 0.45f, 0.35f, 1.0f)
+                               : ImVec4(0.45f, 0.92f, 0.50f, 1.0f);
+    col.w = remain < 0.25f ? remain * 4.0f : 1.0f;
+    const ImVec2 disp = ImGui::GetIO().DisplaySize;
+    ImGui::SetNextWindowPos(ImVec2(disp.x - 10.0f, 30.0f), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+    ImGui::SetNextWindowBgAlpha(0.85f * col.w);
+    const ImGuiWindowFlags tf = ImGuiWindowFlags_NoInputs |
+        ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoDecoration |
+        ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings;
+    if (ImGui::Begin("##pc_toast", nullptr, tf))
+        ImGui::TextColored(col, "%s", g_toast_msg);
+    ImGui::End();
+}
+
+/* [menuParity] capture-to-bind state (poll thread scans raw SDL state
+ * while armed; draw thread owns the atomic). */
+std::atomic<int> g_capture_act{-1};
+/* [menuParity] poll->draw capture handoff (act index+1, key, pad; -1 none) */
+std::atomic<int> g_cap_pending_act{-1};
+std::atomic<int> g_cap_pending_key{-1};
+std::atomic<int> g_cap_pending_pad{-1};
+static const char *const kPcBindLabels[PC_BIND_COUNT] = {
+    "A", "B", "Z", "START", "L", "R",
+    "C-UP", "C-DOWN", "C-LEFT", "C-RIGHT",
+    "STICK UP", "STICK DOWN", "STICK LEFT", "STICK RIGHT"
+};
+
 void draw_controls_window() {
+    /* [menuParity] apply poll-thread capture result (draw-thread owned) */
+    {
+        const int p_act = g_cap_pending_act.exchange(-1);
+        if (p_act >= 0 && p_act < PC_BIND_COUNT) {
+            const int fk = g_cap_pending_key.load();
+            const int fp = g_cap_pending_pad.load();
+            pc_config_t *mcfg = pc_config_mut();
+            if (fk >= 0) mcfg->bind[p_act] = fk;
+            if (fp >= 0 && p_act < 10) mcfg->pad_bind[p_act] = fp;
+            pc_config_save();
+            snprintf(g_controls_status, sizeof(g_controls_status),
+                     "Bound %s (saved)", kPcBindLabels[p_act]);
+            g_capture_act.store(-1);
+        }
+    }
     if (!g_show_controls) return;
-    ImGui::SetNextWindowSize(ImVec2(460, 300), ImGuiCond_FirstUseEver);
-    if (!ImGui::Begin("Controls", &g_show_controls, ImGuiWindowFlags_NoCollapse)) {
+    ImGui::SetNextWindowSize(ImVec2(520, 520), ImGuiCond_FirstUseEver);
+    if (!ImGui::Begin("Controls & Gamepad", &g_show_controls, ImGuiWindowFlags_NoCollapse)) {
         ImGui::End(); return;
     }
     ImGui::Text("Gamepad: %s", g_pad ? g_pad_name : "None (plug in anytime)");
+    const pc_config_t *cfg = pc_config_get();
+    int dev = g_device_mode.load();
+    ImGui::TextUnformatted("Active Input Mode:");
+    ImGui::SameLine();
+    if (ImGui::RadioButton("Gamepad + Keyboard", &dev, 0)) {
+        g_device_mode.store(0);
+        pc_config_mut()->device_mode = 0;
+        pc_config_save();
+        snprintf(g_controls_status, sizeof(g_controls_status), "Saved");
+    }
+    ImGui::SameLine();
+    if (ImGui::RadioButton("Keyboard Only", &dev, 1)) {
+        g_device_mode.store(1);
+        pc_config_mut()->device_mode = 1;
+        pc_config_save();
+        snprintf(g_controls_status, sizeof(g_controls_status), "Saved");
+    }
     ImGui::Separator();
-    ImGui::TextUnformatted("Keyboard (SDL scancodes, layout-independent):");
-    ImGui::TextDisabled("Arrows        D-Pad");
-    ImGui::TextDisabled("WASD / Numpad Left stick (magnitude 85)");
-    ImGui::TextDisabled("Space/J       A        K/LCtrl   B");
-    ImGui::TextDisabled("Shift/Z       Z        Return    Start");
-    ImGui::TextDisabled("Q / E         L / R");
-    ImGui::TextDisabled("; , . /       C-Up/Left/Down/Right");
-    ImGui::Separator();
-    ImGui::TextUnformatted("Gamepad (standard mapping):");
-    ImGui::TextDisabled("South/East+West/North/Start  A/B/Z/Start");
-    ImGui::TextDisabled("Shoulders L/R, D-Pad, Left stick");
-    ImGui::Separator();
+    const int cap = g_capture_act.load();
+    if (cap >= 0 && cap < PC_BIND_COUNT) {
+        ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.25f, 1.0f),
+                           "Listening for [%s]: press a key or gamepad button (ESC cancels)...",
+                           kPcBindLabels[cap]);
+    } else {
+        ImGui::TextDisabled("Click Rebind on any action to map a key or gamepad button.");
+    }
+    if (ImGui::BeginTable("bindings_tbl", 3,
+                          ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg |
+                          ImGuiTableFlags_SizingStretchProp)) {
+        ImGui::TableSetupColumn("N64 Action", ImGuiTableColumnFlags_WidthFixed, 110.0f);
+        ImGui::TableSetupColumn("Current Binding", ImGuiTableColumnFlags_WidthStretch);
+        ImGui::TableSetupColumn("Map", ImGuiTableColumnFlags_WidthFixed, 86.0f);
+        ImGui::TableHeadersRow();
+        for (int a = 0; a < PC_BIND_COUNT; a++) {
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            ImGui::TextUnformatted(kPcBindLabels[a]);
+            ImGui::TableSetColumnIndex(1);
+            char desc[128];
+            const char *kn = SDL_GetScancodeName((SDL_Scancode)cfg->bind[a]);
+            const char *pn = (a < 10) ? SDL_GetGamepadStringForButton((SDL_GamepadButton)cfg->pad_bind[a]) : nullptr;
+            /* shipped alt aliases (latch law): A=J, B=LCTRL, Z=LSHIFT */
+            const char *alt = (a == PC_BIND_A) ? " / J"
+                            : (a == PC_BIND_B) ? " / LCTRL"
+                            : (a == PC_BIND_Z) ? " / LSHIFT" : "";
+            snprintf(desc, sizeof(desc), "%s%s%s%s",
+                     (kn && kn[0]) ? kn : "-", alt,
+                     (pn && pn[0]) ? "  |  Pad: " : "",
+                     (pn && pn[0]) ? pn : "");
+            ImGui::TextUnformatted(desc);
+            ImGui::TableSetColumnIndex(2);
+            ImGui::PushID(a);
+            const bool armed = (cap == a);
+            if (ImGui::Button(armed ? "Cancel" : "Rebind", ImVec2(-1.0f, 0.0f))) {
+                g_capture_act.store(armed ? -1 : a);
+                g_controls_status[0] = '\0';
+            }
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
+    }
+    ImGui::Spacing();
+    ImGui::TextDisabled("Analog Stick: Gamepad Left Stick or WASD / Numpad (2/4/6/8); arrows = D-Pad only.");
     ImGui::TextDisabled("Precedence: IJIM_PAD_SCRIPT > gamepad > keyboard stick; buttons OR.");
-    ImGui::TextDisabled("While any menu is open or hovered, pad input is frozen (UI capture).");
-    if (ImGui::Button("Close")) g_show_controls = false;
+    if (ImGui::Button("Reset Defaults")) {
+        pc_config_reset_bindings();
+        g_capture_act.store(-1);
+        pc_config_save();
+        snprintf(g_controls_status, sizeof(g_controls_status), "Defaults restored + saved");
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Close")) {
+        g_capture_act.store(-1);
+        g_show_controls = false;
+    }
+    if (g_controls_status[0]) {
+        ImGui::SameLine();
+        ImGui::TextColored(ImVec4(0.55f, 0.90f, 0.55f, 1.0f), "%s", g_controls_status);
+    }
     ImGui::End();
 }
+
+void draw_storage_window() {
+    if (!g_show_storage) return;
+    if (!g_storage_edit_loaded) {
+        pc_data_dir_resolved(g_storage_edit, sizeof(g_storage_edit));
+        g_storage_edit_loaded = true;
+    }
+    ImGui::SetNextWindowSize(ImVec2(520, 230), ImGuiCond_FirstUseEver);
+    if (!ImGui::Begin("Storage Settings", &g_show_storage, ImGuiWindowFlags_NoCollapse)) {
+        ImGui::End(); return;
+    }
+    ImGui::TextUnformatted("Game Data Directory (EEPROM saves):");
+    ImGui::SetNextItemWidth(-84.0f);
+    ImGui::InputText("##data_dir", g_storage_edit, sizeof(g_storage_edit));
+    ImGui::SameLine();
+    if (ImGui::Button("Browse...")) {
+        SDL_Window *win = pc_ui_window();
+        if (win) SDL_ShowOpenFolderDialog(pc_folder_dialog_cb, nullptr, win, g_storage_edit, false);
+        else pc_toast("No window for folder dialog", 1);
+    }
+    char eep_path[640], pak_path[640], states_path[640];
+    snprintf(eep_path, sizeof(eep_path), "%s/eeprom.bin", g_storage_edit);
+    snprintf(pak_path, sizeof(pak_path), "%s/controllerpak0.mpk", g_storage_edit);
+    snprintf(states_path, sizeof(states_path), "%s/states", g_storage_edit);
+    struct stat st{};
+    const bool eep_exists = stat(eep_path, &st) == 0;
+    ImGui::Text("EEPROM file: %s", eep_path);
+    ImGui::Text("Pak file: %s", pak_path);
+    ImGui::Text("Save states folder: %s", states_path);
+    ImGui::TextColored(eep_exists ? ImVec4(0.50f, 0.92f, 0.55f, 1.0f)
+                                   : ImVec4(0.85f, 0.78f, 0.45f, 1.0f),
+                       "%s", eep_exists ? "Found on disk" : "Not present yet (will start blank)");
+    ImGui::Spacing();
+    if (ImGui::Button("Save")) {
+        pc_config_mut()->eeprom_path[0] = 0;
+        snprintf(pc_config_mut()->eeprom_path, sizeof(pc_config_mut()->eeprom_path), "%s", eep_path);
+        snprintf(pc_config_mut()->pak_path, sizeof(pc_config_mut()->pak_path), "%s", pak_path);
+        pc_config_save();
+        snprintf(g_storage_status, sizeof(g_storage_status),
+                 "Saved (paths apply next boot; EEPROM flushes live)");
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Reset Default")) {
+        pc_config_mut()->eeprom_path[0] = '\0';
+        pc_config_mut()->pak_path[0] = '\0';
+        pc_config_save();
+        pc_persist_default_data_dir(g_storage_edit, sizeof(g_storage_edit));
+        snprintf(g_storage_status, sizeof(g_storage_status), "Defaults restored + saved");
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Save EEPROM Now")) {
+        const int rc = pc_persist_flush_now();
+        snprintf(g_storage_status, sizeof(g_storage_status), "%s",
+                 rc == 0 ? "EEPROM+Pak flushed" : "Flush FAILED (check log)");
+        pc_toast(g_storage_status, rc != 0);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Close")) g_show_storage = false;
+    if (g_storage_status[0]) {
+        ImGui::SameLine();
+        ImGui::TextColored(ImVec4(0.55f, 0.90f, 0.55f, 1.0f), "%s", g_storage_status);
+    }
+    ImGui::End();
+}
+
 
 void draw_about_window() {
     if (!g_show_about) return;
@@ -554,7 +792,7 @@ void draw_about_window() {
                        "as a single-window overlay on RT64's game window, live "
                        "keyboard/gamepad input and AI audio sink. Virtual time "
                        "is guest-integral; wall clock only paces presentation.");
-    ImGui::TextDisabled("Menus mirror the shipped recomp app (File/Settings/Help).");
+    ImGui::TextDisabled("Menus mirror the shipped recomp app (Game/Help).");
     if (ImGui::Button("Close")) g_show_about = false;
     ImGui::End();
 }
@@ -578,9 +816,29 @@ void draw_frame_overlay() {
     // any, else quit only when no popup is open (shipped ESC law).
     if (ImGui::IsKeyPressed(ImGuiKey_F11, false))
         request_fullscreen(!g_fullscreen.load());
+    /* [menuParity] hotkeys (mirror recomp play566 hotkey law; capture wins) */
+    if (!io.WantTextInput) {
+        const int cap_act = g_capture_act.load();
+        if (ImGui::IsKeyPressed(ImGuiKey_P, false) && cap_act < 0) {
+            const bool p = g_paused.load();
+            g_paused.store(!p);
+            std::fprintf(stderr, "[pc-interactive] pause %s (hotkey)\n", p ? "OFF" : "ON");
+        }
+        if (ImGui::IsKeyPressed(ImGuiKey_F8, false) && cap_act < 0) {
+            const int cur = g_speed_mult.load();
+            const int nxt = (cur == 1) ? 2 : (cur == 2) ? 4 : (cur == 4) ? 0 : 1;
+            g_speed_mult.store(nxt);
+            std::fprintf(stderr, "[pc-interactive] speed -> %d (F8)\n", nxt);
+        }
+    }
     if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
-        if (g_show_controls || g_show_about) {
+        if (g_capture_act.load() >= 0) {
+            g_capture_act.store(-1);
+            std::fprintf(stderr, "[pc-interactive] ESC cancelled key capture\n");
+        } else if (g_show_controls || g_show_about || g_show_storage) {
             g_show_controls = false; g_show_about = false;
+            g_show_storage = false;
+            g_capture_act.store(-1);
             std::fprintf(stderr, "[pc-interactive] ESC closed dialog\n");
         } else if (popup_at_start) {
             std::fprintf(stderr, "[pc-interactive] ESC consumed by open popup (no quit)\n");
@@ -590,32 +848,47 @@ void draw_frame_overlay() {
         }
     }
     if (ImGui::BeginMainMenuBar()) {
-        if (ImGui::BeginMenu("File")) {
-            if (ImGui::MenuItem("Quit", "Esc")) {
-                g_quit.store(true);
-                std::fprintf(stderr, "[pc-interactive] File>Quit clicked (overlay)\n");
+        /* [menuParity] Game menu mirrors recomp layout + pc_port extras */
+        if (ImGui::BeginMenu("Game")) {
+            if (ImGui::MenuItem("Controls / Gamepad...")) {
+                g_show_controls = true;
+                g_capture_act.store(-1);
             }
-            ImGui::EndMenu();
-        }
-        if (ImGui::BeginMenu("Settings")) {
-            bool paused = g_paused.load();
-            if (ImGui::MenuItem("Pause", nullptr, paused)) {
-                g_paused.store(!paused);
-                std::fprintf(stderr, "[pc-interactive] pause %s\n", paused ? "OFF" : "ON");
+            if (ImGui::MenuItem("Storage...")) {
+                g_show_storage = true;
+                g_storage_edit_loaded = false;
+                g_storage_status[0] = '\0';
             }
-            ImGui::Separator();
-            int gain = g_gain_pct.load();
-            ImGui::Text("Volume: %d%%", gain);
-            if (ImGui::SliderInt("##vol", &gain, 0, 150, "%d%%")) g_gain_pct.store(gain);
-            if (ImGui::IsItemDeactivatedAfterEdit()) config_save_from_settings();
-            bool mute = g_mute.load();
-            if (ImGui::MenuItem("Mute", nullptr, mute)) {
-                g_mute.store(!mute);
-                config_save_from_settings();
+            if (ImGui::BeginMenu("Emulation Speed")) {
+                const int cur = g_speed_mult.load();
+                if (ImGui::MenuItem("1x (60 Hz)", nullptr, cur == 1)) g_speed_mult.store(1);
+                if (ImGui::MenuItem("2x (120 Hz)", nullptr, cur == 2)) g_speed_mult.store(2);
+                if (ImGui::MenuItem("4x (240 Hz)", nullptr, cur == 4)) g_speed_mult.store(4);
+                if (ImGui::MenuItem("Unlimited (Turbo)", "F8", cur == 0)) g_speed_mult.store(0);
+                ImGui::EndMenu();
             }
-            ImGui::Separator();
             if (ImGui::MenuItem("Fullscreen", "F11", g_fullscreen.load()))
                 request_fullscreen(!g_fullscreen.load());
+            {
+                const bool paused = g_paused.load();
+                if (ImGui::MenuItem("Pause", "P", paused)) {
+                    g_paused.store(!paused);
+                    std::fprintf(stderr, "[pc-interactive] pause %s\n", paused ? "OFF" : "ON");
+                }
+            }
+            ImGui::Separator();
+            {
+                int gain = g_gain_pct.load();
+                ImGui::Text("Volume: %d%%", gain);
+                if (ImGui::SliderInt("##vol", &gain, 0, 150, "%d%%")) g_gain_pct.store(gain);
+                if (ImGui::IsItemDeactivatedAfterEdit()) config_save_from_settings();
+                bool mute = g_mute.load();
+                if (ImGui::MenuItem("Mute", nullptr, mute)) {
+                    g_mute.store(!mute);
+                    config_save_from_settings();
+                }
+            }
+            ImGui::Separator();
             {   // [ws5Pack] persisted window/RAM prefs
                 pc_config_t *cfg = pc_config_mut();
                 bool wide = cfg->widescreen != 0;
@@ -630,44 +903,53 @@ void draw_frame_overlay() {
                     cfg->ram_mb = ram8 ? 4 : 8;
                     pc_config_save();
                 }
-                ImGui::Separator();
-                // Minimal binding editors: SDL3 scancode ints for the
-                // two most-remapped actions; full table lives in the
-                // config file (key_<button> / pad_<button>).
-                int bind_a = cfg->bind[PC_BIND_A];
-                ImGui::InputInt("Key A scancode", &bind_a);
-                if (ImGui::IsItemDeactivatedAfterEdit()) {
-                    cfg->bind[PC_BIND_A] = bind_a;
-                    pc_config_save();
-                }
-                int bind_b = cfg->bind[PC_BIND_B];
-                ImGui::InputInt("Key B scancode", &bind_b);
-                if (ImGui::IsItemDeactivatedAfterEdit()) {
-                    cfg->bind[PC_BIND_B] = bind_b;
+                bool verb = cfg->verbose != 0;
+                if (ImGui::MenuItem("Verbose Logging", nullptr, verb)) {
+                    cfg->verbose = verb ? 0 : 1;
+                    pc_config_set_verbose(cfg->verbose);
                     pc_config_save();
                 }
                 if (ImGui::MenuItem("Save Settings"))
                     config_save_from_settings();
             }
             ImGui::Separator();
-            ImGui::MenuItem("Show Status Bar", nullptr, &g_show_stats);
+            if (ImGui::MenuItem("Show Status Bar", nullptr, &g_show_stats)) {
+                pc_config_mut()->show_stats = g_show_stats ? 1 : 0;
+                pc_config_save();
+            }
+            ImGui::Separator();
+            if (ImGui::MenuItem("Exit", "Esc")) {
+                g_quit.store(true);
+                std::fprintf(stderr, "[pc-interactive] Game>Exit clicked (overlay)\n");
+            }
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Help")) {
-            if (ImGui::MenuItem("Controls...")) g_show_controls = true;
             if (ImGui::MenuItem("About...")) g_show_about = true;
             ImGui::EndMenu();
         }
-        if (g_paused.load()) {
-            const char *badge = "[PAUSED]";
-            float bw = ImGui::CalcTextSize(badge).x + 12.0f;
-            ImGui::SetCursorPosX(ImGui::GetWindowWidth() - bw);
-            ImGui::TextColored(ImVec4(1.0f, 0.72f, 0.20f, 1.0f), "%s", badge);
+        {
+            float right_off = 0.0f;
+            if (g_speed_mult.load() == 0) {
+                const char *badge = "[TURBO]";
+                float bw = ImGui::CalcTextSize(badge).x + 12.0f;
+                right_off += bw;
+                ImGui::SetCursorPosX(ImGui::GetWindowWidth() - right_off);
+                ImGui::TextColored(ImVec4(1.0f, 0.72f, 0.20f, 1.0f), "%s", badge);
+            }
+            if (g_paused.load()) {
+                const char *badge = "[PAUSED]";
+                float bw = ImGui::CalcTextSize(badge).x + 12.0f;
+                ImGui::SetCursorPosX(ImGui::GetWindowWidth() - bw - right_off);
+                ImGui::TextColored(ImVec4(1.0f, 0.72f, 0.20f, 1.0f), "%s", badge);
+            }
         }
         ImGui::EndMainMenuBar();
     }
     draw_controls_window();
+    draw_storage_window();
     draw_about_window();
+    draw_toast();
     if (g_show_stats) {
         float bar_h = ImGui::GetFrameHeight() + 4.0f;
         ImVec2 disp = io.DisplaySize;
@@ -683,11 +965,39 @@ void draw_frame_overlay() {
                 ImGuiWindowFlags_NoScrollbar |
                 ImGuiWindowFlags_NoScrollWithMouse;
             if (ImGui::Begin("##pcinteractive_status", nullptr, sf)) {
-                ImGui::Text("VI f%llu  gfx_submits=%u  %s  %s  %s",
-                            (unsigned long long)g_vi.load(), g_submits.load(),
-                            g_paused.load() ? "PAUSED" : "RUNNING",
-                            g_pad ? "PAD" : "KBD",
-                            g_audio_on.load() ? "AUDIO" : "no-audio");
+                /* [menuParity] fixed columns mirroring recomp status bar */
+                const int spd = g_speed_mult.load();
+                const char *spdlabel = (spd == 0) ? "TURBO" : (spd == 2) ? "2x" : (spd == 4) ? "4x" : "1x";
+                if (ImGui::BeginTable("##pc_status_cols", 8,
+                                      ImGuiTableFlags_SizingFixedFit |
+                                      ImGuiTableFlags_NoSavedSettings)) {
+                    ImGui::TableSetupColumn("fps",   ImGuiTableColumnFlags_WidthFixed, 68.0f);
+                    ImGui::TableSetupColumn("vi",    ImGuiTableColumnFlags_WidthFixed, 78.0f);
+                    ImGui::TableSetupColumn("field", ImGuiTableColumnFlags_WidthFixed, 84.0f);
+                    ImGui::TableSetupColumn("res",   ImGuiTableColumnFlags_WidthFixed, 84.0f);
+                    ImGui::TableSetupColumn("speed", ImGuiTableColumnFlags_WidthFixed, 56.0f);
+                    ImGui::TableSetupColumn("be",    ImGuiTableColumnFlags_WidthFixed, 64.0f);
+                    ImGui::TableSetupColumn("inp",   ImGuiTableColumnFlags_WidthFixed, 48.0f);
+                    ImGui::TableSetupColumn("aud",   ImGuiTableColumnFlags_WidthStretch);
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex(0);
+                    ImGui::Text("FPS %5.1f", g_fps_x10.load() / 10.0);
+                    ImGui::TableSetColumnIndex(1);
+                    ImGui::Text("VI/s %5.1f", g_virate_x10.load() / 10.0);
+                    ImGui::TableSetColumnIndex(2);
+                    ImGui::Text("f%llu", (unsigned long long)g_vi.load());
+                    ImGui::TableSetColumnIndex(3);
+                    ImGui::Text("%dx%d", g_res_w.load(), g_res_h.load());
+                    ImGui::TableSetColumnIndex(4);
+                    ImGui::TextUnformatted(spdlabel);
+                    ImGui::TableSetColumnIndex(5);
+                    ImGui::TextUnformatted("RT64");
+                    ImGui::TableSetColumnIndex(6);
+                    ImGui::TextUnformatted(g_pad ? "PAD" : "KBD");
+                    ImGui::TableSetColumnIndex(7);
+                    ImGui::TextUnformatted(g_audio_on.load() ? "AUDIO" : "no-audio");
+                    ImGui::EndTable();
+                }
             }
             ImGui::End();
             ImGui::PopStyleVar(3);
@@ -703,7 +1013,8 @@ void draw_frame_overlay() {
                                io.MousePos.x <= io.DisplaySize.x &&
                                io.MousePos.y >= 0.0f && io.MousePos.y < mb_h;
     const bool cap = popup_open || hover_menubar || g_show_controls ||
-                     g_show_about || io.WantTextInput || io.WantCaptureKeyboard;
+                     g_show_about || g_show_storage || 
+                     io.WantTextInput || io.WantCaptureKeyboard;
     {
         static int last_cap = -1; // draw thread only
         const int ci = cap ? 1 : 0;
@@ -743,6 +1054,11 @@ int pc_interactive_fullscreen(void) { return g_fullscreen.load() ? 1 : 0; }
 int pc_interactive_ui_capture(void) { return g_ui_capture.load() ? 1 : 0; }
 unsigned pc_interactive_overlay_frames(void) { return g_overlay_frames.load(); }
 
+int pc_interactive_speed(void) { return g_speed_mult.load(); }
+
+
+
+
 int pc_interactive_init(void) {
     if (g_armed.load()) return 1;
     const char *off = std::getenv("IJIM_AUDIO");
@@ -765,6 +1081,15 @@ int pc_interactive_init(void) {
         g_gain_pct.store(v < 0 ? 0 : v > 150 ? 150 : v);
         const char *mu = std::getenv("IJIM_AUDIO_MUTE");
         if (mu ? (mu[0] == '1') : (cfg->mute != 0)) g_mute.store(true);
+        /* [menuParity] persisted UI state */
+        g_show_stats = cfg->show_stats != 0;
+        g_device_mode.store(cfg->device_mode ? 1 : 0);
+        const char *sp = std::getenv("IJIM_PCINTERACTIVE_SPEED");
+        const char *tb = std::getenv("IJIM_PCINTERACTIVE_TURBO");
+        int sm = sp ? std::atoi(sp) : 1;
+        if (tb && tb[0] == '1') sm = 0;
+        if (sm != 0 && sm != 2 && sm != 4) sm = 1;
+        g_speed_mult.store(sm);
     }
     g_audio_on.store(audio_wanted);
     // Fullscreen persistence hook (WS5): initial intent from env,
@@ -874,6 +1199,59 @@ int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
             g_ui_capture.store(false);
             std::fprintf(stderr, "[pc-interactive] overlay stale >2s; thawing pad capture "
                                  "(inspector off or present suppressed?)\n");
+        }
+    }
+    /* [menuParity] Controls capture scan (raw SDL state, edge-detected;
+     * result handed to the draw thread via atomics, applied there). */
+    {
+        static bool s_prev_key[512] = {};
+        static bool s_prev_padbtn[32] = {};
+        const int cap_act = g_capture_act.load();
+        int nk = 0;
+        const bool *kb = SDL_GetKeyboardState(&nk);
+        int found_key = -1;
+        if (kb && nk > 0) {
+            const int lim = nk < 512 ? nk : 512;
+            for (int sc = 0; sc < lim; sc++) {
+                if (kb[sc] && !s_prev_key[sc]) { found_key = sc; break; }
+                s_prev_key[sc] = kb[sc];
+            }
+            for (int sc = 0; sc < lim; sc++) s_prev_key[sc] = kb[sc];
+        }
+        int found_pad = -1;
+        if (g_pad) {
+            for (int b = 0; b < (int)SDL_GAMEPAD_BUTTON_COUNT && b < 32; b++) {
+                const bool dn = SDL_GetGamepadButton(g_pad, (SDL_GamepadButton)b);
+                if (dn && !s_prev_padbtn[b]) { found_pad = b; break; }
+            }
+            for (int b = 0; b < (int)SDL_GAMEPAD_BUTTON_COUNT && b < 32; b++)
+                s_prev_padbtn[b] = SDL_GetGamepadButton(g_pad, (SDL_GamepadButton)b);
+        }
+        if (cap_act >= 0 && cap_act < PC_BIND_COUNT &&
+            (found_key >= 0 || found_pad >= 0)) {
+            /* record pending capture for the draw thread to apply */
+            g_cap_pending_key.store(found_key);
+            g_cap_pending_pad.store(found_pad);
+            g_cap_pending_act.store(cap_act);
+        }
+        /* [menuParity] status rates + window size (poll-thread, ~2 Hz) */
+        static uint64_t s_rate_ns = 0;
+        static uint64_t s_rate_vi = 0, s_rate_sub = 0;
+        const uint64_t now_ns = SDL_GetTicksNS();
+        if (s_rate_ns && now_ns - s_rate_ns >= 500000000ull) {
+            const double dt = (double)(now_ns - s_rate_ns) / 1e9;
+            if (dt > 0) {
+                g_virate_x10.store((int)(10.0 * (double)(vi_fields - s_rate_vi) / dt));
+                g_fps_x10.store((int)(10.0 * (double)(gfx_submits - s_rate_sub) / dt));
+            }
+            s_rate_ns = now_ns; s_rate_vi = vi_fields; s_rate_sub = gfx_submits;
+        } else if (!s_rate_ns) {
+            s_rate_ns = now_ns; s_rate_vi = vi_fields; s_rate_sub = gfx_submits;
+        }
+        if (SDL_Window *win = pc_ui_window()) {
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(win, &ww, &wh);
+            if (ww > 0 && wh > 0) { g_res_w.store(ww); g_res_h.store(wh); }
         }
     }
     latch_pad_state();

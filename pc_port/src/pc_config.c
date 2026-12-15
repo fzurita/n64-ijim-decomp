@@ -49,6 +49,7 @@ static void cfg_defaults(pc_config_t *c)
     memset(c, 0, sizeof(*c));
     c->ram_mb = 4;
     c->volume = 100;
+    c->show_stats = 1;
     c->bind[PC_BIND_A] = 44;            /* SPACE (alt J=13 in latch) */
     c->bind[PC_BIND_B] = 14;            /* K */
     c->bind[PC_BIND_Z] = 29;            /* Z */
@@ -152,6 +153,8 @@ static void cfg_apply_kv(pc_config_t *c, const char *k, const char *v)
     else if (!strcmp(k, "audio_mute")) c->mute = iv != 0;
     else if (!strcmp(k, "saves_enabled")) c->saves_on = iv != 0;
     else if (!strcmp(k, "verbose")) c->verbose = iv != 0;
+    else if (!strcmp(k, "show_stats")) c->show_stats = iv != 0;
+    else if (!strcmp(k, "device_mode")) c->device_mode = (iv != 0) ? 1 : 0;
     else if (!strcmp(k, "eeprom_path"))
         snprintf(c->eeprom_path, sizeof(c->eeprom_path), "%s", v);
     else if (!strcmp(k, "pak_path"))
@@ -276,6 +279,14 @@ void pc_config_set_verbose(int on)
     }
 }
 
+void pc_config_reset_bindings(void)
+{
+    pc_config_t d;
+    cfg_defaults(&d);
+    memcpy(g_cfg.bind, d.bind, sizeof(d.bind));
+    memcpy(g_cfg.pad_bind, d.pad_bind, sizeof(d.pad_bind));
+}
+
 const char *pc_config_path(void)
 {
     pc_config_init_once();
@@ -298,10 +309,10 @@ int pc_config_save(void)
     fprintf(f, "# precedence: env > this file > built-in defaults\n");
     fprintf(f, "window_width=%d\nwindow_height=%d\nfullscreen=%d\n"
             "widescreen=%d\nram_mb=%d\naudio_volume=%d\naudio_mute=%d\n"
-            "saves_enabled=%d\nverbose=%d\n",
+            "saves_enabled=%d\nverbose=%d\nshow_stats=%d\ndevice_mode=%d\n",
             g_cfg.width, g_cfg.height, g_cfg.fullscreen, g_cfg.widescreen,
             g_cfg.ram_mb, g_cfg.volume, g_cfg.mute, g_cfg.saves_on,
-            g_cfg.verbose);
+            g_cfg.verbose, g_cfg.show_stats, g_cfg.device_mode);
     if (g_cfg.eeprom_path[0])
         fprintf(f, "eeprom_path=%s\n", g_cfg.eeprom_path);
     if (g_cfg.pak_path[0])

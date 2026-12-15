@@ -48,6 +48,8 @@ typedef struct {
     int mute;                 /* 0/1 */
     int saves_on;             /* IJIM_SAVES tier */
     int verbose;              /* IJIM_VERBOSE / --verbose tier */
+    int show_stats;           /* [menuParity] status-bar visibility (default 1) */
+    int device_mode;          /* [menuParity] 0=gamepad+keyboard, 1=keyboard only */
     char eeprom_path[512];    /* IJIM_EEPROM_PATH tier; "" = none */
     char pak_path[512];       /* IJIM_PAK_PATH tier; "" = none */
     char rom_path[512];       /* retail ROM override; "" = auto-discover */
@@ -70,6 +72,9 @@ int pc_verbose(void);
 void pc_config_set_verbose(int on);
 /* Directory containing the running executable ("" if unknown). */
 void pc_config_exe_dir(char *out, unsigned out_sz);
+/* [menuParity] Restore built-in default key/pad bindings (Controls
+ * window "Reset Defaults"); does not save (caller persists). */
+void pc_config_reset_bindings(void);
 
 #ifdef __cplusplus
 }

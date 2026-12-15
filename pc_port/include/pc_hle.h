@@ -10,6 +10,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <stdio.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -44,6 +45,7 @@ uint32_t pc_hle_fcr31_peek(void);
  * that read it and for asm-rewrite fidelity. */
 void pc_hle_set_gp(uint32_t value);
 uint32_t pc_hle_get_gp(void);
+
 
 #ifdef __cplusplus
 }
