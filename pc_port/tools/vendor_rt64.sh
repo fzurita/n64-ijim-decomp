@@ -157,6 +157,13 @@ fi
 if [ -f "$ROOT/patches/rt64_ws2window.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_ws2window.patch"
 fi
+# Apply the IJIM padLock patch (ImGui SDL3 backend in manual gamepad
+# mode so Inspector::newFrame never takes SDL's joystick lock while
+# holding inspectorMutex; fixes the stick-motion deadlock on Windows).
+# Applied LAST; failure here is loud.
+if [ -f "$ROOT/patches/rt64_padlock.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_padlock.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 

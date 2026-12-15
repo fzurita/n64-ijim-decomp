@@ -1,0 +1,23 @@
+# padLock (applied LAST, after rt64_ws2window.patch): put the ImGui SDL3
+# backend in manual gamepad mode with an empty list so Inspector::newFrame
+# (run under presentQueue->inspectorMutex) never calls SDL joystick APIs.
+# Fixes a lock-order deadlock with SDL's joystick thread, which holds the
+# joystick lock while the event filter waits on inspectorMutex (froze the
+# Windows build the moment the analog stick moved).
+--- a/src/gui/rt64_inspector.cpp
++++ b/src/gui/rt64_inspector.cpp
+@@ -89,6 +89,14 @@
+ 
+         if (sdlWindow != nullptr) {
+             ImGui_ImplSDL3_InitForOther(sdlWindow);
++            // [padLock] Never let ImGui poll gamepads. Inspector::newFrame runs
++            // under presentQueue->inspectorMutex; ImGui_ImplSDL3_UpdateGamepads
++            // would call SDL_GetGamepadButton (takes SDL's joystick lock) while
++            // SDL's joystick thread holds that lock and blocks in our event
++            // filter on inspectorMutex -> lock-order deadlock on first stick
++            // motion (Windows). Manual mode with an empty list before the
++            // first frame means no SDL joystick call ever happens here.
++            ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_Manual, nullptr, 0);
+         }
+         else {
+ #       ifdef _WIN32
