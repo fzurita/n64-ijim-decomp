@@ -112,6 +112,15 @@ uint64_t ijim_exec_cover_resolutions(void);  /* fallback hits served          */
  * (get_function in hooks.c wraps this with the int32_t contract argument.) */
 recomp_func_t *ijim_exec_funcs_get(uint32_t vram);
 
+/* [diag-lookup] Caller note for the most recent LOOKUP_FUNC dispatch,
+ * consumed by the miss path in ijim_exec_funcs_get() so a
+ * FUNC-UNMAPPED refusal names the calling guest function (jalr link
+ * PC in r31 + key GPRs at the call site). Set by get_function_ctx()
+ * (ijim_exec_hooks.c) on every generated jalr dispatch; zero = none
+ * recorded (non-LOOKUP resolution paths). */
+void ijim_exec_note_lookup_caller(uint32_t caller_pc, uint32_t r25_t9,
+                                  uint32_t r4_a0, uint32_t r29_sp);
+
 /* Quiet probe (no raise). Returns NULL on miss. */
 recomp_func_t *ijim_exec_func_lookup(uint32_t vram);
 

@@ -1237,9 +1237,14 @@ typedef void (recomp_func_t)(uint8_t* rdram, recomp_context* ctx);
 typedef void (recomp_func_ext_t)(uint8_t* rdram, recomp_context* ctx, uintptr_t arg);
 
 recomp_func_t* get_function(int32_t vram);
+/* [diag-lookup] ctx-carrying dispatch: records the jalr caller
+ * (ctx->r31 link PC + key GPRs) so a FUNC-UNMAPPED refusal can name
+ * the calling guest function. Every generated LOOKUP_FUNC site has
+ * `ctx` in scope with r31 already set to the return PC. */
+recomp_func_t* get_function_ctx(int32_t vram, recomp_context *ctx);
 
 #define LOOKUP_FUNC(val) \
-    get_function((int32_t)(val))
+    get_function_ctx((int32_t)(val), ctx)
 
 /* ---- isrTailJumpS16 [tj16]: tail-transfer edge hook ------------------------
  * Installed by scripts/exec_lane/tail_transfer_tj16.py at every TAIL-POSITION

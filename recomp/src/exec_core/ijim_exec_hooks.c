@@ -101,6 +101,34 @@ recomp_func_t *get_function(int32_t vram) {
     return fn;
 }
 
+/* [diag-lookup] ctx-carrying dispatch (see contract header). Records
+ * the caller for the miss path in ijim_exec_funcs_get, then resolves
+ * exactly as get_function. IJIM_DIAG_LOOKUP_LOG=N additionally logs
+ * the first N dispatches (format self-test; off by default). */
+recomp_func_t *get_function_ctx(int32_t vram, recomp_context *ctx)
+{
+    ijim_exec_note_lookup_caller(ctx ? (uint32_t)ctx->r31 : 0u,
+                                 ctx ? (uint32_t)ctx->r25 : 0u,
+                                 ctx ? (uint32_t)ctx->r4 : 0u,
+                                 ctx ? (uint32_t)ctx->r29 : 0u);
+    {
+        static int diag_left = -1;
+        if (diag_left < 0) {
+            const char *e = getenv("IJIM_DIAG_LOOKUP_LOG");
+            diag_left = e ? atoi(e) : 0;
+        }
+        if (diag_left > 0) {
+            const uint32_t cpc = ctx ? (uint32_t)ctx->r31 : 0u;
+            const char *cname = cpc ? ijim_exec_funcs_name_at(cpc) : NULL;
+            diag_left--;
+            fprintf(stderr,
+                    "[diag-lookup] call target=0x%08x caller_pc=0x%08x caller=%s\n",
+                    (uint32_t)vram, cpc, cname ? cname : "(unknown)");
+        }
+    }
+    return get_function(vram);
+}
+
 /* ---- seq 36/37: cop0_status_read / cop0_status_write ---------------------- */
 /* schedRedispS3 [srd]: defined here (used by status_write below; setter lives
  * next to the eret-sink further down). */
