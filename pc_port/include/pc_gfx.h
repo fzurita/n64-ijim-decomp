@@ -42,6 +42,10 @@ int pc_gfx_set_fullscreen(int on);
 uint32_t pc_gfx_window_id(void);
 /* [ws5Pack] Host-window resize from user config (0 = refuse). */
 int pc_gfx_set_window_size(int w, int h);
+/* On-demand GPU->RDRAM RGB5551 framebuffer readback (pause/inventory menu
+ * sepia background capture via vi_ready_slot_fetch). Returns 1 if populated,
+ * 0 if unavailable or stub backend. */
+int pc_gfx_readback_fb_to_rdram(uint32_t fb_addr, uint16_t w, uint16_t h);
 
 #ifdef __cplusplus
 }
