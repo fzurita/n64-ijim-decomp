@@ -1303,11 +1303,47 @@ static const uint8_t *find_omod_hdr_for_ogeo(uint32_t offset, uint32_t size)
     return NULL;
 }
 
+/* Locate the matching Rs3dLoOmodHdr in world_ptr->mesh_mgr for a level/ogeo
+ * vertex+normal tail read by mesh_vertex_slot_alloc (rom_block_read_wait). */
+static const uint8_t *find_omod_hdr_for_ogeo_verts(uint32_t offset, uint32_t size)
+{
+    if (!world_ptr) return NULL;
+    const uint8_t *w = (const uint8_t *)(uintptr_t)world_ptr;
+    uint32_t mesh_mgr_va = 0;
+    uint16_t count = 0;
+    memcpy(&mesh_mgr_va, w + 0x68, 4);
+    memcpy(&count, w + 0x48, 2);
+    if (!mesh_mgr_va || count == 0) return NULL;
+
+    const uint8_t *mm = (const uint8_t *)(uintptr_t)mesh_mgr_va;
+    uint32_t olst_va = 0, omod_va = 0;
+    memcpy(&olst_va, mm + 0x08, 4);
+    memcpy(&omod_va, mm + 0x0C, 4);
+    if (!olst_va || !omod_va) return NULL;
+
+    const uint16_t *olst = (const uint16_t *)(uintptr_t)olst_va;
+    const uint8_t  *omod = (const uint8_t *)(uintptr_t)omod_va;
+    for (uint32_t i = 0; i < count; i++) {
+        const uint8_t *hdr = omod + olst[i];
+        uint16_t h_voff = 0, h_vend = 0, h_lo = 0, h_hi = 0;
+        memcpy(&h_voff, hdr + 0x0E, 2);
+        memcpy(&h_vend, hdr + 0x10, 2);
+        memcpy(&h_lo, hdr + 0x12, 2);
+        memcpy(&h_hi, hdr + 0x14, 2);
+        uint32_t h_off = ((((uint32_t)h_hi << 16) | h_lo) & 0x3FFFFFu) * 2u + (uint32_t)h_voff;
+        uint32_t h_vsz = (((uint32_t)h_vend - (uint32_t)h_voff) + 1u) & 0xFFFEu;
+        if (h_off == offset && h_vsz == size)
+            return hdr;
+    }
+    return NULL;
+}
+
 /* Convert a level/ogeo buffer read inside mesh_omod_record_build using pOmodHdr */
 static void swap_level_ogeo_buf(uint8_t *b, size_t sz, const uint8_t *omod_hdr)
 {
-    uint16_t hdr_flags = 0, vtx_base_w = 0;
+    uint16_t hdr_flags = 0, num_verts = 0, vtx_base_w = 0;
     memcpy(&hdr_flags, omod_hdr + 0x00, 2);
+    memcpy(&num_verts, omod_hdr + 0x0C, 2);
     memcpy(&vtx_base_w, omod_hdr + 0x0E, 2);
     uint32_t n_ent = hdr_flags & 0x3Fu;
     int flag6 = (hdr_flags >> 6) & 1;
@@ -1339,9 +1375,16 @@ static void swap_level_ogeo_buf(uint8_t *b, size_t sz, const uint8_t *omod_hdr)
             }
         }
     }
-    /* Vertex/normal geometry tail [vtx_base_w, sz): s16[] */
-    if ((size_t)vtx_base_w < sz)
-        swap16_span(b, sz, vtx_base_w, (sz - vtx_base_w) / 2);
+    /* Vertex geometry [vtx_base_w, vtx_base_w + num_verts * 6): s16[3] per vertex.
+     * Trailing normals [vtx_base_w + num_verts * 6, sz): s8[3] raw bytes!
+     * (mesh_omod_record_build always sets render_flags |= 0x80, so
+     * dl_tri_quad_vertex_slot_emit reads s8[3] normals from pGeom->norms.) */
+    if ((size_t)vtx_base_w < sz) {
+        size_t vtx_bytes = (size_t)num_verts * 6u;
+        size_t avail = sz - (size_t)vtx_base_w;
+        if (vtx_bytes > avail) vtx_bytes = avail;
+        swap16_span(b, sz, vtx_base_w, vtx_bytes / 2u);
+    }
 }
 
 /* ---------------- 5. Direct drive_ring_post_read wrapper ----------------- */
@@ -1474,7 +1517,25 @@ void __wrap_rom_block_read_wait(int32_t romHandle, int32_t romOffsetBytes,
         /* LZ-compressed SithThing template -> raw (converted post-decompress) */
         return;
     }
-    if (strcmp(path, "level/coll") == 0 || strcmp(path, "level/ogeo") == 0 ||
+    if (strcmp(path, "level/ogeo") == 0) {
+        /* mesh_vertex_slot_alloc reads [vtx_off, vtx_end) from level/ogeo:
+         *   [0, num_verts * 6)  = s16[3] collision vertices (bswap16)
+         *   [num_verts * 6, sz) = s8[3] collision face normals (raw bytes!) */
+        const uint8_t *omod_hdr = find_omod_hdr_for_ogeo_verts((uint32_t)romOffsetBytes, (uint32_t)byteCount);
+        if (omod_hdr != NULL) {
+            uint16_t num_verts = 0;
+            memcpy(&num_verts, omod_hdr + 0x0C, 2);
+            size_t vtx_bytes = (size_t)num_verts * 6u;
+            if (vtx_bytes > sz) vtx_bytes = sz;
+            swap16_span(b, sz, 0, vtx_bytes / 2u);
+            return;
+        }
+        fprintf(stderr, "[pc_asset] WARN level/ogeo rom_block_read_wait unmatched off=0x%x sz=%d\n",
+                romOffsetBytes, byteCount);
+        swap16_span(b, sz, 0, sz / 2);
+        return;
+    }
+    if (strcmp(path, "level/coll") == 0 ||
         strcmp(path, "level/keys") == 0 || ends_with(path, "/pnts")) {
         swap16_span(b, sz, 0, sz / 2);
         return;
