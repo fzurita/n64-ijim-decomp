@@ -45,7 +45,7 @@ int pc_gfx_set_window_size(int w, int h);
 /* On-demand GPU->RDRAM RGB5551 framebuffer readback (pause/inventory menu
  * sepia background capture via vi_ready_slot_fetch). Returns 1 if populated,
  * 0 if unavailable or stub backend. */
-int pc_gfx_readback_fb_to_rdram(uint32_t fb_addr, uint16_t w, uint16_t h);
+int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, uint16_t w, uint16_t h);
 
 #ifdef __cplusplus
 }

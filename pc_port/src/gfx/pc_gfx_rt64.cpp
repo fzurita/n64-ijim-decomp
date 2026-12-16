@@ -1167,18 +1167,19 @@ int pc_gfx_set_window_size(int w, int h)
     return ok ? 0 : -1;
 }
 
-int pc_gfx_readback_fb_to_rdram(uint32_t fb_addr, uint16_t w, uint16_t h)
+int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, uint16_t w, uint16_t h)
 {
-    if (!g_app || !fb_addr || w == 0 || h == 0) return 0;
-    const uint32_t fb_phys = fb_addr & 0x1FFFFFFFu;
+    if (!g_app || !fb_front_addr || w == 0 || h == 0) return 0;
+    const uint32_t fb_front_phys = fb_front_addr & 0x1FFFFFFFu;
+    const uint32_t fb_back_phys = fb_back_addr ? (fb_back_addr & 0x1FFFFFFFu) : 0u;
     const uint64_t bytes = uint64_t(w) * uint64_t(h) * 2u;
-    if (fb_phys >= 0x00800000u || uint64_t(fb_phys) + bytes > 0x00800000u)
+    if (fb_front_phys >= 0x00800000u || uint64_t(fb_front_phys) + bytes > 0x00800000u)
         return 0;
-    uint16_t *dst = static_cast<uint16_t *>(pc_guest_ptr(fb_addr));
+    uint16_t *dst = static_cast<uint16_t *>(pc_guest_ptr(fb_front_addr));
     if (!dst) return 0;
-    const bool ok = g_app->readbackFramebufferToRDRAM(fb_phys, w, h, dst);
-    std::fprintf(stderr, "[pc_gfx] fb_readback_to_rdram addr=0x%08x phys=0x%x %ux%u ok=%d\n",
-                 fb_addr, fb_phys, (unsigned)w, (unsigned)h, ok ? 1 : 0);
+    const bool ok = g_app->readbackFramebufferToRDRAM(fb_front_phys, fb_back_phys, w, h, dst);
+    std::fprintf(stderr, "[pc_gfx] fb_readback_to_rdram front=0x%x back=0x%x %ux%u ok=%d\n",
+                 fb_front_phys, fb_back_phys, (unsigned)w, (unsigned)h, ok ? 1 : 0);
     return ok ? 1 : 0;
 }
 

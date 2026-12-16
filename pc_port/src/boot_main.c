@@ -3063,6 +3063,23 @@ int pc_virtual_advance_next_event(void)
         }
         if (mult == 0) {
             s_last_paced_vi = vi_after;
+        } else if (vi_after < s_last_paced_vi) {
+            /* Save-state load rewound g_vi_ticks: re-anchor wall clock
+             * immediately so pacing stays locked at 60 Hz * mult instead
+             * of running uncapped until vi_after catches back up. */
+            struct timespec now_ts;
+            uint64_t target_ns = ((uint64_t)vi_after * 1000000000ull) / (60ull * (uint64_t)mult);
+            int64_t anchor_ns;
+            clock_gettime(CLOCK_MONOTONIC, &now_ts);
+            anchor_ns = (int64_t)now_ts.tv_sec * 1000000000LL +
+                        (int64_t)now_ts.tv_nsec - (int64_t)target_ns;
+            g_boot_wall0.tv_sec = (time_t)(anchor_ns / 1000000000LL);
+            g_boot_wall0.tv_nsec = (long)(anchor_ns % 1000000000LL);
+            if (g_boot_wall0.tv_nsec < 0) {
+                g_boot_wall0.tv_sec--;
+                g_boot_wall0.tv_nsec += 1000000000L;
+            }
+            s_last_paced_vi = vi_after;
         } else if (vi_after > s_last_paced_vi) {
             struct timespec now_ts, target;
             uint64_t target_ns = ((uint64_t)vi_after * 1000000000ull) / (60ull * (uint64_t)mult);

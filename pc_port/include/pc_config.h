@@ -32,12 +32,19 @@ extern "C" {
 #endif
 
 enum {
-    PC_BIND_A = 0, PC_BIND_B, PC_BIND_Z, PC_BIND_START, PC_BIND_L,
-    PC_BIND_R, PC_BIND_CU, PC_BIND_CD, PC_BIND_CL, PC_BIND_CR,
-    PC_BIND_STICK_UP, PC_BIND_STICK_DOWN, PC_BIND_STICK_LEFT,
-    PC_BIND_STICK_RIGHT, PC_BIND_COUNT
+    PC_BIND_A = 0, PC_BIND_B, PC_BIND_Z, PC_BIND_START, PC_BIND_L, PC_BIND_R,
+    PC_BIND_DUP, PC_BIND_DDOWN, PC_BIND_DLEFT, PC_BIND_DRIGHT,
+    PC_BIND_CU, PC_BIND_CD, PC_BIND_CL, PC_BIND_CR,
+    PC_BIND_COUNT
 };
-/* pad_bind slots reuse the button indexes 0..9 (A..CR). */
+/* Virtual gamepad input codes (above SDL_GAMEPAD_BUTTON_COUNT) for analog
+ * triggers and right-stick directions (mirrors recomp ijim_gamedata_law.h). */
+#define PC_PAD_LTRIGGER  100
+#define PC_PAD_RTRIGGER  101
+#define PC_PAD_RSTICK_U  102
+#define PC_PAD_RSTICK_D  103
+#define PC_PAD_RSTICK_L  104
+#define PC_PAD_RSTICK_R  105
 
 typedef struct {
     int width, height;        /* host window px; 0 = RT64 default */
@@ -54,8 +61,8 @@ typedef struct {
     char eeprom_path[512];    /* IJIM_EEPROM_PATH tier; "" = none */
     char pak_path[512];       /* IJIM_PAK_PATH tier; "" = none */
     char rom_path[512];       /* retail ROM override; "" = auto-discover */
-    int bind[PC_BIND_COUNT];  /* SDL3 scancodes */
-    int pad_bind[10];         /* SDL_GamepadButton values */
+    int bind[PC_BIND_COUNT];     /* SDL3 scancodes */
+    int pad_bind[PC_BIND_COUNT]; /* SDL_GamepadButton or PC_PAD_* virtual codes */
     char path[1024];          /* resolved config path; "" if none loaded */
     int loaded;               /* 1 if a file was parsed */
     int disabled;             /* 1 if IJIM_PC_CONFIG=off */
