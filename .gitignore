@@ -80,6 +80,7 @@ recomp/third_party/prdp_src/
 recomp/third_party/N64Recomp/
 recomp/third_party/imgui/
 tools/m2c/src/
+tools/permuter/src/
 
 # Generated static-recompilation C corpus (generated from user's retail ROM)
 recomp/gen/recomp/ijim_game.c

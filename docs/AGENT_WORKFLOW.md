@@ -111,8 +111,11 @@ Work in a dedicated git worktree and follow these phases strictly in order:
    all code segments and identify every retail compiler/assembler family BEFORE
    mass matching. Build a reproducible `Dockerfile` + `setup_toolchain.sh` for
    those exact compilers and prove `dw=0` on a 20-function calibration set.
-3. Phase 2–3: Match functions iteratively under `asm_hygiene_check.py --strict`
-   (Pure-C Law), consolidate into 1:1 retail `.o` TUs, unify structs/unions
+3. Phase 2–3: Match functions iteratively using `tools/matching_kit/micro_permuter.py`
+   (beam-search hill-climbing), `tools/matching_kit/hill_climb_batch.py`,
+   `tools/matching_kit/setup_permuter.py` (`decomp-permuter`), and
+   `tools/matching_kit/regalloc_explain.py` under `asm_hygiene_check.py --strict`
+   (Pure-C Law). Consolidate into 1:1 retail `.o` TUs, unify structs/unions
    keeping guest struct pointers as `u32` + `F5_PTR` macros for LP64 portability,
    ground all names and switch enums in primary evidence, and track cleanup with
    `tools/matching_kit/decomp_audit.py`.

@@ -73,12 +73,23 @@ Keep the ROM **100% byte-exact at every single commit**:
    python3 decomp/tools/sn64_cc_wrap.py --profile=gcc2951_w32_o2_r4k_asn64 -I include cand.c -o cand.o
    python3 tools/matching_kit/compare_o.py --rom game.z64 --offset 0x... --size 0x... --obj cand.o --mask-relocs
    ```
-4. **Targeted regalloc & scheduling steering (for near-misses `dw=1..20`):**
-   - Local variable declaration order (affects GCC `local-alloc` / `global` tie-breaks).
-   - Expression nesting vs. explicit temp lifetimes (controls live-range length `pri = floor_log2(refs) * refs * 10000 / live_len`).
-   - Struct field signedness (`u16` vs `s16`, `u8` vs `s8`) and array indexing vs. pointer increment (`p++` vs `p[i]`).
-   - Delay-slot / branch-inversion shapes (`if (!cond)` vs `if (cond)`, `do { ... } while` vs `while`).
-   - GCC 2.95 `-fstrict-aliasing` TBAA barriers (when retail reloads a field or emits `sw $zero` instead of `swc1`, a cast like `*(u32 *)&x = 0` matches the original alias class).
+4. **Automated hill-climbing & `decomp-permuter` (for near-misses `dw=1..20`):**
+   - Run the guided 34-family C micro-permuter & greedy beam-search hill-climber (`micro_permuter.py`, supporting `PERM_BEGIN`/`PERM_END` scoped blocks and automatic diff-hotspot window targeting):
+     ```bash
+     python3 tools/matching_kit/micro_permuter.py \
+       --cand cand.c --rom game.z64 --offset 0x... --size 0x... \
+       --profile gcc2951_w32_o2_r4k_asn64 -I decomp/include \
+       --hillclimb 3 --beam 2 --mask-relocs
+     ```
+   - Sweep a backlog of WIPs in parallel with `tools/matching_kit/hill_climb_batch.py` (Stage 1 multi-profile sweep → Stage 2 `micro_permuter` hill-climb → optional Stage 3 `decomp-permuter`).
+   - For stubborn register-allocation / scheduling puzzles, install pinned upstream `decomp-permuter` (`bash tools/permuter/setup_permuter.sh`) and stage/run any function in one command via `tools/matching_kit/setup_permuter.py --run --timeout 60 -j 3`.
+   - Use `tools/matching_kit/regalloc_explain.py` to solve exact GCC 2.95 `refs` / `live_len` priority flip deltas (`pri = floor_log2(refs) * refs * 10000 // live_len`).
+   - Manual steering levers when guiding the permuter:
+     - Local variable declaration order (affects GCC `local-alloc` / `global` tie-breaks).
+     - Expression nesting vs. explicit temp lifetimes (controls `refs` and `live_len`).
+     - Struct field signedness (`u16` vs `s16`, `u8` vs `s8`) and array indexing vs. pointer increment (`p++` vs `p[i]`).
+     - Delay-slot / branch-inversion shapes (`if (!cond)` vs `if (cond)`, `do { ... } while` vs `while`).
+     - GCC 2.95 `-fstrict-aliasing` TBAA barriers (when retail reloads a field or emits `sw $zero` instead of `swc1`, a cast like `*(u32 *)&x = 0` matches the original alias class).
 5. **Enforce the Pure-C Law (`decomp/tools/asm_hygiene_check.py --strict`):**
    - Ban inline asm instructions, scheduling fences (`__asm__("")`), `register` pinning, and fake `volatile` optimizer defeats inside function bodies.
    - Only allow genuine compiler-intrinsic inline wrappers (e.g., `decomp/include/f5_fpu_intrinsics.h` for bare `sqrt.s` / `abs.s` where GCC 2.95's `sqrtf()` emits an `errno` branch).
