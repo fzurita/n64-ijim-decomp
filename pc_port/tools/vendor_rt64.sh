@@ -178,6 +178,12 @@ fi
 if [ -f "$ROOT/patches/rt64_hide_editor.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_hide_editor.patch"
 fi
+# Apply the IJIM fb_readback patch (on-demand GPU->RDRAM RGB5551 readback
+# for pause/inventory menu sepia background capture with zero gameplay stall).
+# Applied LAST; failure here is loud.
+if [ -f "$ROOT/patches/rt64_fb_readback.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_fb_readback.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 

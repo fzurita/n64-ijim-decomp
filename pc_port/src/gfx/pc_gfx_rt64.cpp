@@ -1167,6 +1167,21 @@ int pc_gfx_set_window_size(int w, int h)
     return ok ? 0 : -1;
 }
 
+int pc_gfx_readback_fb_to_rdram(uint32_t fb_addr, uint16_t w, uint16_t h)
+{
+    if (!g_app || !fb_addr || w == 0 || h == 0) return 0;
+    const uint32_t fb_phys = fb_addr & 0x1FFFFFFFu;
+    const uint64_t bytes = uint64_t(w) * uint64_t(h) * 2u;
+    if (fb_phys >= 0x00800000u || uint64_t(fb_phys) + bytes > 0x00800000u)
+        return 0;
+    uint16_t *dst = static_cast<uint16_t *>(pc_guest_ptr(fb_addr));
+    if (!dst) return 0;
+    const bool ok = g_app->readbackFramebufferToRDRAM(fb_phys, w, h, dst);
+    std::fprintf(stderr, "[pc_gfx] fb_readback_to_rdram addr=0x%08x phys=0x%x %ux%u ok=%d\n",
+                 fb_addr, fb_phys, (unsigned)w, (unsigned)h, ok ? 1 : 0);
+    return ok ? 1 : 0;
+}
+
 /* [ws2Window] Weak no-op for the inspector overlay callback: the
  * rt64_ws2window.patch calls this unconditionally from
  * Inspector::newFrame. The real body in pc_interactive.cpp

@@ -41,6 +41,10 @@ unsigned pc_gfx_submitted_count(void) { return g_submitted; }
 int pc_gfx_set_fullscreen(int on) { (void)on; return -1; }
 uint32_t pc_gfx_window_id(void) { return 0; }
 int pc_gfx_set_window_size(int w, int h) { (void)w; (void)h; return -1; }
+int pc_gfx_readback_fb_to_rdram(uint32_t fb_addr, uint16_t w, uint16_t h) {
+    (void)fb_addr; (void)w; (void)h;
+    return 0;
+}
 
 void pc_gfx_shutdown(void) {}
 
