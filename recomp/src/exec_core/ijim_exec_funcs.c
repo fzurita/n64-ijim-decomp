@@ -339,10 +339,35 @@ recomp_func_t *ijim_exec_func_lookup(uint32_t vram) {
 }
 
 
+/* [diag-lookup] last LOOKUP_FUNC caller (TLS; set by get_function_ctx) */
+static __thread uint32_t t_lookup_caller_pc;
+static __thread uint32_t t_lookup_r25, t_lookup_r4, t_lookup_r29;
+void ijim_exec_note_lookup_caller(uint32_t caller_pc, uint32_t r25_t9,
+                                  uint32_t r4_a0, uint32_t r29_sp)
+{
+    t_lookup_caller_pc = caller_pc;
+    t_lookup_r25 = r25_t9;
+    t_lookup_r4 = r4_a0;
+    t_lookup_r29 = r29_sp;
+}
+
 recomp_func_t *ijim_exec_funcs_get(uint32_t vram) {
     recomp_func_t *fn = ijim_exec_func_lookup(vram);
     if (!fn) {
         g_misses++;
+        /* [diag-lookup] Name the calling guest function: the jalr
+         * link PC (r31) recorded by get_function_ctx at the dispatch
+         * site. Misses are fatal (raise below), so one line is free. */
+        {
+            const char *cname = t_lookup_caller_pc
+                ? ijim_exec_funcs_name_at(t_lookup_caller_pc) : NULL;
+            fprintf(stderr,
+                    "[diag-lookup] UNMAPPED target=0x%08x canon=0x%08x "
+                    "caller_pc=0x%08x caller=%s t9(r25)=0x%08x a0(r4)=0x%08x sp(r29)=0x%08x\n",
+                    vram, canon_key(vram), t_lookup_caller_pc,
+                    cname ? cname : "(unknown)",
+                    t_lookup_r25, t_lookup_r4, t_lookup_r29);
+        }
         /* NULL POLICY (header-documented decision): refuse loudly. */
         ijim_exec_raise(IJIM_EXEC_RAISE_FUNC_UNMAPPED,
                         "get_function: no body at vram=0x%08x (canon=0x%08x); "
