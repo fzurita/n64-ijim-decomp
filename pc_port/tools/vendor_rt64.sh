@@ -171,6 +171,13 @@ fi
 if [ -f "$ROOT/patches/rt64_texrect_subpixel.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_texrect_subpixel.patch"
 fi
+# Apply the IJIM hide_editor patch (gate RT64's built-in "Game editor" /
+# "Inspector" windows behind pc_interactive_show_rt64_editor() so the
+# collapsed editor bar does not cover the game viewport by default).
+# Applied LAST; failure here is loud.
+if [ -f "$ROOT/patches/rt64_hide_editor.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_hide_editor.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
