@@ -50,6 +50,7 @@ typedef struct {
     int verbose;              /* IJIM_VERBOSE / --verbose tier */
     int show_stats;           /* [menuParity] status-bar visibility (default 1) */
     int device_mode;          /* [menuParity] 0=gamepad+keyboard, 1=keyboard only */
+    int state_slot;           /* [menuParity] active quick save/load slot 0..9 */
     char eeprom_path[512];    /* IJIM_EEPROM_PATH tier; "" = none */
     char pak_path[512];       /* IJIM_PAK_PATH tier; "" = none */
     char rom_path[512];       /* retail ROM override; "" = auto-discover */

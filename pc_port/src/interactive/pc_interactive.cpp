@@ -159,6 +159,8 @@ char g_storage_edit[512] = {};
 bool g_storage_edit_loaded = false;
 char g_storage_status[160] = {};
 char g_controls_status[160] = {};
+char g_manual_state_path[640] = {};
+bool g_manual_state_loaded = false;
 uint64_t g_eep_writes_seen = 0;
 uint64_t g_eep_toast_arm_ms = 0;
 /* [menuParity] live state-request queue (UI post -> boot_main drain).
@@ -582,15 +584,117 @@ static const SDL_DialogFileFilter kStateDialogFilters[] = {
     { "Save states (*.ck)", "ck" },
     { "All files", "*" },
 };
+static const char *base_name_of(const char *p)
+{
+    const char *s = p;
+    for (const char *q = p; *q; q++)
+        if (*q == '/' || *q == '\\') s = q + 1;
+    return s;
+}
+static void append_ck_if_missing(char *buf, size_t cap)
+{
+    const char *b = base_name_of(buf);
+    size_t n = std::strlen(b);
+    if (n >= 3 && std::strcmp(b + n - 3, ".ck") == 0) return;
+    if (std::strlen(buf) + 4 <= cap)
+        std::strncat(buf, ".ck", cap - std::strlen(buf) - 1);
+}
 static void SDLCALL pc_save_state_dialog_cb(void *, const char *const *filelist, int)
 {
     if (!filelist || !filelist[0] || !filelist[0][0]) return;
-    pc_state_request_save(filelist[0], -1);
+    char path[640];
+    snprintf(path, sizeof(path), "%s", filelist[0]);
+    append_ck_if_missing(path, sizeof(path));
+    pc_state_request_save(path, -1);
 }
 static void SDLCALL pc_load_state_dialog_cb(void *, const char *const *filelist, int)
 {
     if (!filelist || !filelist[0] || !filelist[0][0]) return;
     pc_state_request_load(filelist[0], -1);
+}
+static SDL_Window *pc_ui_window(void)
+{
+    uint32_t id = pc_gfx_window_id();
+    return id ? SDL_GetWindowFromID(id) : nullptr;
+}
+static void ensure_states_dir_live(char *sdir_out, size_t cap)
+{
+    char dir[512];
+    pc_data_dir_resolved(dir, sizeof(dir));
+    SDL_CreateDirectory(dir);
+    char sdir[600];
+    snprintf(sdir, sizeof(sdir), "%s/states", dir);
+    SDL_CreateDirectory(sdir);
+    if (sdir_out && cap) snprintf(sdir_out, cap, "%s", sdir);
+}
+static void open_states_dialog(bool save)
+{
+    SDL_Window *win = pc_ui_window();
+    if (!win) {
+        pc_toast("No window for file dialog", 1);
+        return;
+    }
+    char def[608];
+    ensure_states_dir_live(def, sizeof(def) - 2);
+    size_t dn = std::strlen(def);
+    if (dn > 0 && def[dn - 1] != '/' && def[dn - 1] != '\\' && dn + 2 < sizeof(def)) {
+#ifdef _WIN32
+        def[dn] = '\\';
+#else
+        def[dn] = '/';
+#endif
+        def[dn + 1] = '\0';
+    }
+    if (save)
+        SDL_ShowSaveFileDialog(pc_save_state_dialog_cb, nullptr, win,
+                               kStateDialogFilters, 2, def);
+    else
+        SDL_ShowOpenFileDialog(pc_load_state_dialog_cb, nullptr, win,
+                               kStateDialogFilters, 2, def, false);
+}
+static bool slot_file_info(int slot, char *path_out, size_t cap,
+                           char *when_out, size_t wcap, long long *size_out,
+                           uint32_t *vi_out, uint32_t *ram_out)
+{
+    char dir[512], spath[640];
+    pc_data_dir_resolved(dir, sizeof(dir));
+    pc_state_slot_path(dir, slot, spath, sizeof(spath));
+    if (path_out && cap) snprintf(path_out, cap, "%s", spath);
+    SDL_PathInfo info{};
+    if (!SDL_GetPathInfo(spath, &info)) return false;
+    uint32_t svi = 0, sram = 0;
+    if (!pc_state_peek_header(spath, &svi, &sram)) return false;
+    if (size_out) *size_out = (long long)info.size;
+    if (vi_out) *vi_out = svi;
+    if (ram_out) *ram_out = sram;
+    if (when_out && wcap) {
+        std::time_t t = (std::time_t)SDL_NS_TO_SECONDS(info.modify_time);
+        std::tm tmv{};
+#ifdef _WIN32
+        localtime_s(&tmv, &t);
+#else
+        localtime_r(&t, &tmv);
+#endif
+        std::strftime(when_out, wcap, "%Y-%m-%d %H:%M", &tmv);
+    }
+    return true;
+}
+static void select_state_slot(int slot, bool show_toast)
+{
+    if (slot < 0) slot = 0;
+    if (slot > 9) slot = 9;
+    g_state_slot = slot;
+    pc_config_mut()->state_slot = slot;
+    pc_config_save();
+    char dir[512];
+    pc_data_dir_resolved(dir, sizeof(dir));
+    pc_state_slot_path(dir, slot, g_manual_state_path, sizeof(g_manual_state_path));
+    g_manual_state_loaded = true;
+    if (show_toast) {
+        char mbuf[64];
+        snprintf(mbuf, sizeof(mbuf), "Active slot: Slot %d", slot);
+        pc_toast(mbuf, 0);
+    }
 }
 static void trigger_slot_save(int slot)
 {
@@ -605,11 +709,6 @@ static void trigger_slot_load(int slot)
     pc_data_dir_resolved(dir, sizeof(dir));
     pc_state_slot_path(dir, slot, path, sizeof(path));
     pc_state_request_load(path, slot);
-}
-static SDL_Window *pc_ui_window(void)
-{
-    uint32_t id = pc_gfx_window_id();
-    return id ? SDL_GetWindowFromID(id) : nullptr;
 }
 static void draw_toast(void)
 {
@@ -791,6 +890,7 @@ void draw_storage_window() {
         snprintf(mcfg->eeprom_path, sizeof(mcfg->eeprom_path), "%s", eep_path);
         snprintf(mcfg->pak_path, sizeof(mcfg->pak_path), "%s", pak_path);
         pc_config_save();
+        g_manual_state_loaded = false;
         snprintf(g_storage_status, sizeof(g_storage_status),
                  "Saved (paths apply next boot; EEPROM flushes live)");
     }
@@ -799,6 +899,7 @@ void draw_storage_window() {
         pc_config_mut()->eeprom_path[0] = '\0';
         pc_config_mut()->pak_path[0] = '\0';
         pc_config_save();
+        g_manual_state_loaded = false;
         pc_persist_default_data_dir(g_storage_edit, sizeof(g_storage_edit));
         snprintf(g_storage_status, sizeof(g_storage_status), "Defaults restored + saved");
     }
@@ -821,54 +922,62 @@ void draw_storage_window() {
 
 void draw_states_window() {
     if (!g_show_states) return;
-    ImGui::SetNextWindowSize(ImVec2(560, 390), ImGuiCond_FirstUseEver);
+    char dir[512];
+    pc_data_dir_resolved(dir, sizeof(dir));
+    if (!g_manual_state_loaded) {
+        pc_state_slot_path(dir, g_state_slot, g_manual_state_path, sizeof(g_manual_state_path));
+        g_manual_state_loaded = true;
+    }
+    ImGui::SetNextWindowSize(ImVec2(580, 420), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("Save States", &g_show_states, ImGuiWindowFlags_NoCollapse)) {
         ImGui::End(); return;
     }
-    char dir[512];
-    pc_data_dir_resolved(dir, sizeof(dir));
-    ImGui::TextDisabled("Folder: %s/states", dir);
-    ImGui::TextDisabled("Hotkeys: F5 quick save, F7/F9 quick load, F6/Shift+F6 cycle slot.");
+    ImGui::Text("States folder: %s/states", dir);
+    ImGui::TextDisabled("Hotkeys: F5 quick save, F7/F9 quick load, F6/Shift+F6 cycle slot, Ctrl+0-9 select slot.");
     ImGui::Separator();
     if (ImGui::BeginTable("states_tbl", 4,
                           ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg |
                           ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn("Slot", ImGuiTableColumnFlags_WidthFixed, 68.0f);
+        ImGui::TableSetupColumn("Slot", ImGuiTableColumnFlags_WidthFixed, 72.0f);
         ImGui::TableSetupColumn("Status", ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn("Save", ImGuiTableColumnFlags_WidthFixed, 68.0f);
-        ImGui::TableSetupColumn("Load", ImGuiTableColumnFlags_WidthFixed, 68.0f);
+        ImGui::TableSetupColumn("Size", ImGuiTableColumnFlags_WidthFixed, 76.0f);
+        ImGui::TableSetupColumn("Actions", ImGuiTableColumnFlags_WidthFixed, 178.0f);
         ImGui::TableHeadersRow();
         for (int s = 0; s < 10; s++) {
-            char spath[640];
-            pc_state_slot_path(dir, s, spath, sizeof(spath));
+            char spath[640], when[64] = "";
+            long long sz = 0;
             uint32_t svi = 0, sram = 0;
-            bool ok = pc_state_peek_header(spath, &svi, &sram) != 0;
-            struct stat st{};
-            bool exists = ok && stat(spath, &st) == 0;
+            const bool exists = slot_file_info(s, spath, sizeof(spath),
+                                               when, sizeof(when), &sz, &svi, &sram);
             ImGui::TableNextRow();
             ImGui::PushID(s);
             ImGui::TableSetColumnIndex(0);
             char slbl[24];
             snprintf(slbl, sizeof(slbl), "Slot %d", s);
             if (ImGui::RadioButton(slbl, g_state_slot == s))
-                g_state_slot = s;
+                select_state_slot(s, false);
             ImGui::TableSetColumnIndex(1);
-            if (exists) {
-                ImGui::Text("f%u  (%u MiB, %.1f MiB)",
-                            svi, sram >> 20, (double)st.st_size / (1024.0 * 1024.0));
-            } else {
-                ImGui::TextDisabled("Empty");
-            }
+            if (exists)
+                ImGui::Text("%s  (f%u, %u MiB)", when, svi, sram >> 20);
+            else
+                ImGui::TextDisabled("(empty)");
             ImGui::TableSetColumnIndex(2);
-            if (ImGui::Button("Save", ImVec2(-1.0f, 0.0f))) {
-                g_state_slot = s;
+            if (exists)
+                ImGui::Text("%.1f MiB", (double)sz / (1024.0 * 1024.0));
+            ImGui::TableSetColumnIndex(3);
+            if (ImGui::Button("Save")) {
+                select_state_slot(s, false);
                 trigger_slot_save(s);
             }
-            ImGui::TableSetColumnIndex(3);
+            ImGui::SameLine();
             if (!exists) ImGui::BeginDisabled();
-            if (ImGui::Button("Load", ImVec2(-1.0f, 0.0f))) {
-                g_state_slot = s;
+            if (ImGui::Button("Load")) {
+                select_state_slot(s, false);
                 trigger_slot_load(s);
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("Delete")) {
+                if (exists) (void)SDL_RemovePath(spath);
             }
             if (!exists) ImGui::EndDisabled();
             ImGui::PopID();
@@ -876,23 +985,26 @@ void draw_states_window() {
         ImGui::EndTable();
     }
     ImGui::Spacing();
-    if (ImGui::Button("Save to File...")) {
-        SDL_Window *win = pc_ui_window();
-        char def[640];
-        pc_state_slot_path(dir, g_state_slot, def, sizeof(def));
-        if (win) SDL_ShowSaveFileDialog(pc_save_state_dialog_cb, nullptr, win,
-                                        kStateDialogFilters, 2, def);
-        else pc_toast("No window for file dialog", 1);
+    ImGui::TextUnformatted("Manual file path:");
+    ImGui::SetNextItemWidth(-1.0f);
+    ImGui::InputText("##manual_path", g_manual_state_path, sizeof(g_manual_state_path));
+    if (ImGui::Button("Save to Path")) {
+        if (g_manual_state_path[0]) {
+            char path[640];
+            snprintf(path, sizeof(path), "%s", g_manual_state_path);
+            append_ck_if_missing(path, sizeof(path));
+            pc_state_request_save(path, -1);
+        }
     }
     ImGui::SameLine();
-    if (ImGui::Button("Load from File...")) {
-        SDL_Window *win = pc_ui_window();
-        char def[640];
-        snprintf(def, sizeof(def), "%s/states/", dir);
-        if (win) SDL_ShowOpenFileDialog(pc_load_state_dialog_cb, nullptr, win,
-                                        kStateDialogFilters, 2, def, false);
-        else pc_toast("No window for file dialog", 1);
+    if (ImGui::Button("Load from Path")) {
+        if (g_manual_state_path[0])
+            pc_state_request_load(g_manual_state_path, -1);
     }
+    ImGui::SameLine();
+    if (ImGui::Button("Browse Save...")) open_states_dialog(true);
+    ImGui::SameLine();
+    if (ImGui::Button("Browse Load...")) open_states_dialog(false);
     ImGui::SameLine();
     if (ImGui::Button("Close")) g_show_states = false;
     ImGui::End();
@@ -900,16 +1012,19 @@ void draw_states_window() {
 
 void draw_about_window() {
     if (!g_show_about) return;
-    ImGui::SetNextWindowSize(ImVec2(420, 210), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(430, 235), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("About", &g_show_about, ImGuiWindowFlags_NoCollapse)) {
         ImGui::End(); return;
     }
-    ImGui::TextUnformatted("pc_port interactive mode (pcInteractive + ws2Window)");
+    ImGui::TextUnformatted("Indiana Jones and the Infernal Machine (pc_port)");
     ImGui::TextWrapped("Native matched-source build with SDL3/ImGui host chrome "
                        "as a single-window overlay on RT64's game window, live "
                        "keyboard/gamepad input and AI audio sink. Virtual time "
                        "is guest-integral; wall clock only paces presentation.");
-    ImGui::TextDisabled("Menus mirror the shipped recomp app (Game/Help).");
+    ImGui::TextDisabled("Menus mirror the shipped recomp app (Game/States/Help).");
+    ImGui::Separator();
+    ImGui::TextWrapped("Hotkeys: F5 quick save, F7/F9 quick load, F6 cycle slot, "
+                       "Ctrl+0-9 select slot, Ctrl+S/L state files, F8 turbo, F11 fullscreen, P pause.");
     if (ImGui::Button("Close")) g_show_about = false;
     ImGui::End();
 }
@@ -936,30 +1051,43 @@ void draw_frame_overlay() {
     /* [menuParity] hotkeys (mirror recomp play566 hotkey law; capture wins) */
     if (!io.WantTextInput) {
         const int cap_act = g_capture_act.load();
-        if (ImGui::IsKeyPressed(ImGuiKey_P, false) && cap_act < 0) {
-            const bool p = g_paused.load();
-            g_paused.store(!p);
-            std::fprintf(stderr, "[pc-interactive] pause %s (hotkey)\n", p ? "OFF" : "ON");
-        }
-        if (ImGui::IsKeyPressed(ImGuiKey_F8, false) && cap_act < 0) {
-            const int cur = g_speed_mult.load();
-            const int nxt = (cur == 1) ? 2 : (cur == 2) ? 4 : (cur == 4) ? 0 : 1;
-            g_speed_mult.store(nxt);
-            std::fprintf(stderr, "[pc-interactive] speed -> %d (F8)\n", nxt);
-        }
-        if (ImGui::IsKeyPressed(ImGuiKey_F5, false) && cap_act < 0) {
-            trigger_slot_save(g_state_slot);
-        }
-        if ((ImGui::IsKeyPressed(ImGuiKey_F7, false) ||
-             ImGui::IsKeyPressed(ImGuiKey_F9, false)) && cap_act < 0) {
-            trigger_slot_load(g_state_slot);
-        }
-        if (ImGui::IsKeyPressed(ImGuiKey_F6, false) && cap_act < 0) {
-            g_state_slot = io.KeyShift ? ((g_state_slot + 9) % 10)
-                                       : ((g_state_slot + 1) % 10);
-            char mbuf[48];
-            snprintf(mbuf, sizeof(mbuf), "Active Save Slot: %d", g_state_slot);
-            pc_toast(mbuf, 0);
+        if (cap_act < 0) {
+            if (!io.KeyCtrl && !io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_P, false)) {
+                const bool p = g_paused.load();
+                g_paused.store(!p);
+                std::fprintf(stderr, "[pc-interactive] pause %s (hotkey)\n", p ? "OFF" : "ON");
+            }
+            if (ImGui::IsKeyPressed(ImGuiKey_F8, false)) {
+                const int cur = g_speed_mult.load();
+                const int nxt = (cur == 1) ? 2 : (cur == 2) ? 4 : (cur == 4) ? 0 : 1;
+                g_speed_mult.store(nxt);
+                std::fprintf(stderr, "[pc-interactive] speed -> %d (F8)\n", nxt);
+            }
+            if (ImGui::IsKeyPressed(ImGuiKey_F5, false)) {
+                trigger_slot_save(g_state_slot);
+            }
+            if (ImGui::IsKeyPressed(ImGuiKey_F7, false) ||
+                ImGui::IsKeyPressed(ImGuiKey_F9, false)) {
+                trigger_slot_load(g_state_slot);
+            }
+            if (ImGui::IsKeyPressed(ImGuiKey_F6, false)) {
+                select_state_slot(io.KeyShift ? ((g_state_slot + 9) % 10)
+                                              : ((g_state_slot + 1) % 10), true);
+            }
+            if (io.KeyCtrl && !io.KeyAlt) {
+                if (ImGui::IsKeyPressed(ImGuiKey_S, false))
+                    open_states_dialog(true);
+                else if (ImGui::IsKeyPressed(ImGuiKey_L, false))
+                    open_states_dialog(false);
+                else {
+                    for (int d = 0; d < 10; d++) {
+                        if (ImGui::IsKeyPressed((ImGuiKey)(ImGuiKey_0 + d), false)) {
+                            select_state_slot(d, true);
+                            break;
+                        }
+                    }
+                }
+            }
         }
     }
     {   /* Drain completed save/load result toast + EEPROM save toast */
@@ -996,15 +1124,6 @@ void draw_frame_overlay() {
     if (ImGui::BeginMainMenuBar()) {
         /* [menuParity] Game menu mirrors recomp layout + pc_port extras */
         if (ImGui::BeginMenu("Game")) {
-            {
-                char qslbl[48], qllbl[48];
-                snprintf(qslbl, sizeof(qslbl), "Quick Save (Slot %d)", g_state_slot);
-                snprintf(qllbl, sizeof(qllbl), "Quick Load (Slot %d)", g_state_slot);
-                if (ImGui::MenuItem(qslbl, "F5")) trigger_slot_save(g_state_slot);
-                if (ImGui::MenuItem(qllbl, "F7")) trigger_slot_load(g_state_slot);
-                if (ImGui::MenuItem("Save States...")) g_show_states = true;
-            }
-            ImGui::Separator();
             if (ImGui::MenuItem("Controls / Gamepad...")) {
                 g_show_controls = true;
                 g_capture_act.store(-1);
@@ -1035,15 +1154,15 @@ void draw_frame_overlay() {
             {
                 int gain = g_gain_pct.load();
                 ImGui::Text("Volume: %d%%", gain);
+                ImGui::SetNextItemWidth(180.0f);
                 if (ImGui::SliderInt("##vol", &gain, 0, 150, "%d%%")) g_gain_pct.store(gain);
                 if (ImGui::IsItemDeactivatedAfterEdit()) config_save_from_settings();
                 bool mute = g_mute.load();
-                if (ImGui::MenuItem("Mute", nullptr, mute)) {
-                    g_mute.store(!mute);
+                if (ImGui::Checkbox("Mute", &mute)) {
+                    g_mute.store(mute);
                     config_save_from_settings();
                 }
             }
-            ImGui::Separator();
             {   // [ws5Pack] persisted window/RAM prefs
                 pc_config_t *cfg = pc_config_mut();
                 bool wide = cfg->widescreen != 0;
@@ -1068,15 +1187,47 @@ void draw_frame_overlay() {
                     config_save_from_settings();
             }
             ImGui::Separator();
-            if (ImGui::MenuItem("Show Status Bar", nullptr, &g_show_stats)) {
+            if (ImGui::MenuItem("Show Stats Bar", nullptr, &g_show_stats)) {
                 pc_config_mut()->show_stats = g_show_stats ? 1 : 0;
                 pc_config_save();
             }
             ImGui::Separator();
-            if (ImGui::MenuItem("Exit", "Esc")) {
+            if (ImGui::MenuItem("Exit", "ESC")) {
                 g_quit.store(true);
                 std::fprintf(stderr, "[pc-interactive] Game>Exit clicked (overlay)\n");
             }
+            ImGui::EndMenu();
+        }
+        /* [menuParity] Top-level States menu (mirrors recomp States menu) */
+        if (ImGui::BeginMenu("States")) {
+            char lbl[64];
+            snprintf(lbl, sizeof(lbl), "Quick Save (Slot %d)", g_state_slot);
+            if (ImGui::MenuItem(lbl, "F5")) trigger_slot_save(g_state_slot);
+            snprintf(lbl, sizeof(lbl), "Quick Load (Slot %d)", g_state_slot);
+            if (ImGui::MenuItem(lbl, "F7")) trigger_slot_load(g_state_slot);
+            if (ImGui::BeginMenu("Select Slot")) {
+                for (int s = 0; s < 10; s++) {
+                    char when[64] = "";
+                    const bool have = slot_file_info(s, nullptr, 0,
+                                                     when, sizeof(when), nullptr,
+                                                     nullptr, nullptr);
+                    char item[96];
+                    if (have)
+                        snprintf(item, sizeof(item), "Slot %d  [%s]", s, when);
+                    else
+                        snprintf(item, sizeof(item), "Slot %d  (empty)", s);
+                    if (ImGui::MenuItem(item, nullptr, s == g_state_slot))
+                        select_state_slot(s, true);
+                }
+                ImGui::EndMenu();
+            }
+            ImGui::Separator();
+            if (ImGui::MenuItem("Save State to File...", "Ctrl+S"))
+                open_states_dialog(true);
+            if (ImGui::MenuItem("Load State from File...", "Ctrl+L"))
+                open_states_dialog(false);
+            if (ImGui::MenuItem("Manage Slots & Files..."))
+                g_show_states = true;
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Help")) {
@@ -1240,6 +1391,7 @@ int pc_interactive_init(void) {
         /* [menuParity] persisted UI state */
         g_show_stats = cfg->show_stats != 0;
         g_device_mode.store(cfg->device_mode ? 1 : 0);
+        g_state_slot = (cfg->state_slot < 0) ? 0 : (cfg->state_slot > 9) ? 9 : cfg->state_slot;
         const char *sp = std::getenv("IJIM_PCINTERACTIVE_SPEED");
         const char *tb = std::getenv("IJIM_PCINTERACTIVE_TURBO");
         int sm = sp ? std::atoi(sp) : 1;
