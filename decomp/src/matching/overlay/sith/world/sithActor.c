@@ -434,7 +434,7 @@ void sithActor_KillActor(void *pThing, s32 pSrcThing, s32 damageTypeWord) {
                 break;
             }
         }
-        if (((*(s32 *)&((SithThing *)pThing)->type) & 0xFF00FF00) == 0x02000200) {
+        if (((*(s32 *)&((SithThing *)pThing)->type) & F5_BE_BYTES32(0xFF00FF00)) == F5_BE_BYTES32(0x02000200)) {
             typeByteA = (((SithThing *)pThing)->moveStatusU.moveStatus);
             pfCallback = &sithAIMove_PuppetCallback;
             if ((s32) typeByteA < 0x39) { if ((s32) typeByteA >= 0x37) {

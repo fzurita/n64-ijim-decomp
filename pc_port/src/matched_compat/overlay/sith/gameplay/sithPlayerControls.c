@@ -952,9 +952,9 @@ void sithPlayerControls_ProcessGeneralMove(SithThing *pThing, f32 secDeltaTime)
       s32 canClimb = 0;
       if (pThing->attachFlags != 0)
       {
-        if ((*((u32 *) (&pThing->attachFlags))) & 0x60000)
+        if (F5_BE_U32_HI16_MASK(*((u32 *) (&pThing->attachFlags)), 6))
         {
-          SithThing *other = &F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[(*(u16 *) (&pThing->surfIdxU.surfIdx)) & 0xFFF];
+          SithThing *other = &F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[F5_U32_HI16(&pThing->surfIdxU.surfIdx) & 0xFFF];
           if (other != NULL)
           {
             switch (other->state_5)
@@ -3584,7 +3584,7 @@ void sithPlayerControls_ProcessClimbMove(void)
   SithVec3Padded snapDirVec;
   SithVec3Padded orientVec;
   SithThing *cur = F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing);
-  if (!((*(s32 *)&cur->flags_u8) & 0xFFFF0000))
+  if (!((*(s32 *)&cur->flags_u8) & F5_BE_BYTES32(0xFFFF0000)))
   {
     if ((input_held_buttons(0) & 0x4000) == 0)
     {

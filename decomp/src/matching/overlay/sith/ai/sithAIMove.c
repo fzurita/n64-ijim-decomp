@@ -1018,7 +1018,7 @@ f32 sithAIMove_UpdateAIMove(SithAIControlBlock *pLocal) {
     }
 
 after_call:
-    if (!((*(u32 *)&p->flags_u8) & 0xFFFF0000)) {
+    if (!((*(u32 *)&p->flags_u8) & F5_BE_BYTES32(0xFFFF0000))) {
         s32 st;
         switch (F5_PTR(SithThing, pLocal->pOwner)->moveStatusU.moveStatus) {
         case SITHPLAYERMOVE_ROLLING_LEFT:

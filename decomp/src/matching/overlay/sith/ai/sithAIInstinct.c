@@ -1283,7 +1283,7 @@ s32 sithAIInstinct_Dodge(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sit
     {
       return 0;
     }
-    if (((*(u32 *)&src->type) & 0xFFFF0000) != 0x03010000)
+    if (((*(u32 *)&src->type) & F5_BE_BYTES32(0xFFFF0000)) != F5_BE_BYTES32(0x03010000))
     {
       return 0;
     }

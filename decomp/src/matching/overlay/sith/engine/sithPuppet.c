@@ -365,7 +365,7 @@ f32 sithPuppet_UpdateThingMove(SithThing *actor, s32 callbackArgWord) {
         return moveSpeed;
     }
 
-    if (((*(u32 *)&actor->type) & 0xFF0000FF) == 0x0A000001) {
+    if (((*(u32 *)&actor->type) & F5_BE_BYTES32(0xFF0000FF)) == F5_BE_BYTES32(0x0A000001)) {
         s32 count = 0;
         SithPuppetAnimTrack *found = NULL;
         u32 i;

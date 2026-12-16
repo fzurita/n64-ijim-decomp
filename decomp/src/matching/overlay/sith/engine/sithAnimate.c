@@ -148,7 +148,7 @@ void sithAnimate_UpdateLightAnim(SithActiveAnimEntry *pTintObj) {
             return;
         }
         if (((u32)pTintObj->flags) & 0x40000) {
-            if (((*(u32 *)sub & 0x00FFFFFF) == 0) || (*(f32 *)(sub + 4) <= 0.0f)) {
+            if (((*(u32 *)sub & F5_BE_BYTES32(0x00FFFFFF)) == 0) || (*(f32 *)(sub + 4) <= 0.0f)) {
                 F5_PTR(SithThing, pTintObj->sub)->flagsU.flags &= ~1;
             }
         }

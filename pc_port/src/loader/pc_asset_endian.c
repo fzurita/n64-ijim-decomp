@@ -380,7 +380,11 @@ static void swap_sound_pool(uint8_t *buf, size_t sz)
         cur += nxt;
     }
 
-    /* 2. curve chain: MEM_DATA hdr (8 B) + raw u8 tab[] */
+    /* 2. curve chain: MEM_DATA hdr (8 B) + payload.
+     * MusyX stores 8-byte ADSR tables (nxt == 16) in LE in ROM and
+     * synthmacros.c:1206-1209 unconditionally byte-swaps all 4 u16 fields;
+     * swap them here so synthmacros.c's bswap yields host-LE on x86_64.
+     * 128-byte volume curves (nxt == 136) are raw u8[128]. */
     cur = curve_off;
     while (cur + 4 <= sz) {
         uint32_t nxt = rd32be(buf + cur);
@@ -389,6 +393,9 @@ static void swap_sound_pool(uint8_t *buf, size_t sz)
         swap32_at(buf, sz, cur + 0);
         swap16_at(buf, sz, cur + 4);
         swap16_at(buf, sz, cur + 6);
+        if (nxt == 16u) {
+            swap16_span(buf, sz, cur + 8, 4);
+        }
         cur += nxt;
     }
 
@@ -674,8 +681,17 @@ static void swap_hob_submesh_list(uint8_t *buf, uint8_t *vis, size_t sz, uint32_
             vis[off - 4] = 1;
             swap32_at(buf, sz, off - 4);
         }
-        /* Rs3dLoHobNode header: 11 x u32/f32 words (0x00..0x2B) */
-        swap32_span(buf, sz, off, 11);
+        /* Rs3dLoHobNode / RenderNode header (0x00..0x2B):
+         *   +0x00..+0x13: 5 x u32
+         *   +0x14..+0x17: F5ColorRGBA (4 x u8 raw)
+         *   +0x18..+0x1B: u32
+         *   +0x1C..+0x1D: 2 x u8 raw (pad, xlu_sort_bucket)
+         *   +0x1E..+0x1F: s16 xform_idx2
+         *   +0x20..+0x2B: 3 x u32 (sub5, verts, norms) */
+        swap32_span(buf, sz, off + 0x00, 5);
+        swap32_at(buf, sz, off + 0x18);
+        swap16_at(buf, sz, off + 0x1E);
+        swap32_span(buf, sz, off + 0x20, 3);
 
         /* Rs3dLoHobSpriteStagerSub chain */
         uint32_t p = sub5;
@@ -816,14 +832,14 @@ static void swap_hob(uint8_t *buf, size_t sz)
             }
         }
 
-        /* f30 / f58: float/u32 bounds (swap 6 floats if unvisited) */
+        /* f30 / f58: float/u32 bounds (p_f58 is 32 B: u32 zero, f32 min[3], f32 max[3], u32 end) */
         if (p_f30 && p_f30 + 4 <= sz && !vis[p_f30]) {
             vis[p_f30] = 1;
             swap32_at(buf, sz, p_f30);
         }
-        if (p_f58 && p_f58 + 24 <= sz && !vis[p_f58]) {
+        if (p_f58 && p_f58 + 28 <= sz && !vis[p_f58]) {
             vis[p_f58] = 1;
-            swap32_span(buf, sz, p_f58, 6);
+            swap32_span(buf, sz, p_f58, (p_f58 + 32 <= sz) ? 8 : 7);
         }
 
         if (p_node)
@@ -914,7 +930,9 @@ static void swap_sith_thing_one(uint8_t *buf, size_t sz, size_t off)
     swap32_at(buf, sz, off + 0x014);        /* timer_14 */
     /* +0x018..+0x023: pad/bytes raw */
     swap32_span(buf, sz, off + 0x024, 27);  /* +0x024..+0x08F: inSector..orient..pos..aux88..puppetEntries */
-    /* +0x090..+0x09F: 16 x u8 (aux90, child, shadowAlpha, ..., alpha) raw */
+    /* +0x090..+0x093: 4 x u8 (render_flags, anim_frame_seq, alpha_scale, state_byte) raw */
+    swap32_span(buf, sz, off + 0x094, 2);   /* +0x094..+0x09B: u32 bits[2] hidden-submesh mask */
+    /* +0x09C..+0x09F: 4 x u8 (cur_tint_rgb[3], alpha) raw */
     swap32_span(buf, sz, off + 0x0A0, 3);   /* +0x0A0..+0x0AB: field_A0, ctx_fld, pSelf */
     /* +0x0AC..+0x0AF: pad_AC, diff_x/y/z raw */
     swap32_at(buf, sz, off + 0x0B0);        /* light_color_vec_flt */
@@ -982,12 +1000,15 @@ static void swap_level_thng(uint8_t *buf, size_t sz)
         swap_sith_thing_one(buf, sz, off);
 }
 
-/* level/lXX/pthg: Rs3dLoGateHdr[] (0x3C = 60 B) */
+/* level/lXX/pthg: Rs3dLoGateHdr[] (0x3C = 60 B); +0x18..+0x3B is embedded Rs3dLoInstOwner */
 static void swap_level_pthg(uint8_t *buf, size_t sz)
 {
     for (size_t off = 0; off + 0x3C <= sz; off += 0x3C) {
         swap32_span(buf, sz, off + 0x00, 8); /* 6 x f32 + 2 x u32 */
-        /* +0x20 flags (u8) + zero tail raw */
+        /* +0x20..+0x23: 4 x u8 raw */
+        swap32_span(buf, sz, off + 0x24, 2); /* u32 bits[2] */
+        /* +0x2C..+0x2F: 4 x u8 tint/alpha raw */
+        swap32_span(buf, sz, off + 0x30, 3); /* 3 x u32 */
     }
 }
 
@@ -1018,7 +1039,16 @@ static void swap_level_sprt(uint8_t *buf, size_t sz)
     for (size_t off = 0; off + 0x1C <= sz; off += 0x1C) {
         /* +0x00 flags (u8), +0x01 entry_key_byte (u8) raw */
         swap16_at(buf, sz, off + 0x02);      /* tex_idx */
-        swap32_span(buf, sz, off + 0x04, 6); /* +0x04..+0x1B: u32/f32 */
+        /* +0x04..+0x07: 4 x u8 (tint RGB + alpha_byte at +0x07) raw */
+        swap32_span(buf, sz, off + 0x08, 5); /* +0x08..+0x1B: width, height, pos[3] (5 x f32) */
+    }
+}
+
+/* level/lXX/clnk: SithLoLinkRec[] (6 B: u16 id, u16 mask, u8 cog_idx, u8 link_id) */
+static void swap_level_clnk(uint8_t *buf, size_t sz)
+{
+    for (size_t off = 0; off + 6 <= sz; off += 6) {
+        swap16_span(buf, sz, off, 2); /* id, mask; leave cog_idx/link_id raw u8 */
     }
 }
 
@@ -1106,8 +1136,7 @@ static int dispatch_level_res(const char *leaf, uint8_t *buf, size_t sz)
         strcmp(leaf, "kmap") == 0 || strcmp(leaf, "kthg") == 0 ||
         strcmp(leaf, "vthg") == 0 || strcmp(leaf, "tmpm") == 0 ||
         strcmp(leaf, "invm") == 0 || strcmp(leaf, "cgso") == 0 ||
-        strcmp(leaf, "cogo") == 0 || strcmp(leaf, "clnk") == 0 ||
-        strcmp(leaf, "cp2s") == 0) {
+        strcmp(leaf, "cogo") == 0 || strcmp(leaf, "cp2s") == 0) {
         swap16_span(buf, sz, 0, sz / 2);
         return 1;
     }
@@ -1137,6 +1166,7 @@ static int dispatch_level_res(const char *leaf, uint8_t *buf, size_t sz)
     if (strcmp(leaf, "invt") == 0) { swap_level_invt(buf, sz); return 1; }
     if (strcmp(leaf, "cgsc") == 0) { swap_level_cgsc(buf, sz); return 1; }
     if (strcmp(leaf, "cogp") == 0) { swap_level_cogp(buf, sz); return 1; }
+    if (strcmp(leaf, "clnk") == 0) { swap_level_clnk(buf, sz); return 1; }
     return 0;
 }
 
