@@ -464,8 +464,7 @@ struct sSithMountWallSlot {
 };
 
 struct sSithPlayerProbeVecBlock {
-    rdVector3 a[2];
-    rdVector3 b;
+    rdVector3 a[3];
     u8 pad24[0x1C];
 };
 

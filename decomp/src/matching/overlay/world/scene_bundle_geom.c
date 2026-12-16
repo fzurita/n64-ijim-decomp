@@ -497,9 +497,15 @@ typedef struct
   ListNode nD4;
   u8 padE0[4];
   GeomSplineMtxSlot src[9];
-  GeomSplineMtxSlot dst[8];
-  GeomSplineMatrix3x4 dst8;
-  ColGroup groups[2];
+  union
+  {
+    GeomSplineMtxSlot dst[9];
+    struct
+    {
+      u8 padDst[8 * 0x34 + 0x30];
+      ColGroup groups[2];
+    } col;
+  } tail;
 } GeomObj;
 void geom_splice_curve_blend(GeomObj *pGeom, ListCtx *pList, f32 blendT, f32 alphaNorm, s32 bOpaqueMode)
 {
@@ -557,7 +563,7 @@ void geom_splice_curve_blend(GeomObj *pGeom, ListCtx *pList, f32 blendT, f32 alp
   {
     matrix_scale_mul(&pGeom->src[i], 1.06f, 1.99f, 1.0f);
     vec3_add_inplace(&pGeom->src[i], 0.0f, 0.0f, 21.625f);
-    pGeom->dst[i].blk = pGeom->src[i].blk;
+    pGeom->tail.dst[i].blk = pGeom->src[i].blk;
   }
 
   if (blendT > 0.75f)
@@ -631,7 +637,7 @@ void geom_splice_curve_blend(GeomObj *pGeom, ListCtx *pList, f32 blendT, f32 alp
   {
     for (i = 0; i < 9; i++)
     {
-      ColRec *rec = &pGeom->groups[j].recs[i];
+      ColRec *rec = &pGeom->tail.col.groups[j].recs[i];
       rec->f14 = (u8) ((u32) alpha_f);
       rec->f15 = (u8) ((u32) alpha_f);
       rec->f16 = (u8) ((u32) alpha_f);

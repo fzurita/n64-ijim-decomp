@@ -853,10 +853,10 @@ f32 sithPlayerActions_SearchForCollision(SithThing *pThing, s32 unusedArg1Word, 
         lookDirVec.x = pThing->orient.rvec.y;
         lookDirVec.y = pThing->orient.lvec.y;
         lookDirVec.z = pThing->orient.uvec.y;
-        probeOffsets.b.x = pThing->pos.x;
-        probeOffsets.b.y = pThing->pos.y;
-        probeOffsets.b.z = pThing->pos.z + 0.09f;
-        eyeSector = sithCollision_FindSectorAtThing(pThing->inSector.sectorIndex, ((rdVector3 *)&pThing->pos), &probeOffsets.b, 0.0f);
+        probeOffsets.a[2].x = pThing->pos.x;
+        probeOffsets.a[2].y = pThing->pos.y;
+        probeOffsets.a[2].z = pThing->pos.z + 0.09f;
+        eyeSector = sithCollision_FindSectorAtThing(pThing->inSector.sectorIndex, ((rdVector3 *)&pThing->pos), &probeOffsets.a[2], 0.0f);
         if (sithCollision_bFoundHit != 0) {
             return -1.0f;
         }
@@ -867,12 +867,12 @@ f32 sithPlayerActions_SearchForCollision(SithThing *pThing, s32 unusedArg1Word, 
             rightDir.x = orientXFloat;
             rightDir.y = orientYFloat;
             rightDir.z = orientZFloat;
-            probeOffsets.a[0].x = probeOffsets.b.x + (orientXFloat * -0.02f);
-            probeOffsets.a[0].y = probeOffsets.b.y + (orientYFloat * -0.02f);
-            probeOffsets.a[0].z = probeOffsets.b.z + (orientZFloat * -0.02f);
-            probeOffsets.a[1].x = probeOffsets.b.x + (orientXFloat * 0.02f);
-            probeOffsets.a[1].y = probeOffsets.b.y + (orientYFloat * 0.02f);
-            probeOffsets.a[1].z = probeOffsets.b.z + (orientZFloat * 0.02f);
+            probeOffsets.a[0].x = probeOffsets.a[2].x + (orientXFloat * -0.02f);
+            probeOffsets.a[0].y = probeOffsets.a[2].y + (orientYFloat * -0.02f);
+            probeOffsets.a[0].z = probeOffsets.a[2].z + (orientZFloat * -0.02f);
+            probeOffsets.a[1].x = probeOffsets.a[2].x + (orientXFloat * 0.02f);
+            probeOffsets.a[1].y = probeOffsets.a[2].y + (orientYFloat * 0.02f);
+            probeOffsets.a[1].z = probeOffsets.a[2].z + (orientZFloat * 0.02f);
             probeIdx = 0;
             do {
             probePointVec.x = probeOffsets.a[probeIdx].x;
@@ -880,7 +880,7 @@ f32 sithPlayerActions_SearchForCollision(SithThing *pThing, s32 unusedArg1Word, 
             probePointVec.z = probeOffsets.a[probeIdx].z;
             pHitLedge = NULL;
             if (probeIdx < 2U) {
-                probeSector = sithCollision_FindSectorAtThing(eyeSector, &probeOffsets.b, (rdVector3 *)&probePointVec, 0.0f);
+                probeSector = sithCollision_FindSectorAtThing(eyeSector, &probeOffsets.a[2], (rdVector3 *)&probePointVec, 0.0f);
                 if (sithCollision_bFoundHit != 0) {
                     return -1.0f;
                 }
