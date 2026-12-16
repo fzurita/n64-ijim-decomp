@@ -311,6 +311,7 @@ if(PC_PORT_MATCHED_SOURCES)
     ${CMAKE_CURRENT_SOURCE_DIR}/include)
   target_compile_options(matched_game PRIVATE
     -std=gnu89 -O2 -fno-strict-aliasing -fwrapv -fno-delete-null-pointer-checks
+    -fno-aggressive-loop-optimizations
     -fno-inline -fno-ipa-cp -fno-ipa-sra -fno-peephole2
     -w -Wno-int-conversion -Wno-incompatible-pointer-types
     -fno-pie -mcmodel=large

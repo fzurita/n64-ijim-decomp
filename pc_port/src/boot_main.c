@@ -705,6 +705,11 @@ static double wall_elapsed_sec(void)
            (double)(now.tv_nsec - g_boot_wall0.tv_nsec) * 1e-9;
 }
 
+struct pi_pend { int dir; uint32_t dram_raw, cart, len; uint64_t due; };
+static struct pi_pend g_pi_q[8];
+static int g_pi_q_head, g_pi_q_tail, g_pi_q_count;
+static int g_pi_inflight_dir[2];
+
 static void virtual_refresh_next_pass_locked(void)
 {
     if (!g_virtual_mode)
@@ -713,6 +718,8 @@ static void virtual_refresh_next_pass_locked(void)
     if (g_ai_due_tick != ~0ull && g_ai_due_tick < nxt) nxt = g_ai_due_tick;
     if (g_sp_due_tick != ~0ull && g_sp_due_tick < nxt) nxt = g_sp_due_tick;
     if (g_gate_due_tick && g_gate_due_tick < nxt) nxt = g_gate_due_tick;
+    if (g_pi_q_count > 0 && g_pi_q[g_pi_q_head].due < nxt)
+        nxt = g_pi_q[g_pi_q_head].due;
     g_next_pass_tick = nxt;
 }
 
@@ -886,10 +893,7 @@ static int pc_pi_timing_on(void)
     if (v < 0) { const char *e = getenv("IJIM_PI_TIMING"); v = (e && e[0] == '0') ? 0 : 1; }
     return v && g_virtual_mode;
 }
-struct pi_pend { int dir; uint32_t dram_raw, cart, len; uint64_t due; };
-static struct pi_pend g_pi_q[8];
-static int g_pi_q_head, g_pi_q_tail, g_pi_q_count;
-static int g_pi_inflight_dir[2];
+/* (g_pi_q declared above virtual_refresh_next_pass_locked) */
 static void pi_post_complete(void)
 {
     if (g_virtual_mode) {
@@ -1011,6 +1015,7 @@ static void service_pi_dma_locked(void)
             g_pi_q_count++;
             g_pi_inflight_dir[dir] = 1;
             REG32(PI_STATUS) |= 1u;
+            virtual_refresh_next_pass_locked();
             continue;
         }
         int copied = pi_do_copy(dir, dram_raw, cart, len);
@@ -1328,7 +1333,7 @@ struct pad_script_entry {
     uint16_t buttons;
     int8_t stick_x, stick_y;
 };
-static struct pad_script_entry g_pad_script[64]; /* [ws4Gameplay] 16->64: gold canyonlands_l00 script needs 37 entries */
+static struct pad_script_entry g_pad_script[1024]; /* sized for multi-minute gameplay replays */
 static int g_pad_script_n;
 static int g_pad_script_state; /* 0=unparsed, 1=ok, -1=refused/disabled */
 static int g_pad_present = 1;  /* IJIM_PAD_PRESENT=0 -> legacy zeroing */
@@ -1362,7 +1367,7 @@ static void pad_script_parse_once(void)
         g_pad_script_state = 1; /* inert: no entries */
         return;
     }
-    char buf[8192]; /* [ws4Gameplay] sized for translated gold script (37 entries) */
+    static char buf[65536]; /* sized for multi-minute gameplay replays */
     if (strlen(e) >= sizeof(buf)) {
         fprintf(stderr, "[padpresent] IJIM_PAD_SCRIPT REFUSED: too long "
                         "(%zu bytes, max %zu); script disabled\n",
@@ -1378,7 +1383,7 @@ static void pad_script_parse_once(void)
         while (*ent == ' ' || *ent == '\t') ent++;
         char *assign = strchr(ent, '=');
         char *dash = strchr(ent, '-');
-        if (!assign || !dash || dash > assign || n >= 64) { ok = 0; break; }
+        if (!assign || !dash || dash > assign || n >= 1024) { ok = 0; break; }
         *dash = '\0'; *assign = '\0';
         char *p1, *p2, *p3;
         unsigned long long s = strtoull(ent, &p1, 10);
@@ -2997,6 +3002,8 @@ int pc_virtual_advance_next_event(void)
     if (g_ai_due_tick != ~0ull && g_ai_due_tick < dl) dl = g_ai_due_tick;
     if (g_sp_due_tick != ~0ull && g_sp_due_tick < dl) dl = g_sp_due_tick;
     if (g_gate_due_tick && g_gate_due_tick < dl) dl = g_gate_due_tick;
+    if (g_pi_q_count > 0 && g_pi_q[g_pi_q_head].due < dl)
+        dl = g_pi_q[g_pi_q_head].due;
     if (dl > now)
         pc_hle_virtual_tick_add(dl - now);
     poller_service_pass();
@@ -3156,6 +3163,8 @@ static void pc_virtual_force_step_field(void)
     if (g_ai_due_tick != ~0ull && g_ai_due_tick < dl) dl = g_ai_due_tick;
     if (g_sp_due_tick != ~0ull && g_sp_due_tick < dl) dl = g_sp_due_tick;
     if (g_gate_due_tick && g_gate_due_tick < dl) dl = g_gate_due_tick;
+    if (g_pi_q_count > 0 && g_pi_q[g_pi_q_head].due < dl)
+        dl = g_pi_q[g_pi_q_head].due;
     if (g_si_repost_until > now && g_si_repost_next != ~0ull &&
         g_si_repost_next < dl)
         dl = g_si_repost_next;
