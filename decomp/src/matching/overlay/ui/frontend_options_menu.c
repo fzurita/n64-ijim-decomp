@@ -623,7 +623,7 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
     if (options_menu_state_tick_and_render(pCamCtx, pDrawNode) == (-2))
     {
       options_menu_close_and_save(pCamCtx);
-      if (pCamCtx->flags_u32 & 0xFFFFFF)
+      if (pCamCtx->flags_u32 & F5_BE_BYTES32(0xFFFFFF))
       {
         if ((*((u8 *) (&pCamCtx->flags_u32))) == 0)
         {

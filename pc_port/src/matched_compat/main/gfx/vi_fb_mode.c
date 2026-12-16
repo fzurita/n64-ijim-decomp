@@ -14,7 +14,7 @@ typedef struct FbModeBlock {
 extern volatile u32 mix_tweak_word_b_w;
 extern volatile u32 mix_tweak_word_a_w;
 extern ColdTblState coldtbl_ptr;
-extern FbModeBlock g_vi_configured_modes[2];
+extern FbModeBlock g_vi_configured_modes[4];
 extern FbModeBlock fb_mode_block;
 extern FbModeBlock fb_mode_block_first;
 

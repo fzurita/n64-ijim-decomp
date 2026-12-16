@@ -457,7 +457,7 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
     totalDist = (totalDist < 0.0f ? (-totalDist > 0.00001f) : (totalDist > 0.00001f)) ? totalDist : 0.0f;
 
     for (child = (F5_PTR_LOAD(&pThing->pAttachedThing, SithThing)); child != NULL; child = (F5_PTR_LOAD(&child->pNextAttachedThing, SithThing))) {
-        if ((*(s32 *)&child->attachFlags & 0x480000) == 0x80000) {
+        if (F5_BE_U32_HI16_MASK(*(s32 *)&child->attachFlags, 0x48) == F5_BE_U32_HI16_CONST(0x8)) {
             v160.v.x = (f32)child->attachOffX * 0.00390625f;
             v160.v.y = (f32)child->attachOffY * 0.00390625f;
             v160.v.z = (f32)child->attachOffZ * 0.00390625f;
@@ -1519,7 +1519,7 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
       sithPhysics_ResetThingMovement(a);
       return 1;
     }
-    if ((((*((u32 *) (&a->type))) & 0xFF0000FF) == 0x0A00000F) && (!(pflags & 0x07000000)))
+    if ((((*((u32 *) (&a->type))) & F5_BE_BYTES32(0xFF0000FF)) == F5_BE_BYTES32(0x0A00000F)) && (!(pflags & 0x07000000)))
     {
       if (bSecondThingIsSource == 0)
       {

@@ -484,7 +484,7 @@ void sithThing_AttachThingToSurface(SithThing *actor, Surface *surf, u8 bNoImpac
 
     if (!(actor->flags3U.flags3_s & 0x07000000)) {
         if (surf->flags & 0x200000) {
-            if (((*(u32 *)&actor->type) & 0xFF0000FF) == 0x0A00005E) {
+            if (((*(u32 *)&actor->type) & F5_BE_BYTES32(0xFF0000FF)) == F5_BE_BYTES32(0x0A00005E)) {
                 goto done_dmg;
             }
             if (actor->type == 3 || actor->type == 5) {
