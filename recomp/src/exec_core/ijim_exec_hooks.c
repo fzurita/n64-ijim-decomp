@@ -107,10 +107,10 @@ recomp_func_t *get_function(int32_t vram) {
  * the first N dispatches (format self-test; off by default). */
 recomp_func_t *get_function_ctx(int32_t vram, recomp_context *ctx)
 {
-    ijim_exec_note_lookup_caller(ctx ? (uint32_t)ctx->r31 : 0u,
-                                 ctx ? (uint32_t)ctx->r25 : 0u,
-                                 ctx ? (uint32_t)ctx->r4 : 0u,
-                                 ctx ? (uint32_t)ctx->r29 : 0u);
+    ijim_exec_note_lookup_ctx("jalr",
+                              ctx ? (uint32_t)ctx->r31 : 0u,
+                              (uint32_t)vram,
+                              ctx);
     {
         static int diag_left = -1;
         if (diag_left < 0) {

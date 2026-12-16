@@ -258,6 +258,16 @@ static long scan_analog(const char *res, size_t res_n, int *ax, int *ay)
     return (long)i;
 }
 
+static int padtrig_raw_wire_on(void)
+{
+    static int cached = -1;
+    if (cached < 0) {
+        const char *e = getenv("IJIM_PADTRIG_RAW_WIRE");
+        cached = (e && e[0] == '1') ? 1 : 0;
+    }
+    return cached;
+}
+
 int ijim_padtrig_load(const char *path, char *err, unsigned err_n)
 {
     g_n = 0; g_axis_n = 0; g_loaded = 0;
@@ -362,7 +372,17 @@ int ijim_padtrig_load(const char *path, char *err, unsigned err_n)
         ev->src_x = ev->src_y = ev->wire_x = ev->wire_y = 0;
         if (has_axis) {
             ev->src_x = ax; ev->src_y = ay;
-            ijim_padtrig_axis_law(ax, ay, &ev->wire_x, &ev->wire_y);
+            if (padtrig_raw_wire_on()) {
+                int wx = ax, wy = ay;
+                if (wx >  85) wx =  85;
+                if (wx < -85) wx = -85;
+                if (wy >  85) wy =  85;
+                if (wy < -85) wy = -85;
+                ev->wire_x = wx;
+                ev->wire_y = wy;
+            } else {
+                ijim_padtrig_axis_law(ax, ay, &ev->wire_x, &ev->wire_y);
+            }
             g_axis_n++;
         }
         g_n++;
@@ -400,7 +420,15 @@ uint16_t ijim_padtrig_stick_at(uint64_t tick)
     if (sy >  PADTRIG_AXIS_SRC_MAX) sy =  PADTRIG_AXIS_SRC_MAX;
     if (sy < -PADTRIG_AXIS_SRC_MAX) sy = -PADTRIG_AXIS_SRC_MAX;
     int wx = 0, wy = 0;
-    ijim_padtrig_axis_law((int)sx, (int)sy, &wx, &wy);
+    if (padtrig_raw_wire_on()) {
+        wx = (int)sx; wy = (int)sy;
+        if (wx >  85) wx =  85;
+        if (wx < -85) wx = -85;
+        if (wy >  85) wy =  85;
+        if (wy < -85) wy = -85;
+    } else {
+        ijim_padtrig_axis_law((int)sx, (int)sy, &wx, &wy);
+    }
     return (uint16_t)((((uint16_t)(uint8_t)(int8_t)wy) << 8) |
                        ((uint16_t)(uint8_t)(int8_t)wx));
 }

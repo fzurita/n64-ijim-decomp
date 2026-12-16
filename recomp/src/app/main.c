@@ -32693,7 +32693,17 @@ int main(int argc, char **argv)
             ijim_rspexec_set_fast_rdram(g_mem.phys, (uint32_t)g_mem.size);
             ijim_rspexec_set_fast_interactive(g_p566_interactive_fast);
 #ifdef IJIM_PLAY566_BUILT
-            if (g_p566_interactive_fast) play566_rsp_async_arm();
+            /* [deterministicInteractive] Keep interactive execution 100%
+             * deterministic by running pure-LLE RSP JIT synchronously on
+             * Core #1 (eliminates host-thread RDRAM/SP_STATUS/cancel races
+             * that caused interactive sessions to diverge before any input).
+             * Opt-in IJIM_RSP_ASYNC=1 retains the experimental worker thread
+             * for profiling only. */
+            {
+                const char *ra = getenv("IJIM_RSP_ASYNC");
+                if (g_p566_interactive_fast && ra && ra[0] == '1')
+                    play566_rsp_async_arm();
+            }
 #endif
             /* [dpcC dpcDoneC164] Bind + engage the opt-in RDP windows NOW:
              * the rx_dpc register file is power-on-reset by the surrounding

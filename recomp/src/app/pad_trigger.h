@@ -88,7 +88,7 @@
 
 #include <stdint.h>
 
-#define PADTRIG_MAX_EVENTS   64u
+#define PADTRIG_MAX_EVENTS   512u
 
 /* Declared ANALOG source domain: the reference emulator's s16 input-node count
  * range (ares axis.hpp:61-62 _minimum/_maximum band, written by the gold LP-2

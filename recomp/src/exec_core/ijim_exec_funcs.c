@@ -7,6 +7,7 @@
 #include "exec_core/ijim_exec_core.h"
 
 #include "l2_substrate/mem.h"   /* ijim_ptr_normalize — the single canonicalizer */
+#include "l2_substrate/clock.h" /* ijim_clock_now via ijim_exec_clock */
 
 #include <stdio.h>   /* [recompFragile] loud-warn path in compat wrappers */
 #include <string.h>
@@ -339,34 +340,96 @@ recomp_func_t *ijim_exec_func_lookup(uint32_t vram) {
 }
 
 
-/* [diag-lookup] last LOOKUP_FUNC caller (TLS; set by get_function_ctx) */
+/* [diag-lookup] last LOOKUP_FUNC / tail-edge caller + 16-entry ring buffer
+ * (TLS; set by get_function_ctx and ijim_exec_tramp). */
+#define DIAG_LOOKUP_RING_N 16u
+typedef struct {
+    const char *kind;
+    uint32_t    caller_pc;
+    uint32_t    target;
+} diag_lookup_ent_t;
+static __thread const char *t_lookup_kind;
 static __thread uint32_t t_lookup_caller_pc;
 static __thread uint32_t t_lookup_r25, t_lookup_r4, t_lookup_r29;
+static __thread const recomp_context *t_lookup_ctx;
+static __thread diag_lookup_ent_t t_lookup_ring[DIAG_LOOKUP_RING_N];
+static __thread uint32_t t_lookup_ring_seq;
+
 void ijim_exec_note_lookup_caller(uint32_t caller_pc, uint32_t r25_t9,
                                   uint32_t r4_a0, uint32_t r29_sp)
 {
+    t_lookup_kind = "jalr";
     t_lookup_caller_pc = caller_pc;
     t_lookup_r25 = r25_t9;
     t_lookup_r4 = r4_a0;
     t_lookup_r29 = r29_sp;
+    t_lookup_ctx = NULL;
+}
+
+void ijim_exec_note_lookup_ctx(const char *kind, uint32_t caller_pc,
+                               uint32_t target, const recomp_context *ctx)
+{
+    t_lookup_kind = kind ? kind : "jalr";
+    t_lookup_caller_pc = caller_pc;
+    t_lookup_r25 = ctx ? (uint32_t)ctx->r25 : 0u;
+    t_lookup_r4  = ctx ? (uint32_t)ctx->r4  : 0u;
+    t_lookup_r29 = ctx ? (uint32_t)ctx->r29 : 0u;
+    t_lookup_ctx = ctx;
+    diag_lookup_ent_t *e = &t_lookup_ring[t_lookup_ring_seq & (DIAG_LOOKUP_RING_N - 1u)];
+    e->kind = t_lookup_kind;
+    e->caller_pc = caller_pc;
+    e->target = target;
+    t_lookup_ring_seq++;
 }
 
 recomp_func_t *ijim_exec_funcs_get(uint32_t vram) {
     recomp_func_t *fn = ijim_exec_func_lookup(vram);
     if (!fn) {
         g_misses++;
-        /* [diag-lookup] Name the calling guest function: the jalr
-         * link PC (r31) recorded by get_function_ctx at the dispatch
-         * site. Misses are fatal (raise below), so one line is free. */
+        /* [diag-lookup] Name the calling guest function + key GPRs + last 16
+         * indirect/tail dispatches. Misses are fatal (raise below), so stderr
+         * forensics are zero-cost on the hot path. */
         {
             const char *cname = t_lookup_caller_pc
                 ? ijim_exec_funcs_name_at(t_lookup_caller_pc) : NULL;
+            const ijim_clock_t *clk = ijim_exec_clock();
+            uint64_t tick = clk ? ijim_clock_now(clk) : 0ull;
             fprintf(stderr,
-                    "[diag-lookup] UNMAPPED target=0x%08x canon=0x%08x "
-                    "caller_pc=0x%08x caller=%s t9(r25)=0x%08x a0(r4)=0x%08x sp(r29)=0x%08x\n",
+                    "[diag-lookup] UNMAPPED kind=%s target=0x%08x canon=0x%08x "
+                    "caller_pc=0x%08x caller=%s t9(r25)=0x%08x a0(r4)=0x%08x "
+                    "sp(r29)=0x%08x tick=%llu\n",
+                    t_lookup_kind ? t_lookup_kind : "direct",
                     vram, canon_key(vram), t_lookup_caller_pc,
                     cname ? cname : "(unknown)",
-                    t_lookup_r25, t_lookup_r4, t_lookup_r29);
+                    t_lookup_r25, t_lookup_r4, t_lookup_r29,
+                    (unsigned long long)tick);
+            if (t_lookup_ctx) {
+                const recomp_context *c = t_lookup_ctx;
+                fprintf(stderr,
+                        "[diag-lookup] REGS v0=0x%08x v1=0x%08x a0=0x%08x a1=0x%08x "
+                        "a2=0x%08x a3=0x%08x s0=0x%08x s1=0x%08x s2=0x%08x s3=0x%08x "
+                        "gp=0x%08x sp=0x%08x fp=0x%08x ra=0x%08x t9=0x%08x sr=0x%08x\n",
+                        (uint32_t)c->r2, (uint32_t)c->r3, (uint32_t)c->r4, (uint32_t)c->r5,
+                        (uint32_t)c->r6, (uint32_t)c->r7, (uint32_t)c->r16, (uint32_t)c->r17,
+                        (uint32_t)c->r18, (uint32_t)c->r19, (uint32_t)c->r28, (uint32_t)c->r29,
+                        (uint32_t)c->r30, (uint32_t)c->r31, (uint32_t)c->r25,
+                        (uint32_t)c->status_reg);
+            }
+            uint32_t n = t_lookup_ring_seq < DIAG_LOOKUP_RING_N
+                       ? t_lookup_ring_seq : DIAG_LOOKUP_RING_N;
+            uint32_t start = t_lookup_ring_seq - n;
+            for (uint32_t i = 0; i < n; i++) {
+                const diag_lookup_ent_t *e =
+                    &t_lookup_ring[(start + i) & (DIAG_LOOKUP_RING_N - 1u)];
+                const char *cn = e->caller_pc ? ijim_exec_funcs_name_at(e->caller_pc) : NULL;
+                const char *tn = e->target ? ijim_exec_funcs_name_at(e->target) : NULL;
+                fprintf(stderr,
+                        "[diag-lookup] RING[-%u] kind=%s from=0x%08x(%s) -> 0x%08x(%s)\n",
+                        n - 1u - i, e->kind ? e->kind : "?",
+                        e->caller_pc, cn ? cn : "?",
+                        e->target, tn ? tn : "?");
+            }
+            fflush(stderr);
         }
         /* NULL POLICY (header-documented decision): refuse loudly. */
         ijim_exec_raise(IJIM_EXEC_RAISE_FUNC_UNMAPPED,
@@ -403,7 +466,7 @@ const char *ijim_exec_funcs_name_at(uint32_t vram) {
  * __osContInit's body EXECUTED (memory/device witnesses), so route-3 hits > 0
  * there prove THIS instrument sees continuation/static-jal-routed execution
  * that the exact-match fre_body_enter-class watches demonstrably missed. */
-#include "l2_substrate/clock.h"          /* ijim_clock_now via ijim_exec_clock */
+/* (l2_substrate/clock.h included at file top) */
 int ijim_evrt_active;                    /* set once at composition-root arm   */
 static const uint32_t g_evrt_tg[IJIM_EVTROUTE_N_TGT] = {
     0x40000F90u,   /* engine_game_main@0x40000F90 (BD MUST-recheck subject)     */

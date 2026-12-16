@@ -69,6 +69,7 @@ typedef struct {
     int      stick_demo;         /* 1 = declared synthetic demo displacement */
     int8_t   stick_demo_x, stick_demo_y;
     int      pad_seam_other;   /* 1 = button seam owned by timeline (don't re-assert btn) */
+    int      stick_seam_other; /* 1 = stick seam owned by timeline (don't clobber stick) */
     unsigned key_evs;              /* SDL KEYDOWN witnesses (chain proof)    */
     char     refuse[160];
     /* camera side (mirrors captureHarnessAI228 fc_on_raise sequencing)      */
@@ -1162,7 +1163,8 @@ void play566_pump(int *quit_out)
      * guard compares).  pad_seam_other==1 means the timeline owns the button
      * seam (env- or argv-supplied), so only the stick seam is ours to guard. */
     if (g_p.si) {
-        const int iao_stick_lost = (g_p.si->pad_stick_fn != play566_stick);
+        const int iao_stick_lost = (!g_p.stick_seam_other &&
+                                    g_p.si->pad_stick_fn != play566_stick);
         const int iao_btn_lost   = (!g_p.pad_seam_other &&
                                   g_p.si->pad_btn_fn != play566_buttons);
         if (iao_stick_lost || iao_btn_lost) {
@@ -1621,7 +1623,13 @@ int play566_arm_if_requested(ijim_mem_t *mem, ijim_si_state_t *si,
                 g_p.stick_demo = 1;
             }
         }
-        ijim_si_set_pad_stick_source(si, play566_stick, NULL);
+        if (!si->pad_stick_fn) {
+            ijim_si_set_pad_stick_source(si, play566_stick, NULL);
+        } else {
+            g_p.stick_seam_other = 1;
+            fprintf(stderr, "[play566] NOTE stick-seam owned by another source — "
+                    "live stick NOT registered (timeline analog active)\n");
+        }
     }
     g_p.pace_off = getenv("IJIM_PLAY566_NOPACE") ? 1 : 0;
     {   /* [perf570-P0] stage-attribution sentinel (_DBG class, default off) */
@@ -1959,7 +1967,13 @@ int play566_arm_if_requested(ijim_mem_t *mem, ijim_si_state_t *si,
     else
         g_p.pad_seam_other = pad_seam_owned ? 1 : 0;
     if (si)
-        ijim_si_set_pad_stick_source(si, play566_stick, NULL);
+        if (!si->pad_stick_fn) {
+            ijim_si_set_pad_stick_source(si, play566_stick, NULL);
+        } else {
+            g_p.stick_seam_other = 1;
+            fprintf(stderr, "[play566] NOTE stick-seam owned by another source — "
+                    "live stick NOT registered (timeline analog active)\n");
+        }
     g_p.pace_off = getenv("IJIM_PLAY566_NOPACE") ? 1 : 0;
     g_p.si = si;
     g_p.state = 1;
