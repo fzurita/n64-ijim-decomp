@@ -595,6 +595,7 @@ int ijim_exec_tramp_run(recomp_func_t *first, uint8_t *rdram, recomp_context *m)
                     abort();
                 }
             }
+            ijim_exec_note_lookup_ctx("tail", from_pc, pc, m);
             recomp_func_t *fn = ijim_exec_funcs_get(pc);   /* NULL policy raises */
             drained++;
             g_tail_total++;
