@@ -2942,7 +2942,7 @@ Gfx *rsp_render_state_block_build(Gfx *cur, u32 flags, u8 *out_ff, u8 *out_7f) {
 
     if (flags & 0x80000) {
         { Gfx *_p = cur++; _p->words.dl_cmd_word = 0xBA041D00U; _p->words.dl_arg_word = 4; }
-        { Gfx *_p = cur++; _p->words.dl_cmd_word = 0xEE000000U; _p->words.dl_arg_word = (u32)g_dl_prim_depth_z << 16; }
+        { Gfx *_p = cur++; _p->words.dl_cmd_word = 0xEE000000U; _p->words.dl_arg_word = (u32)F5_BE_SUBWORD_U16(g_dl_prim_depth_word, g_dl_prim_depth_z) << 16; }
         clr_bits |= 1;
     } else {
         { Gfx *_p = cur++; _p->words.dl_cmd_word = 0xBA041D00U; _p->words.dl_arg_word = 0; }
