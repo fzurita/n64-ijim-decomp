@@ -35,7 +35,8 @@ rt64_descpool.patch rt64_workseg.patch rt64_fbresize.patch \
 rt64_texcache.patch rt64_walkbound.patch rt64_nabooguard.patch \
 rt64_fbpresent.patch rt64_dltexture.patch rt64_fblifecycle.patch \
 rt64_render.patch rt64_perf.patch rt64_mingw_xbuild.patch \
-rt64_ws2window.patch rt64_padlock.patch rt64_texrect_subpixel.patch"
+rt64_ws2window.patch rt64_padlock.patch rt64_texrect_subpixel.patch \
+rt64_hide_editor.patch"
 echo "patch,audit_rc,bytes,files"
 for p in $PATCHES; do
   f="$ROOT/patches/$p"

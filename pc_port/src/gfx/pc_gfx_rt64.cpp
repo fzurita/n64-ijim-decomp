@@ -1178,6 +1178,8 @@ int pc_gfx_set_window_size(int w, int h)
  * definition in non-interactive builds only. */
 #if defined(__GNUC__) || defined(__clang__)
 extern "C" __attribute__((weak)) void pc_interactive_draw_overlay(void) {}
+extern "C" __attribute__((weak)) int pc_interactive_show_rt64_editor(void) { return 0; }
 #elif !defined(PC_PORT_INTERACTIVE)
 extern "C" void pc_interactive_draw_overlay(void) {}
+extern "C" int pc_interactive_show_rt64_editor(void) { return 0; }
 #endif

@@ -1,0 +1,31 @@
+# hide_editor (applied LAST, after rt64_texrect_subpixel.patch): gate
+# RT64's built-in "Game editor" / "Inspector" ImGui windows and right-click
+# debugger popup behind pc_interactive_show_rt64_editor() (default 0) so
+# the collapsed "Game editor" titlebar does not sit over the game viewport
+# while pc_port's single-window menu bar uses RT64's ImGui context.
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -30,6 +30,10 @@
+ #define MI_INTR_DP          0x00000020
+ #define MI_INTR_SP          0x00000001
+ 
++// [ws2Window] Hide RT64's built-in "Game editor" / "Inspector" panels unless
++// explicitly toggled on by pc_port's Help > RT64 Game Editor menu item.
++extern "C" int pc_interactive_show_rt64_editor(void);
++
+ namespace RT64 {
+     const float ShiftScaleMap[] = {
+         1.0f,
+@@ -2463,6 +2467,12 @@
+         InspectorMode inspectorMode = InspectorMode::None;
+         inspector->newFrame(ext.framebufferGraphicsWorker);
+ 
++        if (!pc_interactive_show_rt64_editor()) {
++            inspector->endFrame();
++            ext.presentQueue->inspectorMutex.unlock();
++            return;
++        }
++
+         if (ext.app->freeCamClearQueued) {
+             debuggerInspector.camera.enabled = false;
+             ext.app->freeCamClearQueued = false;

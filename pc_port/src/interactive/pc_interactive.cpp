@@ -149,7 +149,7 @@ unsigned long long g_snap_seq = 0;
 
 // Overlay widget state. Touched ONLY on the draw thread.
 bool g_show_controls = false, g_show_about = false, g_show_stats = true;
-bool g_show_storage = false, g_show_states = false;
+bool g_show_storage = false, g_show_states = false, g_show_rt64_editor = false;
 int  g_state_slot = 0; /* active quick save/load slot 0..9 */
 /* [menuParity] toast + storage/states window scratch (draw thread only) */
 char g_toast_msg[192] = {};
@@ -1109,9 +1109,10 @@ void draw_frame_overlay() {
         if (g_capture_act.load() >= 0) {
             g_capture_act.store(-1);
             std::fprintf(stderr, "[pc-interactive] ESC cancelled key capture\n");
-        } else if (g_show_controls || g_show_about || g_show_storage || g_show_states) {
+        } else if (g_show_controls || g_show_about || g_show_storage || g_show_states || g_show_rt64_editor) {
             g_show_controls = false; g_show_about = false;
             g_show_storage = false; g_show_states = false;
+            g_show_rt64_editor = false;
             g_capture_act.store(-1);
             std::fprintf(stderr, "[pc-interactive] ESC closed dialog\n");
         } else if (popup_at_start) {
@@ -1232,6 +1233,8 @@ void draw_frame_overlay() {
         }
         if (ImGui::BeginMenu("Help")) {
             if (ImGui::MenuItem("About...")) g_show_about = true;
+            ImGui::Separator();
+            ImGui::MenuItem("RT64 Game Editor", nullptr, &g_show_rt64_editor);
             ImGui::EndMenu();
         }
         {
@@ -1353,6 +1356,10 @@ extern "C" {
 void pc_interactive_draw_overlay(void) {
     if (!g_armed.load()) return;
     draw_frame_overlay();
+}
+
+int pc_interactive_show_rt64_editor(void) {
+    return g_show_rt64_editor ? 1 : 0;
 }
 
 int pc_interactive_armed(void) { return g_armed.load() ? 1 : 0; }
