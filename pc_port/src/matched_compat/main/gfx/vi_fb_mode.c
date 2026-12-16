@@ -699,7 +699,9 @@ s32 vi_ready_slot_fetch(s32 *out_slot, u16 *out_w, u16 *out_h) {
             *out_slot = vi_frame_record_table.addrs[i];
             *out_w = coldtbl_ptr.w;
             *out_h = coldtbl_ptr.h;
-            pc_gfx_readback_fb_to_rdram((u32)vi_frame_record_table.addrs[i], coldtbl_ptr.w, coldtbl_ptr.h);
+            pc_gfx_readback_fb_to_rdram((u32)vi_frame_record_table.addrs[i],
+                                        (u32)vi_frame_record_table.addrs[1 - i],
+                                        coldtbl_ptr.w, coldtbl_ptr.h);
             return vi_frame_record_table.addrs[1 - i];
         }
     }

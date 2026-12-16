@@ -2,7 +2,39 @@
 # Application::readbackFramebufferToRDRAM() so pc_port can populate guest
 # RDRAM with host-little-endian RGB5551 pixels when the CPU explicitly
 # reads the front framebuffer (vi_frame_grayscale_dither_pack on pause /
-# inventory menu open), without per-frame synchronous renderToRAM stalls.
+# inventory menu open), mirror FB_front -> FB_back on the GPU so both
+# double-buffer targets hold the same frozen frame during fade-in, and
+# mark both FBs ijimIgnoreNextRamDiff so State::checkRDRAM() updates
+# RAMHash without discarding the live GPU targets.
+--- a/src/hle/rt64_framebuffer.h
++++ b/src/hle/rt64_framebuffer.h
+@@ -68,6 +68,10 @@
+         // to this range mean the buffer was repurposed and can be discarded
+         // without a GPU diff round-trip.
+         bool ijimNativeSynced = false;
++        // [IJIM fbReadback] Set after on-demand GPU->RDRAM readback so the
++        // next State::checkRDRAM() updates RAMHash without discarding the
++        // live GPU RenderTarget (prevents pause-menu flicker / scratchFb).
++        bool ijimIgnoreNextRamDiff = false;
+ 
+         Framebuffer();
+         ~Framebuffer();
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -643,6 +643,13 @@
+                 thread_local std::vector<Framebuffer *> uploadFbs;
+                 uploadFbs.clear();
+                 for (Framebuffer *dfb : differentFbs) {
++                    if (dfb->ijimIgnoreNextRamDiff) {
++                        // [IJIM fbReadback] On-demand GPU->RDRAM snapshot
++                        // (e.g. pause-menu sepia capture): RAMHash was just
++                        // updated by checkRAM; keep GPU targets intact.
++                        dfb->ijimIgnoreNextRamDiff = false;
++                        continue;
++                    }
+                     if (dfb->ijimWidthResetPending) {
+                         // Already skipped by uploadRAM; RAMHash was just updated
+                         // by checkRAM above. Avoid empty GPU command submission.
 --- a/src/hle/rt64_application.h
 +++ b/src/hle/rt64_application.h
 @@ -173,6 +173,11 @@
@@ -13,17 +45,17 @@
 +        // color RenderTarget (used when CPU reads the front framebuffer, e.g.
 +        // vi_frame_grayscale_dither_pack on pause/inventory menu open). Zero
 +        // per-frame overhead during normal gameplay.
-+        bool readbackFramebufferToRDRAM(uint32_t fbPhys, uint32_t width, uint32_t height, uint16_t *dstRgb5551);
++        bool readbackFramebufferToRDRAM(uint32_t fbFrontPhys, uint32_t fbBackPhys, uint32_t width, uint32_t height, uint16_t *dstRgb5551);
          void destroyShaderCache();
          void updateMultisampling();
          void end();
 --- a/src/hle/rt64_application.cpp
 +++ b/src/hle/rt64_application.cpp
-@@ -592,6 +592,123 @@
+@@ -592,6 +592,180 @@
          return true;
      }
  
-+    bool Application::readbackFramebufferToRDRAM(uint32_t fbPhys, uint32_t width, uint32_t height, uint16_t *dstRgb5551) {
++    bool Application::readbackFramebufferToRDRAM(uint32_t fbFrontPhys, uint32_t fbBackPhys, uint32_t width, uint32_t height, uint16_t *dstRgb5551) {
 +        if ((state == nullptr) || (sharedQueueResources == nullptr) || (workloadQueue == nullptr) ||
 +            (presentQueue == nullptr) || (framebufferGraphicsWorker == nullptr) || (device == nullptr) ||
 +            (dstRgb5551 == nullptr) || (width == 0) || (height == 0)) {
@@ -37,33 +69,34 @@
 +
 +        const std::scoped_lock workloadLock(sharedQueueResources->workloadMutex);
 +        RenderTargetManager &targetManager = sharedQueueResources->renderTargetManager;
-+        const RenderTargetKey key(fbPhys, width, G_IM_SIZ_16b, Framebuffer::Type::Color);
-+        const uint64_t keyHash = key.hash();
-+        RenderTarget *colorTarget = nullptr;
-+        auto ovIt = targetManager.overrideMap.find(keyHash);
-+        if ((ovIt != targetManager.overrideMap.end()) && (ovIt->second != nullptr) && !ovIt->second->isEmpty()) {
-+            colorTarget = ovIt->second;
-+        }
-+        else {
++        auto findColorTarget = [&](uint32_t phys) -> RenderTarget * {
++            if (phys == 0) return nullptr;
++            const RenderTargetKey key(phys, width, G_IM_SIZ_16b, Framebuffer::Type::Color);
++            const uint64_t keyHash = key.hash();
++            auto ovIt = targetManager.overrideMap.find(keyHash);
++            if ((ovIt != targetManager.overrideMap.end()) && (ovIt->second != nullptr) && !ovIt->second->isEmpty()) {
++                return ovIt->second;
++            }
 +            auto it = targetManager.targetMap.find(keyHash);
 +            if ((it != targetManager.targetMap.end()) && (it->second != nullptr) && !it->second->isEmpty()) {
-+                colorTarget = it->second.get();
++                return it->second.get();
 +            }
-+            else {
-+                for (const auto &kv : targetManager.targetMap) {
-+                    RenderTarget *rt = kv.second.get();
-+                    if ((rt != nullptr) && (rt->type == Framebuffer::Type::Color) &&
-+                        (rt->addressForName == fbPhys) && !rt->isEmpty()) {
-+                        colorTarget = rt;
-+                        break;
-+                    }
++            for (const auto &kv : targetManager.targetMap) {
++                RenderTarget *rt = kv.second.get();
++                if ((rt != nullptr) && (rt->type == Framebuffer::Type::Color) &&
++                    (rt->addressForName == phys) && !rt->isEmpty()) {
++                    return rt;
 +                }
 +            }
-+        }
++            return nullptr;
++        };
 +
++        RenderTarget *colorTarget = findColorTarget(fbFrontPhys);
 +        if ((colorTarget == nullptr) || (colorTarget->width == 0) || (colorTarget->height == 0)) {
 +            return false;
 +        }
++
++        RenderTarget *backTarget = (fbBackPhys != 0 && fbBackPhys != fbFrontPhys) ? findColorTarget(fbBackPhys) : nullptr;
 +
 +        const uint32_t texW = colorTarget->width;
 +        const uint32_t texH = colorTarget->height;
@@ -88,6 +121,52 @@
 +                return false;
 +            }
 +            RenderCommandList *commandList = framebufferGraphicsWorker->commandList.get();
++
++            // Mirror N64's c_memcpy(FB_back, FB_front) on the GPU so both
++            // double-buffer RenderTargets hold the exact same frozen frame
++            // during the pause/inventory menu fade-in transition.
++            if ((backTarget != nullptr) &&
++                (backTarget->width == texW) && (backTarget->height == texH) &&
++                (backTarget->format == fmt) &&
++                (backTarget->multisampling.sampleCount == colorTarget->multisampling.sampleCount)) {
++                RenderTexture *dstRaw = backTarget->texture.get();
++                RenderTexture *srcRaw = colorTarget->texture.get();
++                if ((dstRaw != nullptr) && (srcRaw != nullptr)) {
++                    RenderTextureBarrier copyIn[2] = {
++                        RenderTextureBarrier(srcRaw, RenderTextureLayout::COPY_SOURCE),
++                        RenderTextureBarrier(dstRaw, RenderTextureLayout::COPY_DEST)
++                    };
++                    commandList->barriers(RenderBarrierStage::COPY, copyIn, 2);
++                    commandList->copyTexture(dstRaw, srcRaw);
++                    if (colorTarget->usesResolve() && backTarget->usesResolve() &&
++                        (backTarget->resolvedTexture != nullptr) && (colorTarget->resolvedTexture != nullptr)) {
++                        RenderTextureBarrier resIn[2] = {
++                            RenderTextureBarrier(colorTarget->resolvedTexture.get(), RenderTextureLayout::COPY_SOURCE),
++                            RenderTextureBarrier(backTarget->resolvedTexture.get(), RenderTextureLayout::COPY_DEST)
++                        };
++                        commandList->barriers(RenderBarrierStage::COPY, resIn, 2);
++                        commandList->copyTexture(backTarget->resolvedTexture.get(), colorTarget->resolvedTexture.get());
++                        backTarget->resolvedTextureDirty = false;
++                        RenderTextureBarrier resOut[2] = {
++                            RenderTextureBarrier(colorTarget->resolvedTexture.get(), RenderTextureLayout::SHADER_READ),
++                            RenderTextureBarrier(backTarget->resolvedTexture.get(), RenderTextureLayout::SHADER_READ)
++                        };
++                        commandList->barriers(RenderBarrierStage::GRAPHICS, resOut, 2);
++                    }
++                    else {
++                        RenderTextureBarrier copyOut[2] = {
++                            RenderTextureBarrier(srcRaw, RenderTextureLayout::SHADER_READ),
++                            RenderTextureBarrier(dstRaw, RenderTextureLayout::SHADER_READ)
++                        };
++                        commandList->barriers(RenderBarrierStage::GRAPHICS, copyOut, 2);
++                    }
++                    backTarget->resolutionScale = colorTarget->resolutionScale;
++                    backTarget->downsampleMultiplier = colorTarget->downsampleMultiplier;
++                    backTarget->misalignX = colorTarget->misalignX;
++                    backTarget->invMisalignX = colorTarget->invMisalignX;
++                }
++            }
++
 +            commandList->barriers(RenderBarrierStage::COPY, RenderTextureBarrier(srcTex, RenderTextureLayout::COPY_SOURCE));
 +            commandList->copyTextureRegion(
 +                RenderTextureCopyLocation::PlacedFootprint(rb.get(), fmt, texW, texH, 1, alignedRowWidth),
@@ -137,6 +216,16 @@
 +        }
 +
 +        rb->unmap();
++
++        auto markIgnore = [&](uint32_t phys) {
++            if (phys == 0) return;
++            auto it = state->framebufferManager.framebuffers.find(phys);
++            if (it != state->framebufferManager.framebuffers.end()) {
++                it->second.ijimIgnoreNextRamDiff = true;
++            }
++        };
++        markIgnore(fbFrontPhys);
++        markIgnore(fbBackPhys);
 +        return true;
 +    }
 +

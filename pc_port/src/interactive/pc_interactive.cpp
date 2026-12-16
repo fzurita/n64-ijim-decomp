@@ -356,6 +356,40 @@ void test_hooks(uint64_t vi_fields) {
 // (menu popup open / menu-bar hover / dialog open / text input) the
 // merged snapshot is forced to zero — keyboard AND gamepad AND the
 // test latch injection — and the transition is logged once.
+static const char *pc_pad_virtual_name(int code) {
+    switch (code) {
+    case PC_PAD_LTRIGGER: return "LT";
+    case PC_PAD_RTRIGGER: return "RT";
+    case PC_PAD_RSTICK_U: return "R-Stick Up";
+    case PC_PAD_RSTICK_D: return "R-Stick Down";
+    case PC_PAD_RSTICK_L: return "R-Stick Left";
+    case PC_PAD_RSTICK_R: return "R-Stick Right";
+    default:              return nullptr;
+    }
+}
+
+static bool pc_pad_input_held(SDL_Gamepad *pad, int code) {
+    if (!pad || code < 0) return false;
+    if (code < (int)SDL_GAMEPAD_BUTTON_COUNT)
+        return SDL_GetGamepadButton(pad, (SDL_GamepadButton)code);
+    switch (code) {
+    case PC_PAD_LTRIGGER:
+        return SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 16384;
+    case PC_PAD_RTRIGGER:
+        return SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16384;
+    case PC_PAD_RSTICK_U:
+        return SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY) < -14746;
+    case PC_PAD_RSTICK_D:
+        return SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY) > 14746;
+    case PC_PAD_RSTICK_L:
+        return SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX) < -14746;
+    case PC_PAD_RSTICK_R:
+        return SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX) > 14746;
+    default:
+        return false;
+    }
+}
+
 void latch_pad_state() {
     uint16_t btn = 0;
     int8_t ksx = 0, ksy = 0;
@@ -363,37 +397,34 @@ void latch_pad_state() {
         int nk = 0;
         const bool *kb = SDL_GetKeyboardState(&nk);
         if (kb) {
-            // Actions: ijim_bindings_default SDL slots, remappable via
-            // config key_<button> scancodes ([ws5Pack]; alt aliases
-            // J / LCTRL / LSHIFT preserved from the shipped defaults).
+            // Actions: exact recomp ijim_bindings_default SDL slots, remappable
+            // via config key_<button> scancodes (alt aliases J / LCTRL / Z).
             const pc_config_t *cfg = pc_config_get();
             auto kd = [&](int sc) {
                 return sc >= 0 && sc < nk && kb[sc];
             };
             if (kd(cfg->bind[PC_BIND_A]) || key_down(kb, nk, SDL_SCANCODE_J)) btn |= BIT_A;
             if (kd(cfg->bind[PC_BIND_B]) || key_down(kb, nk, SDL_SCANCODE_LCTRL)) btn |= BIT_B;
-            if (kd(cfg->bind[PC_BIND_Z]) || key_down(kb, nk, SDL_SCANCODE_LSHIFT)) btn |= BIT_Z;
+            if (kd(cfg->bind[PC_BIND_Z]) || key_down(kb, nk, SDL_SCANCODE_Z)) btn |= BIT_Z;
             if (kd(cfg->bind[PC_BIND_START])) btn |= BIT_START;
             if (kd(cfg->bind[PC_BIND_L])) btn |= BIT_L;
             if (kd(cfg->bind[PC_BIND_R])) btn |= BIT_R;
-            // Arrows = D-pad (never stick).
-            if (key_down(kb, nk, SDL_SCANCODE_UP)) btn |= BIT_DUP;
-            if (key_down(kb, nk, SDL_SCANCODE_DOWN)) btn |= BIT_DDOWN;
-            if (key_down(kb, nk, SDL_SCANCODE_LEFT)) btn |= BIT_DLEFT;
-            if (key_down(kb, nk, SDL_SCANCODE_RIGHT)) btn |= BIT_DRIGHT;
-            // C-buttons: ; , . / defaults (scancode law,
-            // play566_interact.c), remappable via config key_c*.
+            // D-pad (remappable, defaults to arrow keys).
+            if (kd(cfg->bind[PC_BIND_DUP])) btn |= BIT_DUP;
+            if (kd(cfg->bind[PC_BIND_DDOWN])) btn |= BIT_DDOWN;
+            if (kd(cfg->bind[PC_BIND_DLEFT])) btn |= BIT_DLEFT;
+            if (kd(cfg->bind[PC_BIND_DRIGHT])) btn |= BIT_DRIGHT;
+            // C-buttons: ; . , / defaults, remappable via config key_c*.
             if (kd(cfg->bind[PC_BIND_CU])) btn |= BIT_CU;
-            if (kd(cfg->bind[PC_BIND_CL])) btn |= BIT_CL;
             if (kd(cfg->bind[PC_BIND_CD])) btn |= BIT_CD;
+            if (kd(cfg->bind[PC_BIND_CL])) btn |= BIT_CL;
             if (kd(cfg->bind[PC_BIND_CR])) btn |= BIT_CR;
-            // Configured stick keys + numpad = stick only (never
-            // D-pad bits), mag 85.
+            // Analog stick: WASD + Numpad (2/4/6/8), mag 85 (recomp parity).
             int sx = 0, sy = 0;
-            if (kd(cfg->bind[PC_BIND_STICK_RIGHT]) || key_down(kb, nk, SDL_SCANCODE_KP_6)) sx += KBD_MAG;
-            if (kd(cfg->bind[PC_BIND_STICK_LEFT]) || key_down(kb, nk, SDL_SCANCODE_KP_4)) sx -= KBD_MAG;
-            if (kd(cfg->bind[PC_BIND_STICK_UP]) || key_down(kb, nk, SDL_SCANCODE_KP_8)) sy += KBD_MAG;
-            if (kd(cfg->bind[PC_BIND_STICK_DOWN]) || key_down(kb, nk, SDL_SCANCODE_KP_2)) sy -= KBD_MAG;
+            if (key_down(kb, nk, SDL_SCANCODE_D) || key_down(kb, nk, SDL_SCANCODE_KP_6)) sx += KBD_MAG;
+            if (key_down(kb, nk, SDL_SCANCODE_A) || key_down(kb, nk, SDL_SCANCODE_KP_4)) sx -= KBD_MAG;
+            if (key_down(kb, nk, SDL_SCANCODE_W) || key_down(kb, nk, SDL_SCANCODE_KP_8)) sy += KBD_MAG;
+            if (key_down(kb, nk, SDL_SCANCODE_S) || key_down(kb, nk, SDL_SCANCODE_KP_2)) sy -= KBD_MAG;
             ksx = (int8_t)sx; ksy = (int8_t)sy;
             if (g_test_space_held) btn |= BIT_A; // test-hook injection (see above)
         }
@@ -403,22 +434,26 @@ void latch_pad_state() {
     /* [menuParity] Keyboard Only device mode: gamepad ignored entirely */
     const bool have_pad = g_pad != nullptr && g_device_mode.load() == 0;
     if (have_pad) {
-        // ijim_bindings_default pad slots (SDL3 standard mapping).
-        auto pb = [&](SDL_GamepadButton b) { return SDL_GetGamepadButton(g_pad, b); };
+        // ijim_bindings_default pad slots (SDL3 standard mapping + virtual
+        // triggers and right-stick C-buttons, matching recomp).
         const pc_config_t *cfg = pc_config_get();
         auto pbc = [&](int idx) {
-            return pb((SDL_GamepadButton)cfg->pad_bind[idx]);
+            return pc_pad_input_held(g_pad, cfg->pad_bind[idx]);
         };
         if (pbc(PC_BIND_A)) pbtn |= BIT_A;
-        if (pbc(PC_BIND_B) || pb(SDL_GAMEPAD_BUTTON_WEST)) pbtn |= BIT_B; // +WEST alias law
+        if (pbc(PC_BIND_B) || SDL_GetGamepadButton(g_pad, SDL_GAMEPAD_BUTTON_WEST)) pbtn |= BIT_B; // +WEST alias law
         if (pbc(PC_BIND_Z)) pbtn |= BIT_Z;
         if (pbc(PC_BIND_START)) pbtn |= BIT_START;
         if (pbc(PC_BIND_L)) pbtn |= BIT_L;
         if (pbc(PC_BIND_R)) pbtn |= BIT_R;
-        if (pbc(PC_BIND_CU)) pbtn |= BIT_DUP;
-        if (pbc(PC_BIND_CD)) pbtn |= BIT_DDOWN;
-        if (pbc(PC_BIND_CL)) pbtn |= BIT_DLEFT;
-        if (pbc(PC_BIND_CR)) pbtn |= BIT_DRIGHT;
+        if (pbc(PC_BIND_DUP)) pbtn |= BIT_DUP;
+        if (pbc(PC_BIND_DDOWN)) pbtn |= BIT_DDOWN;
+        if (pbc(PC_BIND_DLEFT)) pbtn |= BIT_DLEFT;
+        if (pbc(PC_BIND_DRIGHT)) pbtn |= BIT_DRIGHT;
+        if (pbc(PC_BIND_CU)) pbtn |= BIT_CU;
+        if (pbc(PC_BIND_CD)) pbtn |= BIT_CD;
+        if (pbc(PC_BIND_CL)) pbtn |= BIT_CL;
+        if (pbc(PC_BIND_CR)) pbtn |= BIT_CR;
         phx = (double)SDL_GetGamepadAxis(g_pad, SDL_GAMEPAD_AXIS_LEFTX) / 32768.0;
         phy = (double)SDL_GetGamepadAxis(g_pad, SDL_GAMEPAD_AXIS_LEFTY) / 32768.0;
     }
@@ -739,8 +774,8 @@ std::atomic<int> g_cap_pending_key{-1};
 std::atomic<int> g_cap_pending_pad{-1};
 static const char *const kPcBindLabels[PC_BIND_COUNT] = {
     "A", "B", "Z", "START", "L", "R",
-    "C-UP", "C-DOWN", "C-LEFT", "C-RIGHT",
-    "STICK UP", "STICK DOWN", "STICK LEFT", "STICK RIGHT"
+    "D-UP", "D-DOWN", "D-LEFT", "D-RIGHT",
+    "C-UP", "C-DOWN", "C-LEFT", "C-RIGHT"
 };
 
 void draw_controls_window() {
@@ -752,7 +787,7 @@ void draw_controls_window() {
             const int fp = g_cap_pending_pad.load();
             pc_config_t *mcfg = pc_config_mut();
             if (fk >= 0) mcfg->bind[p_act] = fk;
-            if (fp >= 0 && p_act < 10) mcfg->pad_bind[p_act] = fp;
+            if (fp >= 0) mcfg->pad_bind[p_act] = fp;
             pc_config_save();
             snprintf(g_controls_status, sizeof(g_controls_status),
                      "Bound %s (saved)", kPcBindLabels[p_act]);
@@ -760,11 +795,11 @@ void draw_controls_window() {
         }
     }
     if (!g_show_controls) return;
-    ImGui::SetNextWindowSize(ImVec2(520, 520), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(500, 510), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("Controls & Gamepad", &g_show_controls, ImGuiWindowFlags_NoCollapse)) {
         ImGui::End(); return;
     }
-    ImGui::Text("Gamepad: %s", g_pad ? g_pad_name : "None (plug in anytime)");
+    ImGui::Text("Connected Gamepad: %s", g_pad ? g_pad_name : "None (plug in anytime)");
     const pc_config_t *cfg = pc_config_get();
     int dev = g_device_mode.load();
     ImGui::TextUnformatted("Active Input Mode:");
@@ -786,15 +821,15 @@ void draw_controls_window() {
     const int cap = g_capture_act.load();
     if (cap >= 0 && cap < PC_BIND_COUNT) {
         ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.25f, 1.0f),
-                           "Listening for [%s]: press a key or gamepad button (ESC cancels)...",
+                           "Listening for [%s]: press a key, gamepad button, trigger, or right stick (ESC cancels)...",
                            kPcBindLabels[cap]);
     } else {
-        ImGui::TextDisabled("Click Rebind on any action to map a key or gamepad button.");
+        ImGui::TextDisabled("Click Rebind on any action to map a key, gamepad button, trigger, or right stick.");
     }
     if (ImGui::BeginTable("bindings_tbl", 3,
                           ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg |
                           ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn("N64 Action", ImGuiTableColumnFlags_WidthFixed, 110.0f);
+        ImGui::TableSetupColumn("N64 Action", ImGuiTableColumnFlags_WidthFixed, 84.0f);
         ImGui::TableSetupColumn("Current Binding", ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn("Map", ImGuiTableColumnFlags_WidthFixed, 86.0f);
         ImGui::TableHeadersRow();
@@ -804,12 +839,17 @@ void draw_controls_window() {
             ImGui::TextUnformatted(kPcBindLabels[a]);
             ImGui::TableSetColumnIndex(1);
             char desc[128];
-            const char *kn = SDL_GetScancodeName((SDL_Scancode)cfg->bind[a]);
-            const char *pn = (a < 10) ? SDL_GetGamepadStringForButton((SDL_GamepadButton)cfg->pad_bind[a]) : nullptr;
-            /* shipped alt aliases (latch law): A=J, B=LCTRL, Z=LSHIFT */
+            const int sc = cfg->bind[a];
+            const char *kn = (sc >= 0 && sc < SDL_SCANCODE_COUNT)
+                                 ? SDL_GetScancodeName((SDL_Scancode)sc) : nullptr;
+            const int pb = cfg->pad_bind[a];
+            const char *pn = (pb >= 0 && pb < (int)SDL_GAMEPAD_BUTTON_COUNT)
+                                 ? SDL_GetGamepadStringForButton((SDL_GamepadButton)pb)
+                                 : pc_pad_virtual_name(pb);
+            /* shipped alt aliases (recomp parity): A=J, B=Left Ctrl, Z=Z */
             const char *alt = (a == PC_BIND_A) ? " / J"
-                            : (a == PC_BIND_B) ? " / LCTRL"
-                            : (a == PC_BIND_Z) ? " / LSHIFT" : "";
+                            : (a == PC_BIND_B) ? " / Left Ctrl"
+                            : (a == PC_BIND_Z) ? " / Z" : "";
             snprintf(desc, sizeof(desc), "%s%s%s%s",
                      (kn && kn[0]) ? kn : "-", alt,
                      (pn && pn[0]) ? "  |  Pad: " : "",
@@ -827,8 +867,7 @@ void draw_controls_window() {
         ImGui::EndTable();
     }
     ImGui::Spacing();
-    ImGui::TextDisabled("Analog Stick: Gamepad Left Stick or WASD / Numpad (2/4/6/8); arrows = D-Pad only.");
-    ImGui::TextDisabled("Precedence: IJIM_PAD_SCRIPT > gamepad > keyboard stick; buttons OR.");
+    ImGui::TextDisabled("Analog Stick: Gamepad Left Stick or WASD / Numpad (2/4/6/8)");
     if (ImGui::Button("Reset Defaults")) {
         pc_config_reset_bindings();
         g_capture_act.store(-1);
@@ -1521,6 +1560,7 @@ int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
     {
         static bool s_prev_key[512] = {};
         static bool s_prev_padbtn[32] = {};
+        static bool s_prev_vpad[6] = {};
         const int cap_act = g_capture_act.load();
         int nk = 0;
         const bool *kb = SDL_GetKeyboardState(&nk);
@@ -1528,8 +1568,10 @@ int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
         if (kb && nk > 0) {
             const int lim = nk < 512 ? nk : 512;
             for (int sc = 0; sc < lim; sc++) {
-                if (kb[sc] && !s_prev_key[sc]) { found_key = sc; break; }
-                s_prev_key[sc] = kb[sc];
+                if (sc != SDL_SCANCODE_ESCAPE && kb[sc] && !s_prev_key[sc]) {
+                    found_key = sc;
+                    break;
+                }
             }
             for (int sc = 0; sc < lim; sc++) s_prev_key[sc] = kb[sc];
         }
@@ -1541,6 +1583,26 @@ int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
             }
             for (int b = 0; b < (int)SDL_GAMEPAD_BUTTON_COUNT && b < 32; b++)
                 s_prev_padbtn[b] = SDL_GetGamepadButton(g_pad, (SDL_GamepadButton)b);
+
+            const bool vnow[6] = {
+                SDL_GetGamepadAxis(g_pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 18000,
+                SDL_GetGamepadAxis(g_pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 18000,
+                SDL_GetGamepadAxis(g_pad, SDL_GAMEPAD_AXIS_RIGHTY) < -20000,
+                SDL_GetGamepadAxis(g_pad, SDL_GAMEPAD_AXIS_RIGHTY) > 20000,
+                SDL_GetGamepadAxis(g_pad, SDL_GAMEPAD_AXIS_RIGHTX) < -20000,
+                SDL_GetGamepadAxis(g_pad, SDL_GAMEPAD_AXIS_RIGHTX) > 20000,
+            };
+            static const int vcodes[6] = {
+                PC_PAD_LTRIGGER, PC_PAD_RTRIGGER,
+                PC_PAD_RSTICK_U, PC_PAD_RSTICK_D,
+                PC_PAD_RSTICK_L, PC_PAD_RSTICK_R,
+            };
+            if (found_pad < 0) {
+                for (int v = 0; v < 6; v++) {
+                    if (vnow[v] && !s_prev_vpad[v]) { found_pad = vcodes[v]; break; }
+                }
+            }
+            for (int v = 0; v < 6; v++) s_prev_vpad[v] = vnow[v];
         }
         if (cap_act >= 0 && cap_act < PC_BIND_COUNT &&
             (found_key >= 0 || found_pad >= 0)) {
@@ -1553,7 +1615,10 @@ int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
         static uint64_t s_rate_ns = 0;
         static uint64_t s_rate_vi = 0, s_rate_sub = 0;
         const uint64_t now_ns = SDL_GetTicksNS();
-        if (s_rate_ns && now_ns - s_rate_ns >= 500000000ull) {
+        if (vi_fields < s_rate_vi || gfx_submits < s_rate_sub) {
+            /* save-state rewind: re-baseline without unsigned underflow */
+            s_rate_ns = now_ns; s_rate_vi = vi_fields; s_rate_sub = gfx_submits;
+        } else if (s_rate_ns && now_ns - s_rate_ns >= 500000000ull) {
             const double dt = (double)(now_ns - s_rate_ns) / 1e9;
             if (dt > 0) {
                 g_virate_x10.store((int)(10.0 * (double)(vi_fields - s_rate_vi) / dt));

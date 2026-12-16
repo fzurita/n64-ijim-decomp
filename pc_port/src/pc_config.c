@@ -50,30 +50,34 @@ static void cfg_defaults(pc_config_t *c)
     c->ram_mb = 4;
     c->volume = 100;
     c->show_stats = 1;
-    c->bind[PC_BIND_A] = 44;            /* SPACE (alt J=13 in latch) */
-    c->bind[PC_BIND_B] = 14;            /* K */
-    c->bind[PC_BIND_Z] = 29;            /* Z */
-    c->bind[PC_BIND_START] = 40;        /* RETURN */
-    c->bind[PC_BIND_L] = 20;            /* Q */
-    c->bind[PC_BIND_R] = 8;             /* E */
-    c->bind[PC_BIND_CU] = 51;           /* SEMICOLON */
-    c->bind[PC_BIND_CD] = 55;           /* PERIOD */
-    c->bind[PC_BIND_CL] = 54;           /* COMMA */
-    c->bind[PC_BIND_CR] = 56;           /* SLASH */
-    c->bind[PC_BIND_STICK_UP] = 26;     /* W */
-    c->bind[PC_BIND_STICK_DOWN] = 22;   /* S */
-    c->bind[PC_BIND_STICK_LEFT] = 4;    /* A */
-    c->bind[PC_BIND_STICK_RIGHT] = 7;   /* D */
-    c->pad_bind[PC_BIND_A] = 0;         /* SOUTH */
-    c->pad_bind[PC_BIND_B] = 1;         /* EAST (+WEST alias in latch) */
-    c->pad_bind[PC_BIND_Z] = 3;         /* NORTH */
-    c->pad_bind[PC_BIND_START] = 6;
-    c->pad_bind[PC_BIND_L] = 9;
-    c->pad_bind[PC_BIND_R] = 10;
-    c->pad_bind[PC_BIND_CU] = 11;
-    c->pad_bind[PC_BIND_CD] = 12;
-    c->pad_bind[PC_BIND_CL] = 13;
-    c->pad_bind[PC_BIND_CR] = 14;
+    c->bind[PC_BIND_A] = 44;             /* SPACE (alt J=13) */
+    c->bind[PC_BIND_B] = 14;             /* K (alt LCTRL=224) */
+    c->bind[PC_BIND_Z] = 225;            /* LSHIFT (alt Z=29) */
+    c->bind[PC_BIND_START] = 40;         /* RETURN */
+    c->bind[PC_BIND_L] = 20;             /* Q */
+    c->bind[PC_BIND_R] = 8;              /* E */
+    c->bind[PC_BIND_DUP] = 82;           /* UP */
+    c->bind[PC_BIND_DDOWN] = 81;         /* DOWN */
+    c->bind[PC_BIND_DLEFT] = 80;         /* LEFT */
+    c->bind[PC_BIND_DRIGHT] = 79;        /* RIGHT */
+    c->bind[PC_BIND_CU] = 51;            /* SEMICOLON */
+    c->bind[PC_BIND_CD] = 55;            /* PERIOD */
+    c->bind[PC_BIND_CL] = 54;            /* COMMA */
+    c->bind[PC_BIND_CR] = 56;            /* SLASH */
+    c->pad_bind[PC_BIND_A] = 0;          /* SOUTH */
+    c->pad_bind[PC_BIND_B] = 1;          /* EAST (+WEST alias in latch) */
+    c->pad_bind[PC_BIND_Z] = 3;          /* NORTH */
+    c->pad_bind[PC_BIND_START] = 6;      /* START */
+    c->pad_bind[PC_BIND_L] = 9;          /* LEFTSHOULDER */
+    c->pad_bind[PC_BIND_R] = 10;         /* RIGHTSHOULDER */
+    c->pad_bind[PC_BIND_DUP] = 11;       /* DPAD_UP */
+    c->pad_bind[PC_BIND_DDOWN] = 12;     /* DPAD_DOWN */
+    c->pad_bind[PC_BIND_DLEFT] = 13;     /* DPAD_LEFT */
+    c->pad_bind[PC_BIND_DRIGHT] = 14;    /* DPAD_RIGHT */
+    c->pad_bind[PC_BIND_CU] = PC_PAD_RSTICK_U;
+    c->pad_bind[PC_BIND_CD] = PC_PAD_RSTICK_D;
+    c->pad_bind[PC_BIND_CL] = PC_PAD_RSTICK_L;
+    c->pad_bind[PC_BIND_CR] = PC_PAD_RSTICK_R;
 }
 
 void pc_config_exe_dir(char *out, unsigned out_sz)
@@ -136,8 +140,9 @@ static char *trim(char *s)
 }
 
 static const char *const kBindNames[PC_BIND_COUNT] = {
-    "a", "b", "z", "start", "l", "r", "cu", "cd", "cl", "cr",
-    "stick_up", "stick_down", "stick_left", "stick_right"
+    "a", "b", "z", "start", "l", "r",
+    "dup", "ddown", "dleft", "dright",
+    "cu", "cd", "cl", "cr"
 };
 
 static void cfg_apply_kv(pc_config_t *c, const char *k, const char *v)
@@ -167,7 +172,7 @@ static void cfg_apply_kv(pc_config_t *c, const char *k, const char *v)
         for (int i = 0; i < PC_BIND_COUNT; i++)
             if (!strcmp(k + 4, kBindNames[i])) c->bind[i] = iv;
     } else if (!strncmp(k, "pad_", 4)) {
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < PC_BIND_COUNT; i++)
             if (!strcmp(k + 4, kBindNames[i])) c->pad_bind[i] = iv;
     }
     /* unknown keys ignored (forward/backward compatible) */
@@ -177,6 +182,7 @@ static void cfg_load_file(pc_config_t *c, const char *path)
 {
     FILE *f = fopen(path, "r");
     if (!f) return;
+    int saw_pad_dpad = 0;
     char line[1024];
     while (fgets(line, sizeof(line), f)) {
         char *s = trim(line);
@@ -184,9 +190,23 @@ static void cfg_load_file(pc_config_t *c, const char *path)
         char *eq = strchr(s, '=');
         if (!eq) continue;
         *eq = 0;
-        cfg_apply_kv(c, trim(s), trim(eq + 1));
+        char *k = trim(s);
+        if (!strcmp(k, "pad_dup") || !strcmp(k, "pad_ddown") ||
+            !strcmp(k, "pad_dleft") || !strcmp(k, "pad_dright"))
+            saw_pad_dpad = 1;
+        cfg_apply_kv(c, k, trim(eq + 1));
     }
     fclose(f);
+    /* Auto-migrate legacy configs that stored D-pad (11..14) in pad_cu..cr
+     * before D-pad rows and virtual R-Stick bindings were added. */
+    if (!saw_pad_dpad &&
+        c->pad_bind[PC_BIND_CU] == 11 && c->pad_bind[PC_BIND_CD] == 12 &&
+        c->pad_bind[PC_BIND_CL] == 13 && c->pad_bind[PC_BIND_CR] == 14) {
+        c->pad_bind[PC_BIND_CU] = PC_PAD_RSTICK_U;
+        c->pad_bind[PC_BIND_CD] = PC_PAD_RSTICK_D;
+        c->pad_bind[PC_BIND_CL] = PC_PAD_RSTICK_L;
+        c->pad_bind[PC_BIND_CR] = PC_PAD_RSTICK_R;
+    }
     c->loaded = 1;
     snprintf(c->path, sizeof(c->path), "%s", path);
 }
@@ -325,7 +345,7 @@ int pc_config_save(void)
         fprintf(f, "rom_path=%s\n", g_cfg.rom_path);
     for (int i = 0; i < PC_BIND_COUNT; i++)
         fprintf(f, "key_%s=%d\n", kBindNames[i], g_cfg.bind[i]);
-    for (int i = 0; i < 10; i++)
+    for (int i = 0; i < PC_BIND_COUNT; i++)
         fprintf(f, "pad_%s=%d\n", kBindNames[i], g_cfg.pad_bind[i]);
     fclose(f);
 #ifdef _WIN32
