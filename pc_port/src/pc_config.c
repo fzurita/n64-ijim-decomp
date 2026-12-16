@@ -325,14 +325,20 @@ int pc_config_save(void)
         fprintf(f, "pad_%s=%d\n", kBindNames[i], g_cfg.pad_bind[i]);
     fclose(f);
 #ifdef _WIN32
-    remove(g_cfg.path); /* rename does not replace on Windows */
-#endif
+    if (!MoveFileExA(tmp, g_cfg.path, MOVEFILE_REPLACE_EXISTING)) {
+        fprintf(stderr, "[pc_config] save MoveFileExA %s: GetLastError=%lu\n",
+                tmp, (unsigned long)GetLastError());
+        remove(tmp);
+        return -1;
+    }
+#else
     if (rename(tmp, g_cfg.path) != 0) {
         fprintf(stderr, "[pc_config] save rename %s: %s\n", tmp,
                 strerror(errno));
         remove(tmp);
         return -1;
     }
+#endif
     fprintf(stderr, "[pc_config] saved %s\n", g_cfg.path);
     return 0;
 }

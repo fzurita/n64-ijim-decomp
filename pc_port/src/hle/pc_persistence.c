@@ -6,10 +6,18 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <direct.h>
+#include <io.h>
+#else
 #include <unistd.h>
+#endif
 
 typedef struct {
     int init_done;
+    int interactive_default;
     int eep_enabled;
     int pak_enabled;
     char eep_path[560];
@@ -18,6 +26,7 @@ typedef struct {
     uint8_t eep[PC_PERSIST_EEP_MAX];
     uint8_t pak[PC_PERSIST_PAK_SIZE];
     unsigned eep_busy_polls;
+    uint64_t eep_write_count;
     unsigned long census[5][PC_PERSIST_C_NKINDS];
 } pc_persist_t;
 
@@ -29,32 +38,37 @@ static int path_is_off(const char *v)
 }
 
 /* mkdir -p for the parent dir of path (best effort; failure is
- * reported by the caller's open). */
+ * reported by the caller's open). Handles both '/' and '\\' on Windows. */
 static void ensure_parent_dir(const char *path)
 {
-    char buf[512];
+    char buf[1024];
     size_t len = strlen(path);
     if (len == 0 || len >= sizeof(buf))
         return;
     memcpy(buf, path, len + 1);
     for (char *p = buf + 1; *p; p++) {
-        if (*p == '/') {
+        if (*p == '/' || *p == '\\') {
+#ifdef _WIN32
+            if (p == buf + 2 && buf[1] == ':')
+                continue; /* skip Windows drive prefix like C:\ */
+#endif
+            char sep = *p;
             *p = 0;
 #ifdef _WIN32
-            mkdir(buf); /* [ws5Pack] MinGW mkdir is 1-arg */
+            _mkdir(buf);
 #else
             mkdir(buf, 0777);
 #endif
-            *p = '/';
+            *p = sep;
         }
     }
 }
 
-/* Atomic flush: write <path>.tmp, fflush, rename over <path>. */
+/* Atomic flush: write <path>.tmp, fflush, atomically replace <path>. */
 static int atomic_flush(const char *path, const uint8_t *data, size_t len)
 {
-    char tmp[544];
-    if (strlen(path) + 4 >= sizeof(tmp))
+    char tmp[1088];
+    if (strlen(path) + 5 >= sizeof(tmp))
         return -1;
     snprintf(tmp, sizeof(tmp), "%s.tmp", path);
     ensure_parent_dir(path);
@@ -63,17 +77,24 @@ static int atomic_flush(const char *path, const uint8_t *data, size_t len)
         return -1;
     if (fwrite(data, 1, len, f) != len || fflush(f) != 0) {
         fclose(f);
-        unlink(tmp);
+        remove(tmp);
         return -1;
     }
     if (fclose(f) != 0) {
-        unlink(tmp);
+        remove(tmp);
         return -1;
     }
+#ifdef _WIN32
+    if (!MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING)) {
+        remove(tmp);
+        return -1;
+    }
+#else
     if (rename(tmp, path) != 0) {
         unlink(tmp);
         return -1;
     }
+#endif
     return 0;
 }
 
@@ -134,6 +155,21 @@ static void census_atexit(void)
         pc_persist_census_print();
 }
 
+void pc_persist_set_interactive_default(int on)
+{
+    g_persist.interactive_default = on ? 1 : 0;
+}
+
+void pc_persist_reset_busy(void)
+{
+    g_persist.eep_busy_polls = 0;
+}
+
+uint64_t pc_persist_eep_write_count(void)
+{
+    return g_persist.eep_write_count;
+}
+
 void pc_persist_init_once(void)
 {
     if (g_persist.init_done)
@@ -147,13 +183,15 @@ void pc_persist_init_once(void)
     snprintf(def_eep, sizeof(def_eep), "%s/eeprom.bin", def_dir);
     snprintf(def_pak, sizeof(def_pak), "%s/controllerpak0.mpk", def_dir);
 
-    /* [ws5Pack] precedence env > config > default: IJIM_SAVES (when
-     * set at all) beats config saves_enabled; config eeprom/pak paths
-     * fill the tier below IJIM_EEPROM_PATH/IJIM_PAK_PATH, above the
-     * data-dir defaults. Absent config => pre-ws5Pack behavior. */
+    /* [ws5Pack] precedence env > config > interactive default > inert:
+     * IJIM_SAVES (when set) beats config and interactive defaults; in
+     * interactive mode EEPROM defaults ON (unless IJIM_SAVES=0 or
+     * IJIM_EEPROM_PATH=off) while headless/stub stays inert. */
     const char *saves = getenv("IJIM_SAVES");
     const pc_config_t *cfg = pc_config_get();
     const int saves_on = saves ? (saves[0] == '1') : cfg->saves_on;
+    const int eep_on = saves ? (saves[0] == '1')
+                             : (cfg->saves_on || g_persist.interactive_default);
 
     /* --- EEPROM --- */
     const char *eep_env = getenv("IJIM_EEPROM_PATH");
@@ -162,7 +200,7 @@ void pc_persist_init_once(void)
         eep_path = eep_env;
     else if (!eep_env && cfg->eeprom_path[0])
         eep_path = cfg->eeprom_path;
-    else if (saves_on && !(eep_env && path_is_off(eep_env)))
+    else if (eep_on && !(eep_env && path_is_off(eep_env)))
         eep_path = def_eep;
     if (eep_path) {
         const char *sz_env = getenv("IJIM_EEP_SIZE");
@@ -333,6 +371,7 @@ int pc_persist_eep_write(uint8_t addr, const uint8_t data[8])
         return 1; /* busy: store ignored (ares) */
     memcpy(g_persist.eep + base, data, 8);
     g_persist.eep_busy_polls = PC_PERSIST_EEP_BUSY_POLLS;
+    g_persist.eep_write_count++;
     if (atomic_flush(g_persist.eep_path, g_persist.eep,
                      g_persist.eep_size) != 0)
         fprintf(stderr, "[ws3saves] EEPROM flush FAILED: %s\n",

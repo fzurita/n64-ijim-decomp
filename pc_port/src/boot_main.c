@@ -54,6 +54,7 @@ static int pc_boot_setenv(const char *name_, const char *value_)
 #include "pc_loader.h"
 #include "pc_gfx.h"
 #include "pc_persistence.h" /* [ws3Saves] EEPROM/Pak persistence + PIF census */
+#include "pc_savestate.h"   /* [pcState] full-VM deterministic save states */
 #include "pc_config.h"
 #ifdef PC_PORT_INTERACTIVE
 #include "pc_interactive.h"
@@ -72,7 +73,7 @@ extern void boot_config_zero_and_aux_pump_spawn(void);
  * (osSetEventMesg(8, &piEventQueue, 0x22222222) in osCreatePiManager);
  * the host poller posts it after servicing a PI DMA so the matched
  * __osDevMgrMain recv at its line 622 completes. */
-extern char piEventQueue;
+extern char piEventQueue[0x18];
 extern int sync_release(void *mq, void *msg, int flags);
 /* VI retrace tick (pcPortPhase2d). Retail: the VI interrupt posts a
  * type-13 (10+3) OSIoMesg to the VI manager event queue; viMgrMain
@@ -709,6 +710,21 @@ struct pi_pend { int dir; uint32_t dram_raw, cart, len; uint64_t due; };
 static struct pi_pend g_pi_q[8];
 static int g_pi_q_head, g_pi_q_tail, g_pi_q_count;
 static int g_pi_inflight_dir[2];
+
+/* Hoisted poller_service_pass state (serialized in save states). */
+static unsigned vi_poll_count;
+static uint16_t vi_retrace;
+static int si_repost_left;
+static int ai_due_in;
+static int sp_due_in;
+static uint8_t last_sealed;
+static unsigned dl_door_n;
+
+/* CLI save/load state triggers (--save-state-at=VI:PATH, --load-state-at=VI:PATH). */
+static unsigned g_cli_save_vi;
+static char g_cli_save_path[1024];
+static unsigned g_cli_load_vi;
+static char g_cli_load_path[1024];
 
 static void virtual_refresh_next_pass_locked(void)
 {
@@ -2049,8 +2065,6 @@ static void poller_service_pass(void)
          * (flip latch + retrace countdown + event post). Skipped until
          * __osViInit has installed a context with a mode (modep@+8). */
         {
-            static unsigned vi_poll_count;
-            static uint16_t vi_retrace;
             if (g_virtual_mode ? (pc_hle_virtual_tick() >= g_next_field_tick)
                                : (++vi_poll_count >= 83)) { /* 83 * 200us ~= 16.6 ms legacy */
                 vi_poll_count = 0;
@@ -2068,6 +2082,14 @@ static void poller_service_pass(void)
                     }
                     __osViSwapContext();
                     g_vi_ticks++;
+                    if (g_cli_save_vi && g_vi_ticks == g_cli_save_vi && g_cli_save_path[0]) {
+                        g_cli_save_vi = 0;
+                        pc_state_request_save(g_cli_save_path, -1);
+                    }
+                    if (g_cli_load_vi && g_vi_ticks == g_cli_load_vi && g_cli_load_path[0]) {
+                        g_cli_load_vi = 0;
+                        pc_state_request_load(g_cli_load_path, -1);
+                    }
                     /* [tick-token] coarse safety-quantum source: one
                      * field advance per virtual VI tick (poller stays
                      * a host thread in stage 1; weak = no-op unless
@@ -2150,7 +2172,6 @@ static void poller_service_pass(void)
          * the kick reg for edge detection, post tab[5].{queue,msg}. */
         {
             static const uint32_t si_kick_regs[2] = {0xA4800004u, 0xA4800010u};
-            static int si_repost_left;
             static int s_si_svc_dbg = -1;
             if (s_si_svc_dbg < 0) { const char *e = getenv("IJIM_SVC_DEBUG"); s_si_svc_dbg = (e && e[0] == '1') ? 1 : 0; }
             for (int s = 0; s < 2; s++) {
@@ -2258,7 +2279,6 @@ static void poller_service_pass(void)
          * len reg for edge re-arm, and post tab[6] after ~4 ms
          * (0x300 B buffer drain at AI rate; poll cadence 200 us). */
         {
-            static int ai_due_in;
             /* [tickKick] registration-stamp consumption (virtual only):
              * daemon park stamped the write tick; due anchors there,
              * not at this pass's tick. Cell was cleared at stamp time,
@@ -2405,7 +2425,6 @@ static void poller_service_pass(void)
          *     the guest's 0x125 start write sets in the mirror, set
          *     taskdone bit9 + halted bit0), and post tab[4] after ~2 ms. */
         {
-            static int sp_due_in;
             /* sp_armed/last_sp_status hoisted to file scope (shared across passes). */
             /* [tickTT8] ai_done guest-state transition sampler:
              * log-on-change of the rsp_task_state/flag/task2/pending
@@ -2660,8 +2679,6 @@ static void poller_service_pass(void)
          * chain (guest next@+0) and submit its cmds span (guest
          * cmds@+8, 256B/chunk) to the gfx backend. */
         {
-            static uint8_t last_sealed;
-            static unsigned dl_door_n;
             uint8_t sealed = *(volatile uint8_t *)(uintptr_t)0x40050e93u;
             /* [tickFG1 IJIM_SEAL_TRACE=1] on-change sealed/head/state
              * sampler (host-only diagnostic; R-FG1 park dissection):
@@ -2955,6 +2972,8 @@ int pc_virtual_advance_next_event(void)
                 g_run = 0;
                 break;
             }
+            if (pc_state_request_pending())
+                break; /* yield to g_sched_ctx so F5/F7 work while paused */
             usleep(2000);
         }
         clock_gettime(CLOCK_MONOTONIC, &p1);
@@ -2967,6 +2986,8 @@ int pc_virtual_advance_next_event(void)
         }
         if (!g_run)
             return 0;
+        if (pc_state_request_pending())
+            return 1; /* let fiber_dispatch_from return to g_sched_ctx without advancing ticks */
     }
 #endif
 #ifdef PC_PORT_INTERACTIVE
@@ -3409,6 +3430,272 @@ static LONG WINAPI win_crash_veh(EXCEPTION_POINTERS *ep)
 }
 #endif /* _WIN32 VEH crash reporter */
 
+/* ---- [pcState] boot_main + matched_game host-global save/restore hooks --- */
+extern uint8_t CartRomHandle[0x74];
+extern uint8_t LeoDiskHandle[0x74];
+extern uint32_t __osDiskHandle;
+extern uint32_t __osPiTable;
+extern uint32_t __osCurrentHandle[2];
+extern uint8_t __osViDevMgr[0x1C];
+extern uint32_t __osFinalrom;
+extern uint32_t __OSGlobalIntMask;
+extern uint32_t __osShutdown;
+extern uint32_t osViClock;
+extern uint64_t osClockRate;
+extern uint32_t __osBaseCounter;
+extern uint32_t __osTimerCounter;
+extern uint32_t __osTimerList;
+extern uint32_t __osViIntrCount;
+extern uint64_t __osCurrentTime;
+extern uint8_t __osBaseTimer[0x20];
+extern int pc_state_pimgr_rw(int save, void *buf, unsigned int *io_len);
+extern int pc_state_vimgr_rw(int save, void *buf, unsigned int *io_len);
+extern void pc_state_heap_rw(int save, uint32_t *base, uint32_t *size);
+extern int pc_asset_endian_state_rw(int save, void *buf, unsigned int *io_len);
+
+typedef struct {
+    uint32_t vi_ticks, vi_posts, pi_dma, si_unblock, sp_tasks, ai_kicks, ai_posts;
+    uint32_t svc_forced_fields, svc_stagnation_fields, svc_passes;
+    uint32_t ai_last_addr, ai_last_len, ai_last_hz;
+    int32_t  sp_armed;
+    uint32_t sp_last_status;
+    uint32_t pif_info_ch0;
+    uint32_t vi_poll_count_v, dl_door_n_v;
+    uint16_t vi_retrace_v;
+    uint8_t  last_sealed_v, pad0;
+    int32_t  si_repost_left_v, ai_due_in_v, sp_due_in_v;
+    int32_t  pend_n, pi_q_head, pi_q_tail, pi_q_count;
+    int32_t  pi_inflight_dir[2];
+    uint32_t pend_mq[16], pend_msg[16];
+    uint64_t next_report_vi;
+    uint64_t next_field_tick, next_pass_tick;
+    uint64_t ai_due_tick, sp_due_tick, si_repost_until, si_repost_next, gate_due_tick;
+    uint64_t last_pass_tick;
+    struct pi_pend pi_q[8];
+    /* Host-resident matched_game libultra/heap globals */
+    uint8_t  cart_rom_handle[0x74];
+    uint8_t  leo_disk_handle[0x74];
+    uint8_t  pi_event_queue[0x18];
+    uint8_t  vi_dev_mgr[0x1C];
+    uint8_t  base_timer[0x20];
+    uint32_t os_disk_handle, os_pi_table, os_current_handle[2];
+    uint32_t os_finalrom, os_global_int_mask, os_shutdown, os_vi_clock;
+    uint32_t os_base_counter, os_timer_counter, os_timer_list, os_vi_intr_count;
+    uint64_t os_clock_rate, os_current_time;
+    uint32_t heap_tertiary_base, heap_tertiary_size;
+    uint32_t pimgr_len, vimgr_len, asset_len, pad1;
+} pc_boot_state_wire_t;
+
+static int boot_state_save(uint8_t **out_buf, size_t *out_len)
+{
+    unsigned int pi_len = 0, vi_len = 0, as_len = 0;
+    if (pc_state_pimgr_rw(1, NULL, &pi_len) != 0 ||
+        pc_state_vimgr_rw(1, NULL, &vi_len) != 0 ||
+        pc_asset_endian_state_rw(1, NULL, &as_len) != 0)
+        return -1;
+    size_t total = sizeof(pc_boot_state_wire_t) + pi_len + vi_len + as_len;
+    uint8_t *buf = (uint8_t *)malloc(total);
+    if (!buf) return -1;
+
+    pc_boot_state_wire_t w;
+    memset(&w, 0, sizeof(w));
+    w.vi_ticks = g_vi_ticks;
+    w.vi_posts = g_vi_posts;
+    w.pi_dma = g_pi_dma;
+    w.si_unblock = g_si_unblock;
+    w.sp_tasks = g_sp_tasks;
+    w.ai_kicks = g_ai_kicks;
+    w.ai_posts = g_ai_posts;
+    w.svc_forced_fields = g_svc_forced_fields;
+    w.svc_stagnation_fields = g_svc_stagnation_fields;
+    w.svc_passes = g_svc_passes;
+    w.ai_last_addr = g_ai_last_addr;
+    w.ai_last_len = g_ai_last_len;
+    w.ai_last_hz = g_ai_last_hz;
+    w.sp_armed = g_sp_armed;
+    w.sp_last_status = g_sp_last_status;
+    w.pif_info_ch0 = g_pif_info_ch0;
+    w.vi_poll_count_v = vi_poll_count;
+    w.dl_door_n_v = dl_door_n;
+    w.vi_retrace_v = vi_retrace;
+    w.last_sealed_v = last_sealed;
+    w.si_repost_left_v = si_repost_left;
+    w.ai_due_in_v = ai_due_in;
+    w.sp_due_in_v = sp_due_in;
+    w.pend_n = g_pend_n;
+    w.pi_q_head = g_pi_q_head;
+    w.pi_q_tail = g_pi_q_tail;
+    w.pi_q_count = g_pi_q_count;
+    w.pi_inflight_dir[0] = g_pi_inflight_dir[0];
+    w.pi_inflight_dir[1] = g_pi_inflight_dir[1];
+    memcpy(w.pend_mq, g_pend_mq, sizeof(w.pend_mq));
+    memcpy(w.pend_msg, g_pend_msg, sizeof(w.pend_msg));
+    w.next_report_vi = g_next_report_vi;
+    w.next_field_tick = g_next_field_tick;
+    w.next_pass_tick = g_next_pass_tick;
+    w.ai_due_tick = g_ai_due_tick;
+    w.sp_due_tick = g_sp_due_tick;
+    w.si_repost_until = g_si_repost_until;
+    w.si_repost_next = g_si_repost_next;
+    w.gate_due_tick = g_gate_due_tick;
+    w.last_pass_tick = g_last_pass_tick;
+    memcpy(w.pi_q, g_pi_q, sizeof(w.pi_q));
+
+    memcpy(w.cart_rom_handle, CartRomHandle, sizeof(w.cart_rom_handle));
+    memcpy(w.leo_disk_handle, LeoDiskHandle, sizeof(w.leo_disk_handle));
+    memcpy(w.pi_event_queue, &piEventQueue, sizeof(w.pi_event_queue));
+    memcpy(w.vi_dev_mgr, __osViDevMgr, sizeof(w.vi_dev_mgr));
+    memcpy(w.base_timer, __osBaseTimer, sizeof(w.base_timer));
+    w.os_disk_handle = __osDiskHandle;
+    w.os_pi_table = __osPiTable;
+    w.os_current_handle[0] = __osCurrentHandle[0];
+    w.os_current_handle[1] = __osCurrentHandle[1];
+    w.os_finalrom = __osFinalrom;
+    w.os_global_int_mask = __OSGlobalIntMask;
+    w.os_shutdown = __osShutdown;
+    w.os_vi_clock = osViClock;
+    w.os_base_counter = __osBaseCounter;
+    w.os_timer_counter = __osTimerCounter;
+    w.os_timer_list = __osTimerList;
+    w.os_vi_intr_count = __osViIntrCount;
+    w.os_clock_rate = osClockRate;
+    w.os_current_time = __osCurrentTime;
+    pc_state_heap_rw(1, &w.heap_tertiary_base, &w.heap_tertiary_size);
+    w.pimgr_len = pi_len;
+    w.vimgr_len = vi_len;
+    w.asset_len = as_len;
+
+    memcpy(buf, &w, sizeof(w));
+    if (pc_state_pimgr_rw(1, buf + sizeof(w), &pi_len) != 0 ||
+        pc_state_vimgr_rw(1, buf + sizeof(w) + pi_len, &vi_len) != 0 ||
+        pc_asset_endian_state_rw(1, buf + sizeof(w) + pi_len + vi_len, &as_len) != 0) {
+        free(buf);
+        return -1;
+    }
+    *out_buf = buf;
+    *out_len = total;
+    return 0;
+}
+
+static int boot_state_load(const uint8_t *buf, size_t len)
+{
+    if (!buf || len < sizeof(pc_boot_state_wire_t))
+        return -1;
+    pc_boot_state_wire_t w;
+    memcpy(&w, buf, sizeof(w));
+    if (sizeof(w) + (size_t)w.pimgr_len + (size_t)w.vimgr_len + (size_t)w.asset_len != len)
+        return -1;
+
+    unsigned int pi_len = w.pimgr_len, vi_len = w.vimgr_len, as_len = w.asset_len;
+    if (pc_state_pimgr_rw(0, (void *)(buf + sizeof(w)), &pi_len) != 0 ||
+        pc_state_vimgr_rw(0, (void *)(buf + sizeof(w) + w.pimgr_len), &vi_len) != 0 ||
+        pc_asset_endian_state_rw(0, (void *)(buf + sizeof(w) + w.pimgr_len + w.vimgr_len), &as_len) != 0)
+        return -1;
+
+    g_vi_ticks = w.vi_ticks;
+    g_vi_posts = w.vi_posts;
+    g_pi_dma = w.pi_dma;
+    g_si_unblock = w.si_unblock;
+    g_sp_tasks = w.sp_tasks;
+    g_ai_kicks = w.ai_kicks;
+    g_ai_posts = w.ai_posts;
+    g_svc_forced_fields = w.svc_forced_fields;
+    g_svc_stagnation_fields = w.svc_stagnation_fields;
+    g_svc_passes = w.svc_passes;
+    g_ai_last_addr = w.ai_last_addr;
+    g_ai_last_len = w.ai_last_len;
+    g_ai_last_hz = w.ai_last_hz;
+    g_sp_armed = w.sp_armed;
+    g_sp_last_status = w.sp_last_status;
+    g_pif_info_ch0 = w.pif_info_ch0;
+    vi_poll_count = w.vi_poll_count_v;
+    dl_door_n = w.dl_door_n_v;
+    vi_retrace = w.vi_retrace_v;
+    last_sealed = w.last_sealed_v;
+    si_repost_left = w.si_repost_left_v;
+    ai_due_in = w.ai_due_in_v;
+    sp_due_in = w.sp_due_in_v;
+    g_pend_n = (w.pend_n >= 0 && w.pend_n <= 16) ? w.pend_n : 0;
+    g_pi_q_head = w.pi_q_head & 7;
+    g_pi_q_tail = w.pi_q_tail & 7;
+    g_pi_q_count = (w.pi_q_count >= 0 && w.pi_q_count <= 8) ? w.pi_q_count : 0;
+    g_pi_inflight_dir[0] = w.pi_inflight_dir[0];
+    g_pi_inflight_dir[1] = w.pi_inflight_dir[1];
+    memcpy(g_pend_mq, w.pend_mq, sizeof(g_pend_mq));
+    memcpy(g_pend_msg, w.pend_msg, sizeof(g_pend_msg));
+    g_next_report_vi = w.next_report_vi;
+    g_next_field_tick = w.next_field_tick;
+    g_next_pass_tick = w.next_pass_tick;
+    g_ai_due_tick = w.ai_due_tick;
+    g_sp_due_tick = w.sp_due_tick;
+    g_si_repost_until = w.si_repost_until;
+    g_si_repost_next = w.si_repost_next;
+    g_gate_due_tick = w.gate_due_tick;
+    g_last_pass_tick = w.last_pass_tick;
+    memcpy(g_pi_q, w.pi_q, sizeof(g_pi_q));
+
+    memcpy(CartRomHandle, w.cart_rom_handle, sizeof(w.cart_rom_handle));
+    memcpy(LeoDiskHandle, w.leo_disk_handle, sizeof(w.leo_disk_handle));
+    memcpy(&piEventQueue, w.pi_event_queue, sizeof(w.pi_event_queue));
+    memcpy(__osViDevMgr, w.vi_dev_mgr, sizeof(w.vi_dev_mgr));
+    memcpy(__osBaseTimer, w.base_timer, sizeof(w.base_timer));
+    __osDiskHandle = w.os_disk_handle;
+    __osPiTable = w.os_pi_table;
+    __osCurrentHandle[0] = w.os_current_handle[0];
+    __osCurrentHandle[1] = w.os_current_handle[1];
+    __osFinalrom = w.os_finalrom;
+    __OSGlobalIntMask = w.os_global_int_mask;
+    __osShutdown = w.os_shutdown;
+    osViClock = w.os_vi_clock;
+    __osBaseCounter = w.os_base_counter;
+    __osTimerCounter = w.os_timer_counter;
+    __osTimerList = w.os_timer_list;
+    __osViIntrCount = w.os_vi_intr_count;
+    osClockRate = w.os_clock_rate;
+    __osCurrentTime = w.os_current_time;
+    pc_state_heap_rw(0, &w.heap_tertiary_base, &w.heap_tertiary_size);
+    return 0;
+}
+
+static uint32_t boot_get_ram_bytes(void)
+{
+    return *(const volatile uint32_t *)(uintptr_t)0x80000318u;
+}
+
+static uint32_t boot_get_vi_ticks(void)
+{
+    return g_vi_ticks;
+}
+
+static void boot_get_elf_sha256(char out_hex64[65])
+{
+    memset(out_hex64, 0, 65);
+    if (pc_loader_has_embedded() && pc_embedded_elf_sha256 && pc_embedded_elf_sha256[0])
+        snprintf(out_hex64, 65, "%s", pc_embedded_elf_sha256);
+}
+
+static void boot_post_load_hook(void)
+{
+    /* Re-anchor realtime pacing epoch to the loaded VI field so 60 Hz pacing
+     * resumes immediately with zero catch-up burst or stall. */
+    struct timespec now_ts;
+    clock_gettime(CLOCK_MONOTONIC, &now_ts);
+    int64_t target_ns = (int64_t)((uint64_t)g_vi_ticks * 1000000000ULL / 60ULL);
+    int64_t anchor_ns = (int64_t)now_ts.tv_sec * 1000000000LL +
+                        (int64_t)now_ts.tv_nsec - target_ns;
+    g_boot_wall0.tv_sec = (time_t)(anchor_ns / 1000000000LL);
+    g_boot_wall0.tv_nsec = (long)(anchor_ns % 1000000000LL);
+    if (g_boot_wall0.tv_nsec < 0) {
+        g_boot_wall0.tv_sec--;
+        g_boot_wall0.tv_nsec += 1000000000L;
+    }
+    g_next_report_vi = ((uint64_t)g_vi_ticks / 60ull + 1ull) * 60ull;
+#ifdef PC_PORT_INTERACTIVE
+    if (g_interactive_on)
+        pc_interactive_audio_clear();
+#endif
+}
+
 int main(int argc, char **argv)
 {
 #ifdef _WIN32
@@ -3465,6 +3752,21 @@ int main(int argc, char **argv)
 #endif
         else if (!strncmp(argv[i], "--shot=", 7))
             shot = argv[i] + 7;
+        else if (!strncmp(argv[i], "--save-state-at=", 16)) {
+            const char *spec = argv[i] + 16;
+            const char *colon = strchr(spec, ':');
+            if (colon && colon > spec && colon[1]) {
+                g_cli_save_vi = (unsigned)strtoul(spec, NULL, 10);
+                snprintf(g_cli_save_path, sizeof(g_cli_save_path), "%s", colon + 1);
+            }
+        } else if (!strncmp(argv[i], "--load-state-at=", 16)) {
+            const char *spec = argv[i] + 16;
+            const char *colon = strchr(spec, ':');
+            if (colon && colon > spec && colon[1]) {
+                g_cli_load_vi = (unsigned)strtoul(spec, NULL, 10);
+                snprintf(g_cli_load_path, sizeof(g_cli_load_path), "%s", colon + 1);
+            }
+        }
     }
     /* [ws5Pack] ROM-only runtime: --elf= is an optional dev override.
      * Without it, the build-time embedded ELF (gen_embedded_elf.py)
@@ -3609,6 +3911,17 @@ int main(int argc, char **argv)
                         "(IPL3 TV-type cell; 0=PAL 1=NTSC 2=MPAL)\n",
                 tvtype);
     }
+    {
+        pc_savestate_hooks_t sh = {
+            boot_state_save,
+            boot_state_load,
+            boot_get_ram_bytes,
+            boot_get_vi_ticks,
+            boot_get_elf_sha256,
+            boot_post_load_hook,
+        };
+        pc_savestate_register_hooks(&sh);
+    }
 
 #ifdef PC_PORT_INTERACTIVE
     {
@@ -3628,6 +3941,9 @@ int main(int argc, char **argv)
         if (ie && ie[0] == '1')
             g_interactive_on = 1;
         if (g_interactive_on) {
+            /* Enable EEPROM persistence by default in interactive play (env
+             * IJIM_SAVES=0 or IJIM_EEPROM_PATH=off still overrides). */
+            pc_persist_set_interactive_default(1);
             const char *turbo = getenv("IJIM_PCINTERACTIVE_TURBO");
             if (!(turbo && turbo[0] == '1'))
                 g_realtime_pace = 1; /* wall paces presentation at 60 fields/s */

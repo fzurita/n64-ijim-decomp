@@ -592,6 +592,7 @@ static OSMesgQueue viEventQueue ;
 static OSMesg viEventBuf[5] ;
 static OSIoMesg viRetraceMsg ;
 static OSIoMesg viCounterMsg ;
+static u16 s_vimgr_retrace; /* [pc_port state] hoisted for save-state snapshot */
 void viMgrMain(void* arg);
 void osCreateViManager(OSPri pri) {
     u32 savedMask;
@@ -636,15 +637,14 @@ void viMgrMain(void* arg) {
     __OSViContext* vc;
     OSDevMgr* dm;
     OSIoMesg* mb;
-    static u16 retrace;
     s32 first;
     u32 count;
     mb = 0;
     first = 0;
     vc = __osViGetCurrentContext();
-    retrace = vc->retraceCount;
-    if (retrace == 0) {
-        retrace = 1;
+    s_vimgr_retrace = vc->retraceCount;
+    if (s_vimgr_retrace == 0) {
+        s_vimgr_retrace = 1;
     }
     dm = (OSDevMgr*)arg;
     while (1) {
@@ -652,13 +652,13 @@ void viMgrMain(void* arg) {
         switch (mb->hdr.type) {
             case OS_MESG_TYPE_VRETRACE:
                 __osViSwapContext();
-                retrace--;
-                if (retrace == 0) {
+                s_vimgr_retrace--;
+                if (s_vimgr_retrace == 0) {
                     vc = __osViGetCurrentContext();
                     if (vc->msgq != 0) {
                         osSendMesg((OSMesgQueue *)(u32)vc->msgq, (OSMesg)(u32)vc->msg, 0);
                     }
-                    retrace = vc->retraceCount;
+                    s_vimgr_retrace = vc->retraceCount;
                 }
                 __osViIntrCount++;
                 if (first) {
@@ -678,5 +678,39 @@ void viMgrMain(void* arg) {
                 break;
         }
     }
+}
+
+/* [pc_port state] Save/restore file-static VI manager state. */
+int pc_state_vimgr_rw(int save, void *buf, unsigned int *io_len)
+{
+    unsigned int need = (unsigned int)(
+        sizeof(viThread) + sizeof(viThreadStack) + sizeof(viEventQueue) +
+        sizeof(viEventBuf) + sizeof(viRetraceMsg) + sizeof(viCounterMsg) +
+        sizeof(s_vimgr_retrace));
+    if (!buf) {
+        if (io_len) *io_len = need;
+        return 0;
+    }
+    if (!io_len || *io_len < need) return -1;
+    unsigned char *p = (unsigned char *)buf;
+    if (save) {
+        __builtin_memcpy(p, &viThread, sizeof(viThread)); p += sizeof(viThread);
+        __builtin_memcpy(p, viThreadStack, sizeof(viThreadStack)); p += sizeof(viThreadStack);
+        __builtin_memcpy(p, &viEventQueue, sizeof(viEventQueue)); p += sizeof(viEventQueue);
+        __builtin_memcpy(p, viEventBuf, sizeof(viEventBuf)); p += sizeof(viEventBuf);
+        __builtin_memcpy(p, &viRetraceMsg, sizeof(viRetraceMsg)); p += sizeof(viRetraceMsg);
+        __builtin_memcpy(p, &viCounterMsg, sizeof(viCounterMsg)); p += sizeof(viCounterMsg);
+        __builtin_memcpy(p, &s_vimgr_retrace, sizeof(s_vimgr_retrace));
+    } else {
+        __builtin_memcpy(&viThread, p, sizeof(viThread)); p += sizeof(viThread);
+        __builtin_memcpy(viThreadStack, p, sizeof(viThreadStack)); p += sizeof(viThreadStack);
+        __builtin_memcpy(&viEventQueue, p, sizeof(viEventQueue)); p += sizeof(viEventQueue);
+        __builtin_memcpy(viEventBuf, p, sizeof(viEventBuf)); p += sizeof(viEventBuf);
+        __builtin_memcpy(&viRetraceMsg, p, sizeof(viRetraceMsg)); p += sizeof(viRetraceMsg);
+        __builtin_memcpy(&viCounterMsg, p, sizeof(viCounterMsg)); p += sizeof(viCounterMsg);
+        __builtin_memcpy(&s_vimgr_retrace, p, sizeof(s_vimgr_retrace));
+    }
+    *io_len = need;
+    return 0;
 }
 
