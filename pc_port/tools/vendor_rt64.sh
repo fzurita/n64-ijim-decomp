@@ -164,6 +164,13 @@ fi
 if [ -f "$ROOT/patches/rt64_padlock.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_padlock.patch"
 fi
+# Apply the IJIM texrect_subpixel patch (avoid full-scanline vFractionOffset
+# skip in RDP::drawRect when uly has fractional 10.2 bits, which clipped
+# row 0..1 of tight HUD action prompt sprites like backdrop/a_3 'HANG').
+# Applied LAST; failure here is loud.
+if [ -f "$ROOT/patches/rt64_texrect_subpixel.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_texrect_subpixel.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
