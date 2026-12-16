@@ -501,9 +501,12 @@ static void msx_update_base_vol(int32_t *base_vol, uint32_t voice_mask,
                 base_vol[k] += msx_s16(ptr_24, i * 8u + k * 2u);
         }
     }
-    /* Apply 3% DC-offset decay matching MusyX ucode (0xF850 / 0x10000). */
+    /* Apply 3% DC-offset decay matching MusyX ucode (0xF850 / 0x10000).
+     * Divide toward zero rather than arithmetic right shift so small negative
+     * residuals (-32..-1) decay all the way to 0 instead of sticking at -32
+     * and feeding a permanent DC bias into the reverb circular buffer. */
     for (unsigned k = 0; k < 4u; ++k)
-        base_vol[k] = (int32_t)(((int64_t)base_vol[k] * 0x0000f850LL) >> 16);
+        base_vol[k] = (int32_t)(((int64_t)base_vol[k] * 0x0000f850LL) / 65536LL);
 }
 
 static void msx_init_subframes_v2(msx_state_t *st)
@@ -717,18 +720,16 @@ static void msx_interleave_stage_v2(msx_state_t *st, uint16_t mask_16,
     int16_t subframe[MSX_FRAMES];
     memset(subframe, 0, sizeof(subframe));
 
-    /* [audcmp fix] The mixer scratch (previous cc0/reverb subframe) FOLDS
-     * INTO the voice-stage L/R planes additively (L+=v, R-=v, Dolby DPL
-     * surround extraction); it must NOT overwrite them. Overwriting (the
-     * previous behavior) discarded the direct voice signal whenever the
-     * rec's own studio pair was not among the mixed pairs, costing ~2x
-     * RMS level vs recomp (measured: buf0-250 RMS 352 vs 1023 recomp;
-     * additive fold: 704). */
+    /* Initialize L/R from the previous surround scratch subframe (+v / -v)
+     * matching MusyX v2 RSP interleave_stage_v2: the current studio's L/R
+     * planes were already written to out_studio above and are mixed in once
+     * via src_pairs[k] below (accumulating onto st->left/right here doubled
+     * studio 0 by +6 dB and clipped peaks vs retail/recomp). */
     if (scratch) {
         for (unsigned i = 0; i < MSX_FRAMES; ++i) {
             int16_t v = msx_s16(scratch, i * 2u);
-            st->left[i]  = msx_clamp_s16((int32_t)st->left[i] + v);
-            st->right[i] = msx_clamp_s16((int32_t)st->right[i] - v);
+            st->left[i]  = v;
+            st->right[i] = msx_clamp_s16(-(int32_t)v);
         }
     } else {
         memset(st->left, 0, sizeof(st->left));

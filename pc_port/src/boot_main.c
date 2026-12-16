@@ -3744,6 +3744,7 @@ int main(int argc, char **argv)
 #endif
     const char *elf = NULL, *shot = NULL;
     int seconds = 30;
+    int cli_ram_mb = 0;
     uint64_t frames = 0;
     if (getenv("IJIM_REALTIME") && getenv("IJIM_REALTIME")[0] == '1')
         g_realtime_pace = 1;
@@ -3752,6 +3753,10 @@ int main(int argc, char **argv)
             elf = argv[i] + 6;
         else if (!strncmp(argv[i], "--rom=", 6))
             g_rom = argv[i] + 6;
+        else if (!strncmp(argv[i], "--ram=", 6)) {
+            int v = atoi(argv[i] + 6);
+            if (v == 4 || v == 8) cli_ram_mb = v;
+        }
         else if (!strncmp(argv[i], "--seconds=", 10))
             seconds = atoi(argv[i] + 10);
         else if (!strncmp(argv[i], "--frames=", 9))
@@ -3901,8 +3906,10 @@ int main(int argc, char **argv)
         const char *ms = getenv("PC_BOOT_MEMSIZE");
         if (ms)
             memsize = (uint32_t)strtoul(ms, NULL, 0);
+        else if (cli_ram_mb != 0)
+            memsize = (cli_ram_mb == 8) ? 0x800000u : 0x400000u;
         else if (pc_config_get()->ram_mb == 8)
-            memsize = 0x800000u; /* [ws5Pack] config tier (env wins) */
+            memsize = 0x800000u; /* [ws5Pack] config tier (env/cli win) */
         *(volatile uint32_t *)(uintptr_t)0x80000318u = memsize;
         if (pc_verbose()) fprintf(stderr, "[boot] seeded boot_type_flag_w @0x80000318 = 0x%08x "
                         "(IPL3 RAM-size cell; EntryPoint skipped on host)\n",
