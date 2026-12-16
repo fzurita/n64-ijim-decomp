@@ -155,6 +155,8 @@ static void cfg_apply_kv(pc_config_t *c, const char *k, const char *v)
     else if (!strcmp(k, "verbose")) c->verbose = iv != 0;
     else if (!strcmp(k, "show_stats")) c->show_stats = iv != 0;
     else if (!strcmp(k, "device_mode")) c->device_mode = (iv != 0) ? 1 : 0;
+    else if (!strcmp(k, "state_slot"))
+        c->state_slot = (iv < 0) ? 0 : (iv > 9) ? 9 : iv;
     else if (!strcmp(k, "eeprom_path"))
         snprintf(c->eeprom_path, sizeof(c->eeprom_path), "%s", v);
     else if (!strcmp(k, "pak_path"))
@@ -309,10 +311,12 @@ int pc_config_save(void)
     fprintf(f, "# precedence: env > this file > built-in defaults\n");
     fprintf(f, "window_width=%d\nwindow_height=%d\nfullscreen=%d\n"
             "widescreen=%d\nram_mb=%d\naudio_volume=%d\naudio_mute=%d\n"
-            "saves_enabled=%d\nverbose=%d\nshow_stats=%d\ndevice_mode=%d\n",
+            "saves_enabled=%d\nverbose=%d\nshow_stats=%d\ndevice_mode=%d\n"
+            "state_slot=%d\n",
             g_cfg.width, g_cfg.height, g_cfg.fullscreen, g_cfg.widescreen,
             g_cfg.ram_mb, g_cfg.volume, g_cfg.mute, g_cfg.saves_on,
-            g_cfg.verbose, g_cfg.show_stats, g_cfg.device_mode);
+            g_cfg.verbose, g_cfg.show_stats, g_cfg.device_mode,
+            (g_cfg.state_slot < 0) ? 0 : (g_cfg.state_slot > 9) ? 9 : g_cfg.state_slot);
     if (g_cfg.eeprom_path[0])
         fprintf(f, "eeprom_path=%s\n", g_cfg.eeprom_path);
     if (g_cfg.pak_path[0])
