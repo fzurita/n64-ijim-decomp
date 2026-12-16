@@ -149,6 +149,7 @@ add_library(pc_substrate STATIC
   src/hle/pc_cache_range.c
   src/hle/pc_hle_spdma.c
   src/hle/pc_persistence.c
+  src/hle/pc_savestate.c
 )
 target_include_directories(pc_substrate PUBLIC include)
 target_link_libraries(pc_substrate PUBLIC m)

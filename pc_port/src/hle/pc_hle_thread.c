@@ -465,6 +465,8 @@ int pc_hle_virtual_inject_enabled(void)
 
 extern int pc_virtual_advance_next_event(void) __attribute__((weak));
 extern int pc_virtual_target_reached(void) __attribute__((weak));
+extern int pc_state_request_pending(void) __attribute__((weak));
+extern void pc_state_service_pending(void) __attribute__((weak));
 
 int pc_hle_fiber_mode_active(void)
 {
@@ -1293,6 +1295,12 @@ static void fiber_dispatch_from(reg_t *from)
             fiber_reap_dead_stack();
             return;
         }
+        if (!tok_tls_in_service && pc_state_request_pending &&
+            pc_state_request_pending()) {
+            pc_fiber_switch(from ? from->fiber_ctx : g_dead_ctx, g_sched_ctx);
+            fiber_reap_dead_stack();
+            return;
+        }
         if (!tok_tls_in_service && pc_virtual_service_due &&
             pc_virtual_service_due() && svc_tries < 8) {
             svc_tries++;
@@ -1407,23 +1415,45 @@ void pc_hle_fiber_run(void)
             }
             break;
         }
+        if (winner->tok_state == 4) winner->revoke_field = 0;
         g_tok_owner = winner;
         winner->tok_state = 2;
+        tok_cpu_begin(winner); /* [cpucharge] fiber-slice stamp */
         winner->acquire_ready = 0;
         winner->posted_yielded = 0;
         winner->grant_field = g_tok_field;
+        if (winner->park_kind == 1 && winner->park_mq &&
+            (int32_t)((const volatile uint32_t *)winner->park_mq)[2] > 0) {
+            mq_cons_record(winner->park_mq, winner, g_tok_field);
+            winner->wait_mq = NULL;
+            winner->wait_kind = 0;
+        }
         winner->park_mq = NULL;
         winner->park_kind = 0;
         *(volatile uint32_t *)(uintptr_t)0x40047a00u =
             (uint32_t)(uintptr_t)winner->thread;
         winner->tr_grants++;
-        winner->tr_runlen = 1;
+        if (winner->tr_last_release == 1 || winner->tr_last_release == 0)
+            winner->tr_runlen = 1;
+        else if (++winner->tr_runlen > winner->tr_runlen_max)
+            winner->tr_runlen_max = winner->tr_runlen;
         g_virt_tick++;
         g_tok_switches++;
+        g_quantum_epoch++;
         pc_hle_set_current_thread(winner->thread);
         g_tls_self_reg = winner;
         pc_hle_status_set(winner->saved_sr);
         pc_fiber_switch(g_sched_ctx, winner->fiber_ctx);
+        if (pc_state_request_pending && pc_state_request_pending()) {
+            fiber_reap_dead_stack();
+            g_tok_owner = NULL;
+            g_tls_self_reg = NULL;
+            pc_hle_set_current_thread(NULL);
+            if (pc_state_service_pending)
+                pc_state_service_pending();
+            svc_tries = 0;
+            continue;
+        }
         break; /* returned here when target VI reached or !g_run */
     }
     fiber_reap_dead_stack();
@@ -2972,6 +3002,489 @@ void os_set_thread_pri(void *t, int pri)
 }
 
 void os_thread_dequeue(void *queue, void *t) { (void)queue; (void)t; }
+
+/* ---- [pcState] Cooperative fiber scheduler + stack pool save/restore ----- */
+
+uint64_t pc_hle_fiber_code_anchor(void)
+{
+    return (uint64_t)(uintptr_t)&pc_fiber_switch;
+}
+
+static void *low_stack_alloc_fixed(int slot)
+{
+    if (slot < 0 || slot >= PC_LOW_STACK_SLOTS)
+        return NULL;
+    uintptr_t addr = (uintptr_t)PC_LOW_STACK_BASE +
+                     (uintptr_t)slot * (uintptr_t)PC_LOW_STACK_SIZE;
+    pthread_mutex_lock(&g_low_stack_mu);
+    if (g_low_stack_used[slot]) {
+        pthread_mutex_unlock(&g_low_stack_mu);
+        return (void *)addr;
+    }
+#ifdef _WIN32
+    void *p = NULL;
+    if (g_low_stack_reserved[slot]) {
+        void *c = VirtualAlloc((LPVOID)(addr + PC_LOW_STACK_GUARD),
+                               PC_LOW_STACK_SIZE - PC_LOW_STACK_GUARD,
+                               MEM_COMMIT, PAGE_READWRITE);
+        if (c) p = (void *)addr;
+    } else {
+        p = VirtualAlloc((LPVOID)addr, PC_LOW_STACK_SIZE,
+                         MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+        if (p && p == (LPVOID)addr) {
+            DWORD old_prot = 0;
+            if (!VirtualProtect(p, PC_LOW_STACK_GUARD, PAGE_NOACCESS, &old_prot)) {
+                VirtualFree(p, 0, MEM_RELEASE);
+                p = NULL;
+            }
+        } else if (p) {
+            VirtualFree(p, 0, MEM_RELEASE);
+            p = NULL;
+        }
+    }
+#else
+    void *p = mmap((void *)addr, PC_LOW_STACK_SIZE,
+                   PROT_READ | PROT_WRITE,
+                   MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE,
+                   -1, 0);
+    if (p == MAP_FAILED) {
+        p = NULL;
+    } else if (mprotect(p, PC_LOW_STACK_GUARD, PROT_NONE) != 0) {
+        munmap(p, PC_LOW_STACK_SIZE);
+        p = NULL;
+    }
+#endif
+    if (p)
+        g_low_stack_used[slot] = 1;
+    pthread_mutex_unlock(&g_low_stack_mu);
+    return p;
+}
+
+typedef struct {
+    uint64_t thread;
+    uint64_t entry;
+    uint64_t arg;
+    int32_t  pri;
+    int32_t  spawned;
+    int32_t  destroyed;
+    int32_t  exited;
+    uint32_t seq;
+    uint32_t noblock_misses;
+    uint64_t ready_seq;
+    int32_t  idle_yielded;
+    int32_t  tok_state;
+    uint64_t park_mq;
+    int32_t  park_kind;
+    int32_t  posted_yielded;
+    uint64_t park_field0;
+    uint64_t grant_field;
+    uint64_t tr_grants, tr_parks, tr_yields, tr_quantum_yields;
+    uint64_t tr_runlen, tr_runlen_max;
+    int32_t  tr_last_release;
+    int32_t  wait_kind;
+    uint64_t tr_park_fields_total;
+    uint64_t holder;
+    uint64_t wait_mq;
+    uint64_t wait_ticket;
+    uint64_t wait_field0;
+    int32_t  acquire_ready;
+    int32_t  low_stack_slot;
+    uint64_t low_stack_base;
+    uint64_t revoke_field;
+    uint64_t revoke_switches;
+    int32_t  revoke_traced;
+    uint32_t fg_seq;
+    int32_t  ai_slice;
+    uint32_t saved_sr;
+    uint64_t ai_slice_tick0;
+    uint64_t ai_slice_wall0;
+    uint64_t ai_slice_snap0;
+    uint64_t ai_slice_due;
+    uint64_t ai_slice_grants0;
+    uint64_t cpu_carry;
+    uint32_t fiber_ctx_n;
+    uint32_t pad0;
+    uint64_t fiber_ctx[32];
+} pc_reg_wire_t;
+
+typedef struct {
+    uint64_t mq;
+    int32_t  who_idx;
+    uint32_t pad0;
+    uint64_t field;
+} pc_mq_cons_wire_t;
+
+typedef struct {
+    uint32_t nreg;
+    uint32_t created;
+    uint32_t started;
+    uint32_t tok_seqctr;
+    uint32_t mq_cons_next;
+    uint32_t hle_created;
+    uint32_t hle_started;
+    uint32_t stack_count;
+    uint64_t tok_field;
+    uint64_t ready_seq_ctr;
+    uint64_t tok_switches, tok_parks, tok_quantum, tok_valve, tok_waits, tok_revoke;
+    uint64_t quantum_epoch, quantum_clean_epoch;
+    uint64_t live_fiber_mask;
+    uint64_t virt_tick;
+    uint64_t ai_last_due;
+    uint64_t ai_reg_tick;
+    uint64_t snap_jump_total;
+    uint64_t cpu_pending_ticks;
+    uint64_t wait_ticket_ctr;
+    uint8_t  low_stack_used[PC_LOW_STACK_SLOTS];
+    pc_mq_cons_wire_t mq_cons[64];
+} pc_thread_hdr_wire_t;
+
+typedef struct {
+    uint32_t slot;
+    uint32_t lo_off;
+    uint32_t byte_len;
+    uint32_t pad0;
+} pc_stack_chunk_wire_t;
+
+#ifdef _WIN32
+#define PC_STATE_FIBER_CTX_N   32u
+#define PC_STATE_FIBER_RSP_IDX 8u
+#else
+#define PC_STATE_FIBER_CTX_N   8u
+#define PC_STATE_FIBER_RSP_IDX 6u
+#endif
+
+int pc_hle_thread_state_save(uint8_t **out_buf, size_t *out_len)
+{
+    if (!out_buf || !out_len || !g_in_fiber_loop)
+        return -1;
+    fiber_reap_dead_stack();
+
+    pc_thread_hdr_wire_t hdr;
+    memset(&hdr, 0, sizeof(hdr));
+    hdr.nreg = (uint32_t)g_nreg;
+    hdr.created = g_created;
+    hdr.started = g_started;
+    hdr.tok_seqctr = g_tok_seqctr;
+    hdr.mq_cons_next = (uint32_t)g_mq_cons_next;
+    hdr.hle_created = pc_hle_thread_created_count;
+    hdr.hle_started = pc_hle_thread_started_count;
+    hdr.tok_field = g_tok_field;
+    hdr.ready_seq_ctr = g_ready_seq_ctr;
+    hdr.tok_switches = g_tok_switches;
+    hdr.tok_parks = g_tok_parks;
+    hdr.tok_quantum = g_tok_quantum;
+    hdr.tok_valve = g_tok_valve;
+    hdr.tok_waits = g_tok_waits;
+    hdr.tok_revoke = g_tok_revoke;
+    hdr.quantum_epoch = g_quantum_epoch;
+    hdr.quantum_clean_epoch = g_quantum_clean_epoch;
+    hdr.live_fiber_mask = g_live_fiber_mask;
+    hdr.virt_tick = g_virt_tick;
+    hdr.ai_last_due = g_ai_last_due;
+    hdr.ai_reg_tick = g_ai_reg_tick;
+    hdr.snap_jump_total = g_snap_jump_total;
+    hdr.cpu_pending_ticks = g_cpu_pending_ticks;
+    hdr.wait_ticket_ctr = g_wait_ticket_ctr;
+    memcpy(hdr.low_stack_used, g_low_stack_used, sizeof(hdr.low_stack_used));
+    for (int i = 0; i < 64; i++) {
+        hdr.mq_cons[i].mq = (uint64_t)(uintptr_t)g_mq_cons[i].mq;
+        hdr.mq_cons[i].who_idx = g_mq_cons[i].who ? (int32_t)(g_mq_cons[i].who - g_reg) : -1;
+        hdr.mq_cons[i].field = g_mq_cons[i].field;
+    }
+
+    pc_stack_chunk_wire_t chunks[PC_LOW_STACK_SLOTS];
+    uint32_t nchunks = 0;
+    size_t stack_bytes_total = 0;
+    for (int s = 0; s < PC_LOW_STACK_SLOTS; s++) {
+        if (!g_low_stack_used[s])
+            continue;
+        uintptr_t sbase = (uintptr_t)PC_LOW_STACK_BASE + (uintptr_t)s * (uintptr_t)PC_LOW_STACK_SIZE;
+        uintptr_t stop = sbase + (uintptr_t)PC_LOW_STACK_SIZE;
+        uintptr_t rsp = 0;
+        for (int i = 0; i < g_nreg; i++) {
+            if (g_reg[i].low_stack_slot == s && g_reg[i].low_stack_base == (void *)sbase &&
+                !g_reg[i].exited && !g_reg[i].destroyed) {
+                rsp = (uintptr_t)g_reg[i].fiber_ctx[PC_STATE_FIBER_RSP_IDX];
+                break;
+            }
+        }
+        uintptr_t lo;
+        if (rsp > sbase + PC_LOW_STACK_GUARD && rsp <= stop) {
+            lo = (rsp > sbase + PC_LOW_STACK_GUARD + 1024u)
+               ? ((rsp - 1024u) & ~(uintptr_t)4095u)
+               : (sbase + PC_LOW_STACK_GUARD);
+            if (lo < sbase + PC_LOW_STACK_GUARD)
+                lo = sbase + PC_LOW_STACK_GUARD;
+        } else {
+            lo = stop - 16384u;
+        }
+        uint32_t lo_off = (uint32_t)(lo - sbase);
+        uint32_t blen = (uint32_t)(stop - lo);
+        chunks[nchunks].slot = (uint32_t)s;
+        chunks[nchunks].lo_off = lo_off;
+        chunks[nchunks].byte_len = blen;
+        chunks[nchunks].pad0 = 0;
+        nchunks++;
+        stack_bytes_total += blen;
+    }
+    hdr.stack_count = nchunks;
+
+    size_t total = sizeof(hdr) + (size_t)g_nreg * sizeof(pc_reg_wire_t)
+                 + (size_t)nchunks * sizeof(pc_stack_chunk_wire_t) + stack_bytes_total;
+    uint8_t *buf = (uint8_t *)malloc(total);
+    if (!buf)
+        return -1;
+    uint8_t *p = buf;
+    memcpy(p, &hdr, sizeof(hdr)); p += sizeof(hdr);
+
+    for (int i = 0; i < g_nreg; i++) {
+        const reg_t *r = &g_reg[i];
+        pc_reg_wire_t w;
+        memset(&w, 0, sizeof(w));
+        w.thread = (uint64_t)(uintptr_t)r->thread;
+        w.entry = (uint64_t)(uintptr_t)r->entry;
+        w.arg = (uint64_t)(uintptr_t)r->arg;
+        w.pri = r->pri;
+        w.spawned = r->spawned;
+        w.destroyed = r->destroyed;
+        w.exited = r->exited;
+        w.seq = r->seq;
+        w.noblock_misses = r->noblock_misses;
+        w.ready_seq = r->ready_seq;
+        w.idle_yielded = r->idle_yielded;
+        w.tok_state = r->tok_state;
+        w.park_mq = (uint64_t)(uintptr_t)r->park_mq;
+        w.park_kind = r->park_kind;
+        w.posted_yielded = r->posted_yielded;
+        w.park_field0 = r->park_field0;
+        w.grant_field = r->grant_field;
+        w.tr_grants = r->tr_grants;
+        w.tr_parks = r->tr_parks;
+        w.tr_yields = r->tr_yields;
+        w.tr_quantum_yields = r->tr_quantum_yields;
+        w.tr_runlen = r->tr_runlen;
+        w.tr_runlen_max = r->tr_runlen_max;
+        w.tr_last_release = r->tr_last_release;
+        w.wait_kind = r->wait_kind;
+        w.tr_park_fields_total = r->tr_park_fields_total;
+        w.holder = (uint64_t)(uintptr_t)r->holder;
+        w.wait_mq = (uint64_t)(uintptr_t)r->wait_mq;
+        w.wait_ticket = r->wait_ticket;
+        w.wait_field0 = r->wait_field0;
+        w.acquire_ready = r->acquire_ready;
+        w.low_stack_slot = r->low_stack_slot;
+        w.low_stack_base = (uint64_t)(uintptr_t)r->low_stack_base;
+        w.revoke_field = r->revoke_field;
+        w.revoke_switches = r->revoke_switches;
+        w.revoke_traced = r->revoke_traced;
+        w.fg_seq = r->fg_seq;
+        w.ai_slice = r->ai_slice;
+        w.saved_sr = r->saved_sr;
+        w.ai_slice_tick0 = r->ai_slice_tick0;
+        w.ai_slice_wall0 = r->ai_slice_wall0;
+        w.ai_slice_snap0 = r->ai_slice_snap0;
+        w.ai_slice_due = r->ai_slice_due;
+        w.ai_slice_grants0 = r->ai_slice_grants0;
+        w.cpu_carry = r->cpu_carry;
+        w.fiber_ctx_n = PC_STATE_FIBER_CTX_N;
+        memcpy(w.fiber_ctx, r->fiber_ctx, PC_STATE_FIBER_CTX_N * sizeof(uint64_t));
+        memcpy(p, &w, sizeof(w)); p += sizeof(w);
+    }
+
+    for (uint32_t c = 0; c < nchunks; c++) {
+        memcpy(p, &chunks[c], sizeof(chunks[c])); p += sizeof(chunks[c]);
+        uintptr_t sbase = (uintptr_t)PC_LOW_STACK_BASE +
+                          (uintptr_t)chunks[c].slot * (uintptr_t)PC_LOW_STACK_SIZE;
+        memcpy(p, (const void *)(sbase + chunks[c].lo_off), chunks[c].byte_len);
+        p += chunks[c].byte_len;
+    }
+
+    *out_buf = buf;
+    *out_len = total;
+    return 0;
+}
+
+int pc_hle_thread_state_load(const uint8_t *buf, size_t len)
+{
+    if (!buf || len < sizeof(pc_thread_hdr_wire_t) || !g_in_fiber_loop)
+        return -1;
+    pc_thread_hdr_wire_t hdr;
+    memcpy(&hdr, buf, sizeof(hdr));
+    if (hdr.nreg > PC_MAX_THREADS || hdr.stack_count > PC_LOW_STACK_SLOTS)
+        return -1;
+    size_t pos = sizeof(hdr) + (size_t)hdr.nreg * sizeof(pc_reg_wire_t);
+    if (pos > len)
+        return -1;
+
+    /* Pass 1: validate all reg entries & stack chunks before mutating live state. */
+    const uint8_t *reg_base = buf + sizeof(hdr);
+    for (uint32_t i = 0; i < hdr.nreg; i++) {
+        pc_reg_wire_t w;
+        memcpy(&w, reg_base + (size_t)i * sizeof(w), sizeof(w));
+        if (w.fiber_ctx_n != PC_STATE_FIBER_CTX_N)
+            return -1;
+        if (w.low_stack_slot < -1 || w.low_stack_slot >= PC_LOW_STACK_SLOTS)
+            return -1;
+    }
+    pc_stack_chunk_wire_t chunks[PC_LOW_STACK_SLOTS];
+    size_t chunk_data_off[PC_LOW_STACK_SLOTS];
+    uint8_t want_slot[PC_LOW_STACK_SLOTS];
+    memset(want_slot, 0, sizeof(want_slot));
+    for (uint32_t c = 0; c < hdr.stack_count; c++) {
+        if (pos + sizeof(pc_stack_chunk_wire_t) > len)
+            return -1;
+        memcpy(&chunks[c], buf + pos, sizeof(chunks[c]));
+        pos += sizeof(chunks[c]);
+        if (chunks[c].slot >= PC_LOW_STACK_SLOTS)
+            return -1;
+        if (chunks[c].lo_off < PC_LOW_STACK_GUARD ||
+            (uint64_t)chunks[c].lo_off + chunks[c].byte_len > PC_LOW_STACK_SIZE)
+            return -1;
+        if (pos + chunks[c].byte_len > len)
+            return -1;
+        chunk_data_off[c] = pos;
+        want_slot[chunks[c].slot] = 1;
+        pos += chunks[c].byte_len;
+    }
+
+    /* Pass 2: ensure all required fiber stack slots are mapped at fixed VAs. */
+    uint8_t newly_alloc[PC_LOW_STACK_SLOTS];
+    memset(newly_alloc, 0, sizeof(newly_alloc));
+    for (uint32_t c = 0; c < hdr.stack_count; c++) {
+        int s = (int)chunks[c].slot;
+        if (!g_low_stack_used[s]) {
+            if (!low_stack_alloc_fixed(s)) {
+                for (int k = 0; k < PC_LOW_STACK_SLOTS; k++) {
+                    if (newly_alloc[k]) {
+                        void *b = (void *)((uintptr_t)PC_LOW_STACK_BASE +
+                                           (uintptr_t)k * (uintptr_t)PC_LOW_STACK_SIZE);
+                        low_stack_free(b, k);
+                    }
+                }
+                return -1;
+            }
+            newly_alloc[s] = 1;
+        }
+    }
+
+    /* Pass 3: commit restore (cannot fail from here on). */
+    fiber_reap_dead_stack();
+    for (int s = 0; s < PC_LOW_STACK_SLOTS; s++) {
+        if (g_low_stack_used[s] && !want_slot[s]) {
+            void *b = (void *)((uintptr_t)PC_LOW_STACK_BASE +
+                               (uintptr_t)s * (uintptr_t)PC_LOW_STACK_SIZE);
+            low_stack_free(b, s);
+        }
+    }
+    for (uint32_t c = 0; c < hdr.stack_count; c++) {
+        uintptr_t sbase = (uintptr_t)PC_LOW_STACK_BASE +
+                          (uintptr_t)chunks[c].slot * (uintptr_t)PC_LOW_STACK_SIZE;
+        memcpy((void *)(sbase + chunks[c].lo_off),
+               buf + chunk_data_off[c], chunks[c].byte_len);
+    }
+
+    g_nreg = (int)hdr.nreg;
+    g_created = hdr.created;
+    g_started = hdr.started;
+    g_tok_seqctr = hdr.tok_seqctr;
+    g_mq_cons_next = (int)(hdr.mq_cons_next & 63u);
+    pc_hle_thread_created_count = hdr.hle_created;
+    pc_hle_thread_started_count = hdr.hle_started;
+    g_tok_field = hdr.tok_field;
+    g_ready_seq_ctr = hdr.ready_seq_ctr;
+    g_tok_switches = (unsigned long)hdr.tok_switches;
+    g_tok_parks = (unsigned long)hdr.tok_parks;
+    g_tok_quantum = (unsigned long)hdr.tok_quantum;
+    g_tok_valve = (unsigned long)hdr.tok_valve;
+    g_tok_waits = (unsigned long)hdr.tok_waits;
+    g_tok_revoke = (unsigned long)hdr.tok_revoke;
+    g_quantum_epoch = hdr.quantum_epoch;
+    g_quantum_clean_epoch = hdr.quantum_clean_epoch;
+    g_live_fiber_mask = hdr.live_fiber_mask;
+    g_virt_tick = hdr.virt_tick;
+    g_ai_last_due = hdr.ai_last_due;
+    g_ai_reg_tick = hdr.ai_reg_tick;
+    g_snap_jump_total = hdr.snap_jump_total;
+    g_cpu_pending_ticks = hdr.cpu_pending_ticks;
+    g_wait_ticket_ctr = hdr.wait_ticket_ctr;
+    for (int i = 0; i < 64; i++) {
+        g_mq_cons[i].mq = (void *)(uintptr_t)hdr.mq_cons[i].mq;
+        g_mq_cons[i].who = (hdr.mq_cons[i].who_idx >= 0 && hdr.mq_cons[i].who_idx < PC_MAX_THREADS)
+                         ? &g_reg[hdr.mq_cons[i].who_idx] : NULL;
+        g_mq_cons[i].field = hdr.mq_cons[i].field;
+    }
+
+    for (uint32_t i = 0; i < hdr.nreg; i++) {
+        reg_t *r = &g_reg[i];
+        pc_reg_wire_t w;
+        memcpy(&w, reg_base + (size_t)i * sizeof(w), sizeof(w));
+        r->thread = (void *)(uintptr_t)w.thread;
+        r->entry = (pc_thread_entry_t)(uintptr_t)w.entry;
+        r->arg = (void *)(uintptr_t)w.arg;
+        r->pri = w.pri;
+        r->spawned = w.spawned;
+        r->destroyed = w.destroyed;
+        r->exited = w.exited;
+        r->seq = w.seq;
+        r->noblock_misses = w.noblock_misses;
+        r->ready_seq = w.ready_seq;
+        r->idle_yielded = w.idle_yielded;
+        r->tok_state = w.tok_state;
+        r->park_mq = (void *)(uintptr_t)w.park_mq;
+        r->park_kind = w.park_kind;
+        r->posted_yielded = w.posted_yielded;
+        r->park_field0 = w.park_field0;
+        r->grant_field = w.grant_field;
+        r->tr_grants = w.tr_grants;
+        r->tr_parks = w.tr_parks;
+        r->tr_yields = w.tr_yields;
+        r->tr_quantum_yields = w.tr_quantum_yields;
+        r->tr_runlen = w.tr_runlen;
+        r->tr_runlen_max = w.tr_runlen_max;
+        r->tr_last_release = w.tr_last_release;
+        r->wait_kind = w.wait_kind;
+        r->tr_park_fields_total = w.tr_park_fields_total;
+        r->holder = (void *)(uintptr_t)w.holder;
+        r->wait_mq = (void *)(uintptr_t)w.wait_mq;
+        r->wait_ticket = w.wait_ticket;
+        r->wait_field0 = w.wait_field0;
+        r->acquire_ready = w.acquire_ready;
+        r->low_stack_slot = w.low_stack_slot;
+        r->low_stack_base = (void *)(uintptr_t)w.low_stack_base;
+        r->revoke_field = w.revoke_field;
+        r->revoke_switches = (unsigned long)w.revoke_switches;
+        r->revoke_traced = w.revoke_traced;
+        r->fg_seq = w.fg_seq;
+        r->ai_slice = w.ai_slice;
+        r->saved_sr = w.saved_sr;
+        r->ai_slice_tick0 = w.ai_slice_tick0;
+        r->ai_slice_wall0 = w.ai_slice_wall0;
+        r->ai_slice_snap0 = w.ai_slice_snap0;
+        r->ai_slice_due = w.ai_slice_due;
+        r->ai_slice_grants0 = w.ai_slice_grants0;
+        r->cpu_t0 = 0;
+        r->cpu_carry = w.cpu_carry;
+        r->join_wait = 0;
+        memcpy(r->fiber_ctx, w.fiber_ctx, PC_STATE_FIBER_CTX_N * sizeof(uint64_t));
+    }
+    for (int i = (int)hdr.nreg; i < PC_MAX_THREADS; i++) {
+        reg_t *r = &g_reg[i];
+        r->thread = NULL;
+        r->entry = NULL;
+        r->arg = NULL;
+        r->spawned = 0;
+        r->destroyed = 0;
+        r->exited = 0;
+        r->tok_state = 0;
+        r->low_stack_slot = -1;
+        r->low_stack_base = NULL;
+    }
+
+    g_tok_owner = NULL;
+    g_tls_self_reg = NULL;
+    pc_hle_set_current_thread(NULL);
+    return 0;
+}
 
 /* CamelCase libultra aliases for the 252 unified retail TUs. */
 void osCreateThread(void *t, int id, pc_thread_entry_t entry, void *arg,

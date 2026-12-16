@@ -54,6 +54,8 @@ int  pc_interactive_paused(void);
  * guest DAC rate Hz (0 = unknown, stream keeps last/48000 default).
  * No-op when audio not armed (IJIM_AUDIO=0 or init refused). */
 void pc_interactive_audio_feed(uint32_t dram_phys, uint32_t len, uint32_t rate_hz);
+/* Flush queued SDL audio samples (called on save-state load). */
+void pc_interactive_audio_clear(void);
 void pc_interactive_shutdown(void);
 /* 1 when this build+runtime armed interactive mode at all. */
 int  pc_interactive_armed(void);

@@ -128,6 +128,16 @@ extern int32_t drive_entry_stored_size(int32_t slot, const char *name);
 /* Reconstruct full path (e.g. "level/l00/wrld" or "txt_frontend") from a
  * live drive handle by walking its DriveSlot TOC cleanly (lock-free, works
  * for both sync and async opens). */
+/* [pcPortPerf] Per-fd cache keyed on (image_buf, file): eliminates O(idx)
+ * DirNode tree scan on sequential reads from the same open ROM handle.
+ * File-static so save-state restore can invalidate stale cached paths. */
+static struct {
+    uint32_t image_buf;
+    uint32_t file;
+    char path[96];
+    uint8_t len;
+} s_fd_cache[16];
+
 static int fd_resolve_path(int32_t fd, char *out, size_t out_sz)
 {
     if (fd < 0 || fd >= 16) return 0;
@@ -136,14 +146,6 @@ static int fd_resolve_path(int32_t fd, char *out, size_t out_sz)
     const pc_drive_slot_t *ds = &drive_slot_entries[h->slot_idx];
     if (!ds->active || !ds->image_buf || !h->file) return 0;
     if (h->file < ds->image_buf) return 0;
-    /* [pcPortPerf] Per-fd cache keyed on (image_buf, file): eliminates O(idx)
-     * DirNode tree scan on sequential reads from the same open ROM handle. */
-    static struct {
-        uint32_t image_buf;
-        uint32_t file;
-        char path[96];
-        uint8_t len;
-    } s_fd_cache[16];
     if (s_fd_cache[fd].file == h->file && s_fd_cache[fd].image_buf == ds->image_buf &&
         s_fd_cache[fd].len > 0) {
         size_t n = s_fd_cache[fd].len;
@@ -1513,4 +1515,49 @@ int32_t __wrap_jpeg_decode_tile(void *ctx, uint8_t *dst, uint8_t swizzle)
         }
     }
     return ret;
+}
+
+/* [pc_port state] Save/restore asset endian-conversion host state
+ * (tl_in_res_load TLS flag, in-flight g_dma_slots, and fd path cache). */
+int pc_asset_endian_state_rw(int save, void *buf, unsigned int *io_len)
+{
+    typedef struct {
+        int32_t in_res_load;
+        uint32_t pad0;
+        struct {
+            uint32_t cart_addr;
+            uint32_t len;
+            uint64_t buf;
+        } slots[8];
+    } asset_wire_t;
+    unsigned int need = (unsigned int)sizeof(asset_wire_t);
+    if (!buf) {
+        if (io_len) *io_len = need;
+        return 0;
+    }
+    if (!io_len || *io_len < need) return -1;
+    asset_wire_t w;
+    pthread_mutex_lock(&g_dma_mu);
+    if (save) {
+        memset(&w, 0, sizeof(w));
+        w.in_res_load = tl_in_res_load;
+        for (int i = 0; i < 8; i++) {
+            w.slots[i].cart_addr = g_dma_slots[i].cart_addr;
+            w.slots[i].len = g_dma_slots[i].len;
+            w.slots[i].buf = (uint64_t)(uintptr_t)g_dma_slots[i].buf;
+        }
+        memcpy(buf, &w, sizeof(w));
+    } else {
+        memcpy(&w, buf, sizeof(w));
+        tl_in_res_load = w.in_res_load;
+        for (int i = 0; i < 8; i++) {
+            g_dma_slots[i].cart_addr = w.slots[i].cart_addr;
+            g_dma_slots[i].len = w.slots[i].len;
+            g_dma_slots[i].buf = (uint8_t *)(uintptr_t)w.slots[i].buf;
+        }
+        memset(s_fd_cache, 0, sizeof(s_fd_cache));
+    }
+    pthread_mutex_unlock(&g_dma_mu);
+    *io_len = need;
+    return 0;
 }

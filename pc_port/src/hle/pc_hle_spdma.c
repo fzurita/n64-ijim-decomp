@@ -1041,3 +1041,45 @@ void pc_spdma_service_pending(void)
  * into pc_port_boot): the substrate archive is also linked into
  * pc_port_smoke, which has no pi_dma issuer to wrap. It calls
  * pc_spdma_service_pending() after the real issue returns. */
+
+/* [pc_port state] Save/restore SP DMA snapshot ring & counters. */
+int pc_spdma_state_rw(int save, void *buf, unsigned int *io_len)
+{
+    typedef struct {
+        uint32_t snap[SPDMAGBI_SNAP_MAX][3];
+        uint32_t snap_n;
+        uint32_t rd;
+        uint32_t wr;
+        uint32_t refused;
+        uint64_t pending_charge;
+    } spdma_wire_t;
+    unsigned int need = (unsigned int)sizeof(spdma_wire_t);
+    if (!buf) {
+        if (io_len) *io_len = need;
+        return 0;
+    }
+    if (!io_len || *io_len < need) return -1;
+    spdma_wire_t w;
+    pthread_mutex_lock(&s_lock);
+    if (save) {
+        memset(&w, 0, sizeof(w));
+        memcpy(w.snap, s_snap, sizeof(s_snap));
+        w.snap_n = s_snap_n;
+        w.rd = s_rd;
+        w.wr = s_wr;
+        w.refused = s_refused;
+        w.pending_charge = s_pending_charge;
+        memcpy(buf, &w, sizeof(w));
+    } else {
+        memcpy(&w, buf, sizeof(w));
+        memcpy(s_snap, w.snap, sizeof(s_snap));
+        s_snap_n = w.snap_n <= SPDMAGBI_SNAP_MAX ? w.snap_n : SPDMAGBI_SNAP_MAX;
+        s_rd = w.rd;
+        s_wr = w.wr;
+        s_refused = w.refused;
+        s_pending_charge = w.pending_charge;
+    }
+    pthread_mutex_unlock(&s_lock);
+    *io_len = need;
+    return 0;
+}

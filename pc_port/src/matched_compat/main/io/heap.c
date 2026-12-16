@@ -29,6 +29,17 @@ extern const char assert_fail_format_copy_buffer[];
 /* [pc_port] Track exact borrowed FB slice so release never uses stale coldtbl dims. */
 static u32 s_pc_tertiary_fb_base = 0;
 static u32 s_pc_tertiary_fb_size = 0;
+/* [pc_port state] Save/restore borrowed tertiary FB slice metadata. */
+void pc_state_heap_rw(int save, u32 *base, u32 *size)
+{
+    if (save) {
+        if (base) *base = s_pc_tertiary_fb_base;
+        if (size) *size = s_pc_tertiary_fb_size;
+    } else {
+        if (base) s_pc_tertiary_fb_base = *base;
+        if (size) s_pc_tertiary_fb_size = *size;
+    }
+}
 void heap_tertiary_region_lazy_build(void)
 {
   HeapDesc descs[8];

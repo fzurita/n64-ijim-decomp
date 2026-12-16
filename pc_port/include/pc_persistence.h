@@ -64,6 +64,12 @@ enum pc_persist_census_kind {
 
 /* Lazy singleton; parses env on first use. Safe to call repeatedly. */
 void pc_persist_init_once(void);
+/* Enable EEPROM by default in interactive mode (call before init_once). */
+void pc_persist_set_interactive_default(int on);
+/* Clear transient EEPROM busy counter (called on save-state load). */
+void pc_persist_reset_busy(void);
+/* Monotonic counter of completed EEPROM block writes (for UI save toast). */
+uint64_t pc_persist_eep_write_count(void);
 /* [menuParity] Storage-window introspection + explicit flush. */
 const char *pc_persist_eep_path(void);   /* "" when disabled */
 const char *pc_persist_pak_path(void);   /* "" when disabled */
