@@ -20,8 +20,8 @@
  * IJIM_EEPROM_PATH / IJIM_PAK_PATH is set to a path (the literal
  * values "off"/"none"/"0" force-disable that device), or IJIM_SAVES=1
  * selects both defaults under the shipped app's data dir convention
- * ($XDG_DATA_HOME/ijim, else ~/.local/share/ijim; Windows:
- * %LOCALAPPDATA%/ijim — mirrors front_end/ijim_gamedata_law.h).
+ * ($XDG_DATA_HOME/ijim_pc_port, else ~/.local/share/ijim_pc_port; Windows:
+ * %LOCALAPPDATA%/ijim_pc_port — kept separate from recomp's ijim dir).
  * IJIM_EEP_SIZE=512|2048 overrides the EEPROM device size (default:
  * existing file size when 512/2048, else 512 — IJ's cart is 4Kbit).
  *

@@ -128,13 +128,13 @@ static void default_data_dir(char *buf, size_t len)
 {
     const char *xdg = getenv("XDG_DATA_HOME");
     if (xdg && xdg[0]) {
-        snprintf(buf, len, "%s/ijim", xdg);
+        snprintf(buf, len, "%s/ijim_pc_port", xdg);
         return;
     }
 #ifdef _WIN32
     const char *local = getenv("LOCALAPPDATA");
     if (local && local[0]) {
-        snprintf(buf, len, "%s/ijim", local);
+        snprintf(buf, len, "%s/ijim_pc_port", local);
         return;
     }
     const char *home = getenv("USERPROFILE");
@@ -145,7 +145,7 @@ static void default_data_dir(char *buf, size_t len)
 #endif
     if (!home || !home[0])
         home = ".";
-    snprintf(buf, len, "%s/.local/share/ijim", home);
+    snprintf(buf, len, "%s/.local/share/ijim_pc_port", home);
 }
 
 static void census_atexit(void)
