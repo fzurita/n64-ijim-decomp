@@ -825,10 +825,10 @@ void sithAIUtil_AISetActiveWpntLayer(u32 flags)
 /* --- member 18: sithAIUtil_GetAIWaypointNum --- */
 
 
-s32 sithAIUtil_GetAIWaypointNum(F5_PTR_CELL(SithActiveAnimEntry) *ppWaypointObj) {
+s32 sithAIUtil_GetAIWaypointNum(F5_PTR_CELL(SithThing) *ppWaypointObj) {
     s32 i;
     for (i = 0; i < 0xA; i++) {
-        if (sithAIUtil_aWpntOwners[i].a == (F5_PTR_LOAD(ppWaypointObj, SithActiveAnimEntry))->control_ptr_view.h.task_register_u16) {
+        if (sithAIUtil_aWpntOwners[i].a == (F5_PTR_LOAD(ppWaypointObj, SithThing))->idx) {
             break;
         }
     }

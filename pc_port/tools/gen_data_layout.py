@@ -517,6 +517,13 @@ def main():
     # rs3d_lo_table_row_table (0x40048970, 17 x 20 B): { u8 val, u8 rgb[3], f32[3], u8 flags, u8 pad[3] }
     for _i in range(17):
         stamp_const(0x40048970 + _i * 20 + 0x04, 12, 4)
+    # rs3d_lo_mode_desc_table (0x40048ac4..0x40048c5c, 17 x 0x18 B): +0x14 mode_flags is u16 (not u32)
+    for _i in range((0x40048c5c - 0x40048ac4) // 0x18):
+        stamp_const(0x40048ac4 + _i * 0x18 + 0x14, 4, 2)
+    # Short ASCII strings whose C extern types are non-char structs/scalars:
+    # g_text_page_tag_prefix ("P____\0") and g_audio_f5_stream_tag ("f5\0")
+    stamp_const(0x410badec, 8, 1)
+    stamp_const(0x410be618, 8, 1)
 
     # 5. All C call-site string symbols -> width 1 up through trailing NUL padding
     for nm in sorted(str_syms):
