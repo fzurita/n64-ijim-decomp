@@ -2754,9 +2754,13 @@ int pc_hle_self_destroyed(void)
     return r && r->destroyed;
 }
 
+extern void pc_asset_endian_on_thread_destroy(void *thread_va) __attribute__((weak));
+
 void os_destroy_thread(void *t)
 {
     t = (void *)(uintptr_t)(uint32_t)(uintptr_t)t;
+    if (pc_asset_endian_on_thread_destroy)
+        pc_asset_endian_on_thread_destroy(t ? t : pc_hle_current_thread_va());
     pc_hle_token_maybe_quantum(); /* [tick-token] destroy is a switch point */
     reg_t *r;
     pthread_t host;

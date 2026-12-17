@@ -1124,7 +1124,63 @@ static void swap_level_cogp(uint8_t *buf, size_t sz)
 
 /* ---------------- 3. res_load_by_name dispatcher ------------------------- */
 
-static __thread int tl_in_res_load = 0;
+extern void *pc_hle_current_thread_va(void);
+
+/* Fiber-local res_load_by_name nesting depth (all fibers share one host pthread,
+ * so a host __thread counter would leak across fiber switches and across
+ * osDestroyThread() while a fiber is yielded inside res_load_by_name). */
+#define PC_RESLOAD_SLOTS 64
+static struct {
+    uintptr_t tid;
+    int depth;
+} s_resload_depth[PC_RESLOAD_SLOTS];
+
+static int resload_get_depth(void)
+{
+    uintptr_t tid = (uintptr_t)pc_hle_current_thread_va();
+    if (!tid) tid = 1;
+    for (int i = 0; i < PC_RESLOAD_SLOTS; i++) {
+        if (s_resload_depth[i].tid == tid)
+            return s_resload_depth[i].depth;
+    }
+    return 0;
+}
+
+static void resload_add_depth(int delta)
+{
+    uintptr_t tid = (uintptr_t)pc_hle_current_thread_va();
+    if (!tid) tid = 1;
+    int empty = -1;
+    for (int i = 0; i < PC_RESLOAD_SLOTS; i++) {
+        if (s_resload_depth[i].tid == tid) {
+            s_resload_depth[i].depth += delta;
+            if (s_resload_depth[i].depth <= 0) {
+                s_resload_depth[i].depth = 0;
+                s_resload_depth[i].tid = 0;
+            }
+            return;
+        }
+        if (empty < 0 && s_resload_depth[i].tid == 0)
+            empty = i;
+    }
+    if (delta > 0 && empty >= 0) {
+        s_resload_depth[empty].tid = tid;
+        s_resload_depth[empty].depth = delta;
+    }
+}
+
+void pc_asset_endian_on_thread_destroy(void *thread_va)
+{
+    uintptr_t tid = (uintptr_t)thread_va;
+    if (!tid) return;
+    for (int i = 0; i < PC_RESLOAD_SLOTS; i++) {
+        if (s_resload_depth[i].tid == tid) {
+            s_resload_depth[i].tid = 0;
+            s_resload_depth[i].depth = 0;
+            return;
+        }
+    }
+}
 
 static int dispatch_level_res(const char *leaf, uint8_t *buf, size_t sz)
 {
@@ -1222,9 +1278,9 @@ static void pc_asset_swap_by_name(const char *name, uint8_t *buf, size_t sz)
 extern void *__real_res_load_by_name(char *name);
 void *__wrap_res_load_by_name(char *name)
 {
-    tl_in_res_load++;
+    resload_add_depth(+1);
     void *buf = __real_res_load_by_name(name);
-    tl_in_res_load--;
+    resload_add_depth(-1);
     if (buf && name) {
         int32_t sz = drive_entry_stored_size(drive_ring_active_slot, name);
         if (sz > 0)
@@ -1431,7 +1487,7 @@ uint8_t __wrap_drive_ring_post_read(void *async_reply, int32_t fd,
                                     int32_t offset, int32_t size, void *buf)
 {
     uint8_t ret = __real_drive_ring_post_read(async_reply, fd, offset, size, buf);
-    if (tl_in_res_load > 0 || !buf || size <= 0)
+    if (resload_get_depth() > 0 || !buf || size <= 0)
         return ret;
     if (async_reply != NULL) {
         if (trace_enabled()) {
@@ -1631,7 +1687,7 @@ int pc_asset_endian_state_rw(int save, void *buf, unsigned int *io_len)
     pthread_mutex_lock(&g_dma_mu);
     if (save) {
         memset(&w, 0, sizeof(w));
-        w.in_res_load = tl_in_res_load;
+        w.in_res_load = resload_get_depth();
         for (int i = 0; i < 8; i++) {
             w.slots[i].cart_addr = g_dma_slots[i].cart_addr;
             w.slots[i].len = g_dma_slots[i].len;
@@ -1640,7 +1696,9 @@ int pc_asset_endian_state_rw(int save, void *buf, unsigned int *io_len)
         memcpy(buf, &w, sizeof(w));
     } else {
         memcpy(&w, buf, sizeof(w));
-        tl_in_res_load = w.in_res_load;
+        memset(s_resload_depth, 0, sizeof(s_resload_depth));
+        if (w.in_res_load > 0)
+            resload_add_depth(w.in_res_load);
         for (int i = 0; i < 8; i++) {
             g_dma_slots[i].cart_addr = w.slots[i].cart_addr;
             g_dma_slots[i].len = w.slots[i].len;

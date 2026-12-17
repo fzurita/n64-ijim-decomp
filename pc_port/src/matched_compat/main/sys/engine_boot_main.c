@@ -165,6 +165,9 @@ void engine_game_main(s32 *bootArg)
         } else {
             title_sequence_run(mode_cell_ptr);
         }
+        if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
+            title_timeout_flag = 0;
+        }
 
     enter_worldsnap_play:
         for (;;) {
