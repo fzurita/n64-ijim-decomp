@@ -555,7 +555,7 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
   {
     s32 h = (canvas_display_mode_cfg_block.screenH + canvas_display_mode_cfg_block.padTop) + canvas_display_mode_cfg_block.padBot;
     s32 num = cam->viewH * canvas_display_mode_cfg_block.screenW;
-    g_cam_proj_aspect_scale = ((f32) num) / ((((f32) cam->viewW) * 1.3333334f) * ((f32) h));
+    g_cam_proj_aspect_scale = ((f32) num) / ((((f32) cam->viewW) * 1.3333334f * pc_widescreen_aspect_scale()) * ((f32) h));
   }
   curSlot = 0x40;
   g_sector_queue_slot_mask = 0ULL;

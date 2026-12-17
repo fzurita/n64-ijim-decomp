@@ -184,6 +184,20 @@ fi
 if [ -f "$ROOT/patches/rt64_fb_readback.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_fb_readback.patch"
 fi
+# Apply the IJIM highfps patch (Naboo 2-bone skinning scissorRect for
+# interpolation/widescreen, axis-aligned matrixDecomposeViewProj fix,
+# lock-free presentCount & detectedRefreshRate accessors).
+# Applied LAST; failure here is loud.
+if [ -f "$ROOT/patches/rt64_highfps.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_highfps.patch"
+fi
+# Apply the IJIM widescreen patch (anamorphic VI TV aspectRatioSource,
+# full-FB adjustRatio + G_EX_ASPECT_ADJUST wide viewport for 400x448/448x448
+# Hi-Res modes, Naboo G_EX_ASPECT_ADJUST + widescreen-wing billboard particles).
+# Applied LAST; failure here is loud.
+if [ -f "$ROOT/patches/rt64_widescreen.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_widescreen.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 

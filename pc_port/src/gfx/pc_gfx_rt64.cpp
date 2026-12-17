@@ -10,6 +10,7 @@
 // rendering.
 #include "pc_gfx.h"
 #include "pc_guestmem.h"
+#include "pc_config.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -67,7 +68,7 @@ static inline int setenv(const char *name_, const char *value_, int overwrite_)
 
 namespace {
 std::unique_ptr<RT64::Application> g_app;
-std::mutex g_gfx_mu;
+std::recursive_mutex g_gfx_mu;
 std::atomic<bool> g_gfx_closing{false};
 #ifdef PC_PORT_RT64_OFFLINE
 /* Track seen VI (origin, width, status, hRegion, vRegion) tuples so we notify
@@ -521,6 +522,10 @@ int pc_gfx_init(void)
     }
     std::fprintf(stderr, "[pc_gfx] RT64 backend initialised\n");
 #ifndef PC_PORT_RT64_OFFLINE
+    // [60fps/120fps] Apply user physics/render FPS config (variable up to 120 FPS).
+    pc_gfx_apply_fps_config(pc_physics_fps_mode(), pc_max_fps_cap());
+    // [widescreen] Apply saved aspect ratio preference (0=4:3, 1=Expand, 2=16:9).
+    pc_gfx_apply_widescreen_config(pc_config_get()->widescreen);
     // Phase 2a: bring up RT64's ImGui inspector (SDL3 platform backend +
     // Vulkan renderer); the IJIM overlay is drawn from
     // Inspector::newFrame (vendored patch, see FINDINGS). [ws2Window]
@@ -631,14 +636,40 @@ int pc_gfx_init(void)
  * processDisplayLists addressing; dram_phys = log tag). Behavior is
  * byte-identical to the pre-refactor submit (fix7 leg: 364 submits,
  * captures match the titleRaster baseline family). */
+static std::atomic<int> g_widescreen_mode{0};
+static std::atomic<float> g_widescreen_aspect_scale{1.0f};
+
+static void refresh_widescreen_aspect_scale_locked()
+{
+    const int mode = g_widescreen_mode.load(std::memory_order_relaxed);
+    float scale = 1.0f;
+    if (mode == 2) {
+        scale = (16.0f / 9.0f) / (4.0f / 3.0f);
+    } else if (mode == 1) {
+        float winAspect = 16.0f / 9.0f;
+        if (g_app && g_app->swapChain && g_app->swapChain->getWidth() > 0 && g_app->swapChain->getHeight() > 0) {
+            winAspect = float(g_app->swapChain->getWidth()) / float(g_app->swapChain->getHeight());
+        } else if (g_app && g_app->appWindow && g_app->appWindow->sdlWindow) {
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(g_app->appWindow->sdlWindow, &ww, &wh);
+            if (ww > 0 && wh > 0) winAspect = float(ww) / float(wh);
+        }
+        scale = winAspect / (4.0f / 3.0f);
+        if (scale < 1.0f) scale = 1.0f;
+        if (scale > 3.0f) scale = 3.0f;
+    }
+    g_widescreen_aspect_scale.store(scale, std::memory_order_relaxed);
+}
+
 static void submit_span(const uint32_t *census_words, uint8_t *memory_base,
                         uint32_t start_off, uint32_t dram_phys, size_t dram_len)
 {
     if (g_gfx_closing.load())
         return;
-    std::lock_guard<std::mutex> lk(g_gfx_mu);
+    std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
     if (g_gfx_closing.load() || !g_app)
         return;
+    refresh_widescreen_aspect_scale_locked();
     g_submitted++;
     /* spDmaGbi evidence (IJIM_DL_CENSUS=1): opcode histogram over
      * submitted DL words (native mirror loads, same read RT64 does).
@@ -868,7 +899,7 @@ int pc_gfx_capture_png(const char *prefix, unsigned seq)
     {
         uint64_t before = 0;
         {
-            std::lock_guard<std::mutex> lk(g_gfx_mu);
+            std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
             if (g_gfx_closing.load() || !g_app)
                 return -1;
             before = g_app->offlineCaptureSeq();
@@ -1089,7 +1120,7 @@ int pc_gfx_capture_png(const char *prefix, unsigned seq)
 void pc_gfx_shutdown(void)
 {
     g_gfx_closing.store(true);
-    std::lock_guard<std::mutex> lk(g_gfx_mu);
+    std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
     if (g_app) {
         g_app->end(); // stop workers before destroying queues/device
         g_app.reset();
@@ -1110,7 +1141,7 @@ int pc_gfx_set_fullscreen(int on)
 {
     SDL_Window *win = nullptr;
     {
-        std::lock_guard<std::mutex> lk(g_gfx_mu);
+        std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
         if (g_gfx_closing.load() || !g_app || !g_app->appWindow)
             return -1;
         win = g_app->appWindow->sdlWindow;
@@ -1141,7 +1172,7 @@ int pc_gfx_set_fullscreen(int on)
 
 uint32_t pc_gfx_window_id(void)
 {
-    std::lock_guard<std::mutex> lk(g_gfx_mu);
+    std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
     if (g_gfx_closing.load() || !g_app || !g_app->appWindow ||
         !g_app->appWindow->sdlWindow)
         return 0;
@@ -1155,7 +1186,7 @@ int pc_gfx_set_window_size(int w, int h)
     if (w <= 0 || h <= 0) return -1;
     SDL_Window *win = nullptr;
     {
-        std::lock_guard<std::mutex> lk(g_gfx_mu);
+        std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
         if (g_gfx_closing.load() || !g_app || !g_app->appWindow)
             return -1;
         win = g_app->appWindow->sdlWindow;
@@ -1181,6 +1212,121 @@ int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, u
     std::fprintf(stderr, "[pc_gfx] fb_readback_to_rdram front=0x%x back=0x%x %ux%u ok=%d\n",
                  fb_front_phys, fb_back_phys, (unsigned)w, (unsigned)h, ok ? 1 : 0);
     return ok ? 1 : 0;
+}
+
+void pc_gfx_set_game_refresh_rate(unsigned hz)
+{
+#ifndef PC_PORT_RT64_OFFLINE
+    static std::atomic<unsigned> s_last_hz{0};
+    if (hz == 0) return;
+    if (s_last_hz.load(std::memory_order_relaxed) == hz) return;
+    if (g_gfx_closing.load()) return;
+    std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
+    if (g_gfx_closing.load() || !g_app || !g_app->state) return;
+    g_app->state->setRefreshRate(static_cast<uint16_t>(hz));
+    s_last_hz.store(hz, std::memory_order_relaxed);
+    std::fprintf(stderr, "[pc_gfx] guest logical refresh rate -> %u Hz\n", hz);
+#else
+    (void)hz;
+#endif
+}
+
+void pc_gfx_apply_fps_config(int physics_fps, int max_fps)
+{
+#ifndef PC_PORT_RT64_OFFLINE
+    if (g_gfx_closing.load()) return;
+    std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
+    if (g_gfx_closing.load() || !g_app) return;
+    if (physics_fps <= 30) physics_fps = 30;
+    else physics_fps = 60;
+    if (max_fps < 30) max_fps = 30;
+    if (max_fps > 120) max_fps = 120;
+    if (max_fps <= physics_fps) {
+        g_app->userConfig.refreshRate = RT64::UserConfiguration::RefreshRate::Original;
+        g_app->userConfig.refreshRateTarget = max_fps;
+    } else {
+        g_app->userConfig.refreshRate = RT64::UserConfiguration::RefreshRate::Manual;
+        g_app->userConfig.refreshRateTarget = max_fps;
+    }
+    g_app->updateUserConfig(false);
+    std::fprintf(stderr, "[pc_gfx] fps config: physics=%d max_fps=%d mode=%s target=%d display=%uHz\n",
+                 physics_fps, max_fps,
+                 (g_app->userConfig.refreshRate == RT64::UserConfiguration::RefreshRate::Manual) ? "Manual" : "Original",
+                 g_app->userConfig.refreshRateTarget,
+                 g_app->detectedRefreshRate());
+#else
+    (void)physics_fps; (void)max_fps;
+#endif
+}
+
+void pc_gfx_apply_widescreen_config(int mode)
+{
+    if (mode < 0) mode = 0;
+    if (mode > 2) mode = 2;
+    g_widescreen_mode.store(mode, std::memory_order_relaxed);
+#ifndef PC_PORT_RT64_OFFLINE
+    if (g_gfx_closing.load()) return;
+    std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
+    if (g_gfx_closing.load() || !g_app) return;
+    if (mode == 1) {
+        g_app->userConfig.aspectRatio = RT64::UserConfiguration::AspectRatio::Expand;
+        g_app->userConfig.extAspectRatio = RT64::UserConfiguration::AspectRatio::Expand;
+    } else if (mode == 2) {
+        g_app->userConfig.aspectRatio = RT64::UserConfiguration::AspectRatio::Manual;
+        g_app->userConfig.aspectTarget = 16.0 / 9.0;
+        g_app->userConfig.extAspectRatio = RT64::UserConfiguration::AspectRatio::Expand;
+    } else {
+        g_app->userConfig.aspectRatio = RT64::UserConfiguration::AspectRatio::Original;
+        g_app->userConfig.extAspectRatio = RT64::UserConfiguration::AspectRatio::Original;
+    }
+    g_app->updateUserConfig(true);
+    refresh_widescreen_aspect_scale_locked();
+    std::fprintf(stderr, "[pc_gfx] widescreen config: mode=%d (%s) aspectScale=%.3f\n",
+                 mode, mode == 1 ? "Expand" : (mode == 2 ? "16:9" : "4:3"),
+                 g_widescreen_aspect_scale.load(std::memory_order_relaxed));
+#else
+    if (mode == 2) g_widescreen_aspect_scale.store((16.0f / 9.0f) / (4.0f / 3.0f), std::memory_order_relaxed);
+    else if (mode == 1) g_widescreen_aspect_scale.store((16.0f / 9.0f) / (4.0f / 3.0f), std::memory_order_relaxed);
+    else g_widescreen_aspect_scale.store(1.0f, std::memory_order_relaxed);
+#endif
+}
+
+int pc_widescreen_enabled(void)
+{
+    return g_widescreen_mode.load(std::memory_order_relaxed) != 0 ? 1 : 0;
+}
+
+float pc_widescreen_aspect_scale(void)
+{
+    return g_widescreen_aspect_scale.load(std::memory_order_relaxed);
+}
+
+uint64_t pc_gfx_presented_count(void)
+{
+    if (g_gfx_closing.load() || !g_app) return 0ull;
+    return g_app->presentedFrameCount();
+}
+
+unsigned pc_gfx_display_refresh_hz(void)
+{
+    if (g_gfx_closing.load() || !g_app) return 0u;
+    return g_app->detectedRefreshRate();
+}
+
+void pc_gfx_tag_matrix(uint32_t phys, uint32_t matrix_id)
+{
+    RT64::GBI_F5NABOO::setMatrixTag(phys, matrix_id);
+}
+
+uint32_t pc_gfx_set_camera_segment(uint32_t cam_id, const float *view16, const float *proj16)
+{
+    return RT64::GBI_F5NABOO::setCameraSegment(cam_id, view16, proj16);
+}
+
+void pc_gfx_tag_matrix_split(uint32_t phys, uint32_t matrix_id, uint32_t cam_slot,
+                             const float *model16, int is_world_offset)
+{
+    RT64::GBI_F5NABOO::setMatrixSplit(phys, matrix_id, cam_slot, model16, is_world_offset != 0);
 }
 
 /* [ws2Window] Weak no-op for the inspector overlay callback: the

@@ -45,6 +45,22 @@ int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, u
     (void)fb_front_addr; (void)fb_back_addr; (void)w; (void)h;
     return 0;
 }
+void pc_gfx_set_game_refresh_rate(unsigned hz) { (void)hz; }
+void pc_gfx_apply_fps_config(int physics_fps, int max_fps) { (void)physics_fps; (void)max_fps; }
+void pc_gfx_apply_widescreen_config(int mode) { (void)mode; }
+int pc_widescreen_enabled(void) { return 0; }
+float pc_widescreen_aspect_scale(void) { return 1.0f; }
+uint64_t pc_gfx_presented_count(void) { return g_submitted; }
+unsigned pc_gfx_display_refresh_hz(void) { return 0; }
+void pc_gfx_tag_matrix(uint32_t phys, uint32_t matrix_id) { (void)phys; (void)matrix_id; }
+uint32_t pc_gfx_set_camera_segment(uint32_t cam_id, const float *view16, const float *proj16) {
+    (void)cam_id; (void)view16; (void)proj16;
+    return 0u;
+}
+void pc_gfx_tag_matrix_split(uint32_t phys, uint32_t matrix_id, uint32_t cam_slot,
+                             const float *model16, int is_world_offset) {
+    (void)phys; (void)matrix_id; (void)cam_slot; (void)model16; (void)is_world_offset;
+}
 
 void pc_gfx_shutdown(void) {}
 

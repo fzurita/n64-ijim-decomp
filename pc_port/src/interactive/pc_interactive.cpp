@@ -110,8 +110,23 @@ std::atomic<int> g_speed_mult{1};
 std::atomic<int> g_device_mode{0}; /* 0=gamepad+keyboard, 1=keyboard only */
 /* [menuParity] live status-bar rates (poll-thread written, draw-thread read) */
 std::atomic<int> g_fps_x10{0};
+std::atomic<int> g_sim_fps_x10{0};
 std::atomic<int> g_virate_x10{0};
 std::atomic<int> g_res_w{0}, g_res_h{0};
+std::atomic<bool> g_fps_cfg_pending{false};
+std::atomic<int> g_wide_cfg_pending{-1};
+std::atomic<int> g_wide_resize_pending{0};
+
+static void apply_fps_to_rt64() {
+    /* Defer to pc_interactive_poll() so we never mutate RT64 userConfig
+     * synchronously from inside Inspector::newFrame() / State::inspect(). */
+    g_fps_cfg_pending.store(true);
+}
+
+static void apply_widescreen_to_rt64(int mode, bool resize_window) {
+    if (resize_window) g_wide_resize_pending.store(1);
+    g_wide_cfg_pending.store(mode);
+}
 
 
 // [ws2Window] Cross-thread overlay state. Written ONLY by the overlay
@@ -1100,6 +1115,7 @@ void draw_frame_overlay() {
                 const int cur = g_speed_mult.load();
                 const int nxt = (cur == 1) ? 2 : (cur == 2) ? 4 : (cur == 4) ? 0 : 1;
                 g_speed_mult.store(nxt);
+                apply_fps_to_rt64();
                 std::fprintf(stderr, "[pc-interactive] speed -> %d (F8)\n", nxt);
             }
             if (ImGui::IsKeyPressed(ImGuiKey_F5, false)) {
@@ -1175,10 +1191,55 @@ void draw_frame_overlay() {
             }
             if (ImGui::BeginMenu("Emulation Speed")) {
                 const int cur = g_speed_mult.load();
-                if (ImGui::MenuItem("1x (60 Hz)", nullptr, cur == 1)) g_speed_mult.store(1);
-                if (ImGui::MenuItem("2x (120 Hz)", nullptr, cur == 2)) g_speed_mult.store(2);
-                if (ImGui::MenuItem("4x (240 Hz)", nullptr, cur == 4)) g_speed_mult.store(4);
-                if (ImGui::MenuItem("Unlimited (Turbo)", "F8", cur == 0)) g_speed_mult.store(0);
+                if (ImGui::MenuItem("1x (60 Hz)", nullptr, cur == 1)) { g_speed_mult.store(1); apply_fps_to_rt64(); }
+                if (ImGui::MenuItem("2x (120 Hz)", nullptr, cur == 2)) { g_speed_mult.store(2); apply_fps_to_rt64(); }
+                if (ImGui::MenuItem("4x (240 Hz)", nullptr, cur == 4)) { g_speed_mult.store(4); apply_fps_to_rt64(); }
+                if (ImGui::MenuItem("Unlimited (Turbo)", "F8", cur == 0)) { g_speed_mult.store(0); apply_fps_to_rt64(); }
+                ImGui::EndMenu();
+            }
+            if (ImGui::BeginMenu("Frame Rate")) {
+                const int phys = pc_physics_fps_mode();
+                const int maxf = pc_max_fps_cap();
+                const unsigned disp_hz = pc_gfx_display_refresh_hz();
+                if (ImGui::MenuItem("Physics: 60 FPS (Smooth)", nullptr, phys >= 60)) {
+                    pc_set_physics_fps_mode(60);
+                    apply_fps_to_rt64();
+                    pc_config_save();
+                }
+                if (ImGui::MenuItem("Physics: 30 FPS (Retail)", nullptr, phys <= 30)) {
+                    pc_set_physics_fps_mode(30);
+                    apply_fps_to_rt64();
+                    pc_config_save();
+                }
+                ImGui::Separator();
+                if (ImGui::MenuItem("Max Render FPS: 120 (Variable)", nullptr, maxf == 120)) {
+                    pc_set_max_fps_cap(120);
+                    apply_fps_to_rt64();
+                    pc_config_save();
+                }
+                if (ImGui::MenuItem("Max Render FPS: 90", nullptr, maxf == 90)) {
+                    pc_set_max_fps_cap(90);
+                    apply_fps_to_rt64();
+                    pc_config_save();
+                }
+                if (ImGui::MenuItem("Max Render FPS: 60", nullptr, maxf == 60)) {
+                    pc_set_max_fps_cap(60);
+                    apply_fps_to_rt64();
+                    pc_config_save();
+                }
+                if (ImGui::MenuItem("Max Render FPS: 30", nullptr, maxf == 30)) {
+                    pc_set_max_fps_cap(30);
+                    apply_fps_to_rt64();
+                    pc_config_save();
+                }
+                if (disp_hz > 0) {
+                    ImGui::Separator();
+                    ImGui::BeginDisabled();
+                    char dlbl[48];
+                    snprintf(dlbl, sizeof(dlbl), "Display Refresh: %u Hz", disp_hz);
+                    ImGui::MenuItem(dlbl);
+                    ImGui::EndDisabled();
+                }
                 ImGui::EndMenu();
             }
             if (ImGui::MenuItem("Fullscreen", "F11", g_fullscreen.load()))
@@ -1205,12 +1266,30 @@ void draw_frame_overlay() {
             }
             {   // [ws5Pack] persisted window/RAM prefs
                 pc_config_t *cfg = pc_config_mut();
-                bool wide = cfg->widescreen != 0;
-                if (ImGui::MenuItem("Widescreen Window (16:9)", nullptr, wide)) {
-                    cfg->widescreen = wide ? 0 : 1;
-                    if (cfg->widescreen)
-                        pc_gfx_set_window_size(1280, 720);
-                    pc_config_save();
+                if (ImGui::BeginMenu("Aspect Ratio")) {
+                    const int wmode = cfg->widescreen;
+                    if (ImGui::MenuItem("Original (4:3)", nullptr, wmode == 0)) {
+                        cfg->widescreen = 0;
+                        apply_widescreen_to_rt64(0, false);
+                        pc_config_save();
+                    }
+                    if (ImGui::MenuItem("Widescreen (Expand)", nullptr, wmode == 1)) {
+                        const int curW = g_res_w.load();
+                        const int curH = g_res_h.load();
+                        const bool narrow = (wmode == 0) && (curW > 0 && curH > 0) && (curW * 10 < curH * 15);
+                        cfg->widescreen = 1;
+                        apply_widescreen_to_rt64(1, narrow);
+                        pc_config_save();
+                    }
+                    if (ImGui::MenuItem("Widescreen (16:9)", nullptr, wmode == 2)) {
+                        const int curW = g_res_w.load();
+                        const int curH = g_res_h.load();
+                        const bool narrow = (wmode == 0) && (curW > 0 && curH > 0) && (curW * 10 < curH * 15);
+                        cfg->widescreen = 2;
+                        apply_widescreen_to_rt64(2, narrow);
+                        pc_config_save();
+                    }
+                    ImGui::EndMenu();
                 }
                 bool ram8 = cfg->ram_mb == 8;
                 if (ImGui::MenuItem("8 MiB RAM (next boot)", nullptr, ram8)) {
@@ -1317,11 +1396,12 @@ void draw_frame_overlay() {
                 /* [menuParity] fixed columns mirroring recomp status bar */
                 const int spd = g_speed_mult.load();
                 const char *spdlabel = (spd == 0) ? "TURBO" : (spd == 2) ? "2x" : (spd == 4) ? "4x" : "1x";
-                if (ImGui::BeginTable("##pc_status_cols", 8,
+                if (ImGui::BeginTable("##pc_status_cols", 9,
                                       ImGuiTableFlags_SizingFixedFit |
                                       ImGuiTableFlags_NoSavedSettings)) {
-                    ImGui::TableSetupColumn("fps",   ImGuiTableColumnFlags_WidthFixed, 68.0f);
-                    ImGui::TableSetupColumn("vi",    ImGuiTableColumnFlags_WidthFixed, 78.0f);
+                    ImGui::TableSetupColumn("fps",   ImGuiTableColumnFlags_WidthFixed, 76.0f);
+                    ImGui::TableSetupColumn("sim",   ImGuiTableColumnFlags_WidthFixed, 68.0f);
+                    ImGui::TableSetupColumn("vi",    ImGuiTableColumnFlags_WidthFixed, 76.0f);
                     ImGui::TableSetupColumn("field", ImGuiTableColumnFlags_WidthFixed, 84.0f);
                     ImGui::TableSetupColumn("res",   ImGuiTableColumnFlags_WidthFixed, 84.0f);
                     ImGui::TableSetupColumn("speed", ImGuiTableColumnFlags_WidthFixed, 56.0f);
@@ -1332,18 +1412,20 @@ void draw_frame_overlay() {
                     ImGui::TableSetColumnIndex(0);
                     ImGui::Text("FPS %5.1f", g_fps_x10.load() / 10.0);
                     ImGui::TableSetColumnIndex(1);
-                    ImGui::Text("VI/s %5.1f", g_virate_x10.load() / 10.0);
+                    ImGui::Text("SIM %4.1f", g_sim_fps_x10.load() / 10.0);
                     ImGui::TableSetColumnIndex(2);
-                    ImGui::Text("f%llu", (unsigned long long)g_vi.load());
+                    ImGui::Text("VI/s %4.1f", g_virate_x10.load() / 10.0);
                     ImGui::TableSetColumnIndex(3);
-                    ImGui::Text("%dx%d", g_res_w.load(), g_res_h.load());
+                    ImGui::Text("f%llu", (unsigned long long)g_vi.load());
                     ImGui::TableSetColumnIndex(4);
-                    ImGui::TextUnformatted(spdlabel);
+                    ImGui::Text("%dx%d", g_res_w.load(), g_res_h.load());
                     ImGui::TableSetColumnIndex(5);
-                    ImGui::TextUnformatted("RT64");
+                    ImGui::TextUnformatted(spdlabel);
                     ImGui::TableSetColumnIndex(6);
-                    ImGui::TextUnformatted(g_pad ? "PAD" : "KBD");
+                    ImGui::TextUnformatted("RT64");
                     ImGui::TableSetColumnIndex(7);
+                    ImGui::TextUnformatted(g_pad ? "PAD" : "KBD");
+                    ImGui::TableSetColumnIndex(8);
                     ImGui::TextUnformatted(g_audio_on.load() ? "AUDIO" : "no-audio");
                     ImGui::EndTable();
                 }
@@ -1543,6 +1625,21 @@ int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
                              pend, rc, pend);
             }
         }
+        if (g_fps_cfg_pending.exchange(false)) {
+            const int phys = pc_physics_fps_mode();
+            const int mult = g_speed_mult.load();
+            const int maxf = (mult == 1) ? pc_max_fps_cap() : phys;
+            pc_gfx_apply_fps_config(phys, maxf);
+        }
+        {
+            const int wmode = g_wide_cfg_pending.exchange(-1);
+            if (wmode >= 0) {
+                if (g_wide_resize_pending.exchange(0) != 0 && !g_fullscreen.load()) {
+                    pc_gfx_set_window_size(1280, 720);
+                }
+                pc_gfx_apply_widescreen_config(wmode);
+            }
+        }
     }
     // Stale-overlay watchdog: if capture was frozen but the overlay
     // has not framed for >2 s (inspector toggled off with F1, or
@@ -1613,20 +1710,24 @@ int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
         }
         /* [menuParity] status rates + window size (poll-thread, ~2 Hz) */
         static uint64_t s_rate_ns = 0;
-        static uint64_t s_rate_vi = 0, s_rate_sub = 0;
+        static uint64_t s_rate_vi = 0, s_rate_sub = 0, s_rate_pres = 0;
         const uint64_t now_ns = SDL_GetTicksNS();
-        if (vi_fields < s_rate_vi || gfx_submits < s_rate_sub) {
+        const uint64_t pres_now = pc_gfx_presented_count();
+        if (vi_fields < s_rate_vi || gfx_submits < s_rate_sub || pres_now < s_rate_pres) {
             /* save-state rewind: re-baseline without unsigned underflow */
-            s_rate_ns = now_ns; s_rate_vi = vi_fields; s_rate_sub = gfx_submits;
+            s_rate_ns = now_ns; s_rate_vi = vi_fields; s_rate_sub = gfx_submits; s_rate_pres = pres_now;
         } else if (s_rate_ns && now_ns - s_rate_ns >= 500000000ull) {
             const double dt = (double)(now_ns - s_rate_ns) / 1e9;
             if (dt > 0) {
+                const int sim_x10 = (int)(10.0 * (double)(gfx_submits - s_rate_sub) / dt);
+                const uint64_t dpres = pres_now - s_rate_pres;
                 g_virate_x10.store((int)(10.0 * (double)(vi_fields - s_rate_vi) / dt));
-                g_fps_x10.store((int)(10.0 * (double)(gfx_submits - s_rate_sub) / dt));
+                g_sim_fps_x10.store(sim_x10);
+                g_fps_x10.store(dpres > 0 ? (int)(10.0 * (double)dpres / dt) : sim_x10);
             }
-            s_rate_ns = now_ns; s_rate_vi = vi_fields; s_rate_sub = gfx_submits;
+            s_rate_ns = now_ns; s_rate_vi = vi_fields; s_rate_sub = gfx_submits; s_rate_pres = pres_now;
         } else if (!s_rate_ns) {
-            s_rate_ns = now_ns; s_rate_vi = vi_fields; s_rate_sub = gfx_submits;
+            s_rate_ns = now_ns; s_rate_vi = vi_fields; s_rate_sub = gfx_submits; s_rate_pres = pres_now;
         }
         if (SDL_Window *win = pc_ui_window()) {
             int ww = 0, wh = 0;

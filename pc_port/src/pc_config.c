@@ -35,6 +35,8 @@ static int pc_setenv(const char *name_, const char *value_)
 
 static pc_config_t g_cfg;
 static volatile int g_verbose;
+static volatile int g_physics_fps_live = 0; /* 0 = lazy-init from env/cfg */
+static volatile int g_max_fps_live = 0;     /* 0 = lazy-init from env/cfg */
 #ifdef _WIN32
 static volatile long g_once_done;
 #else
@@ -50,6 +52,8 @@ static void cfg_defaults(pc_config_t *c)
     c->ram_mb = 8;
     c->volume = 100;
     c->show_stats = 1;
+    c->physics_fps = 60;
+    c->max_fps = 120;
     c->bind[PC_BIND_A] = 44;             /* SPACE (alt J=13) */
     c->bind[PC_BIND_B] = 14;             /* K (alt LCTRL=224) */
     c->bind[PC_BIND_Z] = 225;            /* LSHIFT (alt Z=29) */
@@ -151,7 +155,8 @@ static void cfg_apply_kv(pc_config_t *c, const char *k, const char *v)
     if (!strcmp(k, "window_width")) c->width = iv < 0 ? 0 : iv;
     else if (!strcmp(k, "window_height")) c->height = iv < 0 ? 0 : iv;
     else if (!strcmp(k, "fullscreen")) c->fullscreen = iv != 0;
-    else if (!strcmp(k, "widescreen")) c->widescreen = iv != 0;
+    else if (!strcmp(k, "widescreen"))
+        c->widescreen = (iv < 0) ? 0 : (iv > 2) ? 2 : iv;
     else if (!strcmp(k, "ram_mb")) c->ram_mb = (iv == 8) ? 8 : 4;
     else if (!strcmp(k, "audio_volume"))
         c->volume = iv < 0 ? 0 : iv > 150 ? 150 : iv;
@@ -162,6 +167,10 @@ static void cfg_apply_kv(pc_config_t *c, const char *k, const char *v)
     else if (!strcmp(k, "device_mode")) c->device_mode = (iv != 0) ? 1 : 0;
     else if (!strcmp(k, "state_slot"))
         c->state_slot = (iv < 0) ? 0 : (iv > 9) ? 9 : iv;
+    else if (!strcmp(k, "physics_fps"))
+        c->physics_fps = (iv <= 30) ? 30 : 60;
+    else if (!strcmp(k, "max_fps"))
+        c->max_fps = (iv < 30) ? 30 : (iv > 120) ? 120 : iv;
     else if (!strcmp(k, "eeprom_path"))
         snprintf(c->eeprom_path, sizeof(c->eeprom_path), "%s", v);
     else if (!strcmp(k, "pak_path"))
@@ -221,12 +230,6 @@ static void cfg_init(void)
         if (g_verbose) fprintf(stderr, "[pc_config] disabled via IJIM_PC_CONFIG=%s\n", env);
         return;
     }
-#ifdef _WIN32
-    /* single-threaded-enough first touch under WIN32 (boot main calls
-     * pc_config_init_once() before any guest thread exists) */
-    if (g_once_done) return;
-    g_once_done = 1;
-#endif
     char exe_dir[1024];
     pc_config_exe_dir(exe_dir, sizeof(exe_dir));
     char cand[1024];
@@ -257,17 +260,20 @@ static void cfg_init(void)
     /* one summary line always (error+summary class) */
     fprintf(stderr,
             "[pc_config] %s%s win=%dx%d fs=%d wide=%d ram=%d vol=%d mute=%d "
-            "saves=%d verbose=%d path=%s\n",
+            "saves=%d phys=%d max_fps=%d verbose=%d path=%s\n",
             g_cfg.loaded ? "loaded" : "defaults (no file)",
             g_cfg.disabled ? " DISABLED" : "",
             g_cfg.width, g_cfg.height, g_cfg.fullscreen, g_cfg.widescreen,
             g_cfg.ram_mb, g_cfg.volume, g_cfg.mute, g_cfg.saves_on,
+            g_cfg.physics_fps, g_cfg.max_fps,
             g_verbose, g_cfg.path[0] ? g_cfg.path : "(none)");
 }
 
 void pc_config_init_once(void)
 {
 #ifdef _WIN32
+    if (g_once_done) return;
+    g_once_done = 1;
     cfg_init();
 #else
     pthread_once(&g_once, cfg_init);
@@ -309,6 +315,54 @@ void pc_config_reset_bindings(void)
     memcpy(g_cfg.pad_bind, d.pad_bind, sizeof(d.pad_bind));
 }
 
+int pc_physics_fps_mode(void)
+{
+    int v = g_physics_fps_live;
+    if (v != 0) return v;
+    pc_config_init_once();
+    const char *e = getenv("IJIM_PHYSICS_FPS");
+    if (e && e[0]) {
+        v = (atoi(e) <= 30) ? 30 : 60;
+    } else {
+        v = (g_cfg.physics_fps <= 30) ? 30 : 60;
+    }
+    g_physics_fps_live = v;
+    return v;
+}
+
+void pc_set_physics_fps_mode(int fps)
+{
+    int v = (fps <= 30) ? 30 : 60;
+    g_physics_fps_live = v;
+    pc_config_init_once();
+    g_cfg.physics_fps = v;
+}
+
+int pc_max_fps_cap(void)
+{
+    int v = g_max_fps_live;
+    if (v != 0) return v;
+    pc_config_init_once();
+    const char *e = getenv("IJIM_MAX_FPS");
+    if (e && e[0]) {
+        v = atoi(e);
+    } else {
+        v = g_cfg.max_fps;
+    }
+    if (v < 30) v = 30;
+    if (v > 120) v = 120;
+    g_max_fps_live = v;
+    return v;
+}
+
+void pc_set_max_fps_cap(int fps)
+{
+    int v = (fps < 30) ? 30 : (fps > 120) ? 120 : fps;
+    g_max_fps_live = v;
+    pc_config_init_once();
+    g_cfg.max_fps = v;
+}
+
 const char *pc_config_path(void)
 {
     pc_config_init_once();
@@ -332,11 +386,13 @@ int pc_config_save(void)
     fprintf(f, "window_width=%d\nwindow_height=%d\nfullscreen=%d\n"
             "widescreen=%d\nram_mb=%d\naudio_volume=%d\naudio_mute=%d\n"
             "saves_enabled=%d\nverbose=%d\nshow_stats=%d\ndevice_mode=%d\n"
-            "state_slot=%d\n",
+            "state_slot=%d\nphysics_fps=%d\nmax_fps=%d\n",
             g_cfg.width, g_cfg.height, g_cfg.fullscreen, g_cfg.widescreen,
             g_cfg.ram_mb, g_cfg.volume, g_cfg.mute, g_cfg.saves_on,
             g_cfg.verbose, g_cfg.show_stats, g_cfg.device_mode,
-            (g_cfg.state_slot < 0) ? 0 : (g_cfg.state_slot > 9) ? 9 : g_cfg.state_slot);
+            (g_cfg.state_slot < 0) ? 0 : (g_cfg.state_slot > 9) ? 9 : g_cfg.state_slot,
+            (g_cfg.physics_fps <= 30) ? 30 : 60,
+            (g_cfg.max_fps < 30) ? 30 : (g_cfg.max_fps > 120) ? 120 : g_cfg.max_fps);
     if (g_cfg.eeprom_path[0])
         fprintf(f, "eeprom_path=%s\n", g_cfg.eeprom_path);
     if (g_cfg.pak_path[0])
