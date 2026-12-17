@@ -1329,6 +1329,11 @@ void pc_gfx_tag_matrix_split(uint32_t phys, uint32_t matrix_id, uint32_t cam_slo
     RT64::GBI_F5NABOO::setMatrixSplit(phys, matrix_id, cam_slot, model16, is_world_offset != 0);
 }
 
+void pc_gfx_tag_texrect_stretch(uint32_t dl_phys, int stretch)
+{
+    RT64::GBI_F5NABOO::setTexRectStretch(dl_phys, stretch != 0);
+}
+
 /* [ws2Window] Weak no-op for the inspector overlay callback: the
  * rt64_ws2window.patch calls this unconditionally from
  * Inspector::newFrame. The real body in pc_interactive.cpp

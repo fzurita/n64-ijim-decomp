@@ -5,6 +5,9 @@
 #include "types.h"
 #include "f5_fpu_intrinsics.h"
 
+extern void pc_gfx_tag_texrect_stretch(u32 dl_phys, s32 stretch);
+static s32 g_pc_quad_stretch_hint = 0;
+
 /* --- member 0 (head): dl_parity_buffer_set_activate --- */
 extern u32 os_running_thread;
 extern u32 g_dl_parity_chunk_heads[2];
@@ -1755,11 +1758,19 @@ Gfx *dl_scissor_state_cmd_emit(Gfx *cur, f32 *rect) {
     if (y0 < 0) {
         y0 = 0;
     }
-    if (x1 >= (s16)g_dl_viewport_width) {
-        x1 = (s16)g_dl_viewport_width - 1;
-    }
-    if (y1 >= (s16)g_dl_viewport_height) {
-        y1 = (s16)g_dl_viewport_height - 1;
+    /* [pc_port] RDP G_SETSCISSOR lrx/lry are exclusive; retail clamped to
+     * width-1 / height-1 (hidden in CRT overscan), leaving a 1-N64-pixel
+     * (3-10 host px) unrendered sliver on the right/bottom edges of high-res
+     * PC viewports. Allow full viewport width/height when it fits 10.2 fixed. */
+    {
+        s32 max_x = ((s32)g_dl_viewport_width <= 1023) ? (s32)g_dl_viewport_width : 1023;
+        s32 max_y = ((s32)g_dl_viewport_height <= 1023) ? (s32)g_dl_viewport_height : 1023;
+        if (x1 > max_x) {
+            x1 = max_x;
+        }
+        if (y1 > max_y) {
+            y1 = max_y;
+        }
     }
     wm = &dl_capacity_watermark;
     if (cur >= F5_PTR_LOAD(wm, Gfx)) {
@@ -2020,10 +2031,20 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
         dl_segment_addr_stack[g_dl_segment_stack_count++] = (u32)F5_PTR_GET(dl_write_cursor_ptr, Gfx);
     }
 
-    DL_EMIT_GLOBAL(
-        0xED000000U | (((s32)((f32)rec_edge_lo_a * 4.0f) & 0xFFF) << 12) | ((s32)((f32)rec_span_lo_b * 4.0f) & 0xFFF),
-        (((s32)((f32)rec_edge_hi_a * 4.0f) & 0xFFF) << 12) | ((s32)((f32)rec_span_hi_b * 4.0f) & 0xFFF)
-    );
+    {
+        s32 sc_x1 = rec_edge_hi_a;
+        s32 sc_y1 = rec_span_hi_b;
+        if (sc_x1 == (s32)g_dl_viewport_width - 1 && (s32)g_dl_viewport_width <= 1023) {
+            sc_x1 = (s32)g_dl_viewport_width;
+        }
+        if (sc_y1 == (s32)g_dl_viewport_height - 1 && (s32)g_dl_viewport_height <= 1023) {
+            sc_y1 = (s32)g_dl_viewport_height;
+        }
+        DL_EMIT_GLOBAL(
+            0xED000000U | (((s32)((f32)rec_edge_lo_a * 4.0f) & 0xFFF) << 12) | ((s32)((f32)rec_span_lo_b * 4.0f) & 0xFFF),
+            (((s32)((f32)sc_x1 * 4.0f) & 0xFFF) << 12) | ((s32)((f32)sc_y1 * 4.0f) & 0xFFF)
+        );
+    }
 
     F5_PTR_GET(dl_write_cursor_ptr, Gfx)->words.dl_cmd_word = 0xB8000000U;
     F5_PTR_GET(dl_write_cursor_ptr, Gfx)->words.dl_arg_word = 0;
@@ -3551,6 +3572,18 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
       p->words.dl_arg_word = 1;
     }
     dl_renderer_table[(s16) (g_dl_renderer_table_cursor++)] = (u32)dl_start;
+    /* [pc_port widescreen] Pause/inventory sepia background tiles capture the
+     * full rendered framebuffer (4:3 or widescreen) via readbackFramebufferToRDRAM;
+     * tag their G_TEXRECTs for G_EX_ASPECT_STRETCH so they fill the viewport
+     * edge-to-edge 1:1 instead of squishing into the 4:3 center. */
+    g_pc_quad_stretch_hint = (!(pLayer->flags & 0x10) &&
+        (pLayer->flags & 0x400002U) == 0x400002U &&
+        pLayer->colors[0].r == 0x80 &&
+        pLayer->colors[0].g == 0x5D &&
+        pLayer->colors[0].b == 0x40 &&
+        base_x <= 0.0f && base_y <= 0.0f &&
+        (base_x + w * (f32)pLayer->w) >= (f32)(coldtbl_ptr.w << 2) - 4.0f &&
+        (base_y + h * (f32)pLayer->h) >= (f32)(coldtbl_ptr.h << 2) - 4.0f) ? 1 : 0;
     for (mat = min_mat; mat <= max_mat; mat++)
     {
       next_mat = mat + 1;
@@ -3641,6 +3674,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
 
       }
     }
+    g_pc_quad_stretch_hint = 0;
 
     if (pLayer->flags & 0x400)
     {
@@ -4105,6 +4139,7 @@ void dl_quad_emit(s16 x0, s16 y0, s16 x1, s16 y1, f32 sx, f32 sy, s32 flags) {
     }
 
     gfx = (u32 *)((u32 *)(&dl_write_cursor_ptr))[0];
+    pc_gfx_tag_texrect_stretch((u32)gfx & 0xFFFFFFU, g_pc_quad_stretch_hint);
     {
         u32 hi = (x1 & 0xFFF) << 12;
         u32 lo = (y1 & 0xFFF) | 0xE4000000U;

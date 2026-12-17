@@ -61,6 +61,9 @@ void pc_gfx_tag_matrix_split(uint32_t phys, uint32_t matrix_id, uint32_t cam_slo
                              const float *model16, int is_world_offset) {
     (void)phys; (void)matrix_id; (void)cam_slot; (void)model16; (void)is_world_offset;
 }
+void pc_gfx_tag_texrect_stretch(uint32_t dl_phys, int stretch) {
+    (void)dl_phys; (void)stretch;
+}
 
 void pc_gfx_shutdown(void) {}
 
