@@ -226,6 +226,11 @@ extern void inv_menu_close(void *scene_ctx, void *boot_ctx_buf);
 extern void sithSoundMixer_FadeVolume(s32 chanIdWord, f32 targetValFloat, f32 deltaTimeFloat);
 extern void sithParticle_Initalize(SithThing *pThing);
 extern void sithWeapon_InitalizeActor(SithThing *pThing);
+extern s16 sithInventory_GetInventory(s32 slot_idx);
+extern s32 sithInventory_IsInventoryAvailable(s32 slot_idx);
+extern s32 hud_quick_slot_assign(void *obj, s32 idx, u32 key, u8 *found_ptr, u8 do_commit);
+extern u32 hud_slot_item_get(void *obj, s32 idx);
+extern void hud_quick_slot_dim_by_item(void *obj, s32 item_id);
 
 /* Puppet done_callback functions (stable enum IDs 1..7) */
 extern void sithPuppet_DefaultCallback(void);
@@ -788,6 +793,14 @@ static void write_chunk_TIME(ws_buf_t *b)
 static void write_chunk_GSTA(ws_buf_t *b)
 {
     size_t c = wb_begin_chunk(b, "GSTA", 1u);
+    /* Sync live HUD C-button quick slots into g_hud_saved_quick_slots before saving */
+    WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
+    if (w && w->sprite_tex) {
+        void *hud = (void *)(uintptr_t)w->sprite_tex;
+        for (int i = 0; i < 3; i++) {
+            g_hud_saved_quick_slots[i] = (u8)hud_slot_item_get(hud, i + 2);
+        }
+    }
     wb_bytes(b, &g_engine_game_state, sizeof(EngineGameState));
     wb_bytes(b, g_hud_saved_quick_slots, 3);
     wb_u8(b, hud_config_dirty_flag);
@@ -2507,6 +2520,30 @@ static int worldsnap_hydrate_payload(const pc_worldsnap_hdr_t *hdr,
         for (u32 i = 0; i < ov->count && i < 64u; i++) {
             u32 sp = surface_idx_to_ptr((int32_t)ov->slots[i].surf_idx);
             if (sp) sithThing_RefreshSlotBitmapState((void *)(uintptr_t)sp);
+        }
+    }
+
+    /* Refresh HUD C-button quick slots (Lighter/Whip/Revolver/etc.) now that
+     * inventory and player state are hydrated. Without this, sithInventory_InitInventory
+     * during level boot cleared slots 2..4 to 0 before snapshot hydration ran. */
+    if (w && w->sprite_tex) {
+        void *hud = (void *)(uintptr_t)w->sprite_tex;
+        for (int i = 0; i < 3; i++) {
+            u8 slot_item = g_hud_saved_quick_slots[i];
+            if (slot_item != 0 &&
+                (sithInventory_GetInventory(slot_item) == 0 ||
+                 sithInventory_IsInventoryAvailable(slot_item) == 0)) {
+                slot_item = 0;
+            }
+            hud_quick_slot_assign(hud, i + 2, slot_item, NULL, 1);
+        }
+        SithThing *player = NULL;
+        if (cur_actor_ptr) {
+            u32 pva = *(u32 *)(uintptr_t)cur_actor_ptr;
+            if (pva) player = (SithThing *)(uintptr_t)pva;
+        }
+        if (player && player->curWeaponID > 0) {
+            hud_quick_slot_dim_by_item(hud, (s32)player->curWeaponID);
         }
     }
 
