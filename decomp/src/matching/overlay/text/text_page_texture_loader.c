@@ -38,7 +38,11 @@ extern void fmt_snprintf(char *, const char *, s32);
 extern void rec_fields_dl_handoff_pack(s32 handoffChanArg, LayerAnimArg *box, void *boxField8PtrArg, u16 boxVal10Arg, u16 boxVal12Arg, f32 boxValCFArg, u8 handoffKeyByteArg);
 extern void update_layer_pair_transform_and_dispatch(s32 lookupContextKeyWord, s32 dispatchContextWord, LayerAnimArg *pLayerPairParams, f32 layerPosOffsetFloat);
 extern void record_dl_handoff(s32, LayerRec *, u8);
+#ifdef PC_PORT
+extern u8 keyed_entry_byte_lookup(s32, LayerRec *);
+#else
 extern s32 keyed_entry_byte_lookup(s32, LayerRec *);
+#endif
 extern void layer_record_dispatch(s32, LayerRec *, s32);
 
 void text_page_record_formatter(TextPageObj *obj, TexDescReq *req, s32 pageNumWord) {

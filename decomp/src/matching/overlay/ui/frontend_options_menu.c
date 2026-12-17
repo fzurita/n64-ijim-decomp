@@ -153,7 +153,11 @@ extern void sincos_rotate_buffer_scaled(f32 *, f32);
 extern void rot_matrix_angle_neg_call(void *, f32);
 extern s16 hud_msgcode_string_table[];
 extern f32 hud_msgcode_string_float_table[];
+#ifdef PC_PORT
+extern s16 sithInventory_GetInventory(s32);
+#else
 extern s32 sithInventory_GetInventory(s32);
+#endif
 extern s32 level_treasures_found_count(s32);
 extern void name_table_entry_walk(void *, void *);
 extern f32 text_string_layout_build(void *, f32, f32, void *, void *, u32);
