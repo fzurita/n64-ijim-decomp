@@ -3,6 +3,7 @@
 #include "f5_ovl_types.h"
 #include "f5_ovl_rs3d_types.h"
 #include "sith_types.h"
+#include "pc_worldsnap.h"
 
 /* --- member 0 (head): poll_mode_progress --- */
 
@@ -74,8 +75,12 @@ s32 poll_mode_progress(void) {
     g_engine_game_state.mode_advance_flag = 0;
     scene_ctx = F5_PTR(Rs3dLoSceneStepCtx, ((WorldCtx *)world_ptr)->tex_rec_sub);
     step_sealed = 0;
+    pc_worldsnap_set_in_gameplay(1);
 
     while (1) {
+        if (pc_worldsnap_poll_frame(scene_ctx, boot_ctx_buf)) {
+            goto done;
+        }
         frame_dt = get_frame_delta_time();
         pad_records_pump();
         pad_edge_filter_per_channel();
@@ -138,6 +143,7 @@ s32 poll_mode_progress(void) {
         }
     }
 done:
+    pc_worldsnap_set_in_gameplay(0);
     world_ctx_teardown_all();
     if (g_engine_game_state.mode_advance_flag != 0) {
         return 3;

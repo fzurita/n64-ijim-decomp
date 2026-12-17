@@ -4,6 +4,7 @@
 #include "f5_ovl_types.h"
 #include "sith_types.h"
 #include "types.h"
+#include "pc_worldsnap.h"
 
 /* --- member 0 (head): scene_boot_march --- */
 /* @rodata_f32 0x3d088889=kSceneBootMarch_InvThirtyFps 0xbf800000=kRodata_scene_boot_march_neg_one_f32 0x3f800000=kRodata_scene_boot_march_one_f32 0x4e6e6b28=kRodata_scene_boot_march_1e09_f32 */
@@ -314,9 +315,13 @@ void scene_boot_march(s32 levelIdxWord, u8 displayModeByte, u8 texFlagByte) {
     rectsup_gate_f = 0.0f;
     screen_fade_pos_f = 1.0f;
     scene_boot_elapsed_seconds = 1e9f;
-    send_level_reset_messages_to_cogs();
-    sithSoundMixer_Resume();
-    sithTime_Reset();
+    if (!pc_worldsnap_on_level_boot()) {
+        send_level_reset_messages_to_cogs();
+        sithSoundMixer_Resume();
+        sithTime_Reset();
+    } else {
+        sithSoundMixer_Resume();
+    }
     rig_record_spawn_from_src(F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(u8)), u8) + 0x70);
     engine_task_kickoff_completion_release(wp);
 }

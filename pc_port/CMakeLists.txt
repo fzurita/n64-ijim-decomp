@@ -303,8 +303,12 @@ if(PC_PORT_MATCHED_SOURCES)
   if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/src/data_symbols.S)
     list(APPEND MATCHED_C ${CMAKE_CURRENT_SOURCE_DIR}/src/data_symbols.S)
   endif()
+  list(APPEND MATCHED_C ${CMAKE_CURRENT_SOURCE_DIR}/src/hle/pc_worldsnap.c)
 
   add_library(matched_game STATIC ${MATCHED_C})
+  set_source_files_properties(
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/hle/pc_worldsnap.c"
+    PROPERTIES COMPILE_OPTIONS "-std=gnu99")
   target_compile_definitions(matched_game PRIVATE PC_PORT=1)
   target_include_directories(matched_game PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../decomp/include

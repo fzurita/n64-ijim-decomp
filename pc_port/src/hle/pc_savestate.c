@@ -1,6 +1,7 @@
-/* pc_savestate.c — Full-VM deterministic save states for pc_port. */
+/* pc_savestate.c — Save states (Semantic World Snapshots IJWORLD1 + legacy VM IJPCSTAT). */
 #define _GNU_SOURCE
 #include "pc_savestate.h"
+#include "pc_worldsnap.h"
 #include "pc_hle.h"
 #include "pc_persistence.h"
 
@@ -195,9 +196,58 @@ void pc_state_slot_path(const char *data_dir, int slot, char *out, unsigned out_
     snprintf(out, out_sz, "%s/states/slot_%d.ck", dir, slot);
 }
 
+static const char *const kWsLevelNames[17] = {
+    "Canyonlands",
+    "Babylon",
+    "Tian Shan",
+    "Shambala Sanctuary",
+    "Palawan Lagoon",
+    "Palawan Volcano",
+    "Palawan Temple",
+    "Jeep Trek",
+    "Teotihuacan",
+    "Olmec's Valley",
+    "V.I.P. Freighter",
+    "Nub's Tomb",
+    "Infernal Machine",
+    "King Solomon's Mines",
+    "Return to Peru",
+    "Aetherium",
+    "Peru (Bonus)",
+};
+
+const char *pc_worldsnap_level_name(uint32_t level_id)
+{
+    if (level_id < 17u)
+        return kWsLevelNames[level_id];
+    return "Unknown Level";
+}
+
+int pc_worldsnap_peek_header(const char *path, pc_worldsnap_hdr_t *out_hdr)
+{
+    if (!path || !path[0]) return 0;
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    pc_worldsnap_hdr_t hdr;
+    size_t got = fread(&hdr, 1, sizeof(hdr), f);
+    fclose(f);
+    if (got != sizeof(hdr) || memcmp(hdr.magic, PC_WORLDSNAP_MAGIC, 8) != 0 ||
+        hdr.version != PC_WORLDSNAP_VERSION || hdr.level_id >= 17u)
+        return 0;
+    hdr.level_name[sizeof(hdr.level_name) - 1] = '\0';
+    if (out_hdr) *out_hdr = hdr;
+    return 1;
+}
+
 int pc_state_peek_header(const char *path, uint32_t *vi_out, uint32_t *ram_out)
 {
     if (!path || !path[0]) return 0;
+    pc_worldsnap_hdr_t whdr;
+    if (pc_worldsnap_peek_header(path, &whdr)) {
+        if (vi_out) *vi_out = whdr.cur_frame;
+        if (ram_out) *ram_out = 0u;
+        return 2; /* 2 = cross-version Semantic World Snapshot (IJWORLD1) */
+    }
     FILE *f = fopen(path, "rb");
     if (!f) return 0;
     pc_state_file_hdr_t hdr;
@@ -208,7 +258,7 @@ int pc_state_peek_header(const char *path, uint32_t *vi_out, uint32_t *ram_out)
         return 0;
     if (vi_out) *vi_out = hdr.vi_ticks;
     if (ram_out) *ram_out = hdr.ram_bytes;
-    return 1;
+    return 1; /* 1 = legacy VM snapshot (IJPCSTAT) */
 }
 
 int pc_savestate_save_file(const char *path, char *err_buf, size_t err_sz)
@@ -504,8 +554,82 @@ static void post_req(int kind, const char *path, int slot)
     pthread_mutex_unlock(&g_req_mu);
 }
 
-void pc_state_request_save(const char *path, int slot) { post_req(1, path, slot); }
-void pc_state_request_load(const char *path, int slot) { post_req(2, path, slot); }
+void pc_savestate_post_result(int is_error, const char *msg)
+{
+    if (msg && msg[0])
+        fprintf(stderr, "[pc_savestate] %s%s\n", is_error ? "ERROR: " : "", msg);
+    pthread_mutex_lock(&g_req_mu);
+    g_res_error = is_error ? 1 : 0;
+    snprintf(g_res_msg, sizeof(g_res_msg), "%s", msg ? msg : "");
+    g_res_ready = 1;
+    pthread_mutex_unlock(&g_req_mu);
+}
+
+void pc_savestate_notify_post_load(void)
+{
+    pc_persist_reset_busy();
+    if (g_hooks.post_load_hook)
+        g_hooks.post_load_hook();
+}
+
+void pc_state_request_save(const char *path, int slot)
+{
+    if (!path || !path[0]) return;
+    /* Default to cross-version Semantic World Snapshots (IJWORLD1). */
+    char err[192] = "";
+    if (pc_worldsnap_request_save(path, slot, err, sizeof(err)) != 0) {
+        char msg[256];
+        if (slot >= 0)
+            snprintf(msg, sizeof(msg), "Save Slot %d failed: %s", slot, err);
+        else
+            snprintf(msg, sizeof(msg), "Save failed: %s", err);
+        pc_savestate_post_result(1, msg);
+    }
+}
+
+void pc_state_request_load(const char *path, int slot)
+{
+    if (!path || !path[0]) return;
+    /* Inspect magic so IJWORLD1 loads via Semantic World Snapshot while
+     * legacy IJPCSTAT files still route to the VM snapshot loader. */
+    char magic[8] = {0};
+    FILE *f = fopen(path, "rb");
+    if (!f) {
+        char msg[256];
+        if (slot >= 0)
+            snprintf(msg, sizeof(msg), "Load Slot %d failed: not found", slot);
+        else
+            snprintf(msg, sizeof(msg), "Load failed: not found");
+        pc_savestate_post_result(1, msg);
+        return;
+    }
+    size_t got = fread(magic, 1, 8, f);
+    fclose(f);
+    if (got == 8 && memcmp(magic, PC_WORLDSNAP_MAGIC, 8) == 0) {
+        char err[192] = "";
+        if (pc_worldsnap_request_load(path, slot, err, sizeof(err)) != 0) {
+            char msg[256];
+            if (slot >= 0)
+                snprintf(msg, sizeof(msg), "Load Slot %d failed: %s", slot, err);
+            else
+                snprintf(msg, sizeof(msg), "Load failed: %s", err);
+            pc_savestate_post_result(1, msg);
+        }
+        return;
+    }
+    if (got == 8 && memcmp(magic, PC_STATE_MAGIC, 8) == 0) {
+        post_req(2, path, slot);
+        return;
+    }
+    {
+        char msg[256];
+        if (slot >= 0)
+            snprintf(msg, sizeof(msg), "Load Slot %d failed: unrecognized save format", slot);
+        else
+            snprintf(msg, sizeof(msg), "Load failed: unrecognized save format");
+        pc_savestate_post_result(1, msg);
+    }
+}
 
 int pc_state_request_pending(void)
 {

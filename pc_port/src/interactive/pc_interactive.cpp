@@ -86,6 +86,7 @@ static inline int unsetenv(const char *name_) {
 #include <sys/stat.h>
 #include "pc_persistence.h" /* [menuParity] storage window paths/flush */
 #include "pc_savestate.h"   /* [pcState] live save/load state requests + slot metadata */
+#include "pc_worldsnap.h"   /* [worldSnap] cross-version semantic world snapshot metadata */
 
 namespace {
 
@@ -713,16 +714,22 @@ static void open_states_dialog(bool save)
 }
 static bool slot_file_info(int slot, char *path_out, size_t cap,
                            char *when_out, size_t wcap, long long *size_out,
-                           uint32_t *vi_out, uint32_t *ram_out)
+                           uint32_t *vi_out, uint32_t *ram_out,
+                           pc_worldsnap_hdr_t *ws_out, int *kind_out)
 {
     char dir[512], spath[640];
     pc_data_dir_resolved(dir, sizeof(dir));
     pc_state_slot_path(dir, slot, spath, sizeof(spath));
     if (path_out && cap) snprintf(path_out, cap, "%s", spath);
+    if (kind_out) *kind_out = 0;
     SDL_PathInfo info{};
     if (!SDL_GetPathInfo(spath, &info)) return false;
     uint32_t svi = 0, sram = 0;
-    if (!pc_state_peek_header(spath, &svi, &sram)) return false;
+    int kind = pc_state_peek_header(spath, &svi, &sram);
+    if (kind == 0) return false;
+    if (kind == 2 && ws_out)
+        pc_worldsnap_peek_header(spath, ws_out);
+    if (kind_out) *kind_out = kind;
     if (size_out) *size_out = (long long)info.size;
     if (vi_out) *vi_out = svi;
     if (ram_out) *ram_out = sram;
@@ -996,7 +1003,7 @@ void draw_states_window() {
         ImGui::End(); return;
     }
     ImGui::Text("States folder: %s/states", dir);
-    ImGui::TextDisabled("Hotkeys: F5 quick save, F7/F9 quick load, F6/Shift+F6 cycle slot, Ctrl+0-9 select slot.");
+    ImGui::TextDisabled("World Snapshots work across builds & OSes. Hotkeys: F5 save, F7/F9 load, F6 cycle slot, Ctrl+0-9 select.");
     ImGui::Separator();
     if (ImGui::BeginTable("states_tbl", 4,
                           ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg |
@@ -1010,8 +1017,11 @@ void draw_states_window() {
             char spath[640], when[64] = "";
             long long sz = 0;
             uint32_t svi = 0, sram = 0;
+            pc_worldsnap_hdr_t whdr{};
+            int skind = 0;
             const bool exists = slot_file_info(s, spath, sizeof(spath),
-                                               when, sizeof(when), &sz, &svi, &sram);
+                                               when, sizeof(when), &sz, &svi, &sram,
+                                               &whdr, &skind);
             ImGui::TableNextRow();
             ImGui::PushID(s);
             ImGui::TableSetColumnIndex(0);
@@ -1020,13 +1030,22 @@ void draw_states_window() {
             if (ImGui::RadioButton(slbl, g_state_slot == s))
                 select_state_slot(s, false);
             ImGui::TableSetColumnIndex(1);
-            if (exists)
-                ImGui::Text("%s  (f%u, %u MiB)", when, svi, sram >> 20);
-            else
+            if (exists && skind == 2) {
+                uint32_t sec = whdr.game_time_ms / 1000u;
+                ImGui::Text("%s  %s (%u:%02u, HP %u)",
+                            when, whdr.level_name, sec / 60u, sec % 60u, whdr.player_hp);
+            } else if (exists) {
+                ImGui::Text("%s  (legacy VM f%u, %u MiB)", when, svi, sram >> 20);
+            } else {
                 ImGui::TextDisabled("(empty)");
+            }
             ImGui::TableSetColumnIndex(2);
-            if (exists)
-                ImGui::Text("%.1f MiB", (double)sz / (1024.0 * 1024.0));
+            if (exists) {
+                if (sz >= 1024LL * 1024LL)
+                    ImGui::Text("%.1f MiB", (double)sz / (1024.0 * 1024.0));
+                else
+                    ImGui::Text("%.1f KiB", (double)sz / 1024.0);
+            }
             ImGui::TableSetColumnIndex(3);
             if (ImGui::Button("Save")) {
                 select_state_slot(s, false);
@@ -1335,14 +1354,21 @@ void draw_frame_overlay() {
             if (ImGui::BeginMenu("Select Slot")) {
                 for (int s = 0; s < 10; s++) {
                     char when[64] = "";
+                    pc_worldsnap_hdr_t whdr{};
+                    int skind = 0;
                     const bool have = slot_file_info(s, nullptr, 0,
                                                      when, sizeof(when), nullptr,
-                                                     nullptr, nullptr);
-                    char item[96];
-                    if (have)
+                                                     nullptr, nullptr, &whdr, &skind);
+                    char item[128];
+                    if (have && skind == 2) {
+                        uint32_t sec = whdr.game_time_ms / 1000u;
+                        snprintf(item, sizeof(item), "Slot %d  [%s %u:%02u]",
+                                 s, whdr.level_name, sec / 60u, sec % 60u);
+                    } else if (have) {
                         snprintf(item, sizeof(item), "Slot %d  [%s]", s, when);
-                    else
+                    } else {
                         snprintf(item, sizeof(item), "Slot %d  (empty)", s);
+                    }
                     if (ImGui::MenuItem(item, nullptr, s == g_state_slot))
                         select_state_slot(s, true);
                 }
