@@ -65,6 +65,9 @@ void pc_gfx_tag_matrix(uint32_t phys, uint32_t matrix_id);
 uint32_t pc_gfx_set_camera_segment(uint32_t cam_id, const float *view16, const float *proj16);
 void pc_gfx_tag_matrix_split(uint32_t phys, uint32_t matrix_id, uint32_t cam_slot,
                              const float *model16, int is_world_offset);
+/* [widescreen] Tag/untag a G_TEXRECT DL address for full-viewport aspect
+ * stretch (used for pause/inventory sepia framebuffer snapshot tiles). */
+void pc_gfx_tag_texrect_stretch(uint32_t dl_phys, int stretch);
 
 #ifdef __cplusplus
 }
