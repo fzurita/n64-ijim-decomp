@@ -883,10 +883,7 @@ const pc_data_span_t g_pc_data_layout[] = {
     { 0x410bac20u, 0x00050u, 1u },
     { 0x410bac70u, 0x00040u, 8u },
     { 0x410bacb0u, 0x00130u, 4u },
-    { 0x410bade0u, 0x0000cu, 1u },
-    { 0x410badecu, 0x00004u, 4u },
-    { 0x410badf0u, 0x00002u, 2u },
-    { 0x410badf2u, 0x00002u, 1u },
+    { 0x410bade0u, 0x00014u, 1u }, /* "backdrop/%s" + g_text_page_tag_prefix "P____" */
     { 0x410badf4u, 0x00004u, 4u },
     { 0x410badf8u, 0x00008u, 1u },
     { 0x410bae00u, 0x00004u, 4u },
@@ -978,8 +975,8 @@ const pc_data_span_t g_pc_data_layout[] = {
     { 0x410be4a0u, 0x00020u, 1u },
     { 0x410be4c0u, 0x00040u, 4u },
     { 0x410be500u, 0x00010u, 1u },
-    { 0x410be510u, 0x00110u, 4u },
-    { 0x410be620u, 0x00008u, 1u },
+    { 0x410be510u, 0x00108u, 4u },
+    { 0x410be618u, 0x00010u, 1u }, /* g_audio_f5_stream_tag "f5" + "data" */
     { 0x410be628u, 0x00018u, 4u },
     { 0x410be640u, 0x0000cu, 1u },
     { 0x410be64cu, 0x00014u, 4u },

@@ -107,6 +107,7 @@ std::atomic<int> g_gain_pct{100}; // IJIM_AUDIO_GAIN / menu slider
 std::atomic<bool> g_mute{false};
 /* [menuParity] emulation speed: 1/2/4 = fields per 60 Hz present, 0 = turbo */
 std::atomic<int> g_speed_mult{1};
+std::atomic<bool> g_audio_flush_req{false};
 std::atomic<int> g_device_mode{0}; /* 0=gamepad+keyboard, 1=keyboard only */
 /* [menuParity] live status-bar rates (poll-thread written, draw-thread read) */
 std::atomic<int> g_fps_x10{0};
@@ -121,6 +122,14 @@ static void apply_fps_to_rt64() {
     /* Defer to pc_interactive_poll() so we never mutate RT64 userConfig
      * synchronously from inside Inspector::newFrame() / State::inspect(). */
     g_fps_cfg_pending.store(true);
+}
+
+static void set_emulation_speed(int nxt) {
+    const int prev = g_speed_mult.exchange(nxt);
+    apply_fps_to_rt64();
+    if (prev != nxt) {
+        g_audio_flush_req.store(true);
+    }
 }
 
 static void apply_widescreen_to_rt64(int mode, bool resize_window) {
@@ -1114,8 +1123,7 @@ void draw_frame_overlay() {
             if (ImGui::IsKeyPressed(ImGuiKey_F8, false)) {
                 const int cur = g_speed_mult.load();
                 const int nxt = (cur == 1) ? 2 : (cur == 2) ? 4 : (cur == 4) ? 0 : 1;
-                g_speed_mult.store(nxt);
-                apply_fps_to_rt64();
+                set_emulation_speed(nxt);
                 std::fprintf(stderr, "[pc-interactive] speed -> %d (F8)\n", nxt);
             }
             if (ImGui::IsKeyPressed(ImGuiKey_F5, false)) {
@@ -1191,10 +1199,10 @@ void draw_frame_overlay() {
             }
             if (ImGui::BeginMenu("Emulation Speed")) {
                 const int cur = g_speed_mult.load();
-                if (ImGui::MenuItem("1x (60 Hz)", nullptr, cur == 1)) { g_speed_mult.store(1); apply_fps_to_rt64(); }
-                if (ImGui::MenuItem("2x (120 Hz)", nullptr, cur == 2)) { g_speed_mult.store(2); apply_fps_to_rt64(); }
-                if (ImGui::MenuItem("4x (240 Hz)", nullptr, cur == 4)) { g_speed_mult.store(4); apply_fps_to_rt64(); }
-                if (ImGui::MenuItem("Unlimited (Turbo)", "F8", cur == 0)) { g_speed_mult.store(0); apply_fps_to_rt64(); }
+                if (ImGui::MenuItem("1x (60 Hz)", nullptr, cur == 1)) set_emulation_speed(1);
+                if (ImGui::MenuItem("2x (120 Hz)", nullptr, cur == 2)) set_emulation_speed(2);
+                if (ImGui::MenuItem("4x (240 Hz)", nullptr, cur == 4)) set_emulation_speed(4);
+                if (ImGui::MenuItem("Unlimited (Turbo)", "F8", cur == 0)) set_emulation_speed(0);
                 ImGui::EndMenu();
             }
             if (ImGui::BeginMenu("Frame Rate")) {
@@ -1791,8 +1799,29 @@ void pc_interactive_audio_feed(uint32_t dram_phys, uint32_t len, uint32_t rate_h
         }
     }
     if (!g_stream) return;
+    if (g_audio_flush_req.exchange(false)) {
+        SDL_PauseAudioStreamDevice(g_stream);
+        SDL_ClearAudioStream(g_stream);
+        g_stream_resumed = false;
+        g_open_ns = SDL_GetTicksNS();
+    }
     int queued = SDL_GetAudioStreamQueued(g_stream);
-    uint32_t cap = g_stream_rate * 4u * 2u; // 2s backlog cap, drop-new
+    const int spd = g_speed_mult.load();
+    // During fast-forward (2x/4x/turbo), keep queued audio tightly capped (~120 ms)
+    // so excess samples drop immediately instead of piling up a multi-second backlog.
+    // At 1x normal speed, allow up to ~240 ms headroom above the 120 ms preroll,
+    // and auto-resync if queued latency ever drifts past ~350 ms (e.g. OS stall).
+    const uint32_t cap = (spd != 1)
+        ? (g_stream_rate * 4u * 120u / 1000u)
+        : (g_stream_rate * 4u * 240u / 1000u);
+    const uint32_t resync_hi = g_stream_rate * 4u * 350u / 1000u;
+    if (spd == 1 && queued > 0 && (uint32_t)queued > resync_hi) {
+        SDL_PauseAudioStreamDevice(g_stream);
+        SDL_ClearAudioStream(g_stream);
+        g_stream_resumed = false;
+        g_open_ns = SDL_GetTicksNS();
+        queued = 0;
+    }
     if ((uint64_t)(queued > 0 ? queued : 0) + nb > cap) {
         g_qdrop += nb;
         return;
@@ -1823,7 +1852,10 @@ void pc_interactive_audio_feed(uint32_t dram_phys, uint32_t len, uint32_t rate_h
 
 void pc_interactive_audio_clear(void) {
     if (g_stream) {
+        SDL_PauseAudioStreamDevice(g_stream);
         SDL_ClearAudioStream(g_stream);
+        g_stream_resumed = false;
+        g_open_ns = SDL_GetTicksNS();
     }
 }
 
