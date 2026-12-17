@@ -1151,7 +1151,10 @@ clear_a:
                     }
 
                     if (desc->scissor_rect != 0) {
-                        F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), desc->scissor_rect));
+                        u32 sr = ((desc->render_flags & 0x1000) && (pc_physics_fps_mode() >= 60 || pc_max_fps_cap() > pc_physics_fps_mode() || pc_widescreen_enabled()))
+                                 ? (u32)&g_dl_default_scissor_rect
+                                 : desc->scissor_rect;
+                        F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), sr));
                         state_b = 1;
                     } else if (state_b != 0) {
                         F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), (u32)&g_dl_default_scissor_rect));
@@ -1311,7 +1314,10 @@ void dl_record_subwalk(s32 rec_idx, u8 *state_a, u8 *state_b, u8 *state_c) {
     }
 
     if (desc->scissor_rect != 0) {
-        F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), desc->scissor_rect));
+        u32 sr = ((desc->render_flags & 0x1000) && (pc_physics_fps_mode() >= 60 || pc_max_fps_cap() > pc_physics_fps_mode() || pc_widescreen_enabled()))
+                 ? (u32)&g_dl_default_scissor_rect
+                 : desc->scissor_rect;
+        F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), sr));
         *state_b = 1;
     } else if (*state_b != 0) {
         F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), (u32)&g_dl_default_scissor_rect));
@@ -1532,16 +1538,102 @@ typedef struct XformSceneNode {
 } XformSceneNode;
 
 
+static s32 g_pc_seg_split_active = 0;
+static u32 g_pc_seg_cam_slot = 0;
+static f32 g_pc_world_stack[32][12];
+static s32 g_pc_world_depth = 0;
+
+static inline u32 pc_mix_naboo_mtx_id(u32 seg, u32 key) {
+    u32 h = key ^ ((seg + 1U) * 0x9E3779B1U);
+    h ^= h >> 16;
+    h *= 0x85EBCA6BU;
+    h ^= h >> 13;
+    h *= 0xC2B2AE35U;
+    h ^= h >> 16;
+    if (h == 0U || h >= 0xFFFFFFFEU) {
+        h = 1U;
+    }
+    return h;
+}
+
+static void pc_mtx4x3_to_model16(const f32 *w, f32 out[16]) {
+    s32 row;
+    for (row = 0; row < 3; row++) {
+        out[row * 4 + 0] = w[0 * 3 + row];
+        out[row * 4 + 1] = w[1 * 3 + row];
+        out[row * 4 + 2] = w[2 * 3 + row];
+        out[row * 4 + 3] = 0.0f;
+    }
+    out[12] = 256.0f * w[9];
+    out[13] = 256.0f * w[10];
+    out[14] = 256.0f * w[11];
+    out[15] = 1.0f;
+}
+
+static s32 pc_is_identity_3x3(const f32 *m) {
+    s32 r, c;
+    for (r = 0; r < 3; r++) {
+        for (c = 0; c < 3; c++) {
+            f32 d = m[r * 3 + c] - ((r == c) ? 1.0f : 0.0f);
+            if (d < 0.0f) d = -d;
+            if (d > 1e-4f) return 0;
+        }
+    }
+    return 1;
+}
+
+static void pc_build_cam_view_proj(const f32 *v, const f32 p[4][4], f32 outV[16], f32 outP[16]) {
+    s32 i;
+    for (i = 0; i < 3; i++) {
+        outV[i * 4 + 0] =  v[0 * 3 + i];
+        outV[i * 4 + 1] = -v[1 * 3 + i];
+        outV[i * 4 + 2] = -v[2 * 3 + i];
+        outV[i * 4 + 3] =  0.0f;
+    }
+    outV[12] =  256.0f * v[9];
+    outV[13] = -256.0f * v[10];
+    outV[14] = -256.0f * v[11];
+    outV[15] =  1.0f;
+
+    for (i = 0; i < 16; i++) {
+        outP[i] = 0.0f;
+    }
+    outP[0]  =  p[0][0];
+    outP[5]  =  p[1][1];
+    outP[10] = -p[2][2];
+    outP[11] = -1.0f;
+    outP[14] =  256.0f * p[2][3];
+}
+
 void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void *parent_rsp, XformCtx *ctx) {
     u8 local_rsp[0x40];
     u8 local_mtx[0x40];
+    f32 local_world[12];
+    f32 model16[16];
     do {
         F5_PTR_CELL(MeshPart) *part_pp = (F5_PTR_CELL(MeshPart) *)(u32)node->part_head;
         matrix_invert_scale_rsp_pack(part_pp, parent_mtx, parent_rsp, local_mtx, local_rsp);
+        if (g_pc_seg_split_active) {
+            const f32 *part_m = (const f32 *)((const u8 *)part_pp + 4);
+            math_scalar_util_3(g_pc_world_stack[g_pc_world_depth], part_m, local_world);
+            pc_mtx4x3_to_model16(local_world, model16);
+            pc_gfx_tag_matrix_split((u32)ring_write_cursor & 0xFFFFFFU,
+                                    pc_mix_naboo_mtx_id((u32)dl_segment_count, (u32)(unsigned long long)part_pp),
+                                    g_pc_seg_cam_slot, model16, 0);
+        }
         if (F5_PTR_LOAD(part_pp, MeshPart) != 0) {
             s32 first = 1;
             if (F5_PTR_LOAD(part_pp, MeshPart)->render_flags & 0x1000) {
                 matrix_invert_scale_rsp_pack(part_pp, ctx->inv_scale_mtx, (void *)0, scene_node_meshpart_xform_ptr_value, (void *)0);
+                if (g_pc_seg_split_active) {
+                    const f32 *part_m = (const f32 *)((const u8 *)part_pp + 4);
+                    if (pc_is_identity_3x3(part_m)) {
+                        pc_mtx4x3_to_model16(part_m, model16);
+                        pc_gfx_tag_matrix_split((u32)ring_write_cursor & 0xFFFFFFU,
+                                                pc_mix_naboo_mtx_id((u32)dl_segment_count, (u32)(unsigned long long)part_pp),
+                                                g_pc_seg_cam_slot, model16, 1);
+                    }
+                }
             }
             F5_PTR_SET(te4_cursor, MeshPart, F5_PTR_LOAD(part_pp, MeshPart));
             while (F5_PTR_GET(te4_cursor, MeshPart) != 0) {
@@ -1580,7 +1672,25 @@ void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void
             g_dl_saved_xform_parent = te4_state_cell_p;
             g_dl_cur_rsp_mtx_ptr = 0;
             te4_state_cell_p = -1;
-            scene_node_meshpart_xform_walk(F5_PTR(XformSceneNode, node->child), local_mtx, local_rsp, ctx);
+            {
+                s32 saved_split_active = g_pc_seg_split_active;
+                if (g_pc_seg_split_active) {
+                    if (g_pc_world_depth + 1 < 32) {
+                        s32 wi;
+                        g_pc_world_depth++;
+                        for (wi = 0; wi < 12; wi++) {
+                            g_pc_world_stack[g_pc_world_depth][wi] = local_world[wi];
+                        }
+                    } else {
+                        g_pc_seg_split_active = 0;
+                    }
+                }
+                scene_node_meshpart_xform_walk(F5_PTR(XformSceneNode, node->child), local_mtx, local_rsp, ctx);
+                if (saved_split_active && g_pc_seg_split_active) {
+                    g_pc_world_depth--;
+                }
+                g_pc_seg_split_active = saved_split_active;
+            }
             g_dl_parent_rsp_mtx_ptr = (u32)saved_parent_mtx;
             g_dl_cur_rsp_mtx_ptr = (u32)saved_cur_mtx;
             te4_state_cell_p = saved_state;
@@ -1627,6 +1737,7 @@ void matrix_invert_scale_rsp_pack(XformPart *part, Mtx4x3 *parent_mtx, void *par
     scaled.matrix[2][3] = local_mtx->matrix[3][2] * matrix_scale_diagonal_block.matrix[2][2] + matrix_scale_diagonal_block.matrix[2][3];
     scaled.matrix[3][3] = local_mtx->matrix[3][2];
     rsp_matrix_pack( (Mtx4x4 *)ring_write_cursor, &scaled);
+    pc_gfx_tag_matrix((u32)ring_write_cursor & 0xFFFFFFU, pc_mix_naboo_mtx_id((u32)dl_segment_count, (u32)(unsigned long long)part));
 }
 
 /* --- member 21: dl_scissor_state_cmd_emit --- */
@@ -1927,10 +2038,12 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
             mtx[3][2] = 0.03125f;
             mtx[2][3] = matrix_scale_diagonal_block.matrix[2][3];
             rsp_matrix_pack( (u8 *)ring_write_cursor, mtx);
+            pc_gfx_tag_matrix((u32)ring_write_cursor & 0xFFFFFFU, pc_mix_naboo_mtx_id((u32)dl_segment_count, 0x10000001U));
             bucket_ring_cursor = (u32)ring_write_cursor;
             ring_write_cursor += 0x40;
         }
         rsp_matrix_pack( (u8 *)ring_write_cursor, matrix_scale_diagonal_block.matrix);
+        pc_gfx_tag_matrix((u32)ring_write_cursor & 0xFFFFFFU, pc_mix_naboo_mtx_id((u32)dl_segment_count, 0x10000002U));
         {
             u8 *cur = (u8 *)ring_write_cursor;
             packed_proj_mtx_handle_w = (u32)cur;
@@ -1938,7 +2051,24 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
             g_dl_cur_rsp_mtx_ptr = 0;
             ring_write_cursor = (u32)(cur + 0x40);
         }
-        scene_node_meshpart_xform_walk(F5_PTR(void, pCamArg->head), pCamArg->mtx, 0, pCamArg);
+        {
+            f32 seg_v[16];
+            f32 seg_p[16];
+            s32 k;
+            pc_build_cam_view_proj((const f32 *)pCamArg->mtx, matrix_scale_diagonal_block.matrix, seg_v, seg_p);
+            g_pc_seg_cam_slot = pc_gfx_set_camera_segment(
+                pc_mix_naboo_mtx_id((u32)dl_segment_count, 0x70000000U), seg_v, seg_p);
+            for (k = 0; k < 12; k++) {
+                g_pc_world_stack[0][k] = 0.0f;
+            }
+            g_pc_world_stack[0][0] = 1.0f;
+            g_pc_world_stack[0][4] = 1.0f;
+            g_pc_world_stack[0][8] = 1.0f;
+            g_pc_world_depth = 0;
+            g_pc_seg_split_active = 1;
+            scene_node_meshpart_xform_walk(F5_PTR(void, pCamArg->head), pCamArg->mtx, 0, pCamArg);
+            g_pc_seg_split_active = 0;
+        }
     }
 
     dl_seg_record_table[dl_segment_count].rec_end = frame_seg_counter;
@@ -4506,6 +4636,7 @@ void child_link_walk(HobNode *pChildObj, Gfx *linkValuePtr, void *pTransform_v, 
         mtx[1][3] = pTransform->pos[1];
         mtx[2][3] = pTransform->pos[2];
         rsp_matrix_pack(child_link_cursor, mtx);
+        pc_gfx_tag_matrix((u32)child_link_cursor & 0xFFFFFFU, pc_mix_naboo_mtx_id((u32)dl_segment_count, (u32)entryFieldCWord ^ 0x20000000U));
         cur_c = child_link_cursor;
         cnt = child_link_ring_count;
         entry->mtx_b = cur_c;

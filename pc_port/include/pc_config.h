@@ -58,6 +58,8 @@ typedef struct {
     int show_stats;           /* [menuParity] status-bar visibility (default 1) */
     int device_mode;          /* [menuParity] 0=gamepad+keyboard, 1=keyboard only */
     int state_slot;           /* [menuParity] active quick save/load slot 0..9 */
+    int physics_fps;          /* 60 (default) or 30 (retail cadence) */
+    int max_fps;              /* variable render FPS cap: 30..120 (default 120) */
     char eeprom_path[512];    /* IJIM_EEPROM_PATH tier; "" = none */
     char pak_path[512];       /* IJIM_PAK_PATH tier; "" = none */
     char rom_path[512];       /* retail ROM override; "" = auto-discover */
@@ -83,6 +85,13 @@ void pc_config_exe_dir(char *out, unsigned out_sz);
 /* [menuParity] Restore built-in default key/pad bindings (Controls
  * window "Reset Defaults"); does not save (caller persists). */
 void pc_config_reset_bindings(void);
+
+/* Active simulation physics rate (30 or 60) and variable render FPS cap (30..120).
+ * Precedence: CLI / live menu override > env (IJIM_PHYSICS_FPS / IJIM_MAX_FPS) > config > default. */
+int pc_physics_fps_mode(void);
+void pc_set_physics_fps_mode(int fps);
+int pc_max_fps_cap(void);
+void pc_set_max_fps_cap(int fps);
 
 #ifdef __cplusplus
 }

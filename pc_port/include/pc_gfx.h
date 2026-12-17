@@ -46,6 +46,25 @@ int pc_gfx_set_window_size(int w, int h);
  * sepia background capture via vi_ready_slot_fetch). Returns 1 if populated,
  * 0 if unavailable or stub backend. */
 int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, uint16_t w, uint16_t h);
+/* [60fps/120fps] Inform RT64 of the active guest logical frame rate (30 or 60 Hz)
+ * and user render FPS cap (30..120), and query actual presented frame count /
+ * detected display refresh rate for the status bar. */
+void pc_gfx_set_game_refresh_rate(unsigned hz);
+void pc_gfx_apply_fps_config(int physics_fps, int max_fps);
+/* [widescreen] Apply RT64 aspect ratio mode (0=Original 4:3, 1=Expand, 2=16:9)
+ * and query live horizontal frustum expansion factor for IJIM's culler. */
+void pc_gfx_apply_widescreen_config(int mode);
+int pc_widescreen_enabled(void);
+float pc_widescreen_aspect_scale(void);
+uint64_t pc_gfx_presented_count(void);
+unsigned pc_gfx_display_refresh_hz(void);
+/* [60fps/120fps] Sideband matrix identity tagging for Naboo GBI interpolation:
+ * maps an RDRAM physical matrix address to a stable per-(segment, bone/part)
+ * RT64 TransformGroup matrixId without altering N64 DL bytes. */
+void pc_gfx_tag_matrix(uint32_t phys, uint32_t matrix_id);
+uint32_t pc_gfx_set_camera_segment(uint32_t cam_id, const float *view16, const float *proj16);
+void pc_gfx_tag_matrix_split(uint32_t phys, uint32_t matrix_id, uint32_t cam_slot,
+                             const float *model16, int is_world_offset);
 
 #ifdef __cplusplus
 }

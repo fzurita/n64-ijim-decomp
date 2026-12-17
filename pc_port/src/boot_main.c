@@ -1754,6 +1754,31 @@ int32_t __wrap___osSiRawStartDma(int32_t dir, int32_t pifDmaAddr)
 extern void __real_frame_post_seal_gc(uint32_t mode);
 void __wrap_frame_post_seal_gc(uint32_t mode)
 {
+    pc_gfx_set_game_refresh_rate(mode == 2u ? 30u : 60u);
+    {
+        static int phys_trace = -1;
+        if (phys_trace < 0) {
+            const char *e = getenv("IJIM_PHYS_TRACE");
+            phys_trace = (e && e[0] == '1') ? 1 : 0;
+        }
+        if (phys_trace) {
+            uint32_t p0 = *(const volatile uint32_t *)(uintptr_t)0x4007da6cu;
+            uint32_t th = (p0 >= 0x40000000u && p0 < 0x80800000u)
+                ? *(const volatile uint32_t *)(uintptr_t)p0 : 0u;
+            if (th >= 0x40000000u && th < 0x80800000u) {
+                const uint8_t *t = (const uint8_t *)(uintptr_t)th;
+                float dt = *(const volatile float *)(uintptr_t)0x4004d044u;
+                float tacc = *(const volatile float *)(uintptr_t)0x4004d068u;
+                int32_t sf = *(const volatile int32_t *)(uintptr_t)0x4007da50u;
+                float px, py, pz, vx, vy, vz, fx, fy;
+                memcpy(&px, t + 0x70, 4); memcpy(&py, t + 0x74, 4); memcpy(&pz, t + 0x78, 4);
+                memcpy(&vx, t + 0x188, 4); memcpy(&vy, t + 0x18C, 4); memcpy(&vz, t + 0x190, 4);
+                memcpy(&fx, t + 0x44, 4); memcpy(&fy, t + 0x50, 4);
+                fprintf(stderr, "[phys-trace] vi=%u mode=%u sf=%d dt=%.6f t=%.4f ms=0x%02x pos=(%.5f,%.5f,%.5f) vel=(%.5f,%.5f,%.5f) fwd=(%.4f,%.4f)\n",
+                        g_vi_ticks, mode, sf, dt, tacc, (unsigned)t[7], px, py, pz, vx, vy, vz, fx, fy);
+            }
+        }
+    }
     __real_frame_post_seal_gc(mode);
     /* [rt64Render] Legacy sealed-frame pool-head submission is disabled by
      * default: real frames are submitted at M_GFXTASK launch in
@@ -3757,6 +3782,23 @@ int main(int argc, char **argv)
             int v = atoi(argv[i] + 6);
             if (v == 4 || v == 8) cli_ram_mb = v;
         }
+        else if (!strncmp(argv[i], "--physics-fps=", 14)) {
+            int v = atoi(argv[i] + 14);
+            pc_set_physics_fps_mode(v);
+        }
+        else if (!strncmp(argv[i], "--max-fps=", 10)) {
+            int v = atoi(argv[i] + 10);
+            pc_set_max_fps_cap(v);
+        }
+        else if (!strcmp(argv[i], "--widescreen")) {
+            pc_config_mut()->widescreen = 1;
+        }
+        else if (!strncmp(argv[i], "--aspect=", 9)) {
+            const char *a = argv[i] + 9;
+            if (!strcmp(a, "expand") || !strcmp(a, "wide")) pc_config_mut()->widescreen = 1;
+            else if (!strcmp(a, "16:9")) pc_config_mut()->widescreen = 2;
+            else if (!strcmp(a, "4:3") || !strcmp(a, "original")) pc_config_mut()->widescreen = 0;
+        }
         else if (!strncmp(argv[i], "--seconds=", 10))
             seconds = atoi(argv[i] + 10);
         else if (!strncmp(argv[i], "--frames=", 9))
@@ -3990,6 +4032,7 @@ int main(int argc, char **argv)
             pc_gfx_set_window_size(ww, wh) != 0)
             fprintf(stderr, "[boot] config window size %dx%d not applied "
                             "(no window / stub backend)\n", ww, wh);
+        pc_gfx_apply_widescreen_config(cfg2->widescreen);
     }
 
     /* Initialize virtual discrete-event state & hardware reset registers
