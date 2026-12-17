@@ -9,15 +9,27 @@
 extern int JonesHud_InventoryItemChanged();
 
 extern f32 sithInventory_GetInventoryMinimum();
+#ifdef PC_PORT
+extern s16 sithInventory_GetInventory(u32);
+#else
 extern s32 sithInventory_GetInventory(u32);
+#endif
 extern void sithInventory_SetInventory(s32 arg0, s32 arg1, f32 arg2);
 extern u16 *sithInventory_GetTypeChecked();
+#ifdef PC_PORT
+extern s16 sithInventory_ChangeInventory(s32 arg0, s32 arg1, f32 arg2);
+#else
 extern s32 sithInventory_ChangeInventory(s32 arg0, s32 arg1, f32 arg2);
+#endif
 extern s32 level_treasure_mark_found();
 extern s32 sithCog_ThingSendMessageEx();
 extern void sithThing_DestroyThing();
 extern F5_PTR_CELL(s32) cur_actor_ptr;
+#ifdef PC_PORT
+extern s16 sithInventory_GetCurrentItem();
+#else
 extern s32 sithInventory_GetCurrentItem();
+#endif
 extern s32 sithInventory_SetCurrentWeapon();
 extern s32 sithInventory_GetCurrentWeapon();
 extern void sithWeapon_SaveDeselectedWeapon();
