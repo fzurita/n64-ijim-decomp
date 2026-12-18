@@ -37,11 +37,7 @@ extern u32 actor_rec_ptr_arr[];
 extern F5_PTR_CELL(F5_PTR_CELL(WpInner)) wp_ctx_ptr;
 extern u32 world_ptr;
 extern u8 sithPlayer_numPlayers;
-#ifdef PC_PORT
-extern s8 sithPuppet_PlayMode(void *, s32, s32, f32);
-#else
-extern s32 sithPuppet_PlayMode(void *, s32, s32, f32);
-#endif
+extern F5_RET_ABI(s8, s32) sithPuppet_PlayMode(void *, s32, s32, f32);
 extern u8 sithPlayer_curActorSlotIdx;
 extern void sithActor_KillActor();
 extern s32 sithActor_SetHeadPYR();

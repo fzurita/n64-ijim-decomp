@@ -235,11 +235,7 @@ void sithPathMove_SkipToFrame(SithThing *pThing, s32 frame, f32 velocity) {
     s0->move_vel = velocity;
     flags = s0->move_flags & 0xFB;
     s0->move_flags = flags;
-#ifdef PC_PORT
-    if (sithCog_cutsceneSkipCountdown != -1 || (((ActorInputModeLatch *)(g_sithCog_pUiControlCog ? g_sithCog_pUiControlCog : 0x80000000u))->cutscene_skip_latch != 0 && ((ActorInputModeLatch *)(g_sithCog_pUiControlCog ? g_sithCog_pUiControlCog : 0x80000000u))->mode_code_u8 == 0x1D)) { /* [pc_port H13/T254] NULL latch -> phys0 alias */
-#else
-    if (sithCog_cutsceneSkipCountdown != -1 || (((ActorInputModeLatch *)g_sithCog_pUiControlCog)->cutscene_skip_latch != 0 && ((ActorInputModeLatch *)g_sithCog_pUiControlCog)->mode_code_u8 == 0x1D)) {
-#endif
+    if (sithCog_cutsceneSkipCountdown != -1 || (F5_PHYS0_PTR(ActorInputModeLatch, g_sithCog_pUiControlCog)->cutscene_skip_latch != 0 && F5_PHYS0_PTR(ActorInputModeLatch, g_sithCog_pUiControlCog)->mode_code_u8 == 0x1D)) {
         s0->move_flags = flags | 0x40;
     } else {
         s0->move_flags &= 0xBF;
@@ -263,11 +259,7 @@ void sithPathMove_MoveToFrame(SithThing *thingPtr, s32 frameIndex, f32 moveSpeed
   {
     sub->path_move_state |= 0x40;
   }
-#ifdef PC_PORT
-  else if (((ActorInputModeLatch *)(g_sithCog_pUiControlCog ? g_sithCog_pUiControlCog : 0x80000000u))->cutscene_skip_latch != 0 && ((ActorInputModeLatch *)(g_sithCog_pUiControlCog ? g_sithCog_pUiControlCog : 0x80000000u))->mode_code_u8 == 0x1D) /* [pc_port H13/T254] NULL latch -> phys0 alias */
-#else
-  else if (((ActorInputModeLatch *)g_sithCog_pUiControlCog)->cutscene_skip_latch != 0 && ((ActorInputModeLatch *)g_sithCog_pUiControlCog)->mode_code_u8 == 0x1D)
-#endif
+  else if (F5_PHYS0_PTR(ActorInputModeLatch, g_sithCog_pUiControlCog)->cutscene_skip_latch != 0 && F5_PHYS0_PTR(ActorInputModeLatch, g_sithCog_pUiControlCog)->mode_code_u8 == 0x1D)
   {
     sub->path_move_state |= 0x40;
   }

@@ -11,11 +11,7 @@ extern u8 g_sith_mempakExpansionEnabled;
 extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern F5_PTR_CELL(u8) player_ctrl_ptr;
 
-#ifdef PC_PORT
-extern u16 containing_sector_index_resolve(void *, u16);
-#else
-extern s32 containing_sector_index_resolve(void *, u16);
-#endif
+extern F5_RET_ABI(u16, s32) containing_sector_index_resolve(void *, u16);
 extern void *rom_block_cache_fetch_lru(s32, u16);
 extern void *c_memcpy(void *, const void *, s32);
 extern s32 osRecvMesg();

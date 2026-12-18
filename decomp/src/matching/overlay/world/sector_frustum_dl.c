@@ -55,11 +55,7 @@ extern f32 fabsf(f32);
 extern void math_scalar_util_4();
 extern f32 __cosf(f32);
 extern f32 math_sin(f32);
-#ifdef PC_PORT
-extern u16 containing_sector_index_resolve(F5Vec3f *, u16);
-#else
-extern s32 containing_sector_index_resolve(F5Vec3f *, u16);
-#endif
+extern F5_RET_ABI(u16, s32) containing_sector_index_resolve(F5Vec3f *, u16);
 extern void screen_tint_flash_render(s16 *);
 extern void plain_rect_entry_append(s16 *, f32, f32, f32, f32);
 extern void colored_rect_entry_append(s16 *, f32, f32, f32, f32, u8 *);

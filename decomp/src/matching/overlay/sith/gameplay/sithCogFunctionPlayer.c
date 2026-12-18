@@ -17,11 +17,7 @@ extern s32 sithPlayerActions_Crawl2Stand(void *);
 extern s32 sithWeapon_IsAiming();
 extern int sithPlayer_IMPStartFiring();
 extern int sithPlayer_IMPEndFiring();
-#ifdef PC_PORT
-extern u8 sithPlayerActions_IsPlayerInvisible(void);
-#else
-extern int sithPlayerActions_IsPlayerInvisible();
-#endif
+extern F5_RET_ABI(u8, int) sithPlayerActions_IsPlayerInvisible(void);
 extern u8 sithPlayer_bDyingResetPending;
 extern void sithPlayerActions_EnableJewelFlying();
 extern s32 sithPlayerActions_DisableJewelFlying();

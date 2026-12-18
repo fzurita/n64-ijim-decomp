@@ -238,11 +238,7 @@ extern s32 caption_bank_set_shadow_style();
 extern s32 sel_jt8_dispatch(u8 *arg0);
 extern s32 caption_record_template_seed_dst_buffer;
 extern void update_layer_pair_transform_and_dispatch(s32, s32, void *, f32);
-#ifdef PC_PORT
-extern u8 save_active_slot_idx_get(void);
-#else
-extern s32 save_active_slot_idx_get(void);
-#endif
+extern F5_RET_ABI(u8, s32) save_active_slot_idx_get(void);
 extern u32 save_slot_ptr_if_occupied(u8);
 extern void heap_free();
 extern void engine_task_destroy();

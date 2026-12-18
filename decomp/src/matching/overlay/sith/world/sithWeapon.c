@@ -103,11 +103,7 @@ extern s32 sithWhip_GetWhipSwingThing(void);
 extern s32 sithWhip_GetWhipClimbThing(void);
 extern s32 sithPuppet_IsModeOnTrack(SithThing *, s32);
 extern void sithPlayerControls_CenterActorOrientation();
-#ifdef PC_PORT
-extern s16 sithInventory_GetInventory();
-#else
-extern s32 sithInventory_GetInventory();
-#endif
+extern F5_RET_ABI(s16, s32) sithInventory_GetInventory();
 extern s32 sithInventory_IsInventoryAvailable();
 extern f32 sith_weapon_weapon_max_float_table[];
 extern void sithThing_RemoveSwapEntry();

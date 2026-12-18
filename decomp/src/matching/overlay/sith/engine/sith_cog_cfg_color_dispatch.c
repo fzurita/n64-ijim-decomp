@@ -9,20 +9,12 @@
 
 /* --- member 0 (head): jonesCog_SaveCfgInventory --- */
 
-#ifdef PC_PORT
-extern s16 sithInventory_GetInventory(s32 slot_idx);
-#else
-extern s32 sithInventory_GetInventory(s32 slot_idx);
-#endif
+extern F5_RET_ABI(s16, s32) sithInventory_GetInventory(s32 slot_idx);
 extern u8 hud_config_dirty_flag;
 
 extern EngineGameState g_engine_game_state;
 
-#ifdef PC_PORT
-extern s16 sithInventory_SetInventory(s32 arg0, s32 arg1, f32 arg2);
-#else
-extern s32 sithInventory_SetInventory(s32 arg0, s32 arg1, f32 arg2);
-#endif
+extern F5_RET_ABI(s16, s32) sithInventory_SetInventory(s32 arg0, s32 arg1, f32 arg2);
 extern F5_PTR_CELL(s32) cur_actor_ptr;
 extern void color_ramp_state_retarget(void *arg0, void *arg1, f32 arg2, f32 arg3, f32 arg4);
 extern void obj_flag1_set_inverted(void *arg0, s32 arg1);
