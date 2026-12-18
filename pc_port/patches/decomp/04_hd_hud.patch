@@ -1,0 +1,213 @@
+--- a/main/gfx/coldtbl_tex.c
++++ b/main/gfx/coldtbl_tex.c
+@@ -2710,7 +2710,21 @@
+         tbl_idx |= 0x40;
+     }
+     DL_CHECK_END(cur, wm);
+-    cur->words = pair_table[tbl_idx].words;
++    /* [pc_port] I4 font glyphs (0x20000104/0x20020104) and HUD action prompts
++     * (a_1..a_14, 0x20020004) are pure anti-aliased alpha masks tinted by PRIM.
++     * The retail combiner (RGB = TEX0*PRIM, A = TEX0*PRIM) with non-premultiplied
++     * G_RM_XLU_SURF double-multiplies edge intensity (I^2), producing a dark grey
++     * fringe around white/colored text. Use RGB = PRIM, A = TEX0*PRIM instead. */
++    if ((rec->flags & 7U) == F5_TEX_FMT_I4 &&
++        (rec->flags & 0x20000000U) != 0 &&
++        (rec->flags & 0x00020100U) != 0 &&
++        pair_table[tbl_idx].words.dl_cmd_word == 0xFC119623U &&
++        pair_table[tbl_idx].words.dl_arg_word == 0xFF2FFFFFU) {
++        cur->words.dl_cmd_word = 0xFCFF97FFU;
++        cur->words.dl_arg_word = 0xFF2DFEFFU;
++    } else {
++        cur->words = pair_table[tbl_idx].words;
++    }
+     cur++;
+     cur->words.dl_cmd_word = 0xB8000000U;
+     cur->words.dl_arg_word = 0xFFFFFFFFU;
+--- a/overlay/sys/texmat_ramp_helpers.c
++++ b/overlay/sys/texmat_ramp_helpers.c
+@@ -15,6 +15,89 @@
+ extern void mem_zero_dcache(void *, s32);
+ extern s32 tex_desc_relay(void *, void *);
+ extern void heap_free(void *);
++extern void *heap_alloc(u32, u16);
++#define F5_TEX_FLAG_PC_2X_PAD 0x00040000U
++
++static f32 pc_catmull_rom_w(f32 t) {
++    if (t < 0.0f) {
++        t = -t;
++    }
++    if (t <= 1.0f) {
++        return ((1.5f * t - 2.5f) * t) * t + 1.0f;
++    }
++    if (t < 2.0f) {
++        return ((-0.5f * t + 2.5f) * t - 4.0f) * t + 2.0f;
++    }
++    return 0.0f;
++}
++
++static f32 pc_sample_i4_padded(const u8 *src, s32 src_w, s32 src_h, s32 src_stride, s32 x, s32 y) {
++    s32 ox = x - 1;
++    s32 oy = y - 1;
++    u8 byte_val;
++    if (ox < 0 || ox >= src_w || oy < 0 || oy >= src_h) {
++        return 0.0f;
++    }
++    byte_val = src[oy * src_stride + (ox >> 1)];
++    return (f32)((ox & 1) ? (byte_val & 0xFU) : (byte_val >> 4)) * (1.0f / 15.0f);
++}
++
++static void pc_i4_upscale_2x_pad(u8 *dst, const u8 *src, s32 src_w, s32 src_h) {
++    s32 src_stride = (src_w + 1) >> 1;
++    s32 pad_w = src_w + 2;
++    s32 pad_h = src_h + 2;
++    s32 dst_w = pad_w * 2;
++    s32 dst_h = pad_h * 2;
++    s32 dst_stride = (dst_w + 1) >> 1;
++    s32 y;
++    s32 x;
++    for (y = 0; y < dst_h; y++) {
++        f32 sy = ((f32)y + 0.5f) * 0.5f - 0.5f;
++        s32 iy = (s32)sy;
++        if (sy < (f32)iy) {
++            iy--;
++        }
++        for (x = 0; x < dst_stride; x++) {
++            dst[y * dst_stride + x] = 0;
++        }
++        for (x = 0; x < dst_w; x++) {
++            f32 sx = ((f32)x + 0.5f) * 0.5f - 0.5f;
++            s32 ix = (s32)sx;
++            f32 sum = 0.0f;
++            s32 ky;
++            s32 kx;
++            f32 v;
++            s32 q;
++            if (sx < (f32)ix) {
++                ix--;
++            }
++            for (ky = -1; ky <= 2; ky++) {
++                f32 wy = pc_catmull_rom_w(sy - (f32)(iy + ky));
++                for (kx = -1; kx <= 2; kx++) {
++                    f32 wx = pc_catmull_rom_w(sx - (f32)(ix + kx));
++                    sum += pc_sample_i4_padded(src, src_w, src_h, src_stride, ix + kx, iy + ky) * wx * wy;
++                }
++            }
++            v = (sum - 0.5f) * 2.2f + 0.5f;
++            if (v < 0.0f) {
++                v = 0.0f;
++            } else if (v > 1.0f) {
++                v = 1.0f;
++            }
++            q = (s32)(v * 15.0f + 0.5f);
++            if (q < 0) {
++                q = 0;
++            } else if (q > 15) {
++                q = 15;
++            }
++            if ((x & 1) == 0) {
++                dst[y * dst_stride + (x >> 1)] |= (u8)(q << 4);
++            } else {
++                dst[y * dst_stride + (x >> 1)] |= (u8)q;
++            }
++        }
++    }
++}
+ 
+ extern u8 *texture_upload_mip_levels_swizzled(s32, s32, u16, u16, s32, F5Ptr32 *, u8 *);
+ extern s32 dl_timg_texture_load_commands_emit(void *, void *, s32, s32, s32, s16 *, s32 *, s32, F5Ptr32 *);
+@@ -50,6 +133,20 @@
+   desc.mips = 1;
+   F5_PTR_STORE(&(desc.name_ptr), char, idbuf);
+   desc.flags = res1->flags | flags;
++  /* [pc_port] Action prompt sprites (a_1..a_14: I4 + 0x20020000) are tightly
++   * cropped 15px-tall bitmaps with non-zero border texels. Register them at
++   * 2x resolution with a 1-source-texel transparent border on all sides so
++   * they render crisp in HD with no top/bottom clamp smear. */
++  if ((res1->flags & 7U) == 4U && (flags & 0x20020000U) == 0x20020000U) {
++      u32 w2 = (u32)(res1->w + 2U) * 2U;
++      u32 h2 = (u32)(res1->h + 2U) * 2U;
++      u32 tmem_bytes = (((w2 + 15U) & ~15U) >> 1) * h2;
++      if (w2 <= 255U && h2 <= 255U && tmem_bytes <= 0x1000U) {
++          desc.tile_w = (u16)w2;
++          desc.tile_h = (u16)h2;
++          desc.flags |= F5_TEX_FLAG_PC_2X_PAD;
++      }
++  }
+   desc.color.r = res1->c;
+   desc.color.g = res1->d;
+   desc.color.b = res1->e;
+@@ -108,9 +205,25 @@
+ 
+     sprintf(buf, &g_backdrop_res_path_fmt, name);
+     res = res_load_by_name(buf);
+-    ptr = (F5Ptr32)(u32)&res->data;
+-    ret = texture_upload_mip_levels_swizzled(texDataOffArg, res->flags, res->w, res->h, 1, &ptr, 0);
+     rec = &((InstRec *)inst_rec_tbl)[((TexMatSlot *)texmat_table)[idx].inst_idx];
++    if ((rec->flags & F5_TEX_FLAG_PC_2X_PAD) != 0 && (res->flags & 7U) == 4U) {
++        u16 w2 = (u16)((res->w + 2U) * 2U);
++        u16 h2 = (u16)((res->h + 2U) * 2U);
++        u32 up_bytes = (u32)((w2 + 1U) >> 1) * (u32)h2;
++        u8 *up_buf = (u8 *)heap_alloc(up_bytes, 0);
++        if (up_buf != 0) {
++            pc_i4_upscale_2x_pad(up_buf, (const u8 *)&res->data, (s32)res->w, (s32)res->h);
++            ptr = (F5Ptr32)(u32)up_buf;
++            ret = texture_upload_mip_levels_swizzled(texDataOffArg, res->flags, w2, h2, 1, &ptr, 0);
++            heap_free(up_buf);
++        } else {
++            ptr = (F5Ptr32)(u32)&res->data;
++            ret = texture_upload_mip_levels_swizzled(texDataOffArg, res->flags, res->w, res->h, 1, &ptr, 0);
++        }
++    } else {
++        ptr = (F5Ptr32)(u32)&res->data;
++        ret = texture_upload_mip_levels_swizzled(texDataOffArg, res->flags, res->w, res->h, 1, &ptr, 0);
++    }
+     rec->tex_off = texDataOffArg;
+     if (F5_PTR(void, rec->dl_ptr) != 0) {
+         u8 *f24 = F5_PTR(void, rec->dl_ptr);
+--- a/overlay/ui/hud_value_health_render.c
++++ b/overlay/ui/hud_value_health_render.c
+@@ -1315,7 +1315,7 @@
+   s->tile_table = (u32)(&obj->primary_icon_tex);
+   s->xy_table = (u32)obj->primary_slot_xy;
+   s->flags_u32 |= 0x280;
+-  s->shadow_dx = -10;
++  s->shadow_dx = -6;
+   s->shadow_dy = 5;
+   s->alpha = 0xB4;
+   obj->quick0_base_y = -15;
+@@ -1824,13 +1824,13 @@
+     s = ((Rs3dLoHudTexScaleSlot *)&pHudObj->layers[2]);
+     c_memcpy(s, s204, 0x3C);
+     s->tex_ids = (u32)((s16 *)&pHudObj->health_tex);
+-    s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * -0.3675f;
++    s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * (-0.366f - (1.0f / 640.0f));
+     s->scale_x = ((f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f) * 1.35f;
+     s->scale_y = ((f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f) * 1.3475f;
+     s240 = s;
+     pHudObj->layers[0].pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f * 0.995313f;
+     s204->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f * 0.995313f;
+-    s240->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.364756f * 0.995313f;
++    s240->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f * 0.995313f;
+ 
+     s = ((Rs3dLoHudTexScaleSlot *)&pHudObj->layers[3]);
+     s->w = 1;
+@@ -1847,8 +1847,8 @@
+     c_memcpy(s, s240, 0x3C);
+     s->flags = 0x13;
+     s->tex_ids = (u32)((s16 *)&pHudObj->endur_tex);
+-    s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.3645f;
+-    s->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.3649f;
++    s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * (0.366f - (1.0f / 640.0f));
++    s->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f;
+     s->scale_x = ((f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f) * 1.45f;
+     s->scale_y = ((f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f) * 1.38f;
+ 
+@@ -2555,7 +2555,7 @@
+   scale_a = (f32)(s32)canvas_height_px * 0.367f * base_scale;
+   hud->layers[0].pos_y = scale_a;
+   hud->layers[1].pos_y = scale_a;
+-  hud->layers[2].pos_y = scale_b * base_scale;
++  hud->layers[2].pos_y = scale_a;
+ }
+ 
+ /* --- member 52: stage_caption_overlay_setup --- */

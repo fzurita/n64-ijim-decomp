@@ -1,0 +1,364 @@
+--- a/main/sys/engine_boot_main.c
++++ b/main/sys/engine_boot_main.c
+@@ -1,6 +1,7 @@
+ /* MATCHING TIER-1 GROUP TU (7 fns): engine_game_main + no_controller_overlay_prepend + drive_first_nonzero_formatted_entry_idx + drive_formatted_entry_size_lookup + player_ctx_queue_slot_alloc_init + get_frame_delta_time + display_mode_latch_ff_screen_cfg_ptr_getter
+    union 0x40000f90..0x400016fc (1900 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
+ #include "f5_main_types.h"
++#include "pc_worldsnap.h"
+ 
+ /* --- member 0 (head): engine_game_main --- */
+ extern s32 drive_mount_cells_store(u8 arg0, u32 arg1);
+@@ -72,19 +73,39 @@
+     eeprom_save_boot_init();
+     save_slot_new_game_init(0, (s32)(&g_engine_dbg_tag_str));
+ 
+-loop_1:
++    loop_1:
+     while (1) {
++        if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
++            title_timeout_flag = 0;
++            goto enter_worldsnap_play;
++        }
+         present_mempak_boot_screen();
+     loop_2:
++        if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
++            title_timeout_flag = 0;
++            goto enter_worldsnap_play;
++        }
+         present_lucasarts_logo();
+     loop_3:
++        if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
++            title_timeout_flag = 0;
++            goto enter_worldsnap_play;
++        }
+         g_engine_game_state.next_state = 0;
+         present_title_artwork_menu(0);
++        if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
++            title_timeout_flag = 0;
++            goto enter_worldsnap_play;
++        }
+         switch (g_engine_game_state.next_state) {
+         run_credits:
+             g_engine_game_state.max_level = 0x10;
+             save_slot_write(g_engine_game_state.cur_pad);
+             credits_screen_run(0);
++            if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
++                title_timeout_flag = 0;
++                goto enter_worldsnap_play;
++            }
+             goto run_level_select;
+         commit_progress:
+             save_slot_progress_commit(g_engine_game_state.cur_pad);
+@@ -92,6 +113,10 @@
+         run_level_select:
+             save_slot_load(g_engine_game_state.sel_pad);
+             level_select_screen_run();
++            if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
++                title_timeout_flag = 0;
++                goto enter_worldsnap_play;
++            }
+             if (g_engine_game_state.next_state == 3) {
+                 goto loop_3;
+             }
+@@ -116,6 +141,12 @@
+                 g_engine_attract_abort_flag = 0;
+                 pak_packet_cells_reset();
+                 poll_mode_progress();
++                if (pc_worldsnap_is_hydrating() || pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
++                    title_timeout_flag = 0;
++                    g_engine_attract_abort_flag = 0;
++                    pak_packet_cells_reset();
++                    goto enter_worldsnap_play;
++                }
+                 if (g_engine_attract_abort_flag != 0) {
+                     title_timeout_flag = 0;
+                     g_engine_attract_cycle_offset += 3;
+@@ -128,12 +159,20 @@
+ 
+         case ENGINE_STATE_CREDITS:
+             credits_screen_run(1);
++            if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
++                title_timeout_flag = 0;
++                goto enter_worldsnap_play;
++            }
+             g_engine_game_state.next_state = 0;
+             goto loop_3;
+ 
+         case ENGINE_STATE_EXTRAS_MENU:
+         case ENGINE_STATE_TEAM_PHOTO:
+             inst_rec_table_allocator(g_engine_game_state.next_state == 7);
++            if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
++                title_timeout_flag = 0;
++                goto enter_worldsnap_play;
++            }
+             g_engine_game_state.next_state = 0;
+             goto loop_3;
+         }
+@@ -144,7 +183,11 @@
+         } else {
+             title_sequence_run(mode_cell_ptr);
+         }
+-
++        if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
++            title_timeout_flag = 0;
++        }
++
++    enter_worldsnap_play:
+         for (;;) {
+             prog = poll_mode_progress();
+             if (prog == 2) {
+@@ -164,6 +207,10 @@
+                 if (do_panel) {
+                     save_slot_write(g_engine_game_state.cur_pad);
+                     iq_shop_screen_run();
++                    if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
++                        title_timeout_flag = 0;
++                        goto enter_worldsnap_play;
++                    }
+                 }
+                 mode_cell_ptr++;
+                 g_engine_game_state.max_level = (mode_cell_ptr < g_engine_game_state.max_level) ? g_engine_game_state.max_level : mode_cell_ptr;
+--- a/overlay/present_mempak_boot_screen.c
++++ b/overlay/present_mempak_boot_screen.c
+@@ -2,6 +2,7 @@
+ #include "f5_ovl_types.h"
+ #include "f5_ovl_ui_types.h"
+ #include "f5_ovl_rs3d_types.h"
++#include "pc_worldsnap.h"
+ 
+ typedef enum MempakBootFadeState {
+     MEMPAK_BOOT_FADE_IN  = 0,
+@@ -175,7 +176,7 @@
+                 ((Rs3dLoTransformTreeNode *)((s8 *)pNamedObj + 0xC))->parent = (u32)savedCanvasPtr;
+             }
+         }
+-        if (doneFlag != 0) {
++        if (doneFlag != 0 || pc_worldsnap_load_pending()) {
+             break;
+         }
+         dc0_retry_wait();
+--- a/overlay/run_attract_hud_loop.c
++++ b/overlay/run_attract_hud_loop.c
+@@ -1,6 +1,7 @@
+ /* MATCHING TIER-1 C FUNCTION: run_attract_hud_loop @ 0x410a0cc0 (2972 B, profile=gcc2951_w32_o2_r4k_asn64) */
+ #include "f5_ovl_types.h"
+ #include "f5_ovl_ui_types.h"
++#include "pc_worldsnap.h"
+ 
+ typedef enum IntroSlideshowPhase {
+     INTRO_SLIDESHOW_PLAYING    = 0,
+@@ -336,6 +337,11 @@
+     dl_segment_begin(&desc);
+     dl_frame_seal();
+     frame_post_seal_gc(0xFFU);
++    if (pc_worldsnap_load_pending())
++    {
++      g_attract_fade_master.w = 0;
++      break;
++    }
+     if (fade_out != 0)
+     {
+       g_attract_fade_master.w = (s32) (((f32) g_attract_fade_master.w) - (frame_dt * 150.0f));
+--- a/overlay/sys/mode5_boot_resource_load.c
++++ b/overlay/sys/mode5_boot_resource_load.c
+@@ -3,6 +3,8 @@
+ #include "f5_ovl_types.h"
+ #include "f5_ovl_rs3d_types.h"
+ #include "sith_types.h"
++#include "pc_worldsnap.h"
++extern u8 title_timeout_flag;
+ 
+ /* --- member 0 (head): poll_mode_progress --- */
+ 
+@@ -74,8 +76,12 @@
+     g_engine_game_state.mode_advance_flag = 0;
+     scene_ctx = F5_PTR(Rs3dLoSceneStepCtx, ((WorldCtx *)world_ptr)->tex_rec_sub);
+     step_sealed = 0;
++    pc_worldsnap_set_in_gameplay(title_timeout_flag == 0);
+ 
+     while (1) {
++        if (pc_worldsnap_poll_frame(scene_ctx, boot_ctx_buf)) {
++            goto done;
++        }
+         frame_dt = get_frame_delta_time();
+         pad_records_pump();
+         pad_edge_filter_per_channel();
+@@ -138,6 +144,7 @@
+         }
+     }
+ done:
++    pc_worldsnap_set_in_gameplay(0);
+     world_ctx_teardown_all();
+     if (g_engine_game_state.mode_advance_flag != 0) {
+         return 3;
+--- a/overlay/sys/named_res.c
++++ b/overlay/sys/named_res.c
+@@ -4,6 +4,7 @@
+ #include "f5_ovl_types.h"
+ #include "sith_types.h"
+ #include "types.h"
++#include "pc_worldsnap.h"
+ 
+ /* --- member 0 (head): scene_boot_march --- */
+ /* @rodata_f32 0x3d088889=kSceneBootMarch_InvThirtyFps 0xbf800000=kRodata_scene_boot_march_neg_one_f32 0x3f800000=kRodata_scene_boot_march_one_f32 0x4e6e6b28=kRodata_scene_boot_march_1e09_f32 */
+@@ -314,9 +315,13 @@
+     rectsup_gate_f = 0.0f;
+     screen_fade_pos_f = 1.0f;
+     scene_boot_elapsed_seconds = 1e9f;
+-    send_level_reset_messages_to_cogs();
+-    sithSoundMixer_Resume();
+-    sithTime_Reset();
++    if (!pc_worldsnap_on_level_boot()) {
++        send_level_reset_messages_to_cogs();
++        sithSoundMixer_Resume();
++        sithTime_Reset();
++    } else {
++        sithSoundMixer_Resume();
++    }
+     rig_record_spawn_from_src(F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(u8)), u8) + 0x70);
+     engine_task_kickoff_completion_release(wp);
+ }
+--- a/overlay/title_sequence_run.c
++++ b/overlay/title_sequence_run.c
+@@ -2,6 +2,7 @@
+ /* profile: gcc295_fpfix_o2_r4k_cop1_gas0 | rodata: 0x410baf70:152 */
+ #include "f5_ovl_types.h"
+ #include "f5_ovl_ui_types.h"
++#include "pc_worldsnap.h"
+ 
+ typedef enum ChapterMapIntroState {
+     CHAPTER_MAP_UNFOLD_INTRO = 0,
+@@ -123,6 +124,9 @@
+         frame_dt = get_frame_delta_time();
+         pad_records_pump();
+         pad_edge_filter_per_channel();
++        if (pc_worldsnap_load_pending()) {
++            goto done;
++        }
+ 
+         switch (state) {
+         case CHAPTER_MAP_UNFOLD_INTRO:
+--- a/overlay/ui/attract_logo_presentation.c
++++ b/overlay/ui/attract_logo_presentation.c
+@@ -5,6 +5,7 @@
+ #include "f5_shared_types.h"
+ #include "f5_ovl_ui_types.h"
+ #include "types.h"
++#include "pc_worldsnap.h"
+ 
+ typedef enum F5GearLogoPart {
+     F5_GEAR_PART_PLATTE  = 0,
+@@ -344,6 +345,11 @@
+     dl_segment_begin(((s32 *)&canvasCtx.draw_list_head));
+     dl_frame_seal();
+     frame_post_seal_gc(0xFF);
++    if (pc_worldsnap_load_pending())
++    {
++      g_attract_logo_fade_master = 0;
++      break;
++    }
+   }
+   while (g_attract_logo_fade_master != 0);
+   engine_task_destroy(preloadTaskHandle);
+--- a/overlay/ui/credits_layout.c
++++ b/overlay/ui/credits_layout.c
+@@ -4,6 +4,7 @@
+ #include "f5_ovl_ui_types.h"
+ #include "musyx_types.h"
+ #include "types.h"
++extern int pc_worldsnap_load_pending(void);
+ 
+ typedef enum CreditsScreenState {
+     CREDITS_SCREEN_ACTIVE   = 0,
+@@ -137,6 +138,9 @@
+         }
+         layer_record_dispatch((void *)fade_rec_cell_w, (LayerRec *)fade_anim_cell_w, maskFadeT > 0.05f);
+         if (done == 1) {
++            break;
++        }
++        if (pc_worldsnap_load_pending()) {
+             break;
+         }
+         dc0_retry_wait();
+--- a/overlay/ui/level_select_screen.c
++++ b/overlay/ui/level_select_screen.c
+@@ -3,6 +3,7 @@
+ #include "f5_ovl_types.h"
+ #include "f5_ovl_ui_types.h"
+ #include "types.h"
++#include "pc_worldsnap.h"
+ 
+ /* --- member 0 (head): level_select_screen_run --- */
+ 
+@@ -129,6 +130,10 @@
+   {
+     s32 sel;
+     s32 i;
++    if (pc_worldsnap_load_pending())
++    {
++      break;
++    }
+     frame_dt = get_frame_delta_time();
+     pad_records_pump();
+     pad_edge_filter_per_channel();
+--- a/overlay/ui/panel_texmat_menu_rows.c
++++ b/overlay/ui/panel_texmat_menu_rows.c
+@@ -4,6 +4,7 @@
+ #include "f5_ovl_types.h"
+ #include "f5_ovl_ui_types.h"
+ #include "types.h"
++#include "pc_worldsnap.h"
+ 
+ typedef enum TradingPostRow {
+     TRADING_POST_ROW_RESET    = 0,
+@@ -449,6 +450,9 @@
+         dl_frame_seal();
+         scene_mutex_unlock();
+         frame_post_seal_gc(0xFF);
++        if (pc_worldsnap_load_pending()) {
++            break;
++        }
+     } while (1);
+ 
+     iq_shop_purchases_commit(ctx);
+--- a/overlay/ui/title_caption_frontend.c
++++ b/overlay/ui/title_caption_frontend.c
+@@ -4,6 +4,7 @@
+ #include "f5_ovl_ui_types.h"
+ #include "types.h"
+ #include "f5_fpu_intrinsics.h"
++#include "pc_worldsnap.h"
+ 
+ typedef enum TitleMainState {
+     TITLE_MAIN_STATE_BROWSE           = 0,
+@@ -357,6 +358,10 @@
+     audio_seq_play( (void *)ctx_queue_slot_ptr, 0x83, 0x50);
+ 
+     do {
++        if (pc_worldsnap_load_pending()) {
++            exit_flag = 1;
++            break;
++        }
+         frame_dt = get_frame_delta_time();
+         pad_records_pump();
+         pad_edge_filter_per_channel();
+--- a/overlay/world/level_bg_streaming.c
++++ b/overlay/world/level_bg_streaming.c
+@@ -2,6 +2,7 @@
+    union 0x410a9510..0x410aa2a0 (3472 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
+ #include "f5_ovl_types.h"
+ #include "f5_ovl_ui_types.h"
++#include "pc_worldsnap.h"
+ 
+ /* --- member 0 (head): inst_rec_table_allocator --- */
+ /* wave79: exact=2792/2812B (+1452B) op=2804/2812B dist=99.59% dw=51 | gcc295_fpfix_o2_r4k_asn64 */
+@@ -379,6 +380,9 @@
+         dl_segment_begin(&canvas);
+         dl_frame_seal();
+         frame_post_seal_gc(0xFF);
++        if (pc_worldsnap_load_pending()) {
++            break;
++        }
+     }
+ 
+     tile_worker_task_destroy_free();

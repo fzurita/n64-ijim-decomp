@@ -630,11 +630,7 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                     f32 neg;
                     dot *= (slip_reference_height_cell - pWheel->nrm.z);
                     dot *= slip_response_gain_cell;
-#ifdef PC_PORT
-                    neg = -((pc_physics_fps_mode() >= 60) ? (dot * frame_dt * 30.0f) : dot);
-#else
                     neg = -dot;
-#endif
                     pWheelSubBlock->velocity.x += _sf[1].x * neg;
                     pWheelSubBlock->velocity.y += _sf[1].y * neg;
                     pWheelSubBlock->velocity.z += _sf[1].z * neg;
@@ -677,11 +673,7 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                     f32 neg;
                     dot *= (slip_reference_height_cell - pWheel->nrm.z);
                     dot *= slip_response_gain_cell;
-#ifdef PC_PORT
-                    neg = -((pc_physics_fps_mode() >= 60) ? (dot * frame_dt * 30.0f) : dot);
-#else
                     neg = -dot;
-#endif
                     pWheelSubBlock->velocity.x += _sf[1].x * neg;
                     pWheelSubBlock->velocity.y += _sf[1].y * neg;
                     pWheelSubBlock->velocity.z += _sf[1].z * neg;
@@ -724,11 +716,7 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                     f32 neg;
                     dot *= (slip_reference_height_cell - pWheel->nrm.z);
                     dot *= slip_response_gain_cell;
-#ifdef PC_PORT
-                    neg = -((pc_physics_fps_mode() >= 60) ? (dot * frame_dt * 30.0f) : dot);
-#else
                     neg = -dot;
-#endif
                     pWheelSubBlock->velocity.x += _sf[1].x * neg;
                     pWheelSubBlock->velocity.y += _sf[1].y * neg;
                     pWheelSubBlock->velocity.z += _sf[1].z * neg;
@@ -771,11 +759,7 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                     f32 neg;
                     dot *= (slip_reference_height_cell - pWheel->nrm.z);
                     dot *= slip_response_gain_cell;
-#ifdef PC_PORT
-                    neg = -((pc_physics_fps_mode() >= 60) ? (dot * frame_dt * 30.0f) : dot);
-#else
                     neg = -dot;
-#endif
                     pWheelSubBlock->velocity.x += _sf[1].x * neg;
                     pWheelSubBlock->velocity.y += _sf[1].y * neg;
                     pWheelSubBlock->velocity.z += _sf[1].z * neg;
@@ -2113,12 +2097,7 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
         phys->disp.z += v210.z;
         if ((((ctx->numTorqueWheels >= 2) && (v210.z < 0.0f)) && (phys->velocity.z > 0.0f)) && (vec3_length(((rdVector3 *)&phys->velocity)) < (phys->maxForward * 0.95f)))
         {
-#ifdef PC_PORT
-          f32 denomDt = (pc_physics_fps_mode() >= 60 && frame_dt < (1.0f / 30.0f)) ? (1.0f / 30.0f) : frame_dt;
-          phys->velocity.z += (v210.z * 0.75f) / denomDt;
-#else
           phys->velocity.z += (v210.z * 0.75f) / frame_dt;
-#endif
         }
       }
     }
@@ -3439,14 +3418,7 @@ s32 sithPhysics_GetWaterNormalAtPos(SithThing *pThing, f32 *pOutDistanceFloat, f
   Rs3dDrawSlot *slot;
   s32 flag;
   flag = 1;
-#ifdef PC_PORT
-  {
-    f32 probeDt = (pc_physics_fps_mode() >= 60 && frame_dt < (1.0f / 30.0f)) ? (1.0f / 30.0f) : frame_dt;
-    dist = g_sithPhysics_waterNormalProbeSpeedScale * probeDt;
-  }
-#else
   dist = g_sithPhysics_waterNormalProbeSpeedScale * frame_dt;
-#endif
   dist += sithPhysics_GetThingHeight(pThing);
   {
     f32 m = g_sithPhysics_waterNormalProbeHeightBias;

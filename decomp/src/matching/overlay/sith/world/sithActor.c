@@ -119,11 +119,7 @@ void sithActor_Update(SithThing *pThing, u32 msecDeltaTime) {
     if (s2->endurance > 0.0f) {
         if (!(s4->flagsU.flags & 0x2000000)) {
             if (s2->endurance > 15000.0f) {
-#ifdef PC_PORT
-                if (((sithTime_curFrame + pThing->idx) & (pc_physics_fps_mode() >= 60 ? 0xF : 7)) == 0) {
-#else
                 if (((sithTime_curFrame + pThing->idx) & 7) == 0) {
-#endif
                     sithSoundClass_PlayModeRandom(pThing, 0x69);
                 }
             }
@@ -334,11 +330,7 @@ void sithActor_PlayDamageSoundFx(void *pThing, u32 damageType) {
         sithSoundClass_PlayModeRandom(pThing, 0x5F);
         break;
     case SITH_DAMAGE_DROWN:
-#ifdef PC_PORT
-        if (!((sithTime_curFrame + ((SithThing *)pThing)->idx) & (pc_physics_fps_mode() >= 60 ? 0x1F : 0xF))) {
-#else
         if (!((sithTime_curFrame + ((SithThing *)pThing)->idx) & 0xF)) {
-#endif
             sithSoundClass_PlayModeRandom(pThing, 0x61);
         }
         break;

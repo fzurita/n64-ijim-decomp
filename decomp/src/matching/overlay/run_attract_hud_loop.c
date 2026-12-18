@@ -1,9 +1,6 @@
 /* MATCHING TIER-1 C FUNCTION: run_attract_hud_loop @ 0x410a0cc0 (2972 B, profile=gcc2951_w32_o2_r4k_asn64) */
 #include "f5_ovl_types.h"
 #include "f5_ovl_ui_types.h"
-#ifdef PC_PORT
-#include "pc_worldsnap.h"
-#endif
 
 typedef enum IntroSlideshowPhase {
     INTRO_SLIDESHOW_PLAYING    = 0,
@@ -339,13 +336,6 @@ void run_attract_hud_loop(void)
     dl_segment_begin(&desc);
     dl_frame_seal();
     frame_post_seal_gc(0xFFU);
-#ifdef PC_PORT
-    if (pc_worldsnap_load_pending())
-    {
-      g_attract_fade_master.w = 0;
-      break;
-    }
-#endif
     if (fade_out != 0)
     {
       g_attract_fade_master.w = (s32) (((f32) g_attract_fade_master.w) - (frame_dt * 150.0f));

@@ -893,14 +893,8 @@ void sithPlayerControls_ProcessGeneralMove(SithThing *pThing, f32 secDeltaTime)
       {
         f32 rate;
         f32 negX;
-#ifdef PC_PORT
-        f32 baseInvDt = (pc_physics_fps_mode() >= 60) ? 30.0f : sithTime_invDeltaSeconds;
-        phys->angularVelocity.y = baseInvDt;
-        rate = baseInvDt + ((sub->turnRate * (1.0f - dot)) * 10.0f);
-#else
         phys->angularVelocity.y = sithTime_invDeltaSeconds;
         rate = sithTime_invDeltaSeconds + ((sub->turnRate * (1.0f - dot)) * 10.0f);
-#endif
         phys->angularVelocity.y = rate;
         negX = -sithPlayerControls_vecActorFwdXY.x;
         v10.x = sithPlayerControls_vecActorFwdXY.y;
@@ -1286,24 +1280,14 @@ void sithPlayerControls_ProcessGeneralMove(SithThing *pThing, f32 secDeltaTime)
         f32 dy2 = 2.0f * cached_dot_vec_x_f.y;
         if ((cached_dot_vec_x_f.x < 0.0f) ? ((-cached_dot_vec_x_f.x) < dy2) : (cached_dot_vec_x_f.x < dy2))
         {
-#ifdef PC_PORT
-          f32 baseDt = (pc_physics_fps_mode() >= 60) ? (1.0f / 30.0f) : secDeltaTime;
-          phys->thrust.y = baseDt + (sub->pos.z * 0.7f);
-#else
           phys->thrust.y = secDeltaTime + (sub->pos.z * 0.7f);
-#endif
         }
         else
         {
           f32 dy2b = 2.0f * cached_dot_vec_x_f.y;
           if ((cached_dot_vec_x_f.x < 0.0f) ? (dy2b < cached_dot_vec_x_f.x) : (dy2b < (-cached_dot_vec_x_f.x)))
           {
-#ifdef PC_PORT
-            f32 baseDt = (pc_physics_fps_mode() >= 60) ? (1.0f / 30.0f) : secDeltaTime;
-            phys->thrust.y = -(baseDt + (sub->pos.z * 0.7f));
-#else
             phys->thrust.y = -(secDeltaTime + (sub->pos.z * 0.7f));
-#endif
           }
           else
           {
@@ -1312,12 +1296,7 @@ void sithPlayerControls_ProcessGeneralMove(SithThing *pThing, f32 secDeltaTime)
         }
         if (sithPlayerControls_vecStickInput.x != 0.0f)
         {
-#ifdef PC_PORT
-          f32 baseInvDt = (pc_physics_fps_mode() >= 60) ? 30.0f : sithTime_invDeltaSeconds;
-          phys->angularVelocity.y = (baseInvDt + sub->turnRate) * (-sithPlayerControls_vecStickInput.x);
-#else
           phys->angularVelocity.y = (sithTime_invDeltaSeconds + sub->turnRate) * (-sithPlayerControls_vecStickInput.x);
-#endif
         }
         else
         {
@@ -1403,23 +1382,13 @@ void sithPlayerControls_ProcessJewelFlyMove(SithThing *ent, f32 secDeltaTime) {
 
     if (FABS(cached_dot_vec_x_f.x) < cached_dot_vec_x_f.y * 0.5f) {
         if (can_up != 0) {
-#ifdef PC_PORT
-            f32 baseDt = (pc_physics_fps_mode() >= 60) ? (1.0f / 30.0f) : secDeltaTime;
-            sub->sec_delta_time_flt = baseDt * 4.0f;
-#else
             sub->sec_delta_time_flt = secDeltaTime * 4.0f;
-#endif
         } else {
             sithPhysics_ResetThingMovement(ent);
         }
     } else if (-FABS(cached_dot_vec_x_f.x) > cached_dot_vec_x_f.y * 0.5f) {
         if (can_down != 0) {
-#ifdef PC_PORT
-            f32 baseDt = (pc_physics_fps_mode() >= 60) ? (1.0f / 30.0f) : secDeltaTime;
-            sub->sec_delta_time_flt = baseDt * -4.0f;
-#else
             sub->sec_delta_time_flt = secDeltaTime * -4.0f;
-#endif
         } else {
             sithPhysics_ResetThingMovement(ent);
         }
@@ -1545,25 +1514,11 @@ void sithPlayerControls_ProcessJumpForwardMove(SithThing *pPlayerEnt, f32 secDel
         sp18_s.x = sy;
         sp18_s.y = -sx;
         if ((sp18_s.x * c0 + (sp18_s.y * c1)) > zero) {
-#ifdef PC_PORT
-            f32 turnDt = (pc_physics_fps_mode() >= 60) ? (1.0f / 30.0f) : frame_dt;
-#endif
             ang = frame_dt * -0.2f * 0.017453292f;
-#ifdef PC_PORT
-            s0->turn_rate_deg = -s2->turnRate * 1.5f * turnDt;
-#else
             s0->turn_rate_deg = -s2->turnRate * 1.5f * frame_dt;
-#endif
         } else {
-#ifdef PC_PORT
-            f32 turnDt = (pc_physics_fps_mode() >= 60) ? (1.0f / 30.0f) : frame_dt;
-#endif
             ang = frame_dt * 0.2f * 0.017453292f;
-#ifdef PC_PORT
-            s0->turn_rate_deg = s2->turnRate * 1.5f * turnDt;
-#else
             s0->turn_rate_deg = s2->turnRate * 1.5f * frame_dt;
-#endif
         }
         c = __cosf(ang);
         s = math_sin(ang);
@@ -2555,31 +2510,12 @@ void sithPlayerControls_ProcessWeaponAim(SithThing *pThing) {
         if (F5_PTR(AiInfo, pThing->pAIControl) == NULL) {
             return;
         }
-#ifdef PC_PORT
-        if (pc_physics_fps_mode() >= 60) {
-            if (F5_PTR(AiInfo, pThing->pAIControl)->count_u32 >= 0x3EU && (u16)(pThing->idx % 30U) != ((sithTime_curFrame >> 1) % 30)) {
-                return;
-            }
-            if ((sithTime_curFrame - pThing->last_update_frame) >= 0x16 && F5_PTR(AiInfo, pThing->pAIControl)->count_u32 >= 0x52U) {
-                F5_PTR(AiInfo, pThing->pAIControl)->flags |= 0x20001000;
-                return;
-            }
-        } else {
-            if (F5_PTR(AiInfo, pThing->pAIControl)->count_u32 >= 0x1FU && (u16)(pThing->idx % 30U) != (sithTime_curFrame % 30)) {
-                return;
-            }
-            if ((sithTime_curFrame - pThing->last_update_frame) >= 0xB && F5_PTR(AiInfo, pThing->pAIControl)->count_u32 >= 0x29U) {
-                F5_PTR(AiInfo, pThing->pAIControl)->flags |= 0x20001000;
-                return;
-            }
-#else
         if (F5_PTR(AiInfo, pThing->pAIControl)->count_u32 >= 0x1FU && (u16)(pThing->idx % 30U) != (sithTime_curFrame % 30)) {
             return;
         }
         if ((sithTime_curFrame - pThing->last_update_frame) >= 0xB && F5_PTR(AiInfo, pThing->pAIControl)->count_u32 >= 0x29U) {
             F5_PTR(AiInfo, pThing->pAIControl)->flags |= 0x20001000;
             return;
-#endif
         }
     }
     if ((pThing->type != 2) & (pThing->type != 0xA)) {
@@ -2797,11 +2733,7 @@ void sithPlayerControls_ProcessSwimMove(SithThing *pThing, f32 dt) {
             pThing->moveStatusU.moveStatus = 0xF;
             { f32 z0 = 0.0f; sithPuppet_PlayMode(pThing, 0x13, 0, z0); }
             sithPhysics_ResetThingMovement(pThing);
-#ifdef PC_PORT
-            pThing->physThrustY = (pc_physics_fps_mode() >= 60) ? 1.0f : (f32)((f64)frame_dt * 30.0);
-#else
             pThing->physThrustY = (f32)((f64)frame_dt * 30.0);
-#endif
             sithPhysics_FindFloor(pThing, 0);
             return;
         }
@@ -2834,12 +2766,7 @@ try_water_ledge:
             return;
         }
         if (sithPlayerControls_vecStickInput.x != 0.0f) {
-#ifdef PC_PORT
-            f32 baseInvDt = (pc_physics_fps_mode() >= 60) ? 30.0f : sithTime_invDeltaSeconds;
-            pPhysicsInfo->angularVelocity.y = (baseInvDt + pActorInfoSub->maxRotVelocity) * -sithPlayerControls_vecStickInput.x;
-#else
             pPhysicsInfo->angularVelocity.y = (sithTime_invDeltaSeconds + pActorInfoSub->maxRotVelocity) * -sithPlayerControls_vecStickInput.x;
-#endif
         } else {
             pPhysicsInfo->angularVelocity.y = 0.0f;
         }
@@ -2871,15 +2798,8 @@ try_water_ledge:
         }
         if (input_held_buttons(0) & 0x8000) {
             if (sithPlayerControls_bJumpPressed == 0) {
-#ifdef PC_PORT
-                f32 kickScale = (pc_physics_fps_mode() >= 60 && frame_dt > 0.0f) ? sithTime_invDeltaSeconds : 30.0f;
-#endif
                 sithPlayerControls_bJumpPressed = 1;
-#ifdef PC_PORT
-                pPhysicsInfo->thrust.y = (pActorInfoSub->maxThrust + pActorInfoSub->extraThrust) * kickScale * 0.9f;
-#else
                 pPhysicsInfo->thrust.y = (pActorInfoSub->maxThrust + pActorInfoSub->extraThrust) * 30.0f * 0.9f;
-#endif
             } else {
                 pPhysicsInfo->thrust.y = (pActorInfoSub->maxThrust + pActorInfoSub->extraThrust) * 0.9f * 0.9f;
             }
@@ -2956,11 +2876,7 @@ void sithPlayerControls_DriveMoveThrust(SithThing *pActor) {
                 if (sithPlayerControls_bUseActionUsed == 0 && sithPlayerActions_ProbeClimbMove(pActor, &thrustPosVec, &hitInfoArr) == 0) {
                     return;
                 }
-#ifdef PC_PORT
-                s2->offset.y = (s0->pos.z + s0->pos.y) * 50.0f * ((pc_physics_fps_mode() >= 60) ? 1.0f : (frame_dt * 30.0f));
-#else
                 s2->offset.y = (s0->pos.z + s0->pos.y) * 50.0f * frame_dt * 30.0f;
-#endif
                 if (sithPlayerControls_bUseActionUsed != 0) {
                     pActor->moveStatusU.moveStatus = 2;
                     sithPuppet_PlayMode(pActor, 3, 0, 0.25f);
@@ -2976,11 +2892,7 @@ void sithPlayerControls_DriveMoveThrust(SithThing *pActor) {
             break;
         case SITHPLAYERMOVE_WALKING:
             if (sithPlayerControls_bSlideProbeActive != 0) {
-#ifdef PC_PORT
-                s2->offset.y = (s0->pos.z + s0->pos.y) * 50.0f * ((pc_physics_fps_mode() >= 60) ? 1.0f : (frame_dt * 30.0f));
-#else
                 s2->offset.y = (s0->pos.z + s0->pos.y) * 50.0f * frame_dt * 30.0f;
-#endif
                 if (sithPlayerControls_bUseActionUsed != 0) {
                     pActor->moveStatusU.moveStatus = 2;
                     sithPuppet_PlayMode(pActor, 3, 0, 0.25f);
@@ -3004,11 +2916,7 @@ void sithPlayerControls_DriveMoveThrust(SithThing *pActor) {
                 sithPuppet_PlayMode(pActor, 2, 0, 0.25f);
             }
         case SITHPLAYERMOVE_LEAPFWD:
-#ifdef PC_PORT
-            s2->offset.y = (s0->pos.z + s0->pos.y) * 50.0f * ((pc_physics_fps_mode() >= 60) ? 1.0f : (frame_dt * 30.0f));
-#else
             s2->offset.y = (s0->pos.z + s0->pos.y) * 50.0f * frame_dt * 30.0f;
-#endif
             break;
     }
 }
@@ -4006,11 +3914,7 @@ void sithPlayerControls_UpdateStickyAimTarget(void) {
         if (tgt->type == 0 || (tgt->flagsU.flags_s & 0x212)) {
             F5_PTR_STORE((&sithPlayerControls_pStickyTargetThing), SithThing, 0);
         }
-#ifdef PC_PORT
-        if (sithPlayerControls_stickyTargetCount >= (pc_physics_fps_mode() >= 60 ? 10 : 5)) {
-#else
         if (sithPlayerControls_stickyTargetCount >= 5) {
-#endif
             if (sithInventory_GetCurrentWeapon(cur) == 0x32) {
                 F5_PTR_STORE((&sithPlayerControls_pStickyTargetThing), SithThing, 0);
             }

@@ -3,9 +3,6 @@
 #include "f5_ovl_types.h"
 #include "f5_ovl_rs3d_types.h"
 #include "sith_types.h"
-#ifdef PC_PORT
-#include "pc_worldsnap.h"
-#endif
 
 /* --- member 0 (head): poll_mode_progress --- */
 
@@ -77,16 +74,8 @@ s32 poll_mode_progress(void) {
     g_engine_game_state.mode_advance_flag = 0;
     scene_ctx = F5_PTR(Rs3dLoSceneStepCtx, ((WorldCtx *)world_ptr)->tex_rec_sub);
     step_sealed = 0;
-#ifdef PC_PORT
-    pc_worldsnap_set_in_gameplay(1);
-#endif
 
     while (1) {
-#ifdef PC_PORT
-        if (pc_worldsnap_poll_frame(scene_ctx, boot_ctx_buf)) {
-            goto done;
-        }
-#endif
         frame_dt = get_frame_delta_time();
         pad_records_pump();
         pad_edge_filter_per_channel();
@@ -149,9 +138,6 @@ s32 poll_mode_progress(void) {
         }
     }
 done:
-#ifdef PC_PORT
-    pc_worldsnap_set_in_gameplay(0);
-#endif
     world_ctx_teardown_all();
     if (g_engine_game_state.mode_advance_flag != 0) {
         return 3;
@@ -250,13 +236,7 @@ void mode5_render_pump(s32 bootCtxWord, s32 moverCtxWord) {
     }
     dl_frame_seal();
     scene_mutex_unlock();
-#ifdef PC_PORT
-    /* [60fps] Gameplay runs at 60 FPS (1 VI field) when 60 FPS physics is enabled,
-     * falling back to retail 30 FPS (2 VI fields) when physics_fps == 30. */
-    frame_post_seal_gc(pc_physics_fps_mode() >= 60 ? 1U : 2U);
-#else
     frame_post_seal_gc(2U);
-#endif
     anim_frame_pump(((WorldCtx *)world_ptr)->atlas_ctx);
 }
 

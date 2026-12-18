@@ -2,9 +2,6 @@
 #include "f5_ovl_types.h"
 #include "f5_ovl_ui_types.h"
 #include "f5_ovl_rs3d_types.h"
-#ifdef PC_PORT
-#include "pc_worldsnap.h"
-#endif
 
 typedef enum MempakBootFadeState {
     MEMPAK_BOOT_FADE_IN  = 0,
@@ -178,11 +175,7 @@ void present_mempak_boot_screen(void) {
                 ((Rs3dLoTransformTreeNode *)((s8 *)pNamedObj + 0xC))->parent = (u32)savedCanvasPtr;
             }
         }
-#ifdef PC_PORT
-        if (doneFlag != 0 || pc_worldsnap_load_pending()) {
-#else
         if (doneFlag != 0) {
-#endif
             break;
         }
         dc0_retry_wait();

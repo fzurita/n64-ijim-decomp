@@ -1,9 +1,6 @@
 /* MATCHING TIER-1 GROUP TU (7 fns): engine_game_main + no_controller_overlay_prepend + drive_first_nonzero_formatted_entry_idx + drive_formatted_entry_size_lookup + player_ctx_queue_slot_alloc_init + get_frame_delta_time + display_mode_latch_ff_screen_cfg_ptr_getter
    union 0x40000f90..0x400016fc (1900 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
 #include "f5_main_types.h"
-#ifdef PC_PORT
-#include "pc_worldsnap.h"
-#endif
 
 /* --- member 0 (head): engine_game_main --- */
 extern s32 drive_mount_cells_store(u8 arg0, u32 arg1);
@@ -75,42 +72,14 @@ void engine_game_main(s32 *bootArg)
     eeprom_save_boot_init();
     save_slot_new_game_init(0, (s32)(&g_engine_dbg_tag_str));
 
-#ifdef PC_PORT
-    loop_1:
-#else
 loop_1:
-#endif
     while (1) {
-#ifdef PC_PORT
-        if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
-            title_timeout_flag = 0;
-            goto enter_worldsnap_play;
-        }
-#endif
         present_mempak_boot_screen();
     loop_2:
-#ifdef PC_PORT
-        if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
-            title_timeout_flag = 0;
-            goto enter_worldsnap_play;
-        }
-#endif
         present_lucasarts_logo();
     loop_3:
-#ifdef PC_PORT
-        if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
-            title_timeout_flag = 0;
-            goto enter_worldsnap_play;
-        }
-#endif
         g_engine_game_state.next_state = 0;
         present_title_artwork_menu(0);
-#ifdef PC_PORT
-        if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
-            title_timeout_flag = 0;
-            goto enter_worldsnap_play;
-        }
-#endif
         switch (g_engine_game_state.next_state) {
         run_credits:
             g_engine_game_state.max_level = 0x10;
@@ -123,12 +92,6 @@ loop_1:
         run_level_select:
             save_slot_load(g_engine_game_state.sel_pad);
             level_select_screen_run();
-#ifdef PC_PORT
-            if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
-                title_timeout_flag = 0;
-                goto enter_worldsnap_play;
-            }
-#endif
             if (g_engine_game_state.next_state == 3) {
                 goto loop_3;
             }
@@ -181,15 +144,7 @@ loop_1:
         } else {
             title_sequence_run(mode_cell_ptr);
         }
-#ifdef PC_PORT
-        if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
-            title_timeout_flag = 0;
-        }
-#endif
 
-#ifdef PC_PORT
-    enter_worldsnap_play:
-#endif
         for (;;) {
             prog = poll_mode_progress();
             if (prog == 2) {

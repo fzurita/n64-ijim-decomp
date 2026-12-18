@@ -2,9 +2,6 @@
 /* profile: gcc295_fpfix_o2_r4k_cop1_gas0 | rodata: 0x410baf70:152 */
 #include "f5_ovl_types.h"
 #include "f5_ovl_ui_types.h"
-#ifdef PC_PORT
-#include "pc_worldsnap.h"
-#endif
 
 typedef enum ChapterMapIntroState {
     CHAPTER_MAP_UNFOLD_INTRO = 0,
@@ -126,11 +123,6 @@ void title_sequence_run(s32 sceneIdxWord) {
         frame_dt = get_frame_delta_time();
         pad_records_pump();
         pad_edge_filter_per_channel();
-#ifdef PC_PORT
-        if (pc_worldsnap_load_pending()) {
-            goto done;
-        }
-#endif
 
         switch (state) {
         case CHAPTER_MAP_UNFOLD_INTRO:

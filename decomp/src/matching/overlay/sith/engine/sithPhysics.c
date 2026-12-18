@@ -443,11 +443,7 @@ void sithPhysics_UpdateAttachedThingPhysics(SithThing *pThing, f32 secDeltaTime)
     phys->velocity.y = accelDeltaVec.y;
     phys->velocity.z = accelDeltaVec.z;
     dragScaleFloat = (dragScaleFloat < 0.25f) ? (0.25f) : ((dragScaleFloat > 1.0f) ? (1.0f) : (dragScaleFloat));
-#ifdef PC_PORT
-    sithPhysics_ApplyDrag(((rdVector3 *)&phys->velocity), phys->speedScale * dragScaleFloat, 0.0f, (pc_physics_fps_mode() >= 60) ? (1.0f / 30.0f) : secDeltaTime);
-#else
     sithPhysics_ApplyDrag(((rdVector3 *)&phys->velocity), phys->speedScale * dragScaleFloat, 0.0f, secDeltaTime);
-#endif
     phys->velocity.x *= 0.5f;
     phys->velocity.y *= 0.5f;
     phys->velocity.z *= 0.5f;
@@ -783,16 +779,8 @@ void sithPhysics_UpdateThingPhysics(SithThing *ent, f32 dt) {
             aux88_attach_table_lazy_alloc(((u8 *)&ent->aux88U.aux88));
             s1 = sithThing_GetThingJointIndex(ent, 0xA);
             s2 = sithThing_GetThingJointIndex(ent, 9);
-#ifdef PC_PORT
-            {
-                f32 snapK = (pc_physics_fps_mode() >= 60) ? (1.0f - powf(0.5f, dt * 30.0f)) : 0.5f;
-                F5_PTR(rdVector3, ent->quetz_v1_or_vec3_array_ptr)[s1].x -= wrap_angle_deg_to_signed_180(F5_PTR(rdVector3, ent->quetz_v1_or_vec3_array_ptr)[s1].x) * snapK;
-                F5_PTR(rdVector3, ent->quetz_v1_or_vec3_array_ptr)[s2].x -= wrap_angle_deg_to_signed_180(F5_PTR(rdVector3, ent->quetz_v1_or_vec3_array_ptr)[s2].x) * snapK;
-            }
-#else
             F5_PTR(rdVector3, ent->quetz_v1_or_vec3_array_ptr)[s1].x -= wrap_angle_deg_to_signed_180(F5_PTR(rdVector3, ent->quetz_v1_or_vec3_array_ptr)[s1].x) * 0.5f;
             F5_PTR(rdVector3, ent->quetz_v1_or_vec3_array_ptr)[s2].x -= wrap_angle_deg_to_signed_180(F5_PTR(rdVector3, ent->quetz_v1_or_vec3_array_ptr)[s2].x) * 0.5f;
-#endif
             sithPhysics_SetThingLook(ent, ((f32 *)(&def_plane_nrm_x)), dt * 0.2f);
         }
         if (ent->moveStatusU.moveStatus == 0x3E || ent->moveStatusU.moveStatus == 0x5A) {
