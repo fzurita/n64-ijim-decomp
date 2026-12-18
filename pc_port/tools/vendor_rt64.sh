@@ -24,6 +24,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 git clone --recurse-submodules "https://github.com/rt64/rt64.git" "$TMP/rt64"
 git -C "$TMP/rt64" checkout "$RT64_SHA"
+git -C "$TMP/rt64" submodule update --init --recursive
 
 rm -rf "$DEST"
 mkdir -p "$DEST"
@@ -203,6 +204,11 @@ fi
 # Applied LAST; failure here is loud.
 if [ -f "$ROOT/patches/rt64_sector_zcmp.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_sector_zcmp.patch"
+fi
+# Apply the IJIM dpiFont patch (load scalable system TrueType font / vector
+# fallback in Inspector::Inspector() for crisp Windows/Linux HiDPI UI text).
+if [ -f "$ROOT/patches/rt64_dpi_font.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_dpi_font.patch"
 fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"

@@ -1,0 +1,80 @@
+name: Release (PC Port + Launcher)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version label for manual dry-run build (e.g. v0.1.0-test)'
+        required: false
+        default: 'dev'
+
+permissions:
+  contents: write
+
+jobs:
+  build-win64:
+    name: Build & Package Windows (x64)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine release version
+        id: ver
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            echo "version=${GITHUB_REF#refs/tags/}" >> "${GITHUB_OUTPUT}"
+            echo "is_tag=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "version=${{ inputs.version || 'dev' }}" >> "${GITHUB_OUTPUT}"
+            echo "is_tag=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Install MinGW-w64 & build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build patch python3 git g++ \
+            gcc-mingw-w64-x86-64-posix g++-mingw-w64-x86-64-posix \
+            binutils-mingw-w64-x86-64
+
+      - name: Vendor and patch RT64
+        run: bash pc_port/tools/vendor_rt64.sh
+
+      - name: Build, audit, and package Windows release zip
+        run: |
+          python3 tools/create_release.py \
+            --version "${{ steps.ver.outputs.version }}" \
+            --jobs "$(nproc)"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ijim-${{ steps.ver.outputs.version }}-win64
+          path: |
+            release/${{ steps.ver.outputs.version }}/ijim-${{ steps.ver.outputs.version }}-win64.zip
+            release/${{ steps.ver.outputs.version }}/SHA256SUMS.txt
+            release/${{ steps.ver.outputs.version }}/RELEASE_NOTES.md
+
+      - name: Publish GitHub Release
+        if: steps.ver.outputs.is_tag == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ steps.ver.outputs.version }}
+        run: |
+          OUT="release/${VER}"
+          if gh release view "${VER}" >/dev/null 2>&1; then
+            gh release upload "${VER}" \
+              "${OUT}/ijim-${VER}-win64.zip" \
+              "${OUT}/SHA256SUMS.txt" \
+              --clobber
+          else
+            gh release create "${VER}" \
+              "${OUT}/ijim-${VER}-win64.zip" \
+              "${OUT}/SHA256SUMS.txt" \
+              --title "Indiana Jones and the Infernal Machine ${VER}" \
+              --notes-file "${OUT}/RELEASE_NOTES.md"
+          fi

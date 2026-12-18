@@ -628,14 +628,19 @@ static void fnptr_build_embedded(void)
 const char pc_embedded_elf_sha256[] = "";
 #endif
 
-int pc_loader_load_embedded(pc_elf_section_t *secs, int max_secs,
+int pc_loader_load_embedded(const uint8_t *rom, size_t rom_size,
+                            pc_elf_section_t *secs, int max_secs,
                             pc_loader_stats_t *stats)
 {
     memset(stats, 0, sizeof(*stats));
 #ifndef PC_EMBEDDED_ELF
-    (void)secs; (void)max_secs;
+    (void)rom; (void)rom_size; (void)secs; (void)max_secs;
     return -1;
 #else
+    if (!rom || rom_size == 0) {
+        fprintf(stderr, "[pc_loader] FATAL: ROM buffer required for ROM-backed section load\n");
+        return -1;
+    }
     fnptr_build_embedded();
     int nsec = 0;
     for (unsigned i = 0; i < pc_embedded_sections_count; i++) {
@@ -652,11 +657,28 @@ int pc_loader_load_embedded(pc_elf_section_t *secs, int max_secs,
         }
         nsec++;
         stats->sections++;
-        const uint8_t *src = pc_embedded_blob + s->blob_off;
+        if (is_bss) {
+            memset(pc_guest_ptr(s->guest_va), 0, s->size);
+            stats->bss_bytes_zeroed += s->size;
+            if (pc_verbose())
+                fprintf(stderr, "[pc_loader] BSS  %-16s @0x%08x size 0x%x "
+                                "zeroed (rom-backed)\n",
+                        s->name, s->guest_va, s->size);
+            continue;
+        }
+        if ((uint64_t)s->rom_off + (uint64_t)s->size > (uint64_t)rom_size) {
+            fprintf(stderr, "[pc_loader] FATAL: section %s ROM range "
+                            "[0x%x..0x%llx) exceeds ROM size 0x%zx\n",
+                    s->name, s->rom_off,
+                    (unsigned long long)((uint64_t)s->rom_off + (uint64_t)s->size),
+                    rom_size);
+            return -1;
+        }
+        const uint8_t *src = rom + s->rom_off;
         if (is_text) {
             if (getenv("IJIM_NO_TEXT_MIRROR")) {
                 if (pc_verbose())
-                    if (pc_verbose()) fprintf(stderr, "[pc_loader] SKIP text %-16s @0x%08x "
+                    fprintf(stderr, "[pc_loader] SKIP text %-16s @0x%08x "
                                     "size 0x%x (IJIM_NO_TEXT_MIRROR)\n",
                             s->name, s->guest_va, s->size);
                 continue;
@@ -677,18 +699,9 @@ int pc_loader_load_embedded(pc_elf_section_t *secs, int max_secs,
                        stage, sz);
             free(stage);
             if (pc_verbose())
-                if (pc_verbose()) fprintf(stderr, "[pc_loader] TEXT %-16s @0x%08x size 0x%x "
-                                "BE32-swapped into mirror (embedded)\n",
-                        s->name, s->guest_va, s->size);
-            continue;
-        }
-        if (is_bss) {
-            memset(pc_guest_ptr(s->guest_va), 0, s->size);
-            stats->bss_bytes_zeroed += s->size;
-            if (pc_verbose())
-                if (pc_verbose()) fprintf(stderr, "[pc_loader] BSS  %-16s @0x%08x size 0x%x "
-                                "zeroed (embedded)\n",
-                        s->name, s->guest_va, s->size);
+                fprintf(stderr, "[pc_loader] TEXT %-16s @0x%08x size 0x%x "
+                                "BE32-swapped into mirror (rom @0x%x)\n",
+                        s->name, s->guest_va, s->size, s->rom_off);
             continue;
         }
         load_data_section(s->name, s->guest_va, src, s->size, stats);

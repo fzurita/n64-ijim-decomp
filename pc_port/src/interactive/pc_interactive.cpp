@@ -46,6 +46,7 @@
 #include <SDL3/SDL_filesystem.h> /* [menuParity] SDL_Mkdir for states dir */
 #include "imgui.h"
 
+#include <cmath>
 #include <cstring>
 /* [pcWinDeploy] MinGW declares neither setenv nor unsetenv
  * (probe-verified). _putenv("NAME=value") is the CRT spelling;
@@ -80,6 +81,7 @@ static inline int unsetenv(const char *name_) {
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cmath>
 #include <cstring>
 #include <ctime>
 #include <mutex>
@@ -145,6 +147,8 @@ static void apply_widescreen_to_rt64(int mode, bool resize_window) {
 std::atomic<bool> g_ui_capture{false};       // pad frozen while true
 std::atomic<bool> g_fullscreen{false};       // intent state (env-persisted)
 std::atomic<int> g_fs_pending{-1};           // -1 none, 0 off, 1 on
+bool g_win_size_dirty = false;               // poll thread only
+uint64_t g_win_size_dirty_ms = 0;            // poll thread only
 std::atomic<uint64_t> g_last_overlay_ns{0};  // stale-overlay watchdog
 std::atomic<unsigned> g_overlay_frames{0};
 
@@ -596,14 +600,35 @@ bool audio_try_open(uint32_t rate_hz) {
     return true;
 }
 
-void apply_clean_style() {
-    ImGui::StyleColorsDark();
+std::atomic<float> g_ui_scale{1.0f};
+float g_applied_ui_scale = 0.0f; // draw thread only
+
+static float ui_s() {
+    return g_applied_ui_scale > 0.0f ? g_applied_ui_scale : 1.0f;
+}
+
+static float compute_ui_scale_for_win(SDL_Window *win) {
+    if (!win) return 1.0f;
+    float ds = SDL_GetWindowDisplayScale(win);
+    float pd = SDL_GetWindowPixelDensity(win);
+    if (ds <= 0.0f) ds = 1.0f;
+    if (pd <= 0.0f) pd = 1.0f;
+    float s = ds / pd;
+    return (s < 0.5f) ? 1.0f : s;
+}
+
+void apply_clean_style(float scale) {
     ImGuiStyle &st = ImGui::GetStyle();
+    st = ImGuiStyle();
+    ImGui::StyleColorsDark();
     st.WindowRounding = 4.0f; st.FrameRounding = 3.0f; st.PopupRounding = 4.0f;
     st.ScrollbarRounding = 4.0f; st.WindowBorderSize = 1.0f;
-    st.FramePadding = ImVec2(6, 3); st.ItemSpacing = ImVec2(8, 4);
+    st.FramePadding = ImVec2(6.0f, 3.0f); st.ItemSpacing = ImVec2(8.0f, 4.0f);
     st.Colors[ImGuiCol_MenuBarBg] = ImVec4(0.11f, 0.12f, 0.15f, 0.98f);
     st.Colors[ImGuiCol_WindowBg] = ImVec4(0.09f, 0.10f, 0.13f, 0.96f);
+    st.ScaleAllSizes(scale);
+    st.FontSizeBase = 15.0f;
+    st.FontScaleDpi = scale;
 }
 
 /* [menuParity] slot/data-dir law (mirrors recomp ijim_storage_*):
@@ -776,7 +801,7 @@ static void trigger_slot_load(int slot)
     pc_state_slot_path(dir, slot, path, sizeof(path));
     pc_state_request_load(path, slot);
 }
-static void draw_toast(void)
+static void draw_toast(bool is_fs)
 {
     if (!g_toast_msg[0]) return;
     uint64_t now = SDL_GetTicks();
@@ -785,8 +810,10 @@ static void draw_toast(void)
     ImVec4 col = g_toast_error ? ImVec4(0.95f, 0.45f, 0.35f, 1.0f)
                                : ImVec4(0.45f, 0.92f, 0.50f, 1.0f);
     col.w = remain < 0.25f ? remain * 4.0f : 1.0f;
+    const float s = ui_s();
     const ImVec2 disp = ImGui::GetIO().DisplaySize;
-    ImGui::SetNextWindowPos(ImVec2(disp.x - 10.0f, 30.0f), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+    const float top_y = is_fs ? (10.0f * s) : (ImGui::GetFrameHeight() + 10.0f * s);
+    ImGui::SetNextWindowPos(ImVec2(disp.x - 10.0f * s, top_y), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
     ImGui::SetNextWindowBgAlpha(0.85f * col.w);
     const ImGuiWindowFlags tf = ImGuiWindowFlags_NoInputs |
         ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoDecoration |
@@ -826,7 +853,8 @@ void draw_controls_window() {
         }
     }
     if (!g_show_controls) return;
-    ImGui::SetNextWindowSize(ImVec2(500, 510), ImGuiCond_FirstUseEver);
+    const float s = ui_s();
+    ImGui::SetNextWindowSize(ImVec2(540.0f * s, 540.0f * s), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("Controls & Gamepad", &g_show_controls, ImGuiWindowFlags_NoCollapse)) {
         ImGui::End(); return;
     }
@@ -860,9 +888,9 @@ void draw_controls_window() {
     if (ImGui::BeginTable("bindings_tbl", 3,
                           ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg |
                           ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn("N64 Action", ImGuiTableColumnFlags_WidthFixed, 84.0f);
+        ImGui::TableSetupColumn("N64 Action", ImGuiTableColumnFlags_WidthFixed, 92.0f * s);
         ImGui::TableSetupColumn("Current Binding", ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn("Map", ImGuiTableColumnFlags_WidthFixed, 86.0f);
+        ImGui::TableSetupColumn("Map", ImGuiTableColumnFlags_WidthFixed, 92.0f * s);
         ImGui::TableHeadersRow();
         for (int a = 0; a < PC_BIND_COUNT; a++) {
             ImGui::TableNextRow();
@@ -923,12 +951,13 @@ void draw_storage_window() {
         pc_data_dir_resolved(g_storage_edit, sizeof(g_storage_edit));
         g_storage_edit_loaded = true;
     }
-    ImGui::SetNextWindowSize(ImVec2(520, 230), ImGuiCond_FirstUseEver);
+    const float s = ui_s();
+    ImGui::SetNextWindowSize(ImVec2(560.0f * s, 260.0f * s), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("Storage Settings", &g_show_storage, ImGuiWindowFlags_NoCollapse)) {
         ImGui::End(); return;
     }
     ImGui::TextUnformatted("Game Data Directory (EEPROM saves):");
-    ImGui::SetNextItemWidth(-84.0f);
+    ImGui::SetNextItemWidth(-96.0f * s);
     ImGui::InputText("##data_dir", g_storage_edit, sizeof(g_storage_edit));
     ImGui::SameLine();
     if (ImGui::Button("Browse...")) {
@@ -998,7 +1027,8 @@ void draw_states_window() {
         pc_state_slot_path(dir, g_state_slot, g_manual_state_path, sizeof(g_manual_state_path));
         g_manual_state_loaded = true;
     }
-    ImGui::SetNextWindowSize(ImVec2(580, 420), ImGuiCond_FirstUseEver);
+    const float s = ui_s();
+    ImGui::SetNextWindowSize(ImVec2(620.0f * s, 450.0f * s), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("Save States", &g_show_states, ImGuiWindowFlags_NoCollapse)) {
         ImGui::End(); return;
     }
@@ -1008,10 +1038,10 @@ void draw_states_window() {
     if (ImGui::BeginTable("states_tbl", 4,
                           ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg |
                           ImGuiTableFlags_SizingStretchProp)) {
-        ImGui::TableSetupColumn("Slot", ImGuiTableColumnFlags_WidthFixed, 72.0f);
+        ImGui::TableSetupColumn("Slot", ImGuiTableColumnFlags_WidthFixed, 80.0f * s);
         ImGui::TableSetupColumn("Status", ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn("Size", ImGuiTableColumnFlags_WidthFixed, 76.0f);
-        ImGui::TableSetupColumn("Actions", ImGuiTableColumnFlags_WidthFixed, 178.0f);
+        ImGui::TableSetupColumn("Size", ImGuiTableColumnFlags_WidthFixed, 82.0f * s);
+        ImGui::TableSetupColumn("Actions", ImGuiTableColumnFlags_WidthFixed, 190.0f * s);
         ImGui::TableHeadersRow();
         for (int s = 0; s < 10; s++) {
             char spath[640], when[64] = "";
@@ -1094,7 +1124,8 @@ void draw_states_window() {
 
 void draw_about_window() {
     if (!g_show_about) return;
-    ImGui::SetNextWindowSize(ImVec2(430, 235), ImGuiCond_FirstUseEver);
+    const float s = ui_s();
+    ImGui::SetNextWindowSize(ImVec2(460.0f * s, 250.0f * s), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("About", &g_show_about, ImGuiWindowFlags_NoCollapse)) {
         ImGui::End(); return;
     }
@@ -1106,7 +1137,7 @@ void draw_about_window() {
     ImGui::TextDisabled("Menus mirror the shipped recomp app (Game/States/Help).");
     ImGui::Separator();
     ImGui::TextWrapped("Hotkeys: F5 quick save, F7/F9 quick load, F6 cycle slot, "
-                       "Ctrl+0-9 select slot, Ctrl+S/L state files, F8 turbo, F11 fullscreen, P pause.");
+                       "Ctrl+0-9 select slot, Ctrl+S/L state files, F8 fast-forward (2x), F11 fullscreen, P pause.");
     if (ImGui::Button("Close")) g_show_about = false;
     ImGui::End();
 }
@@ -1116,8 +1147,12 @@ void draw_about_window() {
 // NewFrame() and endFrame()). Must never call NewFrame/Render or any
 // SDL renderer present. Reads/writes only atomics across threads.
 void draw_frame_overlay() {
-    static bool styled = false; // draw thread only
-    if (!styled) { styled = true; apply_clean_style(); }
+    const float want_scale = g_ui_scale.load(std::memory_order_relaxed);
+    if (std::fabs(want_scale - g_applied_ui_scale) > 0.01f) {
+        g_applied_ui_scale = (want_scale >= 0.5f) ? want_scale : 1.0f;
+        apply_clean_style(g_applied_ui_scale);
+    }
+    const float s = ui_s();
     ImGuiIO &io = ImGui::GetIO();
     // Popup state carried from last frame: ESC while a menu popup is
     // open closes the popup (ImGui's own handling) and must NOT quit
@@ -1141,9 +1176,10 @@ void draw_frame_overlay() {
             }
             if (ImGui::IsKeyPressed(ImGuiKey_F8, false)) {
                 const int cur = g_speed_mult.load();
-                const int nxt = (cur == 1) ? 2 : (cur == 2) ? 4 : (cur == 4) ? 0 : 1;
+                const int nxt = (cur == 2) ? 1 : 2;
                 set_emulation_speed(nxt);
-                std::fprintf(stderr, "[pc-interactive] speed -> %d (F8)\n", nxt);
+                std::fprintf(stderr, "[pc-interactive] fast-forward %s -> speed=%dx (F8)\n",
+                             nxt == 2 ? "ON" : "OFF", nxt);
             }
             if (ImGui::IsKeyPressed(ImGuiKey_F5, false)) {
                 trigger_slot_save(g_state_slot);
@@ -1204,7 +1240,8 @@ void draw_frame_overlay() {
             std::fprintf(stderr, "[pc-interactive] ESC quit requested (overlay)\n");
         }
     }
-    if (ImGui::BeginMainMenuBar()) {
+    const bool is_fs = g_fullscreen.load();
+    if (!is_fs && ImGui::BeginMainMenuBar()) {
         /* [menuParity] Game menu mirrors recomp layout + pc_port extras */
         if (ImGui::BeginMenu("Game")) {
             if (ImGui::MenuItem("Controls / Gamepad...")) {
@@ -1219,9 +1256,9 @@ void draw_frame_overlay() {
             if (ImGui::BeginMenu("Emulation Speed")) {
                 const int cur = g_speed_mult.load();
                 if (ImGui::MenuItem("1x (60 Hz)", nullptr, cur == 1)) set_emulation_speed(1);
-                if (ImGui::MenuItem("2x (120 Hz)", nullptr, cur == 2)) set_emulation_speed(2);
+                if (ImGui::MenuItem("2x (120 Hz)", "F8", cur == 2)) set_emulation_speed(2);
                 if (ImGui::MenuItem("4x (240 Hz)", nullptr, cur == 4)) set_emulation_speed(4);
-                if (ImGui::MenuItem("Unlimited (Turbo)", "F8", cur == 0)) set_emulation_speed(0);
+                if (ImGui::MenuItem("Unlimited (Turbo)", nullptr, cur == 0)) set_emulation_speed(0);
                 ImGui::EndMenu();
             }
             if (ImGui::BeginMenu("Frame Rate")) {
@@ -1282,7 +1319,7 @@ void draw_frame_overlay() {
             {
                 int gain = g_gain_pct.load();
                 ImGui::Text("Volume: %d%%", gain);
-                ImGui::SetNextItemWidth(180.0f);
+                ImGui::SetNextItemWidth(180.0f * s);
                 if (ImGui::SliderInt("##vol", &gain, 0, 150, "%d%%")) g_gain_pct.store(gain);
                 if (ImGui::IsItemDeactivatedAfterEdit()) config_save_from_settings();
                 bool mute = g_mute.load();
@@ -1391,16 +1428,17 @@ void draw_frame_overlay() {
         }
         {
             float right_off = 0.0f;
-            if (g_speed_mult.load() == 0) {
-                const char *badge = "[TURBO]";
-                float bw = ImGui::CalcTextSize(badge).x + 12.0f;
+            const int spd = g_speed_mult.load();
+            if (spd != 1) {
+                const char *badge = (spd == 0) ? "[TURBO]" : (spd == 4) ? "[4x]" : "[2x]";
+                float bw = ImGui::CalcTextSize(badge).x + 12.0f * s;
                 right_off += bw;
                 ImGui::SetCursorPosX(ImGui::GetWindowWidth() - right_off);
                 ImGui::TextColored(ImVec4(1.0f, 0.72f, 0.20f, 1.0f), "%s", badge);
             }
             if (g_paused.load()) {
                 const char *badge = "[PAUSED]";
-                float bw = ImGui::CalcTextSize(badge).x + 12.0f;
+                float bw = ImGui::CalcTextSize(badge).x + 12.0f * s;
                 ImGui::SetCursorPosX(ImGui::GetWindowWidth() - bw - right_off);
                 ImGui::TextColored(ImVec4(1.0f, 0.72f, 0.20f, 1.0f), "%s", badge);
             }
@@ -1411,14 +1449,14 @@ void draw_frame_overlay() {
     draw_storage_window();
     draw_states_window();
     draw_about_window();
-    draw_toast();
-    if (g_show_stats) {
-        float bar_h = ImGui::GetFrameHeight() + 4.0f;
+    draw_toast(is_fs);
+    if (g_show_stats && !is_fs) {
+        float bar_h = ImGui::GetFrameHeight() + 4.0f * s;
         ImVec2 disp = io.DisplaySize;
-        if (disp.x > 0 && disp.y > bar_h + 24.0f) {
+        if (disp.x > 0 && disp.y > bar_h + 24.0f * s) {
             ImGui::SetNextWindowPos(ImVec2(0, disp.y - bar_h), ImGuiCond_Always);
             ImGui::SetNextWindowSize(ImVec2(disp.x, bar_h), ImGuiCond_Always);
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8, 3));
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.0f * s, 3.0f * s));
             ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
             ImGui::PushStyleVar(ImGuiStyleVar_WindowMinSize, ImVec2(1, 1));
             const ImGuiWindowFlags sf = ImGuiWindowFlags_NoDecoration |
@@ -1433,14 +1471,14 @@ void draw_frame_overlay() {
                 if (ImGui::BeginTable("##pc_status_cols", 9,
                                       ImGuiTableFlags_SizingFixedFit |
                                       ImGuiTableFlags_NoSavedSettings)) {
-                    ImGui::TableSetupColumn("fps",   ImGuiTableColumnFlags_WidthFixed, 76.0f);
-                    ImGui::TableSetupColumn("sim",   ImGuiTableColumnFlags_WidthFixed, 68.0f);
-                    ImGui::TableSetupColumn("vi",    ImGuiTableColumnFlags_WidthFixed, 76.0f);
-                    ImGui::TableSetupColumn("field", ImGuiTableColumnFlags_WidthFixed, 84.0f);
-                    ImGui::TableSetupColumn("res",   ImGuiTableColumnFlags_WidthFixed, 84.0f);
-                    ImGui::TableSetupColumn("speed", ImGuiTableColumnFlags_WidthFixed, 56.0f);
-                    ImGui::TableSetupColumn("be",    ImGuiTableColumnFlags_WidthFixed, 64.0f);
-                    ImGui::TableSetupColumn("inp",   ImGuiTableColumnFlags_WidthFixed, 48.0f);
+                    ImGui::TableSetupColumn("fps",   ImGuiTableColumnFlags_WidthFixed, 80.0f * s);
+                    ImGui::TableSetupColumn("sim",   ImGuiTableColumnFlags_WidthFixed, 72.0f * s);
+                    ImGui::TableSetupColumn("vi",    ImGuiTableColumnFlags_WidthFixed, 80.0f * s);
+                    ImGui::TableSetupColumn("field", ImGuiTableColumnFlags_WidthFixed, 88.0f * s);
+                    ImGui::TableSetupColumn("res",   ImGuiTableColumnFlags_WidthFixed, 90.0f * s);
+                    ImGui::TableSetupColumn("speed", ImGuiTableColumnFlags_WidthFixed, 58.0f * s);
+                    ImGui::TableSetupColumn("be",    ImGuiTableColumnFlags_WidthFixed, 66.0f * s);
+                    ImGui::TableSetupColumn("inp",   ImGuiTableColumnFlags_WidthFixed, 50.0f * s);
                     ImGui::TableSetupColumn("aud",   ImGuiTableColumnFlags_WidthStretch);
                     ImGui::TableNextRow();
                     ImGui::TableSetColumnIndex(0);
@@ -1474,7 +1512,8 @@ void draw_frame_overlay() {
     const bool popup_open = ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId |
                                                        ImGuiPopupFlags_AnyPopupLevel);
     const float mb_h = ImGui::GetFrameHeightWithSpacing();
-    const bool hover_menubar = io.MousePos.x >= 0.0f &&
+    const bool hover_menubar = !is_fs &&
+                               io.MousePos.x >= 0.0f &&
                                io.MousePos.x <= io.DisplaySize.x &&
                                io.MousePos.y >= 0.0f && io.MousePos.y < mb_h;
     const bool cap = popup_open || hover_menubar || g_show_controls ||
@@ -1542,6 +1581,12 @@ int pc_interactive_init(void) {
                              "(continuing headless)\n", SDL_GetError());
         return 0;
     }
+#ifdef _WIN32
+    {
+        float ds = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
+        if (ds >= 0.5f) g_ui_scale.store(ds, std::memory_order_relaxed);
+    }
+#endif
     open_first_gamepad();
     {   // [ws5Pack] env > config > default(100)
         const pc_config_t *cfg = pc_config_get();
@@ -1613,6 +1658,13 @@ int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
     {
         SDL_Event ev{};
         uint32_t wid = pc_gfx_window_id();
+        static uint32_t s_scale_wid = 0;
+        if (wid && wid != s_scale_wid) {
+            if (SDL_Window *w = SDL_GetWindowFromID(wid)) {
+                g_ui_scale.store(compute_ui_scale_for_win(w), std::memory_order_relaxed);
+                s_scale_wid = wid;
+            }
+        }
         bool q = false;
         while (SDL_PollEvent(&ev)) {
             if (ev.type == SDL_EVENT_QUIT) {
@@ -1621,9 +1673,45 @@ int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
                        (uint32_t)ev.window.windowID == wid) {
                 std::fprintf(stderr, "[pc-interactive] RT64 window close requested\n");
                 q = true;
+            } else if (wid && ev.type == SDL_EVENT_WINDOW_RESIZED &&
+                       (uint32_t)ev.window.windowID == wid) {
+                if (!g_fullscreen.load() && g_fs_pending.load() < 0) {
+                    if (SDL_Window *w = SDL_GetWindowFromID(wid)) {
+                        const SDL_WindowFlags wf = SDL_GetWindowFlags(w);
+                        if ((wf & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MINIMIZED)) == 0) {
+                            int ww = 0, wh = 0;
+                            SDL_GetWindowSize(w, &ww, &wh);
+                            if (ww >= 320 && ww <= 7680 && wh >= 240 && wh <= 4320) {
+                                pc_config_t *mc = pc_config_mut();
+                                if (mc->width != ww || mc->height != wh) {
+                                    mc->width = ww;
+                                    mc->height = wh;
+                                    g_win_size_dirty = true;
+                                    g_win_size_dirty_ms = SDL_GetTicks();
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (wid && (ev.type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED ||
+                               ev.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED) &&
+                       (uint32_t)ev.window.windowID == wid) {
+                if (SDL_Window *w = SDL_GetWindowFromID(wid)) {
+                    g_ui_scale.store(compute_ui_scale_for_win(w), std::memory_order_relaxed);
+                }
+            } else if (wid && ev.type == SDL_EVENT_WINDOW_ENTER_FULLSCREEN &&
+                       (uint32_t)ev.window.windowID == wid && g_fs_pending.load() < 0) {
+                g_fullscreen.store(true);
+            } else if (wid && ev.type == SDL_EVENT_WINDOW_LEAVE_FULLSCREEN &&
+                       (uint32_t)ev.window.windowID == wid && g_fs_pending.load() < 0) {
+                g_fullscreen.store(false);
             }
         }
         if (q) g_quit.store(true);
+        if (g_win_size_dirty && (SDL_GetTicks() - g_win_size_dirty_ms) >= 400u) {
+            g_win_size_dirty = false;
+            pc_config_save();
+        }
     }
     // Verification hook (offscreen legs): quit after N virtual fields.
     if (const char *q = std::getenv("IJIM_PCINTERACTIVE_QUIT_AFTER_FIELDS")) {
@@ -1670,6 +1758,11 @@ int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
             if (wmode >= 0) {
                 if (g_wide_resize_pending.exchange(0) != 0 && !g_fullscreen.load()) {
                     pc_gfx_set_window_size(1280, 720);
+                    pc_config_t *mc = pc_config_mut();
+                    mc->width = 1280;
+                    mc->height = 720;
+                    g_win_size_dirty = false;
+                    pc_config_save();
                 }
                 pc_gfx_apply_widescreen_config(wmode);
             }
@@ -1887,6 +1980,10 @@ void pc_interactive_audio_clear(void) {
 
 void pc_interactive_shutdown(void) {
     if (!g_armed.load()) return;
+    if (g_win_size_dirty) {
+        g_win_size_dirty = false;
+        pc_config_save();
+    }
     g_audio_on.store(false);
     if (g_stream) { SDL_DestroyAudioStream(g_stream); g_stream = nullptr; }
     std::fprintf(stderr, "[pc-interactive-audio] SUMMARY feeds=%llu bytes=%llu drop_bytes=%llu dev_failed=%d\n",

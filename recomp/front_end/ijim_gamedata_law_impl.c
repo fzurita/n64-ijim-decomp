@@ -125,6 +125,8 @@ void ijim_ui_prefs_default(ijim_ui_prefs *o)
 	o->volume = -1;
 	o->mute = 0;
 	o->widescreen = 0;
+	o->win_w = 0;
+	o->win_h = 0;
 }
 
 static int clamp_slot(int v) { return v < 0 ? 0 : (v > 9 ? 9 : v); }
@@ -154,6 +156,14 @@ int ijim_ui_prefs_load(const char *path, ijim_ui_prefs *out)
 		} else if (strncmp(line, "widescreen=", 11) == 0) {
 			out->widescreen = atoi(line + 11) ? 1 : 0;
 			parsed = 1;
+		} else if (strncmp(line, "win_w=", 6) == 0) {
+			int v = atoi(line + 6);
+			out->win_w = (v >= 320 && v <= 7680) ? v : 0;
+			parsed = 1;
+		} else if (strncmp(line, "win_h=", 6) == 0) {
+			int v = atoi(line + 6);
+			out->win_h = (v >= 240 && v <= 4320) ? v : 0;
+			parsed = 1;
 		}
 	}
 	fclose(f);
@@ -162,12 +172,14 @@ int ijim_ui_prefs_load(const char *path, ijim_ui_prefs *out)
 
 int ijim_ui_prefs_save(const char *path, const ijim_ui_prefs *in)
 {
-	char text[256];
+	char text[384];
 	int vol = in->volume < 0 ? -1 : (in->volume > 150 ? 150 : in->volume);
+	int ww = (in->win_w >= 320 && in->win_w <= 7680) ? in->win_w : 0;
+	int wh = (in->win_h >= 240 && in->win_h <= 4320) ? in->win_h : 0;
 	int n = snprintf(text, sizeof text,
-	                 "# ijim ui_prefs.cfg v1\nshow_stats=%d\nstate_slot=%d\nvolume=%d\nmute=%d\nwidescreen=%d\n",
+	                 "# ijim ui_prefs.cfg v1\nshow_stats=%d\nstate_slot=%d\nvolume=%d\nmute=%d\nwidescreen=%d\nwin_w=%d\nwin_h=%d\n",
 	                 in->show_stats ? 1 : 0, clamp_slot(in->state_slot), vol,
-	                 in->mute ? 1 : 0, in->widescreen ? 1 : 0);
+	                 in->mute ? 1 : 0, in->widescreen ? 1 : 0, ww, wh);
 	if (n < 0)
 		return -1;
 	return ijim_atomic_write_file(path, text, (size_t)n);

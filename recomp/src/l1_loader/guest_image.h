@@ -37,6 +37,12 @@ int ijim_guest_load_elf_metadata(const char *elf_path,
                                 ijim_seg_t *segs, int max,
                                 int *n_out, uint32_t *entry_out);
 
+/* Populate the built-in retail USA PT_LOAD segment descriptors and entry point
+ * (pure structural metadata, zero retail code/data bytes) so runtime launch
+ * requires only the user-supplied retail .z64 ROM. Returns 0 on success. */
+int ijim_guest_default_retail_metadata(ijim_seg_t *segs, int max,
+                                       int *n_out, uint32_t *entry_out);
+
 /* Read the first 8 bytes of a .z64 (PI_BSBAD magic + reset entry) read-only.
  * Returns 0 on success. */
 int ijim_guest_rom_header(const char *z64_path,

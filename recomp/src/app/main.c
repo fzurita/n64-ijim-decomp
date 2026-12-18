@@ -32172,8 +32172,14 @@ int main(int argc, char **argv)
      * bit unchanged; only the binary hash moves (one extra string literal). */
     if (getenv("IJIM_DBG_SR") || getenv("IJIM_WIN_UNBUFFERED_STDOUT"))
         setvbuf(stdout, NULL, _IONBF, 0);
-    if (argc < 3) { fprintf(stderr, "usage: %s <rom.z64> <ijim_game.elf> [--steps=N] [--max-ticks=N]\n", argv[0]); return 2; }
-    const char *rom_path = argv[1], *elf_path = argv[2];
+    if (argc < 2) { fprintf(stderr, "usage: %s <rom.z64> [ijim_game.elf] [--steps=N] [--max-ticks=N]\n", argv[0]); return 2; }
+    const char *rom_path = argv[1];
+    const char *elf_path = NULL;
+    int opt_start = 2;
+    if (argc >= 3 && argv[2][0] != '-') {
+        elf_path = argv[2];
+        opt_start = 3;
+    }
     /* [ie13] --steps=N: explicit step-budget override (owner-brief sanctioned
      * argv option; default identical to every historical boot). Deterministic
      * watchdog count only — no host time participates. */
@@ -32187,7 +32193,7 @@ int main(int argc, char **argv)
     char rdp_organic[8] = "";                    /* --rdp-organic=png [of92 A1] */
     const char *pad_timeline_path = NULL;        /* --pad-timeline=PATH [trigT] */
     ijim_ckpt_cli_t ckpt = {0};
-    for (int ai = 3; ai < argc; ai++) {
+    for (int ai = opt_start; ai < argc; ai++) {
         unsigned long long v = 0;
         if (sscanf(argv[ai], "--steps=%llu", &v) == 1 && v > 0ull) {
             fre_max_steps = (uint64_t)v;
@@ -32238,7 +32244,7 @@ int main(int argc, char **argv)
             continue;
         }
         { int cr = ckpt_parse_arg(argv[ai], &ckpt); if (cr > 0) continue; if (cr < 0) return 2; }
-        fprintf(stderr, "usage: %s <rom.z64> <ijim_game.elf> [--steps=N]"
+        fprintf(stderr, "usage: %s <rom.z64> [ijim_game.elf] [--steps=N]"
                         " [--max-ticks=N]"
                         " [--rdp-smoke=png|wsi] [--rdp-capture]"
                         " [--rdp-dldump] [--rdp-organic=png]"
@@ -32270,7 +32276,7 @@ int main(int argc, char **argv)
 #endif
     }
     FRE("START rom=%s elf=%s corpus_bodies=%u steps_budget=%llu",
-        rom_path, elf_path, ijim_all_bodies_count,
+        rom_path, elf_path ? elf_path : "<builtin>", ijim_all_bodies_count,
         (unsigned long long)fre_max_steps);
     /* [maxTicksHO338] CAP DECLARATION — STDERR ONLY, NEVER STDOUT.
      * This is load-bearing for the PREFIX PROPERTY, not cosmetics: the capped
@@ -32290,8 +32296,14 @@ int main(int argc, char **argv)
         fprintf(stderr, "[fre] FATAL ROM refused (open/md5 gate)\n"); return 3;
     }
     ijim_seg_t segs[8]; int nsegs = 0; uint32_t entry = 0;
-    if (ijim_guest_load_elf_metadata(elf_path, segs, 8, &nsegs, &entry) != 0) {
-        fprintf(stderr, "[fre] FATAL ELF metadata refused\n"); return 3;
+    if (elf_path) {
+        if (ijim_guest_load_elf_metadata(elf_path, segs, 8, &nsegs, &entry) != 0) {
+            fprintf(stderr, "[fre] FATAL ELF metadata refused\n"); return 3;
+        }
+    } else {
+        if (ijim_guest_default_retail_metadata(segs, 8, &nsegs, &entry) != 0) {
+            fprintf(stderr, "[fre] FATAL builtin retail metadata refused\n"); return 3;
+        }
     }
     uint32_t main_filesz = 0;
     for (int i = 0; i < nsegs; i++) {
