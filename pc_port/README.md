@@ -4,7 +4,7 @@ A native 64-bit PC port that compiles the **252 unified retail C translation
 units from `../decomp/src/matching/` directly to x86_64 host code**, using:
 
 - **Sparse 32-bit guest VA mirror** (`src/pc_guestmem.c`): maps a physical-indexed memfd (or Windows virtual mapping) into KUSEG (`0x40000000`), KSEG0 (`0x80000000`), and KSEG1 (`0xA0000000`) so N64 virtual addresses and `F5_PTR` guest dereferences work natively on LP64 without touching game logic.
-- **34 minimal compatibility overlays** (`src/matched_compat/`): small targeted host & enhancement overlays (`LP64/LE/ABI`, 60 FPS dt scaling, widescreen frustum/portal culling, split camera/world matrices) overlaid cleanly at CMake configure time while leaving `../decomp/` 100% byte-exact.
+- **4 compatibility overlays** (`src/matched_compat/`): only the 4 largest low-level host/runtime rewrites (`dl_renderer.c`, `heap.c`, `pimgr.c`, `vimgr.c`) are overlaid at CMake configure time; all smaller `LP64/LE/ABI`, 60 FPS, widescreen, and save-state hooks live directly in `../decomp/src/matching/` under `#ifdef PC_PORT` while leaving the N64 ROM 100% byte-exact.
 - **HLE OS, fiber threads, MusyX audio, COG VM, and ASM rewrites** (`src/hle/`): host-native replacements for retail hand-written MIPS assembly routines and `libultra` OS threads (`PC_PORT_HLE_THREADS=ON`).
 - **RT64 renderer + Factor 5 Naboo GBI HLE** (`patches/rt64_*.patch` + `src/gfx/pc_gfx_rt64.cpp`, also mirrored on [`fzurita/rt64` `ijim`](https://github.com/fzurita/rt64/tree/ijim)): pinned upstream RT64 (`d9817c68`) patched with SDL3 windowing, offline headless capture, full Factor 5 Naboo 3D/2D microcode HLE, high-FPS interpolation with split world/camera transforms, true widescreen viewport/particle expansion, GPU→RDRAM pause-screen readback, MinGW cross-build support, and Dear ImGui chrome.
 - **Embedded ELF metadata** (`tools/gen_embedded_elf.py`): embeds section ranges and function-pointer metadata from `../decomp/build/ijim_game.elf` at build time so runtime only needs the retail `.z64`.
@@ -137,4 +137,4 @@ Stage `pc_port_boot.exe`, `dxcompiler.dll`, and `dxil.dll` alongside `Indiana Jo
 
 ## Maintainer Note on `src/matched_compat/`
 
-`tools/make_compat_copies.py` documents the historical generator anchors, but the 34 overlays in `src/matched_compat/` also include hand-maintained LP64/LE/ABI and enhancement fixes. Never overwrite `src/matched_compat/` blindly; test changes with `--out /tmp/preview` and 3-way merge when `decomp/` sources change.
+`tools/make_compat_copies.py` documents the historical generator anchors, but the 4 overlays remaining in `src/matched_compat/` (`dl_renderer.c`, `heap.c`, `pimgr.c`, `vimgr.c`) are hand-maintained. Never overwrite `src/matched_compat/` blindly; test changes with `--out /tmp/preview` and 3-way merge when `decomp/` sources change.

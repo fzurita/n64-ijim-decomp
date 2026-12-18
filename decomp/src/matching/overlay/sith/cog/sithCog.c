@@ -143,7 +143,11 @@ void sithCog_ProcessCogs(void) {
         sithCog_ProcessCog(((WorldCtx *)world_ptr)->cog_nodes + *(u16 *)(i * 2 + ((WorldCtx *)world_ptr)->cog_offsets));
     }
     if (sithCog_cutsceneSkipCountdown == -1 &&
+#ifdef PC_PORT
+        ((F5_PTR(SithCogMsgNode, g_sithCog_pUiControlCog ? g_sithCog_pUiControlCog : 0x80000000u)->active_state == 0 || F5_PTR(SithCogMsgNode, g_sithCog_pUiControlCog ? g_sithCog_pUiControlCog : 0x80000000u)->mode_code != 0x1d) && /* [pc_port H13/T254] NULL latch -> phys0 alias */
+#else
         ((F5_PTR(SithCogMsgNode, g_sithCog_pUiControlCog)->active_state == 0 || F5_PTR(SithCogMsgNode, g_sithCog_pUiControlCog)->mode_code != 0x1d) &&
+#endif
          sithCamera_bCutsceneCamActive == 0)) {
         if (sithCamera_bCutsceneDisabled != 0) {
             mode_adv_timer_f = 0.0f;

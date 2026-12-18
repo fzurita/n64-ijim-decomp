@@ -1576,9 +1576,17 @@ void inv_treasures_panel_build(HudCtx *pCamCtx) {
     limit = (s32)((f32)total / 7.87f);
     for (i = 1; i < 0x100; i++) {
         if (i < limit) {
+#ifdef PC_PORT
+            ptr[i] |= 0x0100U;
+#else
             ptr[i] |= 1;
+#endif
         } else {
+#ifdef PC_PORT
+            ptr[i] &= (u16)~0x0100U;
+#else
             ptr[i] &= ~1;
+#endif
         }
     }
 }

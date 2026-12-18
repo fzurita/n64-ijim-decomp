@@ -2339,15 +2339,31 @@ void sithAIMove_UpdateHeadTrackLookPos(void *pLocal) {
         max_b = rate * 0.5f * frame_dt;
     }
     {
+#ifdef PC_PORT
+        f32 raw_a = dot_class_signed_result(&orientCol0Vec, &lookDirVec, &orientCol1Vec) - ((SithThing *)(f104 - 0x104))->head_pyr_vec_x.y;
+        f32 raw_b;
+        if (raw_a < -max_a) {
+#else
         f32 raw = dot_class_signed_result(&orientCol0Vec, &lookDirVec, &orientCol1Vec) - ((SithThing *)(f104 - 0x104))->head_pyr_vec_x.y;
         if (raw < -max_a) {
+#endif
             da = -max_a;
+#ifdef PC_PORT
+        } else if (raw_a > max_a) {
+#else
         } else if (raw > max_a) {
+#endif
             da = max_a;
         } else {
+#ifdef PC_PORT
+            da = raw_a;
+#else
             da = raw;
+#endif
         }
+#ifndef PC_PORT
     }
+#endif
     {
         s16 lim = ((SithThing *)(f104 - 0x104))->headYawMax;
         f32 raw_y = headPyrVec.y + da;
@@ -2369,13 +2385,26 @@ void sithAIMove_UpdateHeadTrackLookPos(void *pLocal) {
         d = dot_class_signed_result(&lookDirVec, &lookDir, &actorRVec);
     }
     {
+#ifdef PC_PORT
+        raw_b = d - ((SithThing *)(f104 - 0x104))->head_pyr_vec_x.x;
+        if (raw_b < -max_b) {
+#else
         f32 raw = d - ((SithThing *)(f104 - 0x104))->head_pyr_vec_x.x;
         if (raw < -max_b) {
+#endif
             db = -max_b;
+#ifdef PC_PORT
+        } else if (raw_b > max_b) {
+#else
         } else if (raw > max_b) {
+#endif
             db = max_b;
         } else {
+#ifdef PC_PORT
+            db = raw_b;
+#else
             db = raw;
+#endif
         }
     }
     a = headPyrVec.x + db;
@@ -2386,8 +2415,18 @@ void sithAIMove_UpdateHeadTrackLookPos(void *pLocal) {
     }
     headPyrVec.x = a;
     sithActor_SetHeadPYR(F5_PTR_LOAD(pLocal, void), &headPyrVec);
+#ifdef PC_PORT
+    {
+        f32 chk_a = (pc_physics_fps_mode() >= 60) ? raw_a : da;
+        f32 chk_b = (pc_physics_fps_mode() >= 60) ? raw_b : db;
+        if (((chk_a < 0.0f) ? (-chk_a <= 0.5f) : (chk_a <= 0.5f)) && ((chk_b < 0.0f) ? (-chk_b <= 0.5f) : (chk_b <= 0.5f))) {
+            ((SithAIControlBlock *)pLocal)->modeU.mode &= ~0x80U;
+        }
+    }
+#else
     if (((da < 0.0f) ? (-da <= 0.5f) : (da <= 0.5f)) && ((db < 0.0f) ? (-db <= 0.5f) : (db <= 0.5f))) {
         ((SithAIControlBlock *)pLocal)->modeU.mode &= ~0x80U;
+#endif
     }
 }
 /* --- member 20: sithAIMove_AISetLookPos --- */

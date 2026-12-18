@@ -624,6 +624,9 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
                 f32 cur;
                 f32 target_s;
                 f32 res;
+#ifdef PC_PORT
+                f32 yawAccStep = (pc_physics_fps_mode() >= 60) ? (pPlayerCtrl->yawAccel * frame_dt * 30.0f) : pPlayerCtrl->yawAccel;
+#endif
                 if (diff_yaw >= 0.0f) {
                     cur = pPlayerCtrl->yawVel;
                     target_s = pPlayerCtrl->yawSpeedMax;
@@ -631,7 +634,11 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
                         goto decel_u130;
                     }
                     {
+#ifdef PC_PORT
+                        f32 n = cur + yawAccStep;
+#else
                         f32 n = cur + pPlayerCtrl->yawAccel;
+#endif
                         res = (n < target_s) ? n : target_s;
                     }
                     pPlayerCtrl->yawVel = res;
@@ -639,13 +646,21 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
                     cur = pPlayerCtrl->yawVel;
                     target_s = -pPlayerCtrl->yawSpeedMax;
                     if (cur < target_s) {
+#ifdef PC_PORT
+                        f32 n = cur + yawAccStep;
+#else
                         f32 n = cur + pPlayerCtrl->yawAccel;
+#endif
                         res = (n < target_s) ? n : target_s;
                         pPlayerCtrl->yawVel = res;
                     } else {
 decel_u130:
                         {
+#ifdef PC_PORT
+                            f32 n = cur - yawAccStep;
+#else
                             f32 n = cur - pPlayerCtrl->yawAccel;
+#endif
                             res = (target_s < n) ? n : target_s;
                         }
                         pPlayerCtrl->yawVel = res;
@@ -692,7 +707,11 @@ decel_u130:
             if (FABS_M(diff_p) < 0.05f) {
                 pPlayerCtrl->curPitch = sithCamera_targetPitchDeg;
             } else {
+#ifdef PC_PORT
+                f32 step45 = (pc_physics_fps_mode() >= 60) ? (4.5f * frame_dt * 30.0f) : 4.5f;
+#else
                 f32 step45 = 4.5f;
+#endif
                 f32 step_p;
                 f32 np;
                 if (diff_p >= 0.0f) {
@@ -1231,7 +1250,11 @@ decel_u130:
 
     if ((sithCamera_camInfo.vecPosOffset.x != 0.0f) || (sithCamera_camInfo.vecPosOffset.y != 0.0f) || (sithCamera_camInfo.vecPosOffset.z != 0.0f) ||
         (sithCamera_camInfo.vecAngleOffset.x != 0.0f) || (sithCamera_camInfo.vecAngleOffset.y != 0.0f) || (sithCamera_camInfo.vecAngleOffset.z != 0.0f)) {
+#ifdef PC_PORT
+        if (sithTime_curFrame & (pc_physics_fps_mode() >= 60 ? 0x1F : 0xF)) {
+#else
         if (sithTime_curFrame & 0xF) {
+#endif
             track_idx_stream_acquire_gate(3, 1.0f);
         }
     }

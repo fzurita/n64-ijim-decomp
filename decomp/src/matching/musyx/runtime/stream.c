@@ -64,7 +64,11 @@ u32 GeneratePublicID(u32 slot) {
 
 u32 sndStreamAlloc(u32 sid, u32 frq, u8 fx, u8 vol, u8 pan, u8 span, u8 prio, u8 studio) {
     u32 i; STREAM_SLOT_N64 *st; u32 id; u32 val;
+#ifdef PC_PORT
+    if (!msx_strm_active || seek_entry_tbl_pp == 0 || sid >= seek_entry_count_w) return 0xFFFFFFFF;
+#else
     if (!msx_strm_active || sid >= seek_entry_count_w) return 0xFFFFFFFF;
+#endif
     val = (u32)msx_strm_slots; for (i = 0; i < 2; i++) { if (((STREAM_SLOT_N64 *)val)[i].state == 0) break; }
     if (i == 2) return 0xFFFFFFFF;
     st = &msx_strm_slots[i];
@@ -75,7 +79,11 @@ u32 sndStreamAlloc(u32 sid, u32 frq, u8 fx, u8 vol, u8 pan, u8 span, u8 prio, u8
     st->vol = vol; st->pan = pan; st->span = span; st->fx = prio; st->studio = studio;
     val = (((frq * 8 / 30) + 0x9F) / 0xA0) * 0xA0; st->bufLen = val;
     if (pb_disp_flag_w & 1) { st->buf =(u32)( (void *)msx_strm_prealloc[i]); }
+#ifdef PC_PORT
+    else { u32 sz = hwStreamGetBufSize(st->bufLen); st->buf =(u32)( ((void *(*)(u32, u32))(u32)global_alloc_fptr_w)(sz, 0)); os_inval_dcache(F5_PTR(void, st->buf), sz); }
+#else
     else { u32 sz = hwStreamGetBufSize(); st->buf =(u32)( ((void *(*)(u32, u32))(u32)global_alloc_fptr_w)(sz, 0)); os_inval_dcache(F5_PTR(void, st->buf), sz); }
+#endif
     if (F5_PTR(void, st->buf) == 0) return 0xFFFFFFFF;
     osRecvMesg( (void *)task_dispatch_mutex_handle, 0, 1);
     audio_stream_slot_init(st, ((*(u32 *)&((u32 *)seek_entry_tbl_pp)[sid]) & 0xFFFFFF) + seek_payload_base_w, F5_PTR(void, st->buf), st->bufLen, streamDmaCallback);
@@ -248,10 +256,31 @@ u32 streamSetTable(void *dir, void *samples) {
       seek_payload_base_w = (u32)(msx_strm_dir_rom);
       if ((tmp = (u32 *)SAL_MALLOC(msx_hw_hooks, 4, 0)) == NULL) return 0;
       msx_strm_dma(tmp, (void *)msx_strm_dir_rom, 4);
+#ifdef PC_PORT
+      /* [pc_port] ROM stream directory count and entries are big-endian u32. */
+      seek_entry_count_w = __builtin_bswap32(*tmp);
+#else
       seek_entry_count_w = *tmp;
+#endif
       SAL_FREE(msx_hw_hooks, tmp);
+#ifdef PC_PORT
+      if ((seek_entry_tbl_pp = (u32)SAL_MALLOC(msx_hw_hooks, seek_entry_count_w * 4, 0)) == 0) {
+        seek_entry_count_w = 0;
+        return 0;
+      }
+#else
       if ((seek_entry_tbl_pp = (u32)SAL_MALLOC(msx_hw_hooks, seek_entry_count_w * 4, 0)) == 0) return 0;
+#endif
       msx_strm_dma( (u32 *)seek_entry_tbl_pp, (u8 *)msx_strm_dir_rom + 4, seek_entry_count_w * 4);
+#ifdef PC_PORT
+      {
+        u32 si;
+        u32 *stbl = F5_PTR(u32, seek_entry_tbl_pp);
+        for (si = 0; si < seek_entry_count_w; si++) {
+          stbl[si] = __builtin_bswap32(stbl[si]);
+        }
+      }
+#endif
       msx_strm_seek_alloc = 1;
     } else {
       void *p;

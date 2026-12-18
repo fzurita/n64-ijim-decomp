@@ -74,11 +74,19 @@ u16 *texture_rec_fill_from_format(u16 *dst, s32 fmt, u8 *src, s16 pixelCountWord
       {
         if (src[3] != 0)
         {
+#ifdef PC_PORT
+          *dst = __builtin_bswap16((u16)(((((src[0] << 8) & (~0x7FF)) | ((src[1] << 3) & 0x7C0)) | ((src[2] >> 2) & 0x3E)) | 1));
+#else
           *dst = ((((src[0] << 8) & (~0x7FF)) | ((src[1] << 3) & 0x7C0)) | ((src[2] >> 2) & 0x3E)) | 1;
+#endif
         }
         else
         {
+#ifdef PC_PORT
+          *dst = __builtin_bswap16((u16)((((src[0] << 8) & (~0x7FF)) | ((src[1] << 3) & 0x7C0)) | ((src[2] >> 2) & 0x3E)));
+#else
           *dst = (((src[0] << 8) & (~0x7FF)) | ((src[1] << 3) & 0x7C0)) | ((src[2] >> 2) & 0x3E);
+#endif
         }
         count--;
         dst++;
@@ -105,10 +113,18 @@ u16 *texture_rec_fill_from_format(u16 *dst, s32 fmt, u8 *src, s16 pixelCountWord
             goto key_match;
           }
         }
+#ifdef PC_PORT
+        *dst = __builtin_bswap16((u16)(((((src[0] << 8) & (~0x7FF)) | ((src[1] << 3) & 0x7C0)) | ((sb >> 2) & 0x3E)) | 1));
+#else
         *dst = ((((src[0] << 8) & (~0x7FF)) | ((src[1] << 3) & 0x7C0)) | ((sb >> 2) & 0x3E)) | 1;
+#endif
         goto next_px;
         key_match:
+#ifdef PC_PORT
+        *dst = __builtin_bswap16((u16)(((u8) ((kb >> 2) & 0x3E)) | (((src[0] << 8) & (~0x7FF)) | ((src[1] << 3) & 0x7C0))));
+#else
         *dst = ((u8) ((kb >> 2) & 0x3E)) | (((src[0] << 8) & (~0x7FF)) | ((src[1] << 3) & 0x7C0));
+#endif
 
         next_px:
         count--;
@@ -125,7 +141,11 @@ u16 *texture_rec_fill_from_format(u16 *dst, s32 fmt, u8 *src, s16 pixelCountWord
     do
     {
       count--;
+#ifdef PC_PORT
+      *dst = __builtin_bswap16((u16)(((((src[0] << 8) & (~0x7FF)) | ((src[1] << 3) & 0x7C0)) | ((src[2] >> 2) & 0x3E)) | 1));
+#else
       *dst = ((((src[0] << 8) & (~0x7FF)) | ((src[1] << 3) & 0x7C0)) | ((src[2] >> 2) & 0x3E)) | 1;
+#endif
       src += 3;
       dst++;
     }
@@ -1815,7 +1835,11 @@ void coldtbl_reclaim_one(void) {
     for (i = 0; i < inst_rec_count; i++) {
         InstNode *cur = (InstNode *)((F5Ptr32 *)inst_entry_ptrs)[i];
         while (cur != 0) {
+#ifdef PC_PORT
+            if (cur->age != 0 && cur->pinned == 0 && cur->block_ptr != 0 && (best == 0 || cur->age >= best->age)) { /* [pc_port H8] */
+#else
             if (cur->age != 0 && cur->pinned == 0 && (best == 0 || cur->age >= best->age)) {
+#endif
                 best = cur;
             }
             cur = F5_PTR(struct InstNode, cur->next);
@@ -2324,8 +2348,13 @@ u8 *texture_upload_mip_levels_swizzled(u8 *dst, u32 flags, u32 w, u32 h, u32 lev
                         b1 = src[1];
                         src += 2;
                         val = (b0 >> 7) | ((b0 << 9) | (b1 << 1));
+#ifdef PC_PORT
+                        last16 = __builtin_bswap16((u16)(val & 0xFFFF));
+                        *p = (u16)last16;
+#else
                         last16 = val & 0xFFFF;
                         *p = val;
+#endif
                     }
                     for (; (s32)x < stride; x++) {
                         u16 *p = &((u16 *)dst)[x ^ swiz];
@@ -2346,10 +2375,18 @@ u8 *texture_upload_mip_levels_swizzled(u8 *dst, u32 flags, u32 w, u32 h, u32 lev
                         b1 = src[1];
                         src += 2;
                         last16 = ((b0 << 9) | (b1 << 1)) & 0xFFFF;
+#ifdef PC_PORT
+                        *p = __builtin_bswap16((u16)(last16 | (last16 != key16)));
+#else
                         *p = last16 | (last16 != key16);
+#endif
                     }
                     {
+#ifdef PC_PORT
+                        { u32 nz = (last16 != key16); last16 = __builtin_bswap16((u16)(last16 | nz)); }
+#else
                         { u32 nz = (last16 != key16); last16 = (u16)(last16 | nz); }
+#endif
                         for (; (s32)x < stride; x++) {
                             u16 *p = &((u16 *)dst)[x ^ swiz];
                             *p = last16;
@@ -2369,8 +2406,13 @@ u8 *texture_upload_mip_levels_swizzled(u8 *dst, u32 flags, u32 w, u32 h, u32 lev
                         b1 = src[1];
                         src += 2;
                         val = (b0 << 9) | (b1 << 1) | 1;
+#ifdef PC_PORT
+                        last16 = __builtin_bswap16((u16)(val & 0xFFFF));
+                        *p = (u16)last16;
+#else
                         last16 = val & 0xFFFF;
                         *p = val;
+#endif
                     }
                     for (; (s32)x < stride; x++) {
                         u16 *p = &((u16 *)dst)[x ^ swiz];
@@ -2453,7 +2495,11 @@ u8 *texture_upload_mip_levels_swizzled(u8 *dst, u32 flags, u32 w, u32 h, u32 lev
                     }
                     for (; (s32)x < stride; x++) {
                         u32 *p = (u32 *)(dst + (x ^ swiz) * 4);
+#ifdef PC_PORT
+                        *p = 0xFF000000U; /* [pc_port LE] raw linear {0,0,0,0xFF} */
+#else
                         *p = 0xFF;
+#endif
                     }
                     dst += stride * 4;
                 }

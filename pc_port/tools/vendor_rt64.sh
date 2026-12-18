@@ -198,6 +198,12 @@ fi
 if [ -f "$ROOT/patches/rt64_widescreen.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_widescreen.patch"
 fi
+# Apply the IJIM sector Z-compare patch (DMEM 0x120 toggle forcing Z_CMP=1 on
+# opaque world sectors when portal scissors are bypassed in widescreen/high-FPS).
+# Applied LAST; failure here is loud.
+if [ -f "$ROOT/patches/rt64_sector_zcmp.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_sector_zcmp.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 

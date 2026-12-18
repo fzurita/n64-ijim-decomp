@@ -410,7 +410,14 @@ void voiceFree(u8 *svoice) {
     u8 idx;
     SYNTH_VOICELIST *slot;
     voiceRemovePriority(svoice);
+#ifdef PC_PORT
+    /* [pcfix] Tier-1 reads the slot index as raw byte +0x27 (BE: id&0xFF,
+     * vidMakeNew encodes slot in id low byte). On LE host that byte is
+     * id's MSB (always 2), so read the field by name. */
+    idx = (u8)(((SYNTH_VOICE *)svoice)->id & 0xFF);
+#else
     idx = svoice[0x27];
+#endif
     svoice[0x33] = 0;
     slot = &voiceList[idx];
     *(s32 *)svoice = 0;

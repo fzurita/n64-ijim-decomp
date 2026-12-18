@@ -3,6 +3,9 @@
 #include "f5_main_types.h"
 #include "f5_main_ext_types.h"
 #include "types.h"
+#ifdef PC_PORT
+#include "pc_gfx.h"
+#endif
 
 /* --- member 0 (head): fb_mode_apply_tweak_words --- */
 
@@ -14,7 +17,11 @@ typedef struct FbModeBlock {
 extern volatile u32 mix_tweak_word_b_w;
 extern volatile u32 mix_tweak_word_a_w;
 extern ColdTblState coldtbl_ptr;
+#ifdef PC_PORT
+extern FbModeBlock g_vi_configured_modes[4];
+#else
 extern FbModeBlock g_vi_configured_modes[2];
+#endif
 extern FbModeBlock fb_mode_block;
 extern FbModeBlock fb_mode_block_first;
 
@@ -269,6 +276,20 @@ void vi_mode_record_setup(
     fbSize = width * height * 2;
     mem_zero_dcache(fb0, fbSize);
     os_writeback_dcache(fb0, fbSize);
+#ifdef PC_PORT
+    /* [pc_port] Zero all distinct FB slots on mode switch so un-scissored edge
+     * pixels (e.g. x=399 under 400x448 scissor 0..399) never retain stale RDRAM. */
+    {
+        u32 si;
+        for (si = 0; si < vi_frame_record_table.count; si++) {
+            void *fbi = F5_PTR(void, vi_frame_record_table.addrs[si]);
+            if (fbi != 0 && fbi != fb0) {
+                mem_zero_dcache(fbi, fbSize);
+                os_writeback_dcache(fbi, fbSize);
+            }
+        }
+    }
+#endif
     present_head_barrier();
     frame_record_table_scan(0xFF);
 
@@ -686,6 +707,11 @@ s32 vi_ready_slot_fetch(s32 *out_slot, u16 *out_w, u16 *out_h) {
             *out_slot = vi_frame_record_table.addrs[i];
             *out_w = coldtbl_ptr.w;
             *out_h = coldtbl_ptr.h;
+#ifdef PC_PORT
+            pc_gfx_readback_fb_to_rdram((u32)vi_frame_record_table.addrs[i],
+                                        (u32)vi_frame_record_table.addrs[1 - i],
+                                        coldtbl_ptr.w, coldtbl_ptr.h);
+#endif
             return vi_frame_record_table.addrs[1 - i];
         }
     }

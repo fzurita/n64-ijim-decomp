@@ -101,14 +101,38 @@ extern void sithWeapon_DestroyWeapon(s8 *arg0);
 extern void sithActor_DestroyCorpse(s8 *arg0);
 extern void sithActor_DestroyActor(s8 *arg0);
 extern void set_thing_life3000_if_seq_matches_else_destroy(s8 *arg0);
+#ifdef PC_PORT
+extern f32 gate_thresh_f;
+
+static u32 pc_exact_dt_msec(void) {
+    if (pc_physics_fps_mode() >= 60) {
+        f32 prev_f = gate_thresh_f - sithTime_deltaMsecFloat;
+        if (prev_f >= 0.0f && gate_thresh_f >= prev_f) {
+            u32 cur_ms = (u32)gate_thresh_f;
+            u32 prev_ms = (u32)prev_f;
+            if (cur_ms >= prev_ms && (cur_ms - prev_ms) < 500U) {
+                return cur_ms - prev_ms;
+            }
+        }
+    }
+    return (u32)sithTime_deltaMsecFloat;
+}
+#endif
 
 void sithThing_UpdateMove(SithThing *actor) {
     if (actor->flagsU.flags & 2) {
         sithThing_RemoveThing(actor);
     } else {
         if (actor->size_backoff_q12 != 0) {
+#ifdef PC_PORT
+            u16 step = (pc_physics_fps_mode() >= 60) ? 1 : 2;
+            u16 take = (actor->size_backoff_q12 <= step) ? actor->size_backoff_q12 : step;
+            actor->collide_size_q12 += take;
+            actor->size_backoff_q12 -= take;
+#else
             actor->collide_size_q12 += (actor->size_backoff_q12 < 3) ? actor->size_backoff_q12 : 2;
             actor->size_backoff_q12 = (actor->size_backoff_q12 < 3) ? 0 : (actor->size_backoff_q12 - 2);
+#endif
         }
         if (actor->flagsU.flags & 0x80000) {
             return;
@@ -122,7 +146,11 @@ void sithThing_UpdateMove(SithThing *actor) {
             return;
         }
         if (actor->msecLifeLeft > 0) {
+#ifdef PC_PORT
+            actor->msecLifeLeft -= (s32)pc_exact_dt_msec();
+#else
             actor->msecLifeLeft -= (s32)sithTime_deltaMsecFloat;
+#endif
             if (actor->msecLifeLeft <= 0) {
                 sithThing_DestroyDyingThing(actor);
             }
@@ -155,7 +183,11 @@ void sithThing_UpdateMove(SithThing *actor) {
                 if (F5_PTR(SithThing, actor->parent) != 0 && F5_PTR(SithThing, actor->parent)->type == 10) {
                     actor->alpha = F5_PTR(SithThing, actor->parent)->alpha;
                 }
+#ifdef PC_PORT
+                sithActor_Update(actor, pc_exact_dt_msec());
+#else
                 sithActor_Update(actor, (u32)sithTime_deltaMsecFloat);
+#endif
                 break;
             case SITH_THING_SPRITE:
                 sithFX_UpdateSpriteTintPulse(actor);

@@ -80,7 +80,11 @@ static __inline__ SurfOverrideSlot *find_slot(s32 *thingSlotPtr) {
 u16 sithSurface_getDefaultMaterialIndex(s32 *thingSlotPtr) {
     u16 ret;
     if (*thingSlotPtr & 0x100) {
+#ifdef PC_PORT
+        SurfOverrideSlot *slot = find_slot(thingSlotPtr); if (slot == 0) slot = F5_PTR(SurfOverrideSlot, 0x80000000u); /* [pc_port H9/T250] NULL-slot -> phys0 alias (retail lw 8(0)) */
+#else
         SurfOverrideSlot *slot = find_slot(thingSlotPtr);
+#endif
         if (slot->flags & 1) {
             ret = 0x7FF;
         } else {
@@ -129,6 +133,9 @@ void sithSurface_SetSurfaceMaterial(s32 *pThingRecWord, s32 keyWord) {
         slot = entry;
     }
 
+#ifdef PC_PORT
+    if (slot == 0) slot = F5_PTR(SlotEntry_SithWorld, 0x80000000u); /* [pc_port H9/T250] NULL-slot -> phys0 alias */
+#endif
     slot->mode_code_u8 = 0;
     if (key != slot->cur_mat_idx) {
         slot->cur_mat_idx = key;
@@ -193,7 +200,11 @@ void sithSurface_SetWallCel(SithThing *pThing, s32 field6ValueWord) {
     u8 prev = 0;
     SithSlotField6Entry *slot;
     if (field6ValueWord != 0) {
+#ifdef PC_PORT
+        slot = get_or_alloc_wall_cel_override_slot(pThing); if (slot == 0) slot = F5_PTR(SithSlotField6Entry, 0x80000000u); /* [pc_port H9/T250] NULL-slot -> phys0 alias */
+#else
         slot = get_or_alloc_wall_cel_override_slot(pThing);
+#endif
         prev = slot->active_flags;
         slot->active_flags = field6ValueWord;
     } else {
@@ -262,7 +273,11 @@ void sithSurface_SetFaceGeoMode(SithThing *pThing, s32 fieldCValueWord) {
     s32 prev = 3;
     SithSlotFieldCEntry *slot;
     if (fieldCValueWord != 3) {
+#ifdef PC_PORT
+        slot = get_or_alloc_geo_mode_override_slot(pThing); if (slot == 0) slot = F5_PTR(SithSlotFieldCEntry, 0x80000000u); /* [pc_port H9/T250] NULL-slot -> phys0 alias */
+#else
         slot = get_or_alloc_geo_mode_override_slot(pThing);
+#endif
         prev = slot->slot_c_value_s32;
         slot->slot_c_value_s32 = fieldCValueWord;
     } else {
@@ -333,7 +348,11 @@ void sithSurface_SetFaceLightMode(SithThing *pThing, s32 bit0ValueWord) {
     bit0ValueWord &= 0xFF;
     if (bit0ValueWord == 0) {
         s32 v;
+#ifdef PC_PORT
+        slot = get_or_alloc_light_mode_override_slot(pThing); if (slot == 0) slot = F5_PTR(SithSlotFlagBit0Entry, 0x80000000u); /* [pc_port H9/T250] NULL-slot -> phys0 alias */
+#else
         slot = get_or_alloc_light_mode_override_slot(pThing);
+#endif
         v = slot->id_long;
         changed = (v ^ 1) & 1;
         slot->id_long = v | 1;
@@ -469,7 +488,11 @@ static __inline__ SurfOverrideSlot *find_geo_mode_override_slot_for_get(s32 *thi
 
 s32 sithSurface_GetFaceGeoMode(s32 *thingSlotPtr) {
     if (*thingSlotPtr & 0x100) {
+#ifdef PC_PORT
+        { SurfOverrideSlot *_sl250 = find_geo_mode_override_slot_for_get(thingSlotPtr); return (_sl250 ? _sl250 : F5_PTR(SurfOverrideSlot, 0x80000000u))->geo_mode; } /* [pc_port H9/T250] NULL-slot -> phys0 alias (retail lw 0xC(0)) */
+#else
         return find_geo_mode_override_slot_for_get(thingSlotPtr)->geo_mode;
+#endif
     }
     return 3;
 }
@@ -493,7 +516,11 @@ static __inline__ SurfOverrideSlot *find_light_mode_override_slot_for_get(s32 *t
 
 s32 sithSurface_GetFaceLightMode(s32 *thingSlotPtr) {
     if (*thingSlotPtr & 0x100) {
+#ifdef PC_PORT
+        SurfOverrideSlot *_sl250 = find_light_mode_override_slot_for_get(thingSlotPtr); if ((_sl250 ? _sl250 : F5_PTR(SurfOverrideSlot, 0x80000000u))->flags & 1) { /* [pc_port H9/T250] NULL-slot -> phys0 alias (retail lw 8(0)) */
+#else
         if (find_light_mode_override_slot_for_get(thingSlotPtr)->flags & 1) {
+#endif
             return 0;
         }
     }
@@ -519,7 +546,11 @@ static __inline__ SurfOverrideSlot *find_wall_cel_override_slot_for_get(s32 *thi
 
 u8 sithSurface_GetWallCel(s32 *thingSlotPtr) {
     if (*thingSlotPtr & 0x100) {
+#ifdef PC_PORT
+        { SurfOverrideSlot *_sl250 = find_wall_cel_override_slot_for_get(thingSlotPtr); return (_sl250 ? _sl250 : F5_PTR(SurfOverrideSlot, 0x80000000u))->cel_off; } /* [pc_port H9/T250] NULL-slot -> phys0 alias (retail lbu 6(0)) */
+#else
         return find_wall_cel_override_slot_for_get(thingSlotPtr)->cel_off;
+#endif
     }
     return 0;
 }

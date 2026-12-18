@@ -54,6 +54,9 @@ extern u32 ctrl_blk_alloc_cursor_pp;
 extern s32 osYieldThread();
 extern s32 msx_hw_hooks_dmaCb;
 extern u32 msx_hw_studio_bases[4];
+#ifdef PC_PORT
+extern u32 msx_hw_studio_lens[4]; /* [pc_port H6] */
+#endif
 extern f32 hwPitchLookup(s32);
 extern u32 msx_hw_studio_sample_pos[4];
 extern u32 msx_hw_studio_bufs[4];
@@ -505,8 +508,14 @@ void hwAllocStudioBuf(u8 idx, STUDIO_IN_N64 *in) {
         n = (n / 192) * 192 + 192;
         obj = (STUDIO_OBJ_N64 *)((void *(*)(u32, u32))(u32)global_alloc_fptr_w)(0x48, 0);
         obj->buf_base =(u32)( (void *)msx_hw_studio_bases[idx]);
+#ifdef PC_PORT
+        { u32 _nz = (msx_hw_studio_lens[idx] != 0 && n > msx_hw_studio_lens[idx]) ? msx_hw_studio_lens[idx] * 2 : n * 2; /* [pc_port H6] */
+        mem_zero_dcache(F5_PTR(void, obj->buf_base), _nz);
+        os_writeback_dcache(F5_PTR(void, obj->buf_base), _nz); }
+#else
         mem_zero_dcache(F5_PTR(void, obj->buf_base), n * 2);
         os_writeback_dcache(F5_PTR(void, obj->buf_base), n * 2);
+#endif
         obj->num_samples = n;
         obj->mix_level_q8 = in->mix_level << 8;
         obj->count = in->count;

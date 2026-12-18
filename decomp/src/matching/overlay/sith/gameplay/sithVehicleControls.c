@@ -679,15 +679,30 @@ void sithVehicleControls_ProcessJeepPlayerMove(SithVehicleBoardActor *actor, f32
   }
   {
     f32 t = sub->rotThrust.y;
+#ifdef PC_PORT
+    f32 absStick = (sithPlayerControls_vecStickInput < 0.0f) ? (-sithPlayerControls_vecStickInput) : sithPlayerControls_vecStickInput;
+#endif
     f32 scaled;
     f32 clamped;
+#ifdef PC_PORT
+    if (pc_physics_fps_mode() >= 60 && absStick > 0.0f && absStick < 1.0f)
+#else
     if (sithPlayerControls_vecStickInput < 0.0f)
+#endif
     {
+#ifdef PC_PORT
+      scaled = t * powf(absStick, dt * 30.0f);
+#else
       scaled = t * (-sithPlayerControls_vecStickInput);
+#endif
     }
     else
     {
+#ifdef PC_PORT
+      scaled = t * absStick;
+#else
       scaled = t * sithPlayerControls_vecStickInput;
+#endif
     }
     sub->rotThrust.y = scaled;
     clamped = -turn_max;

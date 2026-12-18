@@ -3,6 +3,9 @@
 #include "f5_ovl_types.h"
 #include "f5_ovl_ui_types.h"
 #include "types.h"
+#ifdef PC_PORT
+#include "pc_worldsnap.h"
+#endif
 
 /* --- member 0 (head): level_select_screen_run --- */
 
@@ -129,6 +132,12 @@ void level_select_screen_run(void)
   {
     s32 sel;
     s32 i;
+#ifdef PC_PORT
+    if (pc_worldsnap_load_pending())
+    {
+      break;
+    }
+#endif
     frame_dt = get_frame_delta_time();
     pad_records_pump();
     pad_edge_filter_per_channel();
@@ -631,7 +640,11 @@ void level_select_score_panel_build(LevelSelectPanelCtx *pScorePanel, s32 glyphC
 
     tbl = texmat_link_consumer_b(pScorePanel->tex_iq_gr);
     for (i = (s32)((f32)total / 7.87f); i < 0xFF; i++) {
+#ifdef PC_PORT
+        tbl[i] &= (u16)~0x0100U;
+#else
         tbl[i] &= ~1;
+#endif
     }
 }
 

@@ -156,7 +156,11 @@ extern f32 sithVehicleControls_raftExitMinUpZ;
 extern f32 sithVehicleControls_raftExitMinFloorNormalZ;
 extern f32 sithVehicleControls_raftExitProbeRadius;
 extern u32 world_ptr;
+#ifdef PC_PORT
+extern s8 sithPuppet_PlayMode(s32 arg0, s32 arg1, s32 arg2, f32 arg3);
+#else
 extern s32 sithPuppet_PlayMode(s32 arg0, s32 arg1, s32 arg2, f32 arg3);
+#endif
 extern void sithVehicleControls_PuppetCallback();
 extern u8 g_sithVehicleControls_raftRowingActive;
 
@@ -626,7 +630,11 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                     f32 neg;
                     dot *= (slip_reference_height_cell - pWheel->nrm.z);
                     dot *= slip_response_gain_cell;
+#ifdef PC_PORT
+                    neg = -((pc_physics_fps_mode() >= 60) ? (dot * frame_dt * 30.0f) : dot);
+#else
                     neg = -dot;
+#endif
                     pWheelSubBlock->velocity.x += _sf[1].x * neg;
                     pWheelSubBlock->velocity.y += _sf[1].y * neg;
                     pWheelSubBlock->velocity.z += _sf[1].z * neg;
@@ -669,7 +677,11 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                     f32 neg;
                     dot *= (slip_reference_height_cell - pWheel->nrm.z);
                     dot *= slip_response_gain_cell;
+#ifdef PC_PORT
+                    neg = -((pc_physics_fps_mode() >= 60) ? (dot * frame_dt * 30.0f) : dot);
+#else
                     neg = -dot;
+#endif
                     pWheelSubBlock->velocity.x += _sf[1].x * neg;
                     pWheelSubBlock->velocity.y += _sf[1].y * neg;
                     pWheelSubBlock->velocity.z += _sf[1].z * neg;
@@ -712,7 +724,11 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                     f32 neg;
                     dot *= (slip_reference_height_cell - pWheel->nrm.z);
                     dot *= slip_response_gain_cell;
+#ifdef PC_PORT
+                    neg = -((pc_physics_fps_mode() >= 60) ? (dot * frame_dt * 30.0f) : dot);
+#else
                     neg = -dot;
+#endif
                     pWheelSubBlock->velocity.x += _sf[1].x * neg;
                     pWheelSubBlock->velocity.y += _sf[1].y * neg;
                     pWheelSubBlock->velocity.z += _sf[1].z * neg;
@@ -755,7 +771,11 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                     f32 neg;
                     dot *= (slip_reference_height_cell - pWheel->nrm.z);
                     dot *= slip_response_gain_cell;
+#ifdef PC_PORT
+                    neg = -((pc_physics_fps_mode() >= 60) ? (dot * frame_dt * 30.0f) : dot);
+#else
                     neg = -dot;
+#endif
                     pWheelSubBlock->velocity.x += _sf[1].x * neg;
                     pWheelSubBlock->velocity.y += _sf[1].y * neg;
                     pWheelSubBlock->velocity.z += _sf[1].z * neg;
@@ -2093,7 +2113,12 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
         phys->disp.z += v210.z;
         if ((((ctx->numTorqueWheels >= 2) && (v210.z < 0.0f)) && (phys->velocity.z > 0.0f)) && (vec3_length(((rdVector3 *)&phys->velocity)) < (phys->maxForward * 0.95f)))
         {
+#ifdef PC_PORT
+          f32 denomDt = (pc_physics_fps_mode() >= 60 && frame_dt < (1.0f / 30.0f)) ? (1.0f / 30.0f) : frame_dt;
+          phys->velocity.z += (v210.z * 0.75f) / denomDt;
+#else
           phys->velocity.z += (v210.z * 0.75f) / frame_dt;
+#endif
         }
       }
     }
@@ -2375,7 +2400,13 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
             v2.z = -v2.z;
         }
         done = 0;
+#ifdef PC_PORT
+        {
+        s32 seg_guard = 0;
+        while (!done && seg_guard++ < 64) {
+#else
         while (!done) {
+#endif
             if (!sithPhysics_SolveTrackSegmentStep(pThing, F5_PTR_GET(node1, void), &v1, &v2, &v4, &res1)) {
                 goto fail;
             }
@@ -2406,6 +2437,9 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
                 v2.y = res1.right.y;
                 v2.z = res1.right.z;
             }
+#ifdef PC_PORT
+        }
+#endif
         }
 
         v1.x = v5.x - v4.x;
@@ -3405,7 +3439,14 @@ s32 sithPhysics_GetWaterNormalAtPos(SithThing *pThing, f32 *pOutDistanceFloat, f
   Rs3dDrawSlot *slot;
   s32 flag;
   flag = 1;
+#ifdef PC_PORT
+  {
+    f32 probeDt = (pc_physics_fps_mode() >= 60 && frame_dt < (1.0f / 30.0f)) ? (1.0f / 30.0f) : frame_dt;
+    dist = g_sithPhysics_waterNormalProbeSpeedScale * probeDt;
+  }
+#else
   dist = g_sithPhysics_waterNormalProbeSpeedScale * frame_dt;
+#endif
   dist += sithPhysics_GetThingHeight(pThing);
   {
     f32 m = g_sithPhysics_waterNormalProbeHeightBias;
@@ -4386,7 +4427,15 @@ void sithPhysics_AdvanceAlongTrackSegment(s32 unusedSender, void *pTrackSegmentR
 
     scaledRemainingAdvanceFloat = advanceScaleFloat * *pRemainingAdvanceFloat;
     segmentRemainingAfterLenFloat = scaledRemainingAdvanceFloat - ((SolverResult *)pTrackSegmentRec)->segLen;
+#ifdef PC_PORT
+    /* [pc_port] Guard divide-by-zero when a stopped mine cart (advanceScaleFloat == 0)
+     * sits slightly past a track tile seam (segLen < 0): 0 - segLen > 0 would divide
+     * segLen / 0.0f -> -inf -> dt=+inf -> NaN -> infinite loop in ProcessMineCarTrackMove.
+     * Taking the terminal branch projects cleanly onto the centerline and sets dt = 0. */
+    if (segmentRemainingAfterLenFloat <= 0.0f || !(scaledRemainingAdvanceFloat > 0.0f)) {
+#else
     if (segmentRemainingAfterLenFloat <= 0.0f) {
+#endif
         ((rdVector3 *)pOutputPosFloats)->x = (f32) (((SolverResult *)pTrackSegmentRec)->posA.x + (((SolverResult *)pTrackSegmentRec)->dir.x * segmentRemainingAfterLenFloat));
         ((rdVector3 *)pOutputPosFloats)->y = (f32) (((SolverResult *)pTrackSegmentRec)->posA.y + (((SolverResult *)pTrackSegmentRec)->dir.y * segmentRemainingAfterLenFloat));
         ((rdVector3 *)pOutputPosFloats)->z = (f32) (((SolverResult *)pTrackSegmentRec)->posA.z + (((SolverResult *)pTrackSegmentRec)->dir.z * segmentRemainingAfterLenFloat));

@@ -5,6 +5,9 @@
 #include "f5_shared_types.h"
 #include "f5_ovl_ui_types.h"
 #include "types.h"
+#ifdef PC_PORT
+#include "pc_worldsnap.h"
+#endif
 
 typedef enum F5GearLogoPart {
     F5_GEAR_PART_PLATTE  = 0,
@@ -344,6 +347,13 @@ void present_lucasarts_logo(void)
     dl_segment_begin(((s32 *)&canvasCtx.draw_list_head));
     dl_frame_seal();
     frame_post_seal_gc(0xFF);
+#ifdef PC_PORT
+    if (pc_worldsnap_load_pending())
+    {
+      g_attract_logo_fade_master = 0;
+      break;
+    }
+#endif
   }
   while (g_attract_logo_fade_master != 0);
   engine_task_destroy(preloadTaskHandle);

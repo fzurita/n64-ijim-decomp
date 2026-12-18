@@ -878,10 +878,22 @@ void instrec_timed_bits_advance_and_reemit_dl(Rs3dLoInstTimedBitsArg *pInstCtx) 
                     F5_PTR(Rs3dLoRecBits, rec->bits)->lo += s4 * 3;
                     goto do_emit;
                 case TEX_FX_DUAL_TILE_OPPOSING_SCROLL:
+#ifdef PC_PORT
+                    {
+                        extern s32 sithTime_curFrame;
+                        if (pc_physics_fps_mode() < 60 || (sithTime_curFrame & 1) == 0) {
+                            F5_PTR(Rs3dLoRecBits, rec->bits)->mid += 1;
+                            F5_PTR(Rs3dLoRecBits, rec->bits)[4].mid -= 1;
+                            F5_PTR(Rs3dLoRecBits, rec->bits)->lo += 2;
+                            F5_PTR(Rs3dLoRecBits, rec->bits)[4].lo -= 2;
+                        }
+                    }
+#else
                     F5_PTR(Rs3dLoRecBits, rec->bits)->mid += 1;
                     F5_PTR(Rs3dLoRecBits, rec->bits)[4].mid -= 1;
                     F5_PTR(Rs3dLoRecBits, rec->bits)->lo += 2;
                     F5_PTR(Rs3dLoRecBits, rec->bits)[4].lo -= 2;
+#endif
                     continue;
                 case TEX_FX_FIXED_UV_OFFSET:
                     F5_PTR(Rs3dLoRecBits, rec->bits)->mid = 0xF;
@@ -1204,7 +1216,11 @@ s32 texture_res_load_upload(s32 texDestHandleArg, s32 resNamePtrArg, u8 uploadFl
         pixelIdx = 0;
         if ((resRec->w * resRec->h) != 0) {
             do {
+#ifdef PC_PORT
+                *pixelPtr++ ^= 0xFF7FU;
+#else
                 *pixelPtr++ ^= 0x7FFF;
+#endif
                 pixelIdx += 1;
             } while (pixelIdx < (u32)(resRec->w * resRec->h));
         }
@@ -1815,13 +1831,21 @@ void hud_texdesc_scale_init(InGameHudCtx *pHudObj) {
     s = ((Rs3dLoHudTexScaleSlot *)&pHudObj->layers[2]);
     c_memcpy(s, s204, 0x3C);
     s->tex_ids = (u32)((s16 *)&pHudObj->health_tex);
+#ifdef PC_PORT
+    s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * (-0.366f - (1.0f / 640.0f));
+#else
     s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * -0.3675f;
+#endif
     s->scale_x = ((f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f) * 1.35f;
     s->scale_y = ((f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f) * 1.3475f;
     s240 = s;
     pHudObj->layers[0].pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f * 0.995313f;
     s204->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f * 0.995313f;
+#ifdef PC_PORT
+    s240->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f * 0.995313f;
+#else
     s240->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.364756f * 0.995313f;
+#endif
 
     s = ((Rs3dLoHudTexScaleSlot *)&pHudObj->layers[3]);
     s->w = 1;
@@ -1838,8 +1862,13 @@ void hud_texdesc_scale_init(InGameHudCtx *pHudObj) {
     c_memcpy(s, s240, 0x3C);
     s->flags = 0x13;
     s->tex_ids = (u32)((s16 *)&pHudObj->endur_tex);
+#ifdef PC_PORT
+    s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * (0.366f - (1.0f / 640.0f));
+    s->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f;
+#else
     s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.3645f;
     s->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.3649f;
+#endif
     s->scale_x = ((f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f) * 1.45f;
     s->scale_y = ((f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f) * 1.38f;
 
@@ -2148,12 +2177,21 @@ void hud_bar_palette_build(s32 unusedHudCtxPtrArg, s32 texIdWord, u32 fillLevelW
             thresh = 0;
         }
     }
+#ifdef PC_PORT
+    palPairArr[0] = __builtin_bswap16((u16)(((r << 8) & ~0x7FF) | ((g * 8) & 0x7C0) | ((b >> 2) & 0x3E) | 1));
+    palPairArr[1] = __builtin_bswap16((u16)(((r2 << 8) & ~0x7FF) | ((g2 * 8) & 0x7C0) | ((b2 >> 2) & 0x3E) | flag2));
+    for (i = 1; i < 0x100; i++) {
+        pal[i] = palPairArr[thresh < i];
+    }
+    pal[0] = __builtin_bswap16((u16)((((r >> 2) << 8) & 0x3800) | (((g >> 2) * 8) & 0x7C0) | ((b >> 4) & 0x3E)));
+#else
     palPairArr[0] = ((r << 8) & ~0x7FF) | ((g * 8) & 0x7C0) | ((b >> 2) & 0x3E) | 1;
     palPairArr[1] = ((r2 << 8) & ~0x7FF) | ((g2 * 8) & 0x7C0) | ((b2 >> 2) & 0x3E) | flag2;
     for (i = 1; i < 0x100; i++) {
         pal[i] = palPairArr[thresh < i];
     }
     pal[0] = (((r >> 2) << 8) & 0x3800) | (((g >> 2) * 8) & 0x7C0) | ((b >> 4) & 0x3E);
+#endif
 }
 
 /* --- member 35: pickup_count_text_render --- */
@@ -2537,7 +2575,11 @@ void hud_bars_vertical_layout_set(InGameHudCtx *hud, s32 mode_sel)
   scale_a = (f32)(s32)canvas_height_px * 0.367f * base_scale;
   hud->layers[0].pos_y = scale_a;
   hud->layers[1].pos_y = scale_a;
+#ifdef PC_PORT
+  hud->layers[2].pos_y = scale_a;
+#else
   hud->layers[2].pos_y = scale_b * base_scale;
+#endif
 }
 
 /* --- member 52: stage_caption_overlay_setup --- */
