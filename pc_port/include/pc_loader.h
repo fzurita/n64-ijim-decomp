@@ -60,24 +60,24 @@ typedef struct {
 int pc_loader_load_elf(const char *elf_path, pc_elf_section_t *secs,
                        int max_secs, pc_loader_stats_t *stats);
 
-/* [ws5Pack] Build-time-embedded ELF (tools/gen_embedded_elf.py): same
- * section load + fnptr join, no runtime ELF file needed. Returns
- * section count, or -1 when this build has no embedded image
- * (PC_PORT_EMBED_ELF=OFF / ELF not found at configure). */
+/* [ws5Pack] Build-time section & symbol metadata (tools/gen_embedded_elf.py):
+ * ZERO retail code/data bytes are embedded; section payloads are extracted
+ * directly from the user-supplied retail .z64 ROM buffer at rom_off.
+ * Returns section count, or -1 if metadata or ROM is unavailable. */
 typedef struct {
-    uint32_t guest_va, size, blob_off;
+    uint32_t guest_va, size, rom_off;
     uint8_t kind; /* 0=text 1=data 2=bss */
     char name[32];
 } pc_embedded_section_t;
 typedef struct { uint32_t guest_va; const char *name; } pc_embedded_fn_t;
-extern const unsigned char pc_embedded_blob[];
 extern const unsigned int pc_embedded_blob_len;
 extern const char pc_embedded_elf_sha256[];
 extern const pc_embedded_section_t pc_embedded_sections[];
 extern const unsigned int pc_embedded_sections_count;
 extern const pc_embedded_fn_t pc_embedded_fns[];
 extern const unsigned int pc_embedded_fns_count;
-int pc_loader_load_embedded(pc_elf_section_t *secs, int max_secs,
+int pc_loader_load_embedded(const uint8_t *rom, size_t rom_size,
+                            pc_elf_section_t *secs, int max_secs,
                             pc_loader_stats_t *stats);
 int pc_loader_has_embedded(void);
 

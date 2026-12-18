@@ -122,17 +122,20 @@ if(PC_PORT_EMBED_ELF AND PC_PORT_MATCHED_SOURCES)
   endforeach()
   if(_PC_ELF_FOUND)
     file(SHA256 "${_PC_ELF_FOUND}" _PC_ELF_SHA)
-    message(STATUS "PC_PORT_EMBED_ELF: embedding ${_PC_ELF_FOUND} sha256=${_PC_ELF_SHA}")
+    message(STATUS "PC_PORT_EMBED_ELF: extracting metadata-only table from ${_PC_ELF_FOUND} sha256=${_PC_ELF_SHA}")
     set(_PC_EMBED_SRC "${CMAKE_BINARY_DIR}/pc_embedded_elf.c")
     add_custom_command(
       OUTPUT "${_PC_EMBED_SRC}"
       COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_embedded_elf.py
               "${_PC_ELF_FOUND}" "${_PC_EMBED_SRC}"
       DEPENDS "${_PC_ELF_FOUND}" ${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_embedded_elf.py
-      COMMENT "[ws5Pack] embedding ijim_game.elf (sha256=${_PC_ELF_SHA})"
+      COMMENT "[ws5Pack] generating metadata-only section/fnptr table (sha256=${_PC_ELF_SHA})"
       VERBATIM)
+  elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/loader/pc_embedded_meta.c")
+    set(_PC_EMBED_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/loader/pc_embedded_meta.c")
+    message(STATUS "PC_PORT_EMBED_ELF: using committed ROM-free metadata table src/loader/pc_embedded_meta.c")
   else()
-    message(WARNING "PC_PORT_EMBED_ELF=ON but no ijim_game.elf found (set -DPC_PORT_ELF_PATH=...); runtime will require --elf=")
+    message(WARNING "PC_PORT_EMBED_ELF=ON but no ijim_game.elf or src/loader/pc_embedded_meta.c found; runtime will require --elf=")
   endif()
 endif()
 add_library(pc_substrate STATIC
@@ -471,4 +474,28 @@ if(PC_PORT_MATCHED_SOURCES)
   endif()
   # WIN32 (mingw cross): no X11/zlib in the sysroot — pc_gfx_rt64.cpp
   # guards its X11 capture + zlib PNG writer out under _WIN32 (pcWinDeploy).
+endif()
+
+# --- Unified GUI launcher (PC Port + Recompilation) --------------------------
+if(PC_PORT_INTERACTIVE AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../launcher/ijim_launcher.cpp")
+  set(_LAUNCHER_IMGUI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/rt64/src/contrib/imgui")
+  add_executable(ijim_launcher
+    "${CMAKE_CURRENT_SOURCE_DIR}/../launcher/ijim_launcher.cpp"
+    "${_LAUNCHER_IMGUI_DIR}/imgui.cpp"
+    "${_LAUNCHER_IMGUI_DIR}/imgui_draw.cpp"
+    "${_LAUNCHER_IMGUI_DIR}/imgui_tables.cpp"
+    "${_LAUNCHER_IMGUI_DIR}/imgui_widgets.cpp"
+    "${_LAUNCHER_IMGUI_DIR}/backends/imgui_impl_sdl3.cpp"
+    "${_LAUNCHER_IMGUI_DIR}/backends/imgui_impl_sdlrenderer3.cpp"
+  )
+  target_include_directories(ijim_launcher PRIVATE
+    "${_LAUNCHER_IMGUI_DIR}"
+    "${_LAUNCHER_IMGUI_DIR}/backends")
+  target_compile_features(ijim_launcher PRIVATE cxx_std_17)
+  target_link_libraries(ijim_launcher PRIVATE SDL3::SDL3)
+  if(WIN32)
+    set_target_properties(ijim_launcher PROPERTIES WIN32_EXECUTABLE TRUE)
+  else()
+    target_link_libraries(ijim_launcher PRIVATE pthread)
+  endif()
 endif()

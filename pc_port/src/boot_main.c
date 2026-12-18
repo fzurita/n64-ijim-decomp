@@ -3911,8 +3911,12 @@ int main(int argc, char **argv)
     pc_loader_stats_t st;
     int n;
     if (use_embedded) {
-        n = pc_loader_load_embedded(secs, 16, &st);
-        fprintf(stderr, "[boot] embedded ELF (ROM-only runtime; "
+        if (!g_rom_mmap || g_rom_size == 0) {
+            fprintf(stderr, "[boot] FATAL: retail .z64 ROM required (pass --rom=<path.z64>)\n");
+            return 1;
+        }
+        n = pc_loader_load_embedded(g_rom_mmap, g_rom_size, secs, 16, &st);
+        fprintf(stderr, "[boot] ROM-backed section load (metadata-only; "
                         "--elf= overrides) sha256=%.16s sections=%d\n",
                 pc_embedded_elf_sha256, n);
     } else {

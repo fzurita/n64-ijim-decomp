@@ -96,6 +96,21 @@ int ijim_guest_load_elf_metadata(const char *elf_path,
     return 0;
 }
 
+int ijim_guest_default_retail_metadata(ijim_seg_t *segs, int max,
+                                       int *n_out, uint32_t *entry_out) {
+    if (!segs || max < 4 || !n_out || !entry_out) return -1;
+    static const ijim_seg_t k_retail_usa_segs[4] = {
+        { 0x40000400u, 0x0004cc30u, 0x0004cc30u, 0x00000400u, 0 },
+        { 0x41000000u, 0x000b49b0u, 0x000b49b0u, 0x00050000u, 1 },
+        { 0x40068580u, 0x00000000u, 0x00003a70u, 0x00008580u, 0 },
+        { 0x410b49b0u, 0x00009cb0u, 0x00009cb0u, 0x001049b0u, 1 },
+    };
+    memcpy(segs, k_retail_usa_segs, sizeof(k_retail_usa_segs));
+    *n_out = 4;
+    *entry_out = 0x40000400u;
+    return 0;
+}
+
 int ijim_guest_rom_header(const char *z64_path,
                          uint32_t *magic_out, uint32_t *entry_out) {
     if (!z64_path || !magic_out || !entry_out) return -1;

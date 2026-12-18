@@ -18,6 +18,7 @@ build-*/
 **/build-*/
 cmake-build-*/
 **/cmake-build-*/
+release/
 CMakeCache.txt
 CMakeFiles/
 Testing/

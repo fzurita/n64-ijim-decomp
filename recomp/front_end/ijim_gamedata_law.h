@@ -246,6 +246,8 @@ typedef struct ijim_ui_prefs
 	int volume;      /* -1 unset, else 0..150 percent */
 	int mute;        /* 0/1 */
 	int widescreen;  /* 0/1 host-window 16:9 preference (next-arm size) */
+	int win_w;       /* 0 unset, else saved windowed width in SDL coords */
+	int win_h;       /* 0 unset, else saved windowed height in SDL coords */
 } ijim_ui_prefs;
 
 void ijim_ui_prefs_default(ijim_ui_prefs *o);

@@ -521,6 +521,10 @@ int pc_gfx_init(void)
         return -1;
     }
     std::fprintf(stderr, "[pc_gfx] RT64 backend initialised\n");
+    if (g_app->appWindow && g_app->appWindow->sdlWindow) {
+        SDL_SetWindowTitle(g_app->appWindow->sdlWindow,
+                           "Indiana Jones and the Infernal Machine");
+    }
 #ifndef PC_PORT_RT64_OFFLINE
     // [60fps/120fps] Apply user physics/render FPS config (variable up to 120 FPS).
     pc_gfx_apply_fps_config(pc_physics_fps_mode(), pc_max_fps_cap());

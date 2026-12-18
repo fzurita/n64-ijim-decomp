@@ -327,6 +327,8 @@ static int           g_quit;
 static int           g_paused;   /* [menuParity] Game>Pause (engine-thread only) */
 static int           g_direct_vk;    /* 1 = direct Vulkan WSI swapchain (zero readback) */
 static int           g_fullscreen;   /* 1 = SDL3 fullscreen active           */
+static int           g_win_size_dirty;
+static uint64_t      g_win_size_dirty_ms;
 static uint64_t      g_last_ui_present_ns;
 static uint64_t      g_pace_anchor_ns;
 static uint64_t      g_pace_anchor_field;
@@ -467,10 +469,17 @@ static void play566_tick_imgui(void)
     }
     if (act.request_widescreen >= 0) {
         play566_ui_prefs()->widescreen = act.request_widescreen ? 1 : 0;
-        play566_ui_prefs_save_now();
-        if (g_win)
-            SDL_SetWindowSize(g_win, act.request_widescreen ? 1280 : 640,
-                                     act.request_widescreen ? 720 : 526);
+        if (g_win) {
+            const int nw = act.request_widescreen ? 1280 : 640;
+            const int nh = act.request_widescreen ? 720 : 526;
+            SDL_SetWindowSize(g_win, nw, nh);
+            play566_ui_prefs()->win_w = nw;
+            play566_ui_prefs()->win_h = nh;
+            play566_ui_prefs_save_now();
+            g_win_size_dirty = 0;
+        } else {
+            play566_ui_prefs_save_now();
+        }
     }
     if (act.request_volume >= 0) {
         play566_audio_set_gain(act.request_volume);
@@ -508,6 +517,23 @@ static void drain_events(const char *site)
             break;
         case SDL_EVENT_WINDOW_RESIZED:
         case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+            if (g_win) {
+                const SDL_WindowFlags wf = SDL_GetWindowFlags(g_win);
+                if (!g_fullscreen &&
+                    (wf & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_MINIMIZED)) == 0) {
+                    int ww = 0, wh = 0;
+                    SDL_GetWindowSize(g_win, &ww, &wh);
+                    if (ww >= 320 && ww <= 7680 && wh >= 240 && wh <= 4320) {
+                        ijim_ui_prefs *up = play566_ui_prefs();
+                        if (up->win_w != ww || up->win_h != wh) {
+                            up->win_w = ww;
+                            up->win_h = wh;
+                            g_win_size_dirty = 1;
+                            g_win_size_dirty_ms = SDL_GetTicks();
+                        }
+                    }
+                }
+            }
             if (g_direct_vk && g_win) {
                 int pw = 0, ph = 0;
                 SDL_GetWindowSizeInPixels(g_win, &pw, &ph);
@@ -528,13 +554,10 @@ static void drain_events(const char *site)
             } else if (ev.key.key == SDLK_F11 && !ev.key.repeat) {
                 play566_toggle_fullscreen();
             } else if (ev.key.key == SDLK_F8 && !ev.key.repeat) {
-                ijim_rdp_be_turbo_flip();
-                if (g_ren) {
-                    if (!SDL_SetRenderVSync(g_ren, ijim_rdp_be_turbo_active() ? 0 : 1))
-                        fprintf(stderr, "[thk789] SDL_SetRenderVSync refused "
-                                "err='%s' (pacing half still live)\n",
-                                SDL_GetError());
-                }
+                const int cur = ijim_rdp_be_menu_speed();
+                const int nxt = (cur == IJIM_SPEED_2X && !ijim_rdp_be_turbo_active())
+                                    ? IJIM_SPEED_1X : IJIM_SPEED_2X;
+                play566_apply_speed(nxt);
             } else if (!ev.key.repeat && play566_imgui_handle_key_capture(ev.key.scancode)) {
                 /* consumed by Controls rebind listener */
             } else if (!ev.key.repeat &&
@@ -618,6 +641,10 @@ static void drain_events(const char *site)
         default:
             break;
         }
+    }
+    if (g_win_size_dirty && (SDL_GetTicks() - g_win_size_dirty_ms) >= 400u) {
+        g_win_size_dirty = 0;
+        play566_ui_prefs_save_now();
     }
     if (g_direct_vk)
         play566_tick_imgui();
@@ -1455,8 +1482,13 @@ int play566_arm_if_requested(ijim_mem_t *mem, ijim_si_state_t *si,
 #endif
         }
         if (want_dvk && !ijim_rdp_be_armed()) {
+            const ijim_ui_prefs *up0 = play566_ui_prefs();
+            const int init_w = (up0->win_w >= 320 && up0->win_w <= 7680)
+                                   ? up0->win_w : (up0->widescreen ? 1280 : 640);
+            const int init_h = (up0->win_h >= 240 && up0->win_h <= 4320)
+                                   ? up0->win_h : (up0->widescreen ? 720 : 526);
             g_win = SDL_CreateWindow(
-                IJIM_WINDOW_TITLE_EXACT, 640, 526,
+                IJIM_WINDOW_TITLE_EXACT, init_w, init_h,
                 SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
             if (g_win && play566_imgui_init_vulkan(g_win)) {
                 ijim_rdp_be_ext_wsi_t ext;
@@ -1492,8 +1524,13 @@ int play566_arm_if_requested(ijim_mem_t *mem, ijim_si_state_t *si,
 #endif
 
     if (!g_direct_vk) {
+        const ijim_ui_prefs *up0 = play566_ui_prefs();
+        const int init_w = (up0->win_w >= 320 && up0->win_w <= 7680)
+                               ? up0->win_w : (up0->widescreen ? 1280 : 640);
+        const int init_h = (up0->win_h >= 240 && up0->win_h <= 4320)
+                               ? up0->win_h : (up0->widescreen ? 720 : 526);
         g_win = SDL_CreateWindow(
-            IJIM_WINDOW_TITLE_EXACT, 640, 526,
+            IJIM_WINDOW_TITLE_EXACT, init_w, init_h,
             SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
         g_ren = g_win ? SDL_CreateRenderer(g_win, NULL) : NULL;
         if (!g_win || !g_ren) {
@@ -1724,6 +1761,10 @@ void play566_shutdown(void)
         ijim_rdp_be_perf570_dump();   /* nested BE rows follow the FE rows    */
     }
     if (g_p.state != 1) return;
+    if (g_win_size_dirty) {
+        g_win_size_dirty = 0;
+        play566_ui_prefs_save_now();
+    }
     ijim_rdp_be_set_write_gate(NULL, NULL);
     ijim_devwin_set_vi_raise_observer(NULL);
     ijim_rdp_be_shutdown();
