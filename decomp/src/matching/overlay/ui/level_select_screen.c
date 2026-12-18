@@ -3,9 +3,6 @@
 #include "f5_ovl_types.h"
 #include "f5_ovl_ui_types.h"
 #include "types.h"
-#ifdef PC_PORT
-#include "pc_worldsnap.h"
-#endif
 
 /* --- member 0 (head): level_select_screen_run --- */
 
@@ -132,12 +129,6 @@ void level_select_screen_run(void)
   {
     s32 sel;
     s32 i;
-#ifdef PC_PORT
-    if (pc_worldsnap_load_pending())
-    {
-      break;
-    }
-#endif
     frame_dt = get_frame_delta_time();
     pad_records_pump();
     pad_edge_filter_per_channel();

@@ -223,13 +223,40 @@ endif()
 if(PC_PORT_MATCHED_SOURCES)
   set(_ROM_MATCH_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../decomp/src/matching")
   set(_COMPAT_DIR    "${CMAKE_CURRENT_SOURCE_DIR}/src/matched_compat")
-  # Re-run configure when compat overlays are added/removed: the EXISTS
-  # substitution below is configure-time, so without this a stale build
-  # silently compiles decomp originals instead of new overlays.
+  set(_DECOMP_PATCH_DIR   "${CMAKE_CURRENT_SOURCE_DIR}/patches/decomp")
+  set(_PATCHED_DECOMP_DIR "${CMAKE_CURRENT_BINARY_DIR}/patched_decomp")
+  set(_PATCHED_MANIFEST   "${_PATCHED_DECOMP_DIR}/.manifest.txt")
+  # Re-run configure when compat overlays or decomp feature patches change.
   file(GLOB_RECURSE _COMPAT_OVERLAY_STAMP CONFIGURE_DEPENDS "${_COMPAT_DIR}/*.c")
+  file(GLOB _DECOMP_PATCH_FILES CONFIGURE_DEPENDS "${_DECOMP_PATCH_DIR}/*.patch")
   if(NOT EXISTS "${_ROM_MATCH_SRC}")
     message(FATAL_ERROR "PC_PORT_MATCHED_SOURCES=ON but ${_ROM_MATCH_SRC} is absent")
   endif()
+
+  foreach(_pf IN LISTS _DECOMP_PATCH_FILES)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_pf}")
+  endforeach()
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/tools/apply_decomp_patches.py")
+
+  execute_process(
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tools/apply_decomp_patches.py"
+      --src-dir "${_ROM_MATCH_SRC}"
+      --patch-dir "${_DECOMP_PATCH_DIR}"
+      --out-dir "${_PATCHED_DECOMP_DIR}"
+      --manifest "${_PATCHED_MANIFEST}"
+    RESULT_VARIABLE _DECOMP_PATCH_RC)
+  if(NOT _DECOMP_PATCH_RC EQUAL 0)
+    message(FATAL_ERROR "apply_decomp_patches.py failed (rc=${_DECOMP_PATCH_RC})")
+  endif()
+  set(_PATCHED_RELS "")
+  if(EXISTS "${_PATCHED_MANIFEST}")
+    file(STRINGS "${_PATCHED_MANIFEST}" _PATCHED_RELS)
+  endif()
+  foreach(_prel IN LISTS _PATCHED_RELS)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_ROM_MATCH_SRC}/${_prel}")
+  endforeach()
 
   file(GLOB_RECURSE _RAW_MATCHED_C RELATIVE "${_ROM_MATCH_SRC}" "${_ROM_MATCH_SRC}/*.c")
   list(SORT _RAW_MATCHED_C)
@@ -286,6 +313,7 @@ if(PC_PORT_MATCHED_SOURCES)
 
   set(MATCHED_C "")
   set(_COMPAT_COUNT 0)
+  set(_PATCHED_COUNT 0)
   foreach(_rel IN LISTS _RAW_MATCHED_C)
     if(_rel IN_LIST _EXCLUDED_RELS)
       continue()
@@ -293,12 +321,15 @@ if(PC_PORT_MATCHED_SOURCES)
     if(EXISTS "${_COMPAT_DIR}/${_rel}")
       list(APPEND MATCHED_C "${_COMPAT_DIR}/${_rel}")
       math(EXPR _COMPAT_COUNT "${_COMPAT_COUNT} + 1")
+    elseif(_rel IN_LIST _PATCHED_RELS)
+      list(APPEND MATCHED_C "${_PATCHED_DECOMP_DIR}/${_rel}")
+      math(EXPR _PATCHED_COUNT "${_PATCHED_COUNT} + 1")
     else()
       list(APPEND MATCHED_C "${_ROM_MATCH_SRC}/${_rel}")
     endif()
   endforeach()
   list(LENGTH MATCHED_C _TU_COUNT)
-  message(STATUS "PC_PORT: compiling ${_TU_COUNT} unified retail TUs (${_COMPAT_COUNT} minimal compat overlays)")
+  message(STATUS "PC_PORT: compiling ${_TU_COUNT} unified retail TUs (${_COMPAT_COUNT} compat overlays, ${_PATCHED_COUNT} feature-patched)")
 
   if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/src/data_symbols.S)
     list(APPEND MATCHED_C ${CMAKE_CURRENT_SOURCE_DIR}/src/data_symbols.S)

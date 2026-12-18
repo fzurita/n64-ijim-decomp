@@ -4,9 +4,6 @@
 #include "f5_ovl_ui_types.h"
 #include "types.h"
 #include "f5_fpu_intrinsics.h"
-#ifdef PC_PORT
-#include "pc_worldsnap.h"
-#endif
 
 typedef enum TitleMainState {
     TITLE_MAIN_STATE_BROWSE           = 0,
@@ -360,12 +357,6 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
     audio_seq_play( (void *)ctx_queue_slot_ptr, 0x83, 0x50);
 
     do {
-#ifdef PC_PORT
-        if (pc_worldsnap_load_pending()) {
-            exit_flag = 1;
-            break;
-        }
-#endif
         frame_dt = get_frame_delta_time();
         pad_records_pump();
         pad_edge_filter_per_channel();

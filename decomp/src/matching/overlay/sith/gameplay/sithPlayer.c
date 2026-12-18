@@ -123,18 +123,10 @@ void sithPlayer_Update(F5_PTR_CELL(SithThing) *ppPlayer) {
             float_ramp_f = 0.0f;
         }
     }
-#ifdef PC_PORT
-    if ((*F5_PTR(u16, s->inSector.pInSector) & 2) && s->moveStatusU.moveStatus == 0xC && !(s->flags3U.flags3 & 0x100000) && !(sithTime_curFrame & (pc_physics_fps_mode() >= 60 ? 7 : 3)) && (rand_next() & 1)) {
-#else
     if ((*F5_PTR(u16, s->inSector.pInSector) & 2) && s->moveStatusU.moveStatus == 0xC && !(s->flags3U.flags3 & 0x100000) && !(sithTime_curFrame & 3) && (rand_next() & 1)) {
-#endif
         sithFX_CreateBubble(s);
     }
-#ifdef PC_PORT
-    if ((u32)(sithInventory_GetCurrentWeapon(s) - 0xE) < 5U && !(sithTime_curFrame & (pc_physics_fps_mode() >= 60 ? 0x1F : 0xF))) {
-#else
     if ((u32)(sithInventory_GetCurrentWeapon(s) - 0xE) < 5U && !(sithTime_curFrame & 0xF)) {
-#endif
         track_idx_stream_acquire_gate(0, 1.0f);
     }
     if (((s32)s->pUserBlock) != 0 && sithPlayerActions_IsPlayerInvisible() != 0) {
