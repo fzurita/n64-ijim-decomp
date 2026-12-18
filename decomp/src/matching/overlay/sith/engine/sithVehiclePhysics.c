@@ -156,11 +156,7 @@ extern f32 sithVehicleControls_raftExitMinUpZ;
 extern f32 sithVehicleControls_raftExitMinFloorNormalZ;
 extern f32 sithVehicleControls_raftExitProbeRadius;
 extern u32 world_ptr;
-#ifdef PC_PORT
-extern s8 sithPuppet_PlayMode(s32 arg0, s32 arg1, s32 arg2, f32 arg3);
-#else
-extern s32 sithPuppet_PlayMode(s32 arg0, s32 arg1, s32 arg2, f32 arg3);
-#endif
+extern F5_RET_ABI(s8, s32) sithPuppet_PlayMode(s32 arg0, s32 arg1, s32 arg2, f32 arg3);
 extern void sithVehicleControls_PuppetCallback();
 extern u8 g_sithVehicleControls_raftRowingActive;
 

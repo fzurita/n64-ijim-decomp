@@ -1204,11 +1204,7 @@ s32 texture_res_load_upload(s32 texDestHandleArg, s32 resNamePtrArg, u8 uploadFl
         pixelIdx = 0;
         if ((resRec->w * resRec->h) != 0) {
             do {
-#ifdef PC_PORT
-                *pixelPtr++ ^= 0xFF7FU;
-#else
-                *pixelPtr++ ^= 0x7FFF;
-#endif
+                *pixelPtr++ ^= F5_BE16(0x7FFF);
                 pixelIdx += 1;
             } while (pixelIdx < (u32)(resRec->w * resRec->h));
         }
@@ -2152,21 +2148,12 @@ void hud_bar_palette_build(s32 unusedHudCtxPtrArg, s32 texIdWord, u32 fillLevelW
             thresh = 0;
         }
     }
-#ifdef PC_PORT
-    palPairArr[0] = __builtin_bswap16((u16)(((r << 8) & ~0x7FF) | ((g * 8) & 0x7C0) | ((b >> 2) & 0x3E) | 1));
-    palPairArr[1] = __builtin_bswap16((u16)(((r2 << 8) & ~0x7FF) | ((g2 * 8) & 0x7C0) | ((b2 >> 2) & 0x3E) | flag2));
+    palPairArr[0] = F5_BE16(((r << 8) & ~0x7FF) | ((g * 8) & 0x7C0) | ((b >> 2) & 0x3E) | 1);
+    palPairArr[1] = F5_BE16(((r2 << 8) & ~0x7FF) | ((g2 * 8) & 0x7C0) | ((b2 >> 2) & 0x3E) | flag2);
     for (i = 1; i < 0x100; i++) {
         pal[i] = palPairArr[thresh < i];
     }
-    pal[0] = __builtin_bswap16((u16)((((r >> 2) << 8) & 0x3800) | (((g >> 2) * 8) & 0x7C0) | ((b >> 4) & 0x3E)));
-#else
-    palPairArr[0] = ((r << 8) & ~0x7FF) | ((g * 8) & 0x7C0) | ((b >> 2) & 0x3E) | 1;
-    palPairArr[1] = ((r2 << 8) & ~0x7FF) | ((g2 * 8) & 0x7C0) | ((b2 >> 2) & 0x3E) | flag2;
-    for (i = 1; i < 0x100; i++) {
-        pal[i] = palPairArr[thresh < i];
-    }
-    pal[0] = (((r >> 2) << 8) & 0x3800) | (((g >> 2) * 8) & 0x7C0) | ((b >> 4) & 0x3E);
-#endif
+    pal[0] = F5_BE16((((r >> 2) << 8) & 0x3800) | (((g >> 2) * 8) & 0x7C0) | ((b >> 4) & 0x3E));
 }
 
 /* --- member 35: pickup_count_text_render --- */

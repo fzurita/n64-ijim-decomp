@@ -83,11 +83,7 @@ extern rdVector3 candidate_tri_nrm_x;
 extern u32 vert_pool_ptr;
 extern u32 link_word_tile_cell_lookup(SithSurfRec *);
 extern s32 sithIntersect_CheckSphereFaceIntersectionEx(rdVector3 *, rdVector3 *, f32, f32, f32 *, SithVec3Padded *, s32);
-#ifdef PC_PORT
-extern u8 sithIntersect_TestSphereFaceHit(rdVector3 *, rdVector3 *, f32, f32, u32, f32 *);
-#else
-extern s32 sithIntersect_TestSphereFaceHit(rdVector3 *, rdVector3 *, f32, f32, u32, f32 *);
-#endif
+extern F5_RET_ABI(u8, s32) sithIntersect_TestSphereFaceHit(rdVector3 *, rdVector3 *, f32, f32, u32, f32 *);
 extern rdVector3 sith_collision_vec3[];
 extern void matrix34_orthonormalize(f32 *);
 extern void mtx_inverse_3x3(f32 *, f32 *);

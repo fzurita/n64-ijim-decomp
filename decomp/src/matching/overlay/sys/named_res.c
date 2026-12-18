@@ -587,11 +587,7 @@ void lookup_bitflag_gather_13(void)
     HudCtx *hud = F5_PTR(HudCtx, ((WorldCtx *)world_ptr)->tex_rec_sub);
     HudMsgSlot *slots = F5_PTR(HudMsgSlot, hud->msg_slots);
     entry = sithInventory_GetSlotEntry((s32)slots[g_hud_slot_item_gather_ids[idx]].slot_id);
-#ifdef PC_PORT
-    g_hud_slot_present_flags[idx] = ((entry ? entry : F5_PTR(u8, 0x80000000u))[2] >> 3) & 1; /* [pc_port H14/T255] NULL slot entry -> phys0 alias (retail lbu 2(0)) */
-#else
-    g_hud_slot_present_flags[idx] = (entry[2] >> 3) & 1;
-#endif
+    g_hud_slot_present_flags[idx] = (F5_PHYS0_PTR(u8, entry)[2] >> 3) & 1;
     idx++;
   } while (idx < 0xd);
 }

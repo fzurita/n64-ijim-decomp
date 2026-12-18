@@ -94,6 +94,13 @@ typedef int (*code)();
 #define F5_PACK_MAT_ONLY(mat)           ((u32)(mat) << 16)
 #define F5_PACK_BE_U16_PAIR(hi, lo)     (((u32)(u16)(hi) << 16) | (u32)(u16)(lo))
 #define F5_COPY_TEX_HDR8(dst, src)      __builtin_memcpy((dst), (src), 8)
+#define F5_BE16(x)                      (x)
+#define F5_BE32(x)                      (x)
+#define F5_BE32_ARRAY_SWAP(ptr, n)      do {} while (0)
+#define F5_PHYS0_PTR(T, p)              ((T *)(p))
+#define F5_PHYS0_GUARD(T, var)          do {} while (0)
+#define F5_RET_ABI(narrowT, mipsT)      mipsT
+#define F5_SMP_MB()                     do {} while (0)
 #define F5_IDLE_FOREVER()               do { for (;;) {} } while (0)
 #define F5_RUNNING_THREAD()             (os_running_thread)
 #else
@@ -172,6 +179,22 @@ static __inline__ void _f5_copy_tex_hdr8(void *dst, const void *src) {
     __builtin_memcpy((u8 *)dst + 4, h, 4);
 }
 #define F5_COPY_TEX_HDR8(dst, src)      _f5_copy_tex_hdr8((dst), (src))
+#define F5_BE16(x)                      __builtin_bswap16((u16)(x))
+#define F5_BE32(x)                      __builtin_bswap32((u32)(x))
+static __inline__ void _f5_be32_array_swap(u32 *p, u32 n) {
+    u32 i;
+    for (i = 0; i < n; i++) {
+        p[i] = __builtin_bswap32(p[i]);
+    }
+}
+#define F5_BE32_ARRAY_SWAP(ptr, n)      _f5_be32_array_swap((u32 *)(ptr), (u32)(n))
+static __inline__ void *_f5_phys0_ptr(unsigned long v) {
+    return (void *)(v ? v : 0x80000000UL);
+}
+#define F5_PHYS0_PTR(T, p)              ((T *)_f5_phys0_ptr(_F5_ADDR64(p)))
+#define F5_PHYS0_GUARD(T, var)          do { if ((var) == 0) (var) = F5_PTR(T, 0x80000000u); } while (0)
+#define F5_RET_ABI(narrowT, mipsT)      narrowT
+#define F5_SMP_MB()                     __sync_synchronize()
 extern void pc_hle_idle_forever(void);
 #define F5_IDLE_FOREVER()               pc_hle_idle_forever()
 extern unsigned int pc_hle_running_thread(void);

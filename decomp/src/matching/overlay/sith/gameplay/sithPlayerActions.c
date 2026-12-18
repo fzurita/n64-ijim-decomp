@@ -38,13 +38,8 @@ extern void sithInventory_SetInventory(SithThing *a0, s32 a1, f32 a2);
 extern void sithInventory_SetSwimmingInventory(s32, u8);
 extern SithAIControlBlock *sithInventory_GetType(s32 a0);
 extern int sithInventory_GetCurrentWeapon();
-#ifdef PC_PORT
-extern s16 sithInventory_GetCurrentItem(void);
-extern s16 sithInventory_GetInventory(s32 a0);
-#else
-extern s32 sithInventory_GetCurrentItem(void);
-extern s32 sithInventory_GetInventory(s32 a0);
-#endif
+extern F5_RET_ABI(s16, s32) sithInventory_GetCurrentItem(void);
+extern F5_RET_ABI(s16, s32) sithInventory_GetInventory(s32 a0);
 extern void sithInventory_SetInventoryDisabled(s32 a0, s32 a1);
 
 extern rdVector3 def_plane_nrm_x;

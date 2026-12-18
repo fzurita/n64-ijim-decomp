@@ -62,11 +62,7 @@ extern void *res_load_by_name(const char *);
 extern void pad_edge_filter_per_channel(void);
 extern s32 input_pressed_buttons(s32);
 extern void eeprom_logo_seen_flag_set(s32);
-#ifdef PC_PORT
-extern u8 logo_exit_flag_read(s32);
-#else
-extern s32 logo_exit_flag_read(s32);
-#endif
+extern F5_RET_ABI(u8, s32) logo_exit_flag_read(s32);
 extern void walk_hmt_member_records(const char *, s32, s32, void *);
 extern void *rs3d_name_hash_lookup(const char *);
 extern void handle_refcount_release_free(s32);

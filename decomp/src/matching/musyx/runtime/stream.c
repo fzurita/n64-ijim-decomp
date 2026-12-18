@@ -256,12 +256,7 @@ u32 streamSetTable(void *dir, void *samples) {
       seek_payload_base_w = (u32)(msx_strm_dir_rom);
       if ((tmp = (u32 *)SAL_MALLOC(msx_hw_hooks, 4, 0)) == NULL) return 0;
       msx_strm_dma(tmp, (void *)msx_strm_dir_rom, 4);
-#ifdef PC_PORT
-      /* [pc_port] ROM stream directory count and entries are big-endian u32. */
-      seek_entry_count_w = __builtin_bswap32(*tmp);
-#else
-      seek_entry_count_w = *tmp;
-#endif
+      seek_entry_count_w = F5_BE32(*tmp);
       SAL_FREE(msx_hw_hooks, tmp);
 #ifdef PC_PORT
       if ((seek_entry_tbl_pp = (u32)SAL_MALLOC(msx_hw_hooks, seek_entry_count_w * 4, 0)) == 0) {
@@ -272,15 +267,7 @@ u32 streamSetTable(void *dir, void *samples) {
       if ((seek_entry_tbl_pp = (u32)SAL_MALLOC(msx_hw_hooks, seek_entry_count_w * 4, 0)) == 0) return 0;
 #endif
       msx_strm_dma( (u32 *)seek_entry_tbl_pp, (u8 *)msx_strm_dir_rom + 4, seek_entry_count_w * 4);
-#ifdef PC_PORT
-      {
-        u32 si;
-        u32 *stbl = F5_PTR(u32, seek_entry_tbl_pp);
-        for (si = 0; si < seek_entry_count_w; si++) {
-          stbl[si] = __builtin_bswap32(stbl[si]);
-        }
-      }
-#endif
+      F5_BE32_ARRAY_SWAP(F5_PTR(u32, seek_entry_tbl_pp), seek_entry_count_w);
       msx_strm_seek_alloc = 1;
     } else {
       void *p;

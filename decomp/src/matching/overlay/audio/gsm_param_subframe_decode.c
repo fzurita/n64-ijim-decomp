@@ -126,11 +126,7 @@ static __inline__ void decode_subframes(AudStreamU *pStream, s16 *hdrArr, s16 *a
     gsm_param_block_rescale_stage((GsmSynthCtx *)pStream, (const GsmLarParamSrc *)hdrArr, (s32)pStream, (s32)pcmOutBuf);
 }
 
-#ifdef PC_PORT
-#define GSM_RING_WORD(w) __builtin_bswap32(w)
-#else
-#define GSM_RING_WORD(w) (w)
-#endif
+#define GSM_RING_WORD(w) F5_BE32(w)
 
 #define READ_BITS(dst, n) \
     if (rem > (n)) { \

@@ -61,11 +61,7 @@ extern void inpSetMidiPortState(u8, u8, u8);
 extern void hwStart(u32 i);
 extern void hwKeyOff(u32 i);
 extern u32 sndGetPitch(u8 note, u32 sInfo);
-#ifdef PC_PORT
-extern u16 hwScaleSemitone(u16 x);
-#else
-extern u32 hwScaleSemitone(u16 x);
-#endif
+extern F5_RET_ABI(u16, u32) hwScaleSemitone(u16 x);
 extern void hwSetPitch(u32 i, u16 pitch);
 extern void hwSetVolume(u32 i, s32 vol, s32 pan, s32 span, s32 auxa);
 extern void seqStop(u32 seqId);

@@ -631,11 +631,7 @@ void level_select_score_panel_build(LevelSelectPanelCtx *pScorePanel, s32 glyphC
 
     tbl = texmat_link_consumer_b(pScorePanel->tex_iq_gr);
     for (i = (s32)((f32)total / 7.87f); i < 0xFF; i++) {
-#ifdef PC_PORT
-        tbl[i] &= (u16)~0x0100U;
-#else
-        tbl[i] &= ~1;
-#endif
+        tbl[i] &= ~F5_BE16(1);
     }
 }
 

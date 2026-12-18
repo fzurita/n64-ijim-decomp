@@ -14,11 +14,7 @@ extern s32 sithWorld_ClearSectorTileBits();
 extern s32 sithSurface_SetFaceLightMode();
 extern int sithSurface_GetFaceLightMode();
 extern void sithSurface_SetWallCel(void *arg0, s32 arg1);
-#ifdef PC_PORT
-extern u8 sithSurface_GetWallCel();
-#else
-extern int sithSurface_GetWallCel();
-#endif
+extern F5_RET_ABI(u8, int) sithSurface_GetWallCel();
 extern int sithWorld_FindKeyEntry();
 extern void sithSurface_GetCenterPoint(u32 arg0, void *arg1);
 extern f32 global_vec3_scratch[3];
