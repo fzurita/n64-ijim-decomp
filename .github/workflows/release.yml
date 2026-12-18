@@ -1,4 +1,4 @@
-name: Release (PC Port + Launcher)
+name: Release (Ziggurat64 PC Port)
 
 on:
   push:
@@ -53,9 +53,9 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ijim-${{ steps.ver.outputs.version }}-win64
+          name: Ziggurat64-${{ steps.ver.outputs.version }}-win64
           path: |
-            release/${{ steps.ver.outputs.version }}/ijim-${{ steps.ver.outputs.version }}-win64.zip
+            release/${{ steps.ver.outputs.version }}/Ziggurat64-${{ steps.ver.outputs.version }}-win64.zip
             release/${{ steps.ver.outputs.version }}/SHA256SUMS.txt
             release/${{ steps.ver.outputs.version }}/RELEASE_NOTES.md
 
@@ -68,13 +68,13 @@ jobs:
           OUT="release/${VER}"
           if gh release view "${VER}" >/dev/null 2>&1; then
             gh release upload "${VER}" \
-              "${OUT}/ijim-${VER}-win64.zip" \
+              "${OUT}/Ziggurat64-${VER}-win64.zip" \
               "${OUT}/SHA256SUMS.txt" \
               --clobber
           else
             gh release create "${VER}" \
-              "${OUT}/ijim-${VER}-win64.zip" \
+              "${OUT}/Ziggurat64-${VER}-win64.zip" \
               "${OUT}/SHA256SUMS.txt" \
-              --title "Indiana Jones and the Infernal Machine ${VER}" \
+              --title "Ziggurat64 ${VER}" \
               --notes-file "${OUT}/RELEASE_NOTES.md"
           fi

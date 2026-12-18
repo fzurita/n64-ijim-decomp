@@ -1129,12 +1129,11 @@ void draw_about_window() {
     if (!ImGui::Begin("About", &g_show_about, ImGuiWindowFlags_NoCollapse)) {
         ImGui::End(); return;
     }
-    ImGui::TextUnformatted("Indiana Jones and the Infernal Machine (pc_port)");
-    ImGui::TextWrapped("Native matched-source build with SDL3/ImGui host chrome "
-                       "as a single-window overlay on RT64's game window, live "
-                       "keyboard/gamepad input and AI audio sink. Virtual time "
-                       "is guest-integral; wall clock only paces presentation.");
-    ImGui::TextDisabled("Menus mirror the shipped recomp app (Game/States/Help).");
+    ImGui::TextUnformatted("Ziggurat64 — Native PC Port");
+    ImGui::TextWrapped("Unofficial open-source native PC port with RT64 graphics, "
+                       "60/120 FPS support, widescreen, live keyboard/gamepad input, "
+                       "and cross-version save states. Bring your own compatible N64 ROM.");
+    ImGui::TextDisabled("Not affiliated with or endorsed by Lucasfilm Ltd., Disney, Factor 5, or Nintendo.");
     ImGui::Separator();
     ImGui::TextWrapped("Hotkeys: F5 quick save, F7/F9 quick load, F6 cycle slot, "
                        "Ctrl+0-9 select slot, Ctrl+S/L state files, F8 fast-forward (2x), F11 fullscreen, P pause.");
