@@ -1,5 +1,4 @@
-/* ijim_launcher.cpp — Cross-platform GUI launcher for
- * Indiana Jones and the Infernal Machine (PC Port).
+/* ijim_launcher.cpp — Cross-platform GUI launcher for Ziggurat64 (native N64 PC port).
  *
  * Uses SDL3 + SDL_Renderer + Dear ImGui + SDL_ShowOpenFileDialog.
  * Zero external DLLs required when linked against static SDL3.
@@ -284,30 +283,34 @@ static DiscoveredTargets discover_targets(const fs::path &base_dir) {
 }
 
 static std::string auto_detect_rom(const fs::path &base_dir) {
-    const std::vector<fs::path> direct = {
-        base_dir / "Indiana Jones and the Infernal Machine (USA).z64",
-        base_dir / ".." / "Indiana Jones and the Infernal Machine (USA).z64",
-        base_dir / "pc_port" / "Indiana Jones and the Infernal Machine (USA).z64",
-        base_dir / "recomp" / "Indiana Jones and the Infernal Machine (USA).z64",
+    // Scan common sibling folders for any 32 MiB .z64 ROM without hardcoding filenames
+    const std::vector<fs::path> scan_dirs = {
+        base_dir,
+        base_dir / "pc_port",
+        base_dir / "..",
+    };
+    for (const auto &dir : scan_dirs) {
+        std::error_code ec;
+        for (const auto &ent : fs::directory_iterator(dir, ec)) {
+            if (!ent.is_regular_file(ec)) continue;
+            auto ext = ent.path().extension().string();
+            std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+            if (ext == ".z64" && ent.file_size(ec) == kRetailRomSize) {
+                auto canon = fs::weakly_canonical(ent.path(), ec);
+                return (ec ? ent.path() : canon).string();
+            }
+        }
+    }
+    const std::vector<fs::path> dev_candidates = {
         base_dir / "decomp" / "build" / "ijim.z64",
         base_dir / ".." / "decomp" / "build" / "ijim.z64",
         base_dir / ".." / ".." / "decomp" / "build" / "ijim.z64",
     };
-    for (const auto &p : direct) {
+    for (const auto &p : dev_candidates) {
         if (file_exists_ok(p)) {
             std::error_code ec;
             auto canon = fs::weakly_canonical(p, ec);
             return (ec ? p : canon).string();
-        }
-    }
-    // Fall back to any 32 MiB .z64 in base_dir
-    std::error_code ec;
-    for (const auto &ent : fs::directory_iterator(base_dir, ec)) {
-        if (!ent.is_regular_file(ec)) continue;
-        auto ext = ent.path().extension().string();
-        std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
-        if (ext == ".z64" && ent.file_size(ec) == kRetailRomSize) {
-            return ent.path().string();
         }
     }
     return {};
@@ -318,7 +321,7 @@ static RomCheckResult check_rom_file(const std::string &path_str) {
     res.path = path_str;
     if (path_str.empty()) {
         res.status = RomStatus::None;
-        res.detail = "Select an Indiana Jones and the Infernal Machine (USA) .z64 ROM.";
+        res.detail = "Select a compatible 32 MiB N64 .z64 ROM (USA, MD5 70de1eab...).";
         return res;
     }
 
@@ -380,7 +383,7 @@ static RomCheckResult check_rom_file(const std::string &path_str) {
 
     if (res.size == kRetailRomSize && res.md5 == kRetailUsaMd5) {
         res.status = RomStatus::VerifiedRetail;
-        res.detail = "Verified USA Retail ROM (32 MiB .z64, MD5 matches).";
+        res.detail = "Verified compatible USA N64 ROM (32 MiB .z64, MD5 matches).";
     } else if (res.size == kRetailRomSize) {
         res.status = RomStatus::UnverifiedZ64;
         res.detail = "32 MiB .z64 ROM (unrecognized MD5: " + res.md5.substr(0, 12) + "...).";
@@ -661,7 +664,7 @@ static void SDLCALL on_rom_dialog_done(void *userdata, const char *const *fileli
 }
 
 static constexpr float kBaseWinW = 680.0f;
-static constexpr float kBaseWinH = 420.0f;
+static constexpr float kBaseWinH = 445.0f;
 
 static float compute_ui_scale(SDL_Window *window) {
     float ds = SDL_GetWindowDisplayScale(window);
@@ -754,7 +757,7 @@ int main(int argc, char **argv) {
     }
 
     SDL_Window *window = SDL_CreateWindow(
-        "Indiana Jones and the Infernal Machine — Launcher",
+        "Ziggurat64 — Launcher",
         int(kBaseWinW), int(kBaseWinH),
         SDL_WINDOW_HIDDEN | SDL_WINDOW_HIGH_PIXEL_DENSITY);
     if (!window) {
@@ -808,7 +811,7 @@ int main(int argc, char **argv) {
             rom_info.path = new_path;
             rom_info.status = new_path.empty() ? RomStatus::None : RomStatus::Checking;
             rom_info.detail = new_path.empty()
-                ? "Select an Indiana Jones and the Infernal Machine (USA) .z64 ROM."
+                ? "Select a compatible 32 MiB N64 .z64 ROM (USA, MD5 70de1eab...)."
                 : "Verifying ROM (computing MD5)...";
         }
         if (rom_thread.joinable()) rom_thread.join();
@@ -938,10 +941,10 @@ int main(int argc, char **argv) {
         // Header
         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.95f, 0.77f, 0.34f, 1.00f));
         ImGui::PushFont(nullptr, style.FontSizeBase * 1.45f);
-        ImGui::TextUnformatted("Indiana Jones and the Infernal Machine");
+        ImGui::TextUnformatted("Ziggurat64");
         ImGui::PopFont();
         ImGui::PopStyleColor();
-        ImGui::TextDisabled("Select your N64 .z64 ROM to play the native PC port.");
+        ImGui::TextDisabled("Unofficial native PC port launcher — select your compatible N64 .z64 ROM.");
         ImGui::Spacing();
         ImGui::Separator();
         ImGui::Spacing();
@@ -1002,8 +1005,13 @@ int main(int argc, char **argv) {
         ImGui::BeginChild("##CardPCPort", ImVec2(0.0f, card_h), ImGuiChildFlags_Borders, card_flags);
         {
             ImGui::TextWrapped(
-                "Native C PC port with RT64 renderer, 60 FPS physics, variable up to "
+                "Unofficial native PC port with RT64 renderer, 60 FPS physics, variable up to "
                 "120 FPS rendering, widescreen support, HD HUD text, and cross-version save states.");
+            ImGui::Spacing();
+            ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+            ImGui::TextWrapped(
+                "Not affiliated with or endorsed by Lucasfilm Ltd., Disney, Factor 5, or Nintendo.");
+            ImGui::PopStyleColor();
 
             const float card_footer_h = ImGui::GetTextLineHeightWithSpacing() + btn_h;
             const float footer_y = ImGui::GetWindowHeight() - style.WindowPadding.y - card_footer_h;

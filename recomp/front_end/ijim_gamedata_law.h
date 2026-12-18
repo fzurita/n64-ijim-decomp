@@ -33,7 +33,7 @@ extern "C" {
  * (X11 WM_NAME + _NET_WM_NAME, SDL_SetWindowTitle). The [vtb783] rate/frame
  * decoration is RETIRED by owner directive 2026-12-04: "update it so it only
  * has the game title". The unit cell asserts this exact bytes. */
-#define IJIM_WINDOW_TITLE_EXACT "Indiana Jones and the Infernal Machine"
+#define IJIM_WINDOW_TITLE_EXACT "Ziggurat64 (Recomp)"
 
 /* ---- (3) EMULATION SPEED MAPPING TABLE ---------------------------------
  * One enum carries the menu selection; the mapping to pacing is pure:

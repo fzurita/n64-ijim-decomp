@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """create_release.py — Build, audit, and package a clean public release for
-Indiana Jones and the Infernal Machine (Launcher + Native PC Port).
+Ziggurat64 (Launcher + Native PC Port).
 
-Builds both `ijim_launcher` and `pc_port_boot` for Windows (MinGW-w64), strips
-the launcher executable while preserving `pc_port_boot.exe`'s PE-COFF symtab,
-verifies that ZERO retail ROM bytes or copyrighted assets are included, and
-emits a distributable `.zip` + `SHA256SUMS.txt` + `RELEASE_NOTES.md`.
+Builds both `ijim_launcher` (packaged as `Ziggurat64.exe`) and `pc_port_boot`
+for Windows (MinGW-w64), strips the launcher executable while preserving
+`pc_port_boot.exe`'s PE-COFF symtab, verifies that ZERO retail ROM bytes or
+copyrighted assets are included, and emits `Ziggurat64-<ver>-win64.zip` +
+`SHA256SUMS.txt` + `RELEASE_NOTES.md`.
 
 Usage examples:
   python3 tools/create_release.py --version v0.1.0
@@ -125,19 +126,28 @@ def audit_staging_tree(stage_root: Path) -> None:
 
 
 def render_quick_start_readme(version: str) -> str:
-    return f"""Indiana Jones and the Infernal Machine — Native PC Port ({version})
-===================================================================
+    return f"""Ziggurat64 ({version}) — Native PC Port
+=======================================
 
-This package contains NO copyrighted game assets or ROM data.
-You must supply your own legally obtained Nintendo 64 ROM:
-  Indiana Jones and the Infernal Machine (USA).z64
-  Size: 33,554,432 bytes (32 MiB, big-endian .z64)
-  MD5:  70de1eab508596b6bbefd168b5d07194
+LEGAL & TRADEMARK NOTICE
+------------------------
+Ziggurat64 is an unofficial, non-commercial, open-source PC port engine and is
+NOT affiliated with, endorsed by, or sponsored by Lucasfilm Ltd., The Walt
+Disney Company, Factor 5, or Nintendo. All trademarks, trade names, game
+titles, and copyrights are the property of their respective owners and are
+mentioned solely to identify ROM compatibility.
+
+This package contains NO copyrighted game assets, textures, audio, or ROM data.
+You must supply your own legally obtained big-endian Nintendo 64 ROM of
+Indiana Jones and the Infernal Machine (USA):
+  Format: Big-endian .z64
+  Size:   33,554,432 bytes (32 MiB)
+  MD5:    70de1eab508596b6bbefd168b5d07194
 
 Quick Start
 -----------
 1. Extract this entire folder anywhere on your PC.
-2. Run `ijim_launcher.exe`.
+2. Run `Ziggurat64.exe`.
 3. Click "Browse..." (or drag & drop your .z64 ROM onto the launcher window).
 4. Once the ROM shows as verified, click "Play".
 
@@ -187,12 +197,14 @@ Repository: https://github.com/fzurita/n64-ijim-decomp
 
 
 def render_release_notes(version: str, archive_name: str, archive_size_mb: float, checksums: str) -> str:
-    return f"""## Indiana Jones and the Infernal Machine — Native PC Port ({version})
+    return f"""## Ziggurat64 {version}
 
-Bring your own legally obtained **USA `.z64` ROM** (32 MiB, MD5 `70de1eab508596b6bbefd168b5d07194`). Zero retail ROM code or assets are shipped in this package — the port extracts all game data directly from your ROM at runtime.
+> **Legal & Trademark Notice:** Ziggurat64 is an unofficial, non-commercial, open-source project and is not affiliated with, endorsed by, or sponsored by Lucasfilm Ltd., The Walt Disney Company, Factor 5, or Nintendo. All trademarks and copyrights belong to their respective owners. This release contains **zero** copyrighted ROM bytes or game assets.
+
+Bring your own legally obtained big-endian **USA `.z64` ROM** of *Indiana Jones and the Infernal Machine* (N64, 32 MiB, MD5 `70de1eab508596b6bbefd168b5d07194`). All game data is loaded directly from your ROM at runtime.
 
 ### Highlights (`{archive_name}`, {archive_size_mb:.1f} MiB)
-- **GUI Launcher (`ijim_launcher.exe`)** — DPI-aware launcher with ROM file picker, drag-and-drop support, MD5 verification, and one-click Play.
+- **GUI Launcher (`Ziggurat64.exe`)** — DPI-aware launcher with ROM file picker, drag-and-drop support, MD5 verification, and one-click Play.
 - **Native PC Port (`pc_port/pc_port_boot.exe`)**
   - RT64 D3D12/Vulkan hardware renderer with widescreen support (Expand / 16:9) and crisp HD HUD text
   - Smooth 60 FPS physics with variable rendering up to 120 FPS (or retail 30 FPS mode)
@@ -202,8 +214,8 @@ Bring your own legally obtained **USA `.z64` ROM** (32 MiB, MD5 `70de1eab508596b
 
 ### Quick Start
 1. Download and extract `{archive_name}`.
-2. Run `ijim_launcher.exe`.
-3. Select your retail USA `.z64` ROM and click **Play**.
+2. Run `Ziggurat64.exe`.
+3. Select your compatible USA `.z64` ROM and click **Play**.
 
 ### SHA-256 Checksums
 ```text
@@ -258,7 +270,7 @@ def build_win64(args: argparse.Namespace) -> tuple[Path, Path, Path, Path]:
 def package_win64(args: argparse.Namespace, out_dir: Path) -> Path:
     pc_exe, launcher_exe, dxc_dll, dxil_dll = build_win64(args)
 
-    pkg_stem = f"ijim-{args.version}-win64"
+    pkg_stem = f"Ziggurat64-{args.version}-win64"
     zip_path = out_dir / f"{pkg_stem}.zip"
     retail_rom = REPO_ROOT / "decomp" / "build" / "ijim.z64"
 
@@ -268,9 +280,10 @@ def package_win64(args: argparse.Namespace, out_dir: Path) -> Path:
         pc_dir = stage_root / "pc_port"
         pc_dir.mkdir(parents=True)
 
-        # Strip launcher executable; keep pc_port_boot.exe unstripped because
-        # pc_loader.c joins guest VAs against its PE-COFF symbol table.
-        staged_launcher = stage_root / "ijim_launcher.exe"
+        # Strip launcher executable (packaged as Ziggurat64.exe); keep
+        # pc_port_boot.exe unstripped because pc_loader.c joins guest VAs
+        # against its PE-COFF symbol table.
+        staged_launcher = stage_root / "Ziggurat64.exe"
         staged_pc = pc_dir / "pc_port_boot.exe"
 
         run(["x86_64-w64-mingw32-strip", "-s", "-o", str(staged_launcher), str(launcher_exe)])

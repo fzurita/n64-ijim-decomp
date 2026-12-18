@@ -592,11 +592,10 @@ static void draw_about_window(void)
         ImGui::End();
         return;
     }
-    ImGui::TextUnformatted("Indiana Jones and the Infernal Machine");
-    ImGui::TextWrapped("Native static-recompilation port (N64Recomp + paraLLEl-RDP) "
-                       "with SDL3 + Dear ImGui host chrome. Virtual time is "
-                       "guest-integral; wall clock only paces presentation.");
-    ImGui::TextDisabled("Menus mirror the shipped pc_port app (Game/States/Help).");
+    ImGui::TextUnformatted("Ziggurat64 (Static Recompilation)");
+    ImGui::TextWrapped("Unofficial static-recompilation runtime (N64Recomp + paraLLEl-RDP) "
+                       "with SDL3 + Dear ImGui host chrome. Bring your own compatible N64 ROM.");
+    ImGui::TextDisabled("Not affiliated with or endorsed by Lucasfilm Ltd., Disney, Factor 5, or Nintendo.");
     ImGui::Separator();
     ImGui::TextDisabled("Hotkeys: F5 quick save, F7 quick load, F6 cycle slot, "
                         "Ctrl+0-9 select slot, Ctrl+S/L state files, F8 fast-forward (2x), F11 fullscreen, P pause.");

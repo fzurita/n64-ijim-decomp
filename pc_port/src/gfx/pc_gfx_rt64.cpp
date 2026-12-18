@@ -522,8 +522,7 @@ int pc_gfx_init(void)
     }
     std::fprintf(stderr, "[pc_gfx] RT64 backend initialised\n");
     if (g_app->appWindow && g_app->appWindow->sdlWindow) {
-        SDL_SetWindowTitle(g_app->appWindow->sdlWindow,
-                           "Indiana Jones and the Infernal Machine");
+        SDL_SetWindowTitle(g_app->appWindow->sdlWindow, "Ziggurat64");
     }
 #ifndef PC_PORT_RT64_OFFLINE
     // [60fps/120fps] Apply user physics/render FPS config (variable up to 120 FPS).

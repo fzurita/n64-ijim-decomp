@@ -1,14 +1,21 @@
-# n64-ijim-decomp
+# Ziggurat64 (`n64-ijim-decomp`)
 
-A 100% byte-exact C decompilation, native source-level PC port (`pc_port`),
-static recompilation port (`recomp`), and reusable N64 matching/porting toolkit
-for *Indiana Jones and the Infernal Machine* (Nintendo 64, USA).
+An unofficial, open-source 100% byte-exact C decompilation, native source-level
+PC port (**Ziggurat64**, `pc_port/` + `launcher/`), static recompilation runtime
+(`recomp/`), and reusable N64 matching/porting toolkit compatible with the
+Nintendo 64 (USA) release of *Indiana Jones and the Infernal Machine*.
 
-> **Legal Notice:** This repository contains **zero** copyrighted retail ROM
+> **Legal & Trademark Notice:** Ziggurat64 is an unofficial, non-commercial,
+> open-source fan project and is **not** affiliated with, endorsed by, or
+> sponsored by Lucasfilm Ltd., The Walt Disney Company, Factor 5, or Nintendo.
+> All trademarks, trade names, game titles, and copyrights belong to their
+> respective owners and are referenced solely to describe ROM compatibility.
+>
+> This repository and its releases contain **zero** copyrighted retail ROM
 > bytes, game assets, CIC-NUS-6102 IPL3 binaries, RSP microcode binaries, raw
-> ROM data tables, or retail hand-written assembly dumps. Every build extracts
-> ROM-derived assets and stubs directly from your own legally obtained retail
-> `.z64` copy (`MD5: 70de1eab508596b6bbefd168b5d07194`).
+> ROM data tables, or retail hand-written assembly dumps. Every build and
+> runtime loads ROM data directly from your own legally obtained retail `.z64`
+> copy (`MD5: 70de1eab508596b6bbefd168b5d07194`).
 
 ---
 
@@ -40,7 +47,7 @@ The native source-level PC port (`pc_port/`) compiles the matched C decompilatio
 - **60 FPS Gameplay Physics & Up to 120 FPS Rendering:** Native dt-scaled **60 FPS** Sith physics, camera, player/vehicle controls, AI, animations, and HUD timing — switchable live between `60 FPS (Smooth)` and `30 FPS (Retail)` — paired with **RT64** frame interpolation up to **120 FPS** (30 / 60 / 90 / 120 FPS variable cap) using split per-object world transforms and shared camera transforms for flicker-free shadows.
 - **True Native Widescreen & Ultrawide:** Live switching between `Original (4:3)`, `Widescreen (Expand)`, and `Widescreen (16:9)` (`--widescreen` / `--aspect=4:3|expand|16:9`), with widened CPU frustum/portal culling (no side pop-in), corrected anamorphic N64 VI scaling, wide-wing billboard particles, and properly anchored 3D + 2D HUD elements.
 - **Modern RT64 Graphics (Vulkan & D3D12):** Custom Factor 5 **Naboo 3D/2D** microcode HLE ([`fzurita/rt64` `ijim` branch](https://github.com/fzurita/rt64/tree/ijim)), **8 MiB Expansion Pak Hi-Res mode enabled by default** (`--ram=4` for 4 MiB), subpixel-accurate HUD/text rendering, and GPU-to-RDRAM framebuffer readback for pause/inventory backgrounds.
-- **Interactive SDL3 + Dear ImGui Front-End:** Single-window menu bar (`Game`, `States`, `Help`), live status bar (`FPS`, `SIM`, `VI/s`, frame counter, resolution, speed, renderer, input, audio), fullscreen (`F11`), pause (`P`), emulation speed (`1x` / `2x` / `4x` / `Unlimited` `F8`), live audio volume (`0–150%`) & mute, and auto-persisted `ijim_pc.cfg`.
+- **Interactive SDL3 + Dear ImGui Front-End & Launcher (`Ziggurat64.exe`):** DPI-aware launcher with ROM picker, drag-and-drop, and MD5 verification; single-window in-game menu bar (`Game`, `States`, `Help`), live status bar (`FPS`, `SIM`, `VI/s`, frame counter, resolution, speed, renderer, input, audio), fullscreen (`F11`, hides menus & status bar), pause (`P`), emulation speed (`1x` / `2x` `F8` / `4x` / `Unlimited`), live audio volume (`0–150%`) & mute, and auto-persisted window size & settings (`ijim_pc.cfg`).
 - **Full Keyboard + Gamepad Remapping:** Simultaneous keyboard and SDL3 controller support with an in-app **Controls & Gamepad** dialog covering all N64 buttons, analog left-stick, and C-button mapping to keyboard, gamepad buttons, triggers, or right analog stick.
 - **Save States & EEPROM Persistence:** 10 quick-access save-state slots (`F5` save / `F7` load), arbitrary file save/load (`Ctrl+S` / `Ctrl+L`), slot manager, and persistent 4-Kbit EEPROM (`eeprom.bin`) stored independently from `recomp/`.
 - **Native MusyX Audio HLE:** Real-time host stereo PCM playback via SDL3 with low-latency preroll buffering.
