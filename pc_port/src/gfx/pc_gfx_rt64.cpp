@@ -536,6 +536,10 @@ int pc_gfx_init(void)
     // the single shared chrome context (single-window merge).
     g_app->processDeveloperShortcut(RT64::Application::DeveloperShortcut::Inspector);
 #else
+    // [widescreen] Apply requested aspect ratio in offline captures too when set.
+    if (pc_config_get()->widescreen != 0) {
+        pc_gfx_apply_widescreen_config(pc_config_get()->widescreen);
+    }
     {
         /* Offline window-absence proof: report the live SDL driver and
          * window geometry. Under the offscreen driver the window is an
@@ -1267,7 +1271,6 @@ void pc_gfx_apply_widescreen_config(int mode)
     if (mode < 0) mode = 0;
     if (mode > 2) mode = 2;
     g_widescreen_mode.store(mode, std::memory_order_relaxed);
-#ifndef PC_PORT_RT64_OFFLINE
     if (g_gfx_closing.load()) return;
     std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
     if (g_gfx_closing.load() || !g_app) return;
@@ -1287,11 +1290,6 @@ void pc_gfx_apply_widescreen_config(int mode)
     std::fprintf(stderr, "[pc_gfx] widescreen config: mode=%d (%s) aspectScale=%.3f\n",
                  mode, mode == 1 ? "Expand" : (mode == 2 ? "16:9" : "4:3"),
                  g_widescreen_aspect_scale.load(std::memory_order_relaxed));
-#else
-    if (mode == 2) g_widescreen_aspect_scale.store((16.0f / 9.0f) / (4.0f / 3.0f), std::memory_order_relaxed);
-    else if (mode == 1) g_widescreen_aspect_scale.store((16.0f / 9.0f) / (4.0f / 3.0f), std::memory_order_relaxed);
-    else g_widescreen_aspect_scale.store(1.0f, std::memory_order_relaxed);
-#endif
 }
 
 int pc_widescreen_enabled(void)

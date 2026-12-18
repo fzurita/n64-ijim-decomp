@@ -2033,9 +2033,36 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
 
     F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), ((u8 *)(&g_dl_default_scissor_rect))));
 
-    if ((*(u8 *)&coldtbl_ptr.pass_cmd_en) != 0) {
-        if (((*(u32 *)&coldtbl_ptr.pass_cmd_en) & 0x00FFFF00U) != 0) {
-            dl_cmd_append((coldtbl_ptr.do_pass1), coldtbl_ptr.do_pass0);
+    {
+        u8 eff_pass1 = (coldtbl_ptr.pass_cmd_en != 0) ? coldtbl_ptr.do_pass1 : 0;
+        u8 eff_pass0 = (coldtbl_ptr.pass_cmd_en != 0) ? coldtbl_ptr.do_pass0 : 0;
+        u8 forced_black_clear = 0;
+        /* [pc_port widescreen] On the very first segment of a frame
+         * (g_dl_fb_patch_cmd_count == 0 — NOT subsequent compositing passes
+         * like mode5 HUD or attract logo layers after frame_counter_reset()),
+         * if no color clear is scheduled, force a pure-black color clear so
+         * 16:9 widescreen left/right wings never retain stale page-flip tiles
+         * (e.g. title screen Start -> Back) or sliding-in menu text trails. */
+        if (dl_segment_count == 0 && g_dl_fb_patch_cmd_count == 0 &&
+            pc_widescreen_enabled() && ushort_tbl_p == 0 && eff_pass1 == 0) {
+            eff_pass1 = 1;
+            forced_black_clear = 1;
+        }
+        if (eff_pass1 != 0 || eff_pass0 != 0) {
+            if (forced_black_clear) {
+                u8 saved_r = coldtbl_ptr.fill_r;
+                u8 saved_g = coldtbl_ptr.fill_g;
+                u8 saved_b = coldtbl_ptr.fill_b;
+                coldtbl_ptr.fill_r = 0;
+                coldtbl_ptr.fill_g = 0;
+                coldtbl_ptr.fill_b = 0;
+                dl_cmd_append(eff_pass1, eff_pass0);
+                coldtbl_ptr.fill_r = saved_r;
+                coldtbl_ptr.fill_g = saved_g;
+                coldtbl_ptr.fill_b = saved_b;
+            } else {
+                dl_cmd_append(eff_pass1, eff_pass0);
+            }
         }
     }
 

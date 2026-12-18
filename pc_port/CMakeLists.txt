@@ -444,6 +444,10 @@ if(PC_PORT_MATCHED_SOURCES)
     -Wl,--wrap=rom_block_read_wait
     -Wl,--wrap=codec_backref_decompress
     -Wl,--wrap=jpeg_decode_tile
+    -Wl,--wrap=scene_bundle_build
+    -Wl,-u,__wrap_scene_bundle_build
+    -Wl,--wrap=record_emit_driver
+    -Wl,-u,__wrap_record_emit_driver
     ${_FN_ALIASES_LD})
   if(WIN32)
     # [pcWinDeploy] PE ld does not pull an archive member to satisfy a

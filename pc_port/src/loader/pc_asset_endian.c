@@ -1636,7 +1636,267 @@ void __wrap_rom_block_read_wait(int32_t romHandle, int32_t romOffsetBytes,
             path, romOffsetBytes, byteCount, (uint32_t)dstAddr);
 }
 
-/* ---------------- 7. JPEG decoded 16-bit tile byte-order converter -------
+/* ---------------- 7. Seamless 1-texel border padding for JPEG tile grids --
+ * scene_bundle_build() splits 480x324 front backdrops into 12x9 independent
+ * 40x36 RGBA16 tiles (and 240x162 back faces into 12x9 20x18 tiles) with
+ * UV=[0 .. w-1] and no neighbor overlap. On upscaled HD displays with RT64
+ * bilinear filtering, skipping the [w-1 .. w] inter-tile texel produces a
+ * crisp 1px grid seam across every tile boundary (e.g. title artwork and
+ * parchment menus).
+ *
+ * We pad each allocated tile to (cell_w + 4) x (cell_h + 2) (44x38 = 3344 B
+ * <= 4096 B TMEM, 1672 texels <= 2048 LoadBlock limit), enable raw S10.5 UVs
+ * (InstRec.flags |= 0x2000) with UV=[0.5 .. cell_w + 0.5] x [0.5 .. cell_h + 0.5],
+ * and populate each tile's 1-pixel border from its decoded neighbors inside
+ * __wrap_jpeg_decode_tile(). Zero edits to matching decomp sources. */
+
+extern uint32_t texmat_table;
+extern uint32_t inst_rec_tbl;
+extern uint32_t os_running_thread;
+extern void *heap_alloc(int32_t size, uint8_t flags);
+extern void record_grid_emit_dispatch(void *node, uint32_t src_a, uint32_t src_b, uint8_t do_b);
+
+#define TILEPAD_MAX_GRIDS 16
+#define TILEPAD_MAX_TILES 108
+
+typedef struct {
+    int in_use;
+    int cols;
+    int rows;
+    int cell_w;
+    int cell_h;
+    int pad_w;
+    int pad_h;
+    uint16_t inst_idx[TILEPAD_MAX_TILES];
+    uint32_t tile_tex_off[TILEPAD_MAX_TILES];
+    uint8_t  filled[TILEPAD_MAX_TILES];
+    uint16_t *canvas; /* host-allocated (cols*cell_w) * (rows*cell_h) BE RGBA5551 */
+} pc_tilepad_grid_t;
+
+static pthread_mutex_t g_tilepad_mu = PTHREAD_MUTEX_INITIALIZER;
+static pc_tilepad_grid_t g_tilepad_grids[TILEPAD_MAX_GRIDS];
+static int g_tilepad_next_slot = 0;
+static volatile uint32_t g_tilepad_build_owner = 0;
+
+static void tilepad_write_tile_locked(const pc_tilepad_grid_t *g, int col, int row)
+{
+    int cols = g->cols;
+    int rows = g->rows;
+    int total_w = cols * g->cell_w;
+    int total_h = rows * g->cell_h;
+    uint32_t dst_addr = g->tile_tex_off[row * cols + col];
+    if (!dst_addr || !g->canvas) return;
+    uint16_t *dst16 = (uint16_t *)(uintptr_t)dst_addr;
+    int min_x = col * g->cell_w;
+    int max_x = min_x + g->cell_w - 1;
+    int min_y = row * g->cell_h;
+    int max_y = min_y + g->cell_h - 1;
+
+    for (int ty = 0; ty < g->pad_h; ty++) {
+        int sy0 = min_y + ty - 1;
+        if (sy0 < 0) sy0 = 0;
+        if (sy0 >= total_h) sy0 = total_h - 1;
+        int nrow = sy0 / g->cell_h;
+        int row_base = ty * g->pad_w;
+        int swiz = (ty & 1) * 2;
+        for (int tx = 0; tx < g->pad_w; tx++) {
+            int sx = min_x + tx - 1;
+            int sy = sy0;
+            if (sx < 0) sx = 0;
+            if (sx >= total_w) sx = total_w - 1;
+            int ncol = sx / g->cell_w;
+            if (!g->filled[nrow * cols + ncol]) {
+                if (sx < min_x) sx = min_x;
+                else if (sx > max_x) sx = max_x;
+                if (sy < min_y) sy = min_y;
+                else if (sy > max_y) sy = max_y;
+            }
+            dst16[row_base + (tx ^ swiz)] = g->canvas[sy * total_w + sx];
+        }
+    }
+}
+
+static int tilepad_upgrade_and_register_grid(const int16_t *tex_ids, int cols, int rows,
+                                             int cell_w, int cell_h, int pad_w, int pad_h)
+{
+    int n = cols * rows;
+    if (n <= 0 || n > TILEPAD_MAX_TILES || !texmat_table || !inst_rec_tbl) return 0;
+
+    uint16_t tmp_inst[TILEPAD_MAX_TILES];
+    uint32_t tmp_off[TILEPAD_MAX_TILES];
+    const uint8_t *tmat = (const uint8_t *)(uintptr_t)texmat_table;
+    uint8_t *irec = (uint8_t *)(uintptr_t)inst_rec_tbl;
+
+    /* Count how many InstRecs still need padded buffers (shared b000..b107 may
+     * already be upgraded by an earlier scene_bundle_build call). */
+    int need_alloc = 0;
+    for (int i = 0; i < n; i++) {
+        uint16_t tid = (uint16_t)tex_ids[i];
+        uint16_t inst_idx;
+        memcpy(&inst_idx, tmat + (size_t)tid * 4u + 2u, 2);
+        uint8_t *r = irec + (size_t)inst_idx * 0x28u;
+        uint32_t rflags;
+        memcpy(&rflags, r + 0x00, 4);
+        if ((rflags & 7u) != 2u) return 0;
+        tmp_inst[i] = inst_idx;
+        if (!((rflags & 0x2000u) && r[4] == (uint8_t)pad_w && r[5] == (uint8_t)pad_h)) {
+            need_alloc++;
+        }
+    }
+
+    size_t tile_stride = (((size_t)pad_w * (size_t)pad_h * 2u) + 15u) & ~15u;
+    uint32_t pool_cursor = 0;
+    if (need_alloc > 0) {
+        size_t total_bytes = (size_t)need_alloc * tile_stride + 16u;
+        void *raw = heap_alloc((int32_t)total_bytes, 0u);
+        if (!raw) return 0;
+        memset(raw, 0, total_bytes);
+        pool_cursor = ((uint32_t)(uintptr_t)raw + 15u) & ~15u;
+    }
+
+    for (int i = 0; i < n; i++) {
+        uint8_t *r = irec + (size_t)tmp_inst[i] * 0x28u;
+        uint32_t rflags, roff;
+        memcpy(&rflags, r + 0x00, 4);
+        memcpy(&roff,   r + 0x08, 4);
+        if (!((rflags & 0x2000u) && r[4] == (uint8_t)pad_w && r[5] == (uint8_t)pad_h)) {
+            rflags |= 0x2000u;
+            roff = pool_cursor;
+            pool_cursor += (uint32_t)tile_stride;
+            memcpy(r + 0x00, &rflags, 4);
+            r[4] = (uint8_t)pad_w;
+            r[5] = (uint8_t)pad_h;
+            memcpy(r + 0x08, &roff, 4);
+        }
+        tmp_off[i] = roff;
+    }
+
+    pthread_mutex_lock(&g_tilepad_mu);
+    /* Reuse existing slot if the exact same tile-0 buffer is already tracked (e.g. shared b000..b107). */
+    for (int s = 0; s < TILEPAD_MAX_GRIDS; s++) {
+        if (g_tilepad_grids[s].in_use &&
+            g_tilepad_grids[s].tile_tex_off[0] == tmp_off[0] &&
+            g_tilepad_grids[s].cols == cols && g_tilepad_grids[s].rows == rows &&
+            g_tilepad_grids[s].cell_w == cell_w && g_tilepad_grids[s].cell_h == cell_h) {
+            pthread_mutex_unlock(&g_tilepad_mu);
+            return 1;
+        }
+    }
+    int slot = -1;
+    for (int s = 0; s < TILEPAD_MAX_GRIDS; s++) {
+        if (!g_tilepad_grids[s].in_use) { slot = s; break; }
+    }
+    if (slot < 0) {
+        slot = g_tilepad_next_slot;
+        g_tilepad_next_slot = (g_tilepad_next_slot + 1) % TILEPAD_MAX_GRIDS;
+    }
+    pc_tilepad_grid_t *g = &g_tilepad_grids[slot];
+    size_t canvas_px = (size_t)(cols * cell_w) * (size_t)(rows * cell_h);
+    uint16_t *new_canvas = (uint16_t *)realloc(g->canvas, canvas_px * sizeof(uint16_t));
+    if (!new_canvas) {
+        pthread_mutex_unlock(&g_tilepad_mu);
+        return 0;
+    }
+    memset(new_canvas, 0, canvas_px * sizeof(uint16_t));
+    g->canvas = new_canvas;
+    g->in_use = 1;
+    g->cols = cols;
+    g->rows = rows;
+    g->cell_w = cell_w;
+    g->cell_h = cell_h;
+    g->pad_w = pad_w;
+    g->pad_h = pad_h;
+    memcpy(g->inst_idx, tmp_inst, (size_t)n * sizeof(uint16_t));
+    memcpy(g->tile_tex_off, tmp_off, (size_t)n * sizeof(uint32_t));
+    memset(g->filled, 0, sizeof(g->filled));
+    pthread_mutex_unlock(&g_tilepad_mu);
+    return 1;
+}
+
+static void tilepad_patch_quad_uvs(uint8_t *quad_base, int n_quads, int cell_w, int cell_h)
+{
+    int16_t u0 = 16; /* 0.5 in S10.5 */
+    int16_t v0 = 16;
+    int16_t u1 = (int16_t)(cell_w * 32 + 16);
+    int16_t v1 = (int16_t)(cell_h * 32 + 16);
+    for (int i = 0; i < n_quads; i++) {
+        int16_t *uv = (int16_t *)(quad_base + (size_t)i * 0x28u + 0x14u);
+        for (int k = 0; k < 4; k++) {
+            uv[k * 2 + 0] = (uv[k * 2 + 0] == 0) ? u0 : u1;
+            uv[k * 2 + 1] = (uv[k * 2 + 1] == 0) ? v0 : v1;
+        }
+    }
+}
+
+extern void __real_record_emit_driver(int32_t emitRecordPtrWord);
+void __wrap_record_emit_driver(int32_t emitRecordPtrWord)
+{
+    if (g_tilepad_build_owner != 0 && g_tilepad_build_owner == os_running_thread) {
+        return; /* Deferred until after padded InstRec + quad UV patching. */
+    }
+    __real_record_emit_driver(emitRecordPtrWord);
+}
+
+extern void *__real_scene_bundle_build(int32_t pBundleNameStr, int32_t gridArgWord,
+                                       uint16_t totalWidthWord, uint16_t totalHeightWord,
+                                       uint16_t cellWidthWord, uint16_t cellHeightWord,
+                                       uint8_t emitRecordFlagByte, int32_t nodeFlagsWord);
+void *__wrap_scene_bundle_build(int32_t pBundleNameStr, int32_t gridArgWord,
+                                uint16_t totalWidthWord, uint16_t totalHeightWord,
+                                uint16_t cellWidthWord, uint16_t cellHeightWord,
+                                uint8_t emitRecordFlagByte, int32_t nodeFlagsWord)
+{
+    int cols = (cellWidthWord > 0) ? (int)(totalWidthWord / cellWidthWord) : 0;
+    int rows = (cellHeightWord > 0) ? (int)(totalHeightWord / cellHeightWord) : 0;
+    int bw = cellWidthWord >> 1;
+    int bh = cellHeightWord >> 1;
+    int eligible = (cols > 0 && rows > 0 && cols * rows <= TILEPAD_MAX_TILES &&
+                    cols * (int)cellWidthWord == (int)totalWidthWord &&
+                    rows * (int)cellHeightWord == (int)totalHeightWord &&
+                    (cellWidthWord & 3) == 0 && bw > 0 && (bw & 3) == 0 && bh > 0 &&
+                    ((int)(cellWidthWord + 4) * (int)(cellHeightWord + 2)) <= 2048);
+
+    if (!eligible) {
+        return __real_scene_bundle_build(pBundleNameStr, gridArgWord,
+                                         totalWidthWord, totalHeightWord,
+                                         cellWidthWord, cellHeightWord,
+                                         emitRecordFlagByte, nodeFlagsWord);
+    }
+
+    uint32_t prev_owner = g_tilepad_build_owner;
+    g_tilepad_build_owner = os_running_thread;
+    void *bundle = __real_scene_bundle_build(pBundleNameStr, gridArgWord,
+                                             totalWidthWord, totalHeightWord,
+                                             cellWidthWord, cellHeightWord,
+                                             0u, nodeFlagsWord);
+    g_tilepad_build_owner = prev_owner;
+
+    if (bundle != NULL) {
+        uint8_t *b = (uint8_t *)bundle;
+        int n = cols * rows;
+        if (tilepad_upgrade_and_register_grid((const int16_t *)(b + 0x3248), cols, rows,
+                                              (int)cellWidthWord, (int)cellHeightWord,
+                                              (int)cellWidthWord + 4, (int)cellHeightWord + 2)) {
+            tilepad_patch_quad_uvs(b + 0x1088, n, (int)cellWidthWord, (int)cellHeightWord);
+        }
+        if (tilepad_upgrade_and_register_grid((const int16_t *)(b + 0x3320), cols, rows,
+                                              bw, bh, bw + 4, bh + 2)) {
+            tilepad_patch_quad_uvs(b + 0x2168, n, bw, bh);
+        }
+        if (emitRecordFlagByte != 0) {
+            record_grid_emit_dispatch(bundle, (uint32_t)pBundleNameStr,
+                                      (uint32_t)gridArgWord, 1u);
+        }
+        for (int j = 0; j < 2; j++) {
+            for (int i = 0; i < 9; i++) {
+                __real_record_emit_driver((int32_t)(uintptr_t)(b + 0x488 + j * 0x264 + i * 0x44));
+            }
+        }
+    }
+    return bundle;
+}
+
+/* ---------------- 8. JPEG decoded 16-bit tile byte-order converter -------
  * f5jpeg.c jpeg_decode_tile() writes out_fmt==4/5 as raw u8 bytes, and
  * out_fmt==2 (RGBA5551/ARGB1555) as host-LE u16 pixels. Convert out_fmt==2
  * tiles to big-endian bytes so 100% of textures in RDRAM use uniform raw
@@ -1645,6 +1905,93 @@ void __wrap_rom_block_read_wait(int32_t romHandle, int32_t romOffsetBytes,
 extern int32_t __real_jpeg_decode_tile(void *ctx, uint8_t *dst, uint8_t swizzle);
 int32_t __wrap_jpeg_decode_tile(void *ctx, uint8_t *dst, uint8_t swizzle)
 {
+    if (swizzle != 0 && ctx != NULL && dst != NULL && inst_rec_tbl != 0) {
+        const uint8_t *c = (const uint8_t *)ctx;
+        uint8_t param_w = c[0];
+        uint8_t param_h = c[1];
+        uint8_t out_fmt = c[3];
+        if (out_fmt == 2u && param_w > 0 && param_h > 0) {
+            uint32_t dst_addr = (uint32_t)(uintptr_t)dst;
+            int found_slot = -1, found_idx = -1;
+            pthread_mutex_lock(&g_tilepad_mu);
+            const uint8_t *irec = (const uint8_t *)(uintptr_t)inst_rec_tbl;
+            for (int s = 0; s < TILEPAD_MAX_GRIDS && found_slot < 0; s++) {
+                pc_tilepad_grid_t *g = &g_tilepad_grids[s];
+                if (!g->in_use || g->cell_w != (int)param_w || g->cell_h != (int)param_h)
+                    continue;
+                int n = g->cols * g->rows;
+                for (int i = 0; i < n; i++) {
+                    if (g->tile_tex_off[i] == dst_addr) {
+                        const uint8_t *r = irec + (size_t)g->inst_idx[i] * 0x28u;
+                        uint32_t rflags;
+                        memcpy(&rflags, r + 0x00, 4);
+                        /* Note: tier0_slot_pump() swaps r0->tex_off <-> r1->tex_off
+                         * between two padded bundles on page flips, so check the
+                         * InstRec's padded signature without requiring r->tex_off == dst_addr. */
+                        if (rflags != 0xFFFFFFFFu && (rflags & 0x2000u) &&
+                            r[4] == (uint8_t)g->pad_w && r[5] == (uint8_t)g->pad_h) {
+                            found_slot = s;
+                            found_idx = i;
+                        }
+                        break;
+                    }
+                }
+            }
+            pthread_mutex_unlock(&g_tilepad_mu);
+
+            if (found_slot >= 0) {
+                size_t count = (size_t)param_w * (size_t)param_h;
+                uint16_t tmp_tile[2048];
+                if (count <= 2048u) {
+                    int32_t ret = __real_jpeg_decode_tile(ctx, (uint8_t *)tmp_tile, swizzle);
+                    if (ret != 0) {
+                        if (pc_decompcharge_on()) {
+                            pc_hle_charge_add((uint64_t)count * pc_jpegcharge_k() / 1000ull);
+                        }
+                        swap16_span((uint8_t *)tmp_tile, count * 2u, 0, count);
+                        pthread_mutex_lock(&g_tilepad_mu);
+                        pc_tilepad_grid_t *g = &g_tilepad_grids[found_slot];
+                        if (g->in_use && g->canvas != NULL &&
+                            g->tile_tex_off[found_idx] == dst_addr) {
+                            int cols = g->cols;
+                            int rows = g->rows;
+                            int col = found_idx % cols;
+                            int row = found_idx / cols;
+                            int total_w = cols * g->cell_w;
+                            if (found_idx == 0) {
+                                memset(g->filled, 0, sizeof(g->filled));
+                            }
+                            /* Unswizzle decoded tile into flat host canvas. */
+                            for (int y = 0; y < g->cell_h; y++) {
+                                int swiz = (y & 1) * 2;
+                                int src_row = y * g->cell_w;
+                                uint16_t *canv_row = g->canvas + (size_t)(row * g->cell_h + y) * (size_t)total_w + (size_t)(col * g->cell_w);
+                                for (int x = 0; x < g->cell_w; x++) {
+                                    canv_row[x] = tmp_tile[src_row + (x ^ swiz)];
+                                }
+                            }
+                            g->filled[found_idx] = 1;
+                            /* Rewrite this tile and any already-filled 8-neighbors with exact 1px overlap. */
+                            for (int dy = -1; dy <= 1; dy++) {
+                                int ny = row + dy;
+                                if (ny < 0 || ny >= rows) continue;
+                                for (int dx = -1; dx <= 1; dx++) {
+                                    int nx = col + dx;
+                                    if (nx < 0 || nx >= cols) continue;
+                                    if (g->filled[ny * cols + nx]) {
+                                        tilepad_write_tile_locked(g, nx, ny);
+                                    }
+                                }
+                            }
+                        }
+                        pthread_mutex_unlock(&g_tilepad_mu);
+                    }
+                    return ret;
+                }
+            }
+        }
+    }
+
     int32_t ret = __real_jpeg_decode_tile(ctx, dst, swizzle);
     if (ret != 0 && ctx != NULL && pc_decompcharge_on()) {
         const uint8_t *c = (const uint8_t *)ctx;
