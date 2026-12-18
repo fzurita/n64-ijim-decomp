@@ -210,6 +210,12 @@ fi
 if [ -f "$ROOT/patches/rt64_dpi_font.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_dpi_font.patch"
 fi
+# Apply the IJIM widescreen VI aspect patch (align WorkloadQueue::aspectRatioSource
+# with VIRenderer::getViewportAndScissor activeScanSize so cropped NTSC scanlines
+# like 640x442 fill 16:9 displays edge-to-edge without top/bottom letterboxing).
+if [ -f "$ROOT/patches/rt64_widescreen_vi_aspect.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_widescreen_vi_aspect.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
