@@ -67,14 +67,10 @@ jobs:
         run: |
           OUT="release/${VER}"
           if gh release view "${VER}" >/dev/null 2>&1; then
-            gh release upload "${VER}" \
-              "${OUT}/Ziggurat64-${VER}-win64.zip" \
-              "${OUT}/SHA256SUMS.txt" \
-              --clobber
-          else
-            gh release create "${VER}" \
-              "${OUT}/Ziggurat64-${VER}-win64.zip" \
-              "${OUT}/SHA256SUMS.txt" \
-              --title "Ziggurat64 ${VER}" \
-              --notes-file "${OUT}/RELEASE_NOTES.md"
+            gh release delete "${VER}" --yes
           fi
+          gh release create "${VER}" \
+            "${OUT}/Ziggurat64-${VER}-win64.zip" \
+            "${OUT}/SHA256SUMS.txt" \
+            --title "Ziggurat64 ${VER}" \
+            --notes-file "${OUT}/RELEASE_NOTES.md"
