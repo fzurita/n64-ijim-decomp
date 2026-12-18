@@ -225,7 +225,12 @@ void sithPuppet_PlayFidgetMode(s8 *puppetThingBytesPtr) {
         (((SithThing *)puppetThingBytesPtr)->controlType != 2 || (s8 *)((SithThing *)puppetThingBytesPtr)->pAIControl == 0 || !(F5_PTR(SithAIControlBlock, ((SithThing *)puppetThingBytesPtr)->pAIControl)->modeU.mode_s & 0x100))) {
         u8 kind = F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->event_slot_id_word;
         if ((u32)(kind - 0x16) >= 2U && F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->byte_val_word == 0) {
+#ifdef PC_PORT
+            u32 inc = (pc_physics_fps_mode() >= 60 && (sithTime_curFrame & 1) != 0) ? 0U : 1U;
+            u32 val = F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->flags_u16 + inc;
+#else
             u32 val = F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->flags_u16 + 1;
+#endif
             F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->flags_u16 = val;
             if ((s8)kind == 1 && (u32)(val & 0x7FFF) >= 0x191U) {
                 F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->flags_u16 = val & 0x8000;
@@ -665,7 +670,11 @@ f32 sithPuppet_UpdateThingMove(SithThing *actor, s32 callbackArgWord) {
             }
             if (moveSpeed < -0.04f) {
                 next_anim = 4;
+#ifdef PC_PORT
+                if (F5_PTR(ActorInfo, actor->pSubE0)->submode != 4 || (!((sithTime_curFrame + actor->idx) & (pc_physics_fps_mode() >= 60 ? 0xF : 7)) && ((f32)rand_next() * 3.051e-05f) < 0.4f)) {
+#else
                 if (F5_PTR(ActorInfo, actor->pSubE0)->submode != 4 || (!((sithTime_curFrame + actor->idx) & 7) && ((f32)rand_next() * 3.051e-05f) < 0.4f)) {
+#endif
                     sithFX_CreateWaterRipple(actor);
                 }
             } else if (moveSpeed > 0.04f) {
@@ -673,7 +682,11 @@ f32 sithPuppet_UpdateThingMove(SithThing *actor, s32 callbackArgWord) {
                     next_anim = 3;
                 } else {
                     next_anim = 2;
+#ifdef PC_PORT
+                    if (F5_PTR(ActorInfo, actor->pSubE0)->submode != 2 || (!((sithTime_curFrame + actor->idx) & (pc_physics_fps_mode() >= 60 ? 0xF : 7)) && ((f32)rand_next() * 3.051e-05f) < 0.3f)) {
+#else
                     if (F5_PTR(ActorInfo, actor->pSubE0)->submode != 2 || (!((sithTime_curFrame + actor->idx) & 7) && ((f32)rand_next() * 3.051e-05f) < 0.3f)) {
+#endif
                         sithFX_CreateWaterRipple(actor);
                     }
                 }

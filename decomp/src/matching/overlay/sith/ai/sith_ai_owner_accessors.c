@@ -52,7 +52,11 @@ void sithCogFunctionAI_AISetMoveFrame(s32 unusedSender, s32 pathEntryIdx, SithTh
     if (pThing != NULL) {
         pAiBlock = F5_PTR(SithAIControlBlock, pThing->pAIControl);
         if ((pAiBlock != NULL) && (pathTableBase = pAiBlock->pFrames, (pathTableBase != 0)) && ((u32)pathEntryIdx < pAiBlock->numFrames)) {
+#ifdef PC_PORT
+            if ((sithCog_cutsceneSkipCountdown != -1) || ((F5_PTR(SithCogMsgNode, g_sithCog_pUiControlCog ? g_sithCog_pUiControlCog : 0x80000000u)->active_state != 0) && (F5_PTR(SithCogMsgNode, g_sithCog_pUiControlCog ? g_sithCog_pUiControlCog : 0x80000000u)->mode_code == 0x1D) /* [pc_port H13/T254] NULL latch -> phys0 alias */)) {
+#else
             if ((sithCog_cutsceneSkipCountdown != -1) || ((F5_PTR(SithCogMsgNode, g_sithCog_pUiControlCog)->active_state != 0) && (F5_PTR(SithCogMsgNode, g_sithCog_pUiControlCog)->mode_code == 0x1D))) {
+#endif
                 entryByteOffset = pathEntryIdx * 0xC;
                 sithThing_SetPosAndOrientWithChildren(pThing, 0, pAiBlock->pFrames + entryByteOffset, sithCollision_FindSectorAtThing(pThing->inSector.sectorIndex, (s32)&pThing->pos, pathTableBase + entryByteOffset, 0.0f), 0);
                 pAiBlock->movePos.x = pThing->pos.x;

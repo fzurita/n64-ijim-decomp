@@ -671,7 +671,11 @@ void osContGetReadData(OSContPad* data) {
         if (data->errno != 0) {
             continue;
         }
+#ifdef PC_PORT
+        data->button = (u16)((readformat.button << 8) | (readformat.button >> 8)); /* [pc_port H17] PIF recv button BE u16 -> host mask (LE struct-cast swaps; GT: START seen as 0x10, title 0x9000-mask never matched) */
+#else
         data->button = readformat.button;
+#endif
         data->stick_x = readformat.stick_x;
         data->stick_y = readformat.stick_y;
     }

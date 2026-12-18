@@ -1154,13 +1154,26 @@ clear_a:
                     }
 
                     if (desc->scissor_rect != 0) {
-                        u32 sr = ((desc->render_flags & 0x1000) && (pc_physics_fps_mode() >= 60 || pc_max_fps_cap() > pc_physics_fps_mode() || pc_widescreen_enabled()))
-                                 ? (u32)&g_dl_default_scissor_rect
-                                 : desc->scissor_rect;
+                        /* [pc_port] Bypass per-sector portal scissor in widescreen/high-FPS:
+                         * sector_frustum_dl writes NDC rects in 16:9 space, which dl_scissor_state_cmd_emit
+                         * maps into 4:3 N64 pixels; RT64 only expands full-width scissors to 16:9, so
+                         * sub-width portal rects get clamped to 4:3 (chopping off floor/wall sectors on
+                         * the left/right edges at certain camera angles) and lag 120 FPS interpolation.
+                         * Signal Naboo DMEM 0x120=1 so opaque sector draws enable Z_CMP=1 (since Factor 5
+                         * relies on portal scissors + Z_CMP=0 on N64) to prevent behind-wall/under-floor
+                         * sectors from painting over foreground geometry. */
+                        int bypass = (pc_physics_fps_mode() >= 60 || pc_max_fps_cap() > pc_physics_fps_mode() || pc_widescreen_enabled());
+                        u32 sr = bypass ? (u32)&g_dl_default_scissor_rect : desc->scissor_rect;
                         F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), sr));
+                        if (bypass) {
+                            DL_CHECK_N(0);
+                            { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = 0xBC000120U; p->words.dl_arg_word = 1; }
+                        }
                         state_b = 1;
                     } else if (state_b != 0) {
                         F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), (u32)&g_dl_default_scissor_rect));
+                        DL_CHECK_N(0);
+                        { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = 0xBC000120U; p->words.dl_arg_word = 0; }
                         state_b = 0;
                     }
 
@@ -1220,6 +1233,8 @@ clear_a:
 
             if (state_b != 0) {
                 F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), (u32)&g_dl_default_scissor_rect));
+                DL_CHECK_N(0);
+                { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = 0xBC000120U; p->words.dl_arg_word = 0; }
             }
             if (state_c != 0) {
                 DL_CHECK_N(0);
@@ -1317,13 +1332,18 @@ void dl_record_subwalk(s32 rec_idx, u8 *state_a, u8 *state_b, u8 *state_c) {
     }
 
     if (desc->scissor_rect != 0) {
-        u32 sr = ((desc->render_flags & 0x1000) && (pc_physics_fps_mode() >= 60 || pc_max_fps_cap() > pc_physics_fps_mode() || pc_widescreen_enabled()))
-                 ? (u32)&g_dl_default_scissor_rect
-                 : desc->scissor_rect;
+        int bypass = (pc_physics_fps_mode() >= 60 || pc_max_fps_cap() > pc_physics_fps_mode() || pc_widescreen_enabled());
+        u32 sr = bypass ? (u32)&g_dl_default_scissor_rect : desc->scissor_rect;
         F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), sr));
+        if (bypass) {
+            DL_CHECK_N(0);
+            { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = 0xBC000120U; p->words.dl_arg_word = 1; }
+        }
         *state_b = 1;
     } else if (*state_b != 0) {
         F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), (u32)&g_dl_default_scissor_rect));
+        DL_CHECK_N(0);
+        { Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx); p->words.dl_cmd_word = 0xBC000120U; p->words.dl_arg_word = 0; }
         *state_b = 0;
     }
 
@@ -2021,6 +2041,31 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
 
     DL_CHECK_CUR0();
     DL_EMIT_GLOBAL(0xFE000000U, coldtbl_ptr.seg_base + 0x80000000U);
+
+    /* [pc_port] Clear the depth buffer to far (0xFFFC) on segment 0 when portal
+     * scissors are bypassed (widescreen / high-FPS) so Z_CMP=1 world sector draws
+     * never collide with the previous frame's Z-buffer. Triggers RT64's native
+     * clearDepthOnly fast path (full widescreen depth clear). */
+    if (dl_segment_count == 0 && coldtbl_ptr.seg_base != 0 && coldtbl_ptr.w > 0 && coldtbl_ptr.h > 0 &&
+        (pc_physics_fps_mode() >= 60 || pc_max_fps_cap() > pc_physics_fps_mode() || pc_widescreen_enabled())) {
+        u32 z_addr = coldtbl_ptr.seg_base;
+        u32 cw = (u32)coldtbl_ptr.w;
+        u32 ch = (u32)coldtbl_ptr.h;
+        u32 lrx = ((cw - 1U) & 0x3FFU) << 2;
+        u32 lry = ((ch - 1U) & 0x3FFU) << 2;
+        DL_CHECK_CUR0();
+        DL_EMIT_GLOBAL(((cw - 1U) & 0xFFFU) | 0xFF100000U, z_addr);
+        DL_CHECK_CUR0();
+        DL_EMIT_GLOBAL(0xBA000A01U, 0x00300000U);
+        DL_CHECK_CUR0();
+        DL_EMIT_GLOBAL(0xF7000000U, 0xFFFCFFFCU);
+        DL_CHECK_CUR0();
+        DL_EMIT_GLOBAL(0xF6000000U | (lrx << 12) | lry, 0x00000000U);
+        DL_CHECK_CUR0();
+        DL_EMIT_GLOBAL(0xE7000000U, 0x00000000U);
+        DL_CHECK_CUR0();
+        DL_EMIT_GLOBAL(0xBA000A01U, 0x00000000U);
+    }
 
     DL_CHECK_CUR0();
     g_dl_fb_patch_cmd_ptrs[g_dl_fb_patch_cmd_count++] = (u32)F5_PTR_GET(dl_write_cursor_ptr, Gfx);

@@ -4,6 +4,9 @@
 #include "f5_ovl_ui_types.h"
 #include "types.h"
 #include "f5_fpu_intrinsics.h"
+#ifdef PC_PORT
+#include "pc_worldsnap.h"
+#endif
 
 typedef enum TitleMainState {
     TITLE_MAIN_STATE_BROWSE           = 0,
@@ -238,7 +241,11 @@ extern s32 caption_bank_set_shadow_style();
 extern s32 sel_jt8_dispatch(u8 *arg0);
 extern s32 caption_record_template_seed_dst_buffer;
 extern void update_layer_pair_transform_and_dispatch(s32, s32, void *, f32);
+#ifdef PC_PORT
+extern u8 save_active_slot_idx_get(void);
+#else
 extern s32 save_active_slot_idx_get(void);
+#endif
 extern u32 save_slot_ptr_if_occupied(u8);
 extern void heap_free();
 extern void engine_task_destroy();
@@ -353,6 +360,12 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
     audio_seq_play( (void *)ctx_queue_slot_ptr, 0x83, 0x50);
 
     do {
+#ifdef PC_PORT
+        if (pc_worldsnap_load_pending()) {
+            exit_flag = 1;
+            break;
+        }
+#endif
         frame_dt = get_frame_delta_time();
         pad_records_pump();
         pad_edge_filter_per_channel();

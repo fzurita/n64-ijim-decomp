@@ -55,7 +55,11 @@ extern f32 fabsf(f32);
 extern void math_scalar_util_4();
 extern f32 __cosf(f32);
 extern f32 math_sin(f32);
+#ifdef PC_PORT
+extern u16 containing_sector_index_resolve(F5Vec3f *, u16);
+#else
 extern s32 containing_sector_index_resolve(F5Vec3f *, u16);
+#endif
 extern void screen_tint_flash_render(s16 *);
 extern void plain_rect_entry_append(s16 *, f32, f32, f32, f32);
 extern void colored_rect_entry_append(s16 *, f32, f32, f32, f32, u8 *);
@@ -225,7 +229,11 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
     s32 counts[16];
     u32 slots[16];
     void *bufs[16];
+#ifdef PC_PORT
+    SubInfo *info = 0; /* [pc_port H10/T251] guest-heap info (was host stack; (u32)&info[i] truncates host-stack VA) */
+#else
     SubInfo info[4];
+#endif
     Node *nodes[16];
     u8 flag0;
     u8 flag1;
@@ -245,13 +253,23 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
         return 1;
     }
 
+#ifndef PC_PORT
     mem_zero_dcache(info, 0x20);
+#endif
     vtx_idx_bytes = vtx_cnt * 2;
     vtx_bytes = vtx_cnt * 6;
     g_mesh_vtx_color_uv_buf = (F5Ptr32)(u32)heap_alloc(vtx_idx_bytes + vtx_bytes + 0x10, 0);
     if (g_mesh_vtx_color_uv_buf == 0) {
         return 0;
     }
+#ifdef PC_PORT
+    info = F5_PTR(SubInfo, heap_alloc(0x20, 0)); /* [pc_port H10/T251] */
+    if (info == 0) {
+        heap_free((void *)g_mesh_vtx_color_uv_buf);
+        return 0;
+    }
+    mem_zero_dcache(info, 0x20);
+#endif
 
     g_mesh_vtx_idx_buf = (F5Ptr32)(((u32)g_mesh_vtx_color_uv_buf + vtx_bytes + 0xF) & ~0xFU);
     slab = 0;
@@ -353,6 +371,9 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
         }
     }
     heap_free((void *)g_mesh_vtx_color_uv_buf);
+#ifdef PC_PORT
+    heap_free(info); /* [pc_port H10/T251] retail stack free */
+#endif
     return 1;
 }
 
@@ -401,6 +422,9 @@ void dl_face_packet_emit(Rs3dLoDlFaceEmitCtx *pFaceCtx, u32 **ppDlOutWord, u32 f
     off_idx = count + 3;
     off_uv = off_idx + ((u32)(count + 1) >> 1);
     total_words = off_uv + count;
+#ifdef PC_PORT
+    { u32 _addr252 = (u32)(unsigned int)(void *)out; u32 _lim252 = (_addr252 < 0x40070568u) ? 0xFFFFFFFFu : ((_addr252 < 0x40074568u) ? 0x40074568u : 0x40076558u); if (_addr252 + (u32)total_words * 4u > _lim252) { g_mesh_face_idx_cursor += count; return; } } /* [pc_port H11/T252] DL region bound (phase4r R-4q-1 GT: 55KB DL overflow byte-wrote rs3d_draw_slot_idx+2, LE-amplified index exited mirror; retail BE -5121 in-BSS tolerated) */
+#endif
     out[0] = hi | 0x854;
     out[1] = (off_idx << 18) | off_uv | (total_words << 24) | 0x3000;
     out[2] = F5_PACK_MAT_NVERTS(idx, count - 2);
@@ -548,7 +572,11 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
   {
     s32 h = (canvas_display_mode_cfg_block.screenH + canvas_display_mode_cfg_block.padTop) + canvas_display_mode_cfg_block.padBot;
     s32 num = cam->viewH * canvas_display_mode_cfg_block.screenW;
+#ifdef PC_PORT
+    g_cam_proj_aspect_scale = ((f32) num) / ((((f32) cam->viewW) * 1.3333334f * pc_widescreen_aspect_scale()) * ((f32) h));
+#else
     g_cam_proj_aspect_scale = ((f32) num) / ((((f32) cam->viewW) * 1.3333334f) * ((f32) h));
+#endif
   }
   curSlot = 0x40;
   g_sector_queue_slot_mask = 0ULL;
@@ -695,7 +723,11 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
             visBuf->sec_vis_stamps[curSec] = visBuf->cur_sec_word;
             if (sec->flags & 2)
             {
+#ifdef PC_PORT
+              obj->alpha = (u8)stk_outA;
+#else
               obj->alpha = pOutA->a;
+#endif
               if (portalFlag != 0)
               {
                 obj->col = ctx->col12B4;
@@ -707,7 +739,11 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
             }
             else
             {
+#ifdef PC_PORT
+              obj->alpha = (u8)stk_outB;
+#else
               obj->alpha = pOutB->a;
+#endif
               obj->col = ctx->col12B4;
             }
             if (obj->linkIdx != 0xFFFF)

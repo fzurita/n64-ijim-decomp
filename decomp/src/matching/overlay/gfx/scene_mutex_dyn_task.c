@@ -11,7 +11,11 @@ extern u8 g_sith_mempakExpansionEnabled;
 extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern F5_PTR_CELL(u8) player_ctrl_ptr;
 
+#ifdef PC_PORT
+extern u16 containing_sector_index_resolve(void *, u16);
+#else
 extern s32 containing_sector_index_resolve(void *, u16);
+#endif
 extern void *rom_block_cache_fetch_lru(s32, u16);
 extern void *c_memcpy(void *, const void *, s32);
 extern s32 osRecvMesg();
@@ -310,9 +314,16 @@ void scene_mutex_unlock(void)
 {
   if ((scene_mutex_owner_tcb_w != F5_RUNNING_THREAD()) || (scene_mutex_depth_w = scene_mutex_depth_w + -1, scene_mutex_depth_w == 0))
   {
+#ifdef PC_PORT
+    scene_mutex_depth_w = 0; /* [pc_port H5] SMP unlock order */
+    scene_mutex_owner_tcb_w = 0;
+    __sync_synchronize();
+#endif
     osSendMesg(((s32)&dyn_task_msgq),0,0);
+#ifndef PC_PORT
     scene_mutex_depth_w = 0;
     scene_mutex_owner_tcb_w = 0;
+#endif
   }
   return;
 }

@@ -557,7 +557,14 @@ u32 __osBaseCounter;
 u32 __osViIntrCount;
 u32 __osTimerCounter;
 OSTimer __osBaseTimer;
+#ifdef PC_PORT
+u32 __osTimerList; /* [pc_port H4] ctor-initialized on LP64 */
+__attribute__((constructor)) static void pc_init_timer_list(void) {
+    __osTimerList = (u32)(unsigned long)&__osBaseTimer;
+}
+#else
 u32 __osTimerList = (u32)&__osBaseTimer;
+#endif
 extern void __osTimerInterrupt(void);
 extern void __osSetTimerIntr(OSTime tim);
 extern OSTime __osInsertTimer(OSTimer* t);
