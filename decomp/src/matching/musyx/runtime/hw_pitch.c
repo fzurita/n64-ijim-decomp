@@ -23,7 +23,7 @@ static __inline__ f32 lookup_vol(u32 v) {
     v = 0x7F0000;
   }
   hi = v >> 16;
-  t = (f32)(v & 0xFFFF) * 0.0000152587890625f;
+  t = (f32)(v & 0xFFFF) * F5_INV_FX16_F;
   return (1.0f - t) * msx_hw_pitch_tab[hi] + t * msx_hw_pitch_tab[hi + 1];
 }
 
@@ -39,7 +39,7 @@ void salCalcVolume(s16 *outL, s16 *outR, u32 vol, u32 pan, u32 span, s16 *outS, 
   hi = span >> 22;
   t = (f32)(span & 0x3FFFFF) * 0.0000002384185791015625f;
   v0 = (1.0f - t) * audio_pan_gain_lookup_table[hi] + t * audio_pan_gain_lookup_table[hi + 1];
-  *outS = (s16)(s32)((v * v0) * 0.7078999876976013f * 32767.0f);
+  *outS = (s16)(s32)((v * v0) * 0.7078999876976013f * F5_S16_MAX_F);
 
   span = 0x800000 - span;
   if (span > 0x7FFFFF) {
@@ -51,13 +51,13 @@ void salCalcVolume(s16 *outL, s16 *outR, u32 vol, u32 pan, u32 span, s16 *outS, 
   v = v * v1;
 
   if (pan == 0x800000) {
-    *outL = (s16)(s32)(v * 0.7078999876976013f * 32767.0f);
-    *outR = (s16)(s32)(v * -0.7078999876976013f * 32767.0f);
+    *outL = (s16)(s32)(v * 0.7078999876976013f * F5_S16_MAX_F);
+    *outR = (s16)(s32)(v * -0.7078999876976013f * F5_S16_MAX_F);
   } else {
     hi = pan >> 22;
     t = (f32)(pan & 0x3FFFFF) * 0.0000002384185791015625f;
     v0 = (1.0f - t) * audio_pan_gain_lookup_table[hi] + t * audio_pan_gain_lookup_table[hi + 1];
-    *outL = (s16)(s32)((v * v0) * 32767.0f);
+    *outL = (s16)(s32)((v * v0) * F5_S16_MAX_F);
 
     pan = 0x800000 - pan;
     if (pan > 0x7FFFFF) {
@@ -66,11 +66,11 @@ void salCalcVolume(s16 *outL, s16 *outR, u32 vol, u32 pan, u32 span, s16 *outS, 
     hi = pan >> 22;
     t = (f32)(pan & 0x3FFFFF) * 0.0000002384185791015625f;
     v1 = (1.0f - t) * audio_pan_gain_lookup_table[hi] + t * audio_pan_gain_lookup_table[hi + 1];
-    *outR = (s16)(s32)((v * v1) * 32767.0f);
+    *outR = (s16)(s32)((v * v1) * F5_S16_MAX_F);
   }
 
   v = lookup_vol(auxVol);
-  *outAux = (s16)(s32)(v * 0.7078999876976013f * 32767.0f);
+  *outAux = (s16)(s32)(v * 0.7078999876976013f * F5_S16_MAX_F);
 }
 
 /* --- member 1: sndGetPitch --- */
@@ -135,7 +135,7 @@ f32 hwPitchLookup(u32 x) {
   u32 hi;
   if (x > 0x7f0000) x = 0x7f0000;
   hi = x >> 16;
-  t = (f32)(u32)(x & 0xffff) * 0.0000152587890625f;
+  t = (f32)(u32)(x & 0xffff) * F5_INV_FX16_F;
   return (1.0f - t) * msx_hw_pitch_tab[hi] + t * msx_hw_pitch_tab[hi + 1];
 }
 

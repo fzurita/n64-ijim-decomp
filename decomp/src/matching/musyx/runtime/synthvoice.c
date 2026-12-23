@@ -43,7 +43,7 @@ extern u8 cast_walk_enable_latch;
 
 void vidRemoveVoiceReferences(SYNTH_VOICE *svoice) {
   voiceResetLastStarted(svoice);
-  if (svoice->id == 0xFFFFFFFF) {
+  if (svoice->id == F5_INVALID_U32) {
     return;
   }
   if (svoice->parent != 0xFFFFFFFF) {

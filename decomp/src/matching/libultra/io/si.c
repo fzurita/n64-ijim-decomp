@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: __osSiDeviceBusy (legacy: __osSiDeviceBusy) @ 0x40041270 (44 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/io/si.c (BUILD_VERSION=9) */
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -518,7 +519,7 @@ int __osSiDeviceBusy(void);
 void __osSiCreateAccessQueue(void);
 #ident "$Revision: 1.17 $"
 int __osSiDeviceBusy(void) {
-    register u32 stat = (*(vu32*)((u32)((0x04800000 + 0x18))|0xA0000000));
+    register u32 stat = (*(vu32*)((u32)((SI_BASE_REG + 0x18))|K1BASE));
     if (stat & ((1 << 0) | (1 << 1))) {
         return 1;
     } else {

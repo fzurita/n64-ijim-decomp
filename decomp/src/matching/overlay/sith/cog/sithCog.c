@@ -126,7 +126,7 @@ void send_level_reset_messages_to_cogs(void) {
     apply_level_reset_cog_message_kthg_sweep_and_actor_health_floor(g_sithCog_pUiControlCog);
     for (i = 0; i < ((WorldCtx *)world_ptr)->thing_count; i++) {
         SithThing *e = &F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[i];
-        if (e->pCog != 0 && !(e->flagsU.flags_s & 2)) {
+        if (e->pCog != 0 && !(e->flagsU.flags_s & SITH_TF_DESTROYED)) {
             sithCog_SendMessageEx(e->pCog, 0x2E, 3, e->idx, 0, 0, 0, 0, 0, 0, 0);
             sithCog_SendMessageEx(e->pCog, 0xF, 3, e->idx, 0, 0, 0, 0, 0, 0, 0);
         }
@@ -177,7 +177,7 @@ void sithCog_ProcessCog(SithCogMessageTarget *pCog) {
         }
         break;
     case SITHCOG_STATUS_WAITING_PLAYER_TO_STOP:
-        if (F5_PTR(SithThing, (F5_PTR_LOAD((&cur_actor_ptr), SithAIControlBlock))->pOwner)->moveStatusU.moveStatus == 0) {
+        if (F5_PTR(SithThing, (F5_PTR_LOAD((&cur_actor_ptr), SithAIControlBlock))->pOwner)->moveStatusU.moveStatus == SITHPLAYERMOVE_STILL) {
             sithCogExec_Execute(pCog);
         }
         break;
@@ -205,7 +205,7 @@ void sithCog_ProcessCog(SithCogMessageTarget *pCog) {
         break;
     case SITHCOG_STATUS_WAITING_AI_TO_STOP:
         p = F5_PTR(SithThing, pCog->target_ptr_view.p);
-        if (p == 0 || p->type == 0 || F5_PTR(SithAIControlBlock, p->pAIControl) == 0 || !(F5_PTR(SithAIControlBlock, p->pAIControl)->modeU.mode & 9)) {
+        if (p == 0 || p->type == 0 || F5_PTR(SithAIControlBlock, p->pAIControl) == 0 || !(F5_PTR(SithAIControlBlock, p->pAIControl)->modeU.mode & (SITHAI_MODE_MOVING | SITHAI_MODE_TURNING))) {
             sithCogExec_Execute(pCog);
         }
         break;
@@ -432,7 +432,7 @@ void apply_level_reset_cog_message_kthg_sweep_and_actor_health_floor(SithCogMsgN
         for (i = 0; i < F5_PTR(SithCogResetWpBlock, ((SithLoWpCtx *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->pSub0)->count30; i++) {
             if (((u32 *)(g_sith_checkpointFlagsBuf - 0x3A))[i >> 5] & (1 << (i & 0x1F))) {
                 ent = &F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[res[i]];
-                if (ent->flagsU.flags & 0x400) {
+                if (ent->flagsU.flags & SITH_TF_COGLINKED) {
                     s32 msg = 0xC;
                     if ((F5_PTR(SithCogMsgNode, ent->pCaptureCog) != (void *)0) || (((SithCogMsgNode *)ent->pCog) != (void *)0) || (ent->cogLinkIdx != -1)) {
                         SithCogResetWpBlock *wp = F5_PTR(SithCogResetWpBlock, ((SithLoWpCtx *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->pSub0);
@@ -454,7 +454,7 @@ void apply_level_reset_cog_message_kthg_sweep_and_actor_health_floor(SithCogMsgN
                     sub = F5_PTR(SithThingMeshHeader, ent->aux88U.aux88p);
                     if ((mode_cell_ptr != 0x10 || (sub->masked_id_or_flag_word & 0xFFF) != 0x426) &&
                         (mode_cell_ptr != 9 || (sub->masked_id_or_flag_word & 0xFFF) != 0x196)) {
-                        ent->flagsU.flags |= 2;
+                        ent->flagsU.flags |= SITH_TF_DESTROYED;
                     }
                 }
             }
@@ -503,7 +503,7 @@ void hud_state_force_update(SithCogMsgNode *pCogRecord, u8 forceFlagByte)
     return;
   }
   actor = F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing);
-  if (actor->flagsU.flags & 0x202)
+  if (actor->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING))
   {
     return;
   }

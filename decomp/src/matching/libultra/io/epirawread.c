@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: osEPiRawReadIo @ 0x40040390 (404 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/io/epirawread.c (BUILD_VERSION=6) */
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -536,8 +537,8 @@ s32 osEPiRawReadIo(OSPiHandle* pihandle, u32 devAddr, u32* data) {
     register u32 stat;
     register u32 domain;
     ((void)0);
-    { stat = (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)); while (stat & ((1 << 1) | (1 << 0))) stat = (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)); } (void)0; domain = pihandle->domain; if ((OSPiHandle *)__osCurrentHandle[domain] != pihandle) { OSPiHandle *cHandle = (OSPiHandle *)__osCurrentHandle[domain]; if (domain == 0) { if (cHandle->latency != pihandle->latency) (*(vu32*)((u32)((0x04600000 + 0x14))|0xA0000000)=(u32)(pihandle->latency)); if (cHandle->pageSize != pihandle->pageSize) (*(vu32*)((u32)((0x04600000 + 0x1C))|0xA0000000)=(u32)(pihandle->pageSize)); if (cHandle->relDuration != pihandle->relDuration) (*(vu32*)((u32)((0x04600000 + 0x20))|0xA0000000)=(u32)(pihandle->relDuration)); if (cHandle->pulse != pihandle->pulse) (*(vu32*)((u32)((0x04600000 + 0x18))|0xA0000000)=(u32)(pihandle->pulse)); } else { if (cHandle->latency != pihandle->latency) (*(vu32*)((u32)((0x04600000 + 0x24))|0xA0000000)=(u32)(pihandle->latency)); if (cHandle->pageSize != pihandle->pageSize) (*(vu32*)((u32)((0x04600000 + 0x2C))|0xA0000000)=(u32)(pihandle->pageSize)); if (cHandle->relDuration != pihandle->relDuration) (*(vu32*)((u32)((0x04600000 + 0x30))|0xA0000000)=(u32)(pihandle->relDuration)); if (cHandle->pulse != pihandle->pulse) (*(vu32*)((u32)((0x04600000 + 0x28))|0xA0000000)=(u32)(pihandle->pulse)); } __osCurrentHandle[domain] = (u32)pihandle; }(void)0;
-    *data = (*(vu32*)((u32)(pihandle->baseAddress | devAddr)|0xA0000000));
+    { stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); while (stat & ((1 << 1) | (1 << 0))) stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); } (void)0; domain = pihandle->domain; if ((OSPiHandle *)__osCurrentHandle[domain] != pihandle) { OSPiHandle *cHandle = (OSPiHandle *)__osCurrentHandle[domain]; if (domain == 0) { if (cHandle->latency != pihandle->latency) (*(vu32*)((u32)((PI_BASE_REG + 0x14))|K1BASE)=(u32)(pihandle->latency)); if (cHandle->pageSize != pihandle->pageSize) (*(vu32*)((u32)((PI_BASE_REG + 0x1C))|K1BASE)=(u32)(pihandle->pageSize)); if (cHandle->relDuration != pihandle->relDuration) (*(vu32*)((u32)((PI_BASE_REG + 0x20))|K1BASE)=(u32)(pihandle->relDuration)); if (cHandle->pulse != pihandle->pulse) (*(vu32*)((u32)((PI_BASE_REG + 0x18))|K1BASE)=(u32)(pihandle->pulse)); } else { if (cHandle->latency != pihandle->latency) (*(vu32*)((u32)((PI_BASE_REG + 0x24))|K1BASE)=(u32)(pihandle->latency)); if (cHandle->pageSize != pihandle->pageSize) (*(vu32*)((u32)((PI_BASE_REG + 0x2C))|K1BASE)=(u32)(pihandle->pageSize)); if (cHandle->relDuration != pihandle->relDuration) (*(vu32*)((u32)((PI_BASE_REG + 0x30))|K1BASE)=(u32)(pihandle->relDuration)); if (cHandle->pulse != pihandle->pulse) (*(vu32*)((u32)((PI_BASE_REG + 0x28))|K1BASE)=(u32)(pihandle->pulse)); } __osCurrentHandle[domain] = (u32)pihandle; }(void)0;
+    *data = (*(vu32*)((u32)(pihandle->baseAddress | devAddr)|K1BASE));
     return 0;
 }
 

@@ -713,11 +713,11 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
       {
         if (pCamCtx->scale_quantize_u8 == 0)
         {
-          if (input_held_buttons(0) & 0x200000)
+          if (input_held_buttons(0) & F5_PAD_STICK_UP)
           {
             if (pCamCtx->counts[chan] == 1)
             {
-              if (input_pressed_buttons(0) & 0x200000)
+              if (input_pressed_buttons(0) & F5_PAD_STICK_UP)
               {
                 sithSoundMixer_PlaySound(0x2F6, 0, 0, 0.35f, 0.0f, 0.0f, 0.0f, 0.0f, 0);
               }
@@ -734,11 +734,11 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
             }
           }
           else
-            if (input_held_buttons(0) & 0x100000)
+            if (input_held_buttons(0) & F5_PAD_STICK_DOWN)
           {
             if (pCamCtx->counts[chan] == 1)
             {
-              if (input_pressed_buttons(0) & 0x100000)
+              if (input_pressed_buttons(0) & F5_PAD_STICK_DOWN)
               {
                 sithSoundMixer_PlaySound(0x2F6, 0, 0, 0.35f, 0.0f, 0.0f, 0.0f, 0.0f, 0);
               }
@@ -787,7 +787,7 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
           {
             inv_ring_row_rotate(pCamCtx, -1);
             sithSoundMixer_PlaySound(0x16D, 0, 0, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 0);
-            if ((!(input_held_buttons(0) & 0x300000)) && (fabsf(pCamCtx->ring_scroll_vel[chan]) <= 4.5f))
+            if ((!(input_held_buttons(0) & (F5_PAD_STICK_UP | F5_PAD_STICK_DOWN))) && (fabsf(pCamCtx->ring_scroll_vel[chan]) <= 4.5f))
             {
               pCamCtx->ring_scroll_pos[chan] = (pCamCtx->ring_scroll_vel[chan] = 0.0f);
             }
@@ -799,7 +799,7 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
           else
             if (pCamCtx->ring_scroll_pos[chan] < 0.0f)
           {
-            if ((!(input_held_buttons(0) & 0x300000)) && (fabsf(pCamCtx->ring_scroll_vel[chan]) <= 4.5f))
+            if ((!(input_held_buttons(0) & (F5_PAD_STICK_UP | F5_PAD_STICK_DOWN))) && (fabsf(pCamCtx->ring_scroll_vel[chan]) <= 4.5f))
             {
               pCamCtx->ring_scroll_pos[chan] = (pCamCtx->ring_scroll_vel[chan] = 0.0f);
             }
@@ -819,12 +819,12 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
           }
           if (pCamCtx->ring_scroll_vel[chan] == 0.0f)
           {
-            if (((F5_PTR_LOAD(&(pCamCtx->press_slot_ptr), F5_PTR_CELL(Rs3dLoCamPressStateSlot))) == 0) && (input_pressed_buttons(0) & 0x1020))
+            if (((F5_PTR_LOAD(&(pCamCtx->press_slot_ptr), F5_PTR_CELL(Rs3dLoCamPressStateSlot))) == 0) && (input_pressed_buttons(0) & (START_BUTTON | L_TRIG)))
             {
               pCamCtx->scale_quantize_u8 = 1;
               goto enter_case2;
             }
-            if ((input_pressed_buttons(0) & 0xC000) && (pCamCtx->mode_code_u8 == 2))
+            if ((input_pressed_buttons(0) & (A_BUTTON | B_BUTTON)) && (pCamCtx->mode_code_u8 == 2))
             {
               if (slot_id != 0x27)
               {
@@ -834,7 +834,7 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
                 goto enter_case2;
               }
             }
-            if ((input_pressed_buttons(0) & 0xC000) && (pCamCtx->mode_code_u8 == 3))
+            if ((input_pressed_buttons(0) & (A_BUTTON | B_BUTTON)) && (pCamCtx->mode_code_u8 == 3))
             {
               switch (slot_id)
               {
@@ -858,16 +858,16 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
 
               break;
             }
-            if ((input_pressed_buttons(0) & 7) && (pCamCtx->mode_code_u8 == 1))
+            if ((input_pressed_buttons(0) & (D_CBUTTONS | L_CBUTTONS | R_CBUTTONS)) && (pCamCtx->mode_code_u8 == 1))
             {
               s32 mode;
               s16 kind;
-              if (input_pressed_buttons(0) & 2)
+              if (input_pressed_buttons(0) & L_CBUTTONS)
               {
                 mode = 2;
               }
               else
-                if (input_pressed_buttons(0) & 4)
+                if (input_pressed_buttons(0) & D_CBUTTONS)
               {
                 mode = 3;
               }
@@ -902,18 +902,18 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
               }
               break;
             }
-            if (input_pressed_buttons(0) & 0xC007)
+            if (input_pressed_buttons(0) & (A_BUTTON | B_BUTTON | D_CBUTTONS | L_CBUTTONS | R_CBUTTONS))
             {
               sithSoundMixer_PlaySound(0x2F6, 0, 0, 0.35f, 0.0f, 0.0f, 0.0f, 0.0f, 0);
               break;
             }
-            if (input_held_buttons(0) & 0x800000)
+            if (input_held_buttons(0) & F5_PAD_STICK_LEFT)
             {
               pCamCtx->dir = -1;
               goto enter_case2;
             }
             else
-              if (input_held_buttons(0) & 0x400000)
+              if (input_held_buttons(0) & F5_PAD_STICK_RIGHT)
             {
               pCamCtx->dir = 1;
               goto enter_case2;
@@ -1267,7 +1267,7 @@ void inv_menu_item_label_render(HudCtx *ctx, GfxMatrixListNode *q, s32 msg_id) {
             break;
         }
         case JONESHUD_MENU_WEAP_WHIP:
-            if (act->flags2U.flags2 & 0x40000000) {
+            if (act->flags2U.flags2 & SITH_AF_ELECTRICWHIP) {
                 sprintf(buf, "%s = %d", str, val);
             } else {
                 sprintf(buf, "%s", str);
@@ -1321,7 +1321,7 @@ void inv_menu_item_activate(HudCtx *ms, s32 slot) {
         return;
     }
     sithInventory_SetCurrentItem(cmd_id);
-    if ((u32)(slot - 0x15) < 4 && (s104->health < s104->max_health || (a->flags2U.flags2 & 0x2000) != 0)) {
+    if ((u32)(slot - 0x15) < 4 && (s104->health < s104->max_health || (a->flags2U.flags2 & SITH_AF_POISONED) != 0)) {
         SithSoundAttachSlot *obj = sithInventory_GetType(cmd_id);
         sithCog_SendMessageEx(((s32)obj->pCog), 0x1B, 1, cmd_id, 3, a->idx, 0, 0, 0, 0, 0);
         sithVoice_PlayThingVoice(a, (menu_slot_action_table_first[sithTime_curFrame & 3] + 1) | 0x800, 0.5f);
@@ -1356,7 +1356,7 @@ void hud_quick_slots_input_update(SithThing *actor) {
     if (sithWeapon_IsMountingWeapon(actor) != 0) {
         return;
     }
-    if ((actor->flagsU.flags & 0x202) != 0) {
+    if ((actor->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING)) != 0) {
         return;
     }
     w = (WorldCtx *)world_ptr;
@@ -1390,18 +1390,18 @@ void hud_quick_slots_input_update(SithThing *actor) {
         }
         return;
     }
-    if ((input_pressed_buttons(0) & 0x20) != 0 && sel != 0) {
+    if ((input_pressed_buttons(0) & L_TRIG) != 0 && sel != 0) {
         sithWeapon_SaveDeselectedWeapon(actor);
         return;
     }
     {
         s32 idx;
-        if ((input_pressed_buttons(0) & 2) != 0) {
+        if ((input_pressed_buttons(0) & L_CBUTTONS) != 0) {
             idx = 2;
-        } else if ((input_pressed_buttons(0) & 4) != 0) {
+        } else if ((input_pressed_buttons(0) & D_CBUTTONS) != 0) {
             idx = 3;
         } else {
-            idx = (input_pressed_buttons(0) & 1) << 2;
+            idx = (input_pressed_buttons(0) & R_CBUTTONS) << 2;
         }
         if (idx != 0) {
             s32 next = hud_slot_item_get(tbl, idx);
@@ -1671,7 +1671,7 @@ s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
     }
 
     case OPTIONS_MENU_STATE_ACTIVE:
-        if (input_pressed_buttons(0) & 0x200000) {
+        if (input_pressed_buttons(0) & F5_PAD_STICK_UP) {
             prev = ctx->cur_row;
             do {
                 ctx->cur_row--;
@@ -1684,7 +1684,7 @@ s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
                 ctx->pulse_t = 0.0f;
                 sithSoundMixer_PlaySound(0x16D, 0, 0, 0.7f, 0, 0, 0, 0, 0);
             }
-        } else if (input_pressed_buttons(0) & 0x100000) {
+        } else if (input_pressed_buttons(0) & F5_PAD_STICK_DOWN) {
             prev = ctx->cur_row;
             do {
                 ctx->cur_row++;
@@ -1697,9 +1697,9 @@ s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
                 ctx->pulse_t = 0.0f;
                 sithSoundMixer_PlaySound(0x16D, 0, 0, 0.7f, 0, 0, 0, 0, 0);
             }
-        } else if (ctx->exit_confirm_lock == 0 && (input_pressed_buttons(0) & 0x20)) {
+        } else if (ctx->exit_confirm_lock == 0 && (input_pressed_buttons(0) & L_TRIG)) {
             goto exit_menu;
-        } else if (input_pressed_buttons(0) & 0xD000) {
+        } else if (input_pressed_buttons(0) & (A_BUTTON | B_BUTTON | START_BUTTON)) {
             switch (((u8)ctx->row_ids[ctx->cur_row])) {
             case OPT_ROW_SAVE_GAME:
                 sithSoundMixer_PlaySound(0x16E, 0, 0, 1.0f, 0, 0, 0, 0, 0);
@@ -1828,26 +1828,26 @@ s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
         if (ctx->voice_handle != -1 && sndStreamCheck(ctx->voice_handle) == 0) {
             ctx->voice_handle = -1;
         }
-        if (input_pressed_buttons(0) & 0xD000) {
+        if (input_pressed_buttons(0) & (A_BUTTON | B_BUTTON | START_BUTTON)) {
             sndFXStartEx(0x1AA, 0x41, 0x40, 0);
             ctx->state = 5;
         }
-        if (ctx->prev_vol_1 != vol[1] && !(input_held_buttons(0) & 0xC00300)) {
+        if (ctx->prev_vol_1 != vol[1] && !(input_held_buttons(0) & (F5_PAD_LEFT | F5_PAD_RIGHT))) {
             sndFXStartEx((rand_next() & 3) | 0x1F0, 0x7F, 0x40, 0);
             ctx->prev_vol_1 = vol[1];
         }
-        if (ctx->prev_vol_2 != vol[2] && !(input_held_buttons(0) & 0xC00300) && ctx->voice_handle == -1) {
+        if (ctx->prev_vol_2 != vol[2] && !(input_held_buttons(0) & (F5_PAD_LEFT | F5_PAD_RIGHT)) && ctx->voice_handle == -1) {
             u16 snd = menu_state_table[(s16)(rand_next() % 3)];
             ctx->voice_handle = sndStreamAlloc(snd, 0x2AF8, 0x80, audio_voice_volume_scale(0x50), 0x40, 0x40, 0, 0);
             ctx->prev_vol_2 = vol[2];
         }
-        if (input_held_buttons(0) & 0x800200) {
+        if (input_held_buttons(0) & F5_PAD_LEFT) {
             if (vol[ctx->slider_idx] != 0) {
                 vol[ctx->slider_idx]--;
                 audio_master_volumes_apply();
             }
         }
-        if (input_held_buttons(0) & 0x400100) {
+        if (input_held_buttons(0) & F5_PAD_RIGHT) {
             if (vol[ctx->slider_idx] < 0x7F) {
                 vol[ctx->slider_idx]++;
                 audio_master_volumes_apply();

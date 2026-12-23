@@ -25,10 +25,10 @@ void active_chain_node_record_table_build(SithThing *pChainNode) {
         table->strikeSnapShot = 0;
         if (node != NULL) {
             f32 c1 = -0.045f;
-            f32 c2 = 0.00390625f;
+            f32 c2 = F5_INV_FX8_F;
             SithActiveChainNodeRec *rec = table->entries;
             do {
-                if (node->attachFlags & 0x40) {
+                if (node->attachFlags & SITH_ATTACH_TAIL) {
                     f32 val;
 
                     rec->prevAttachOffset = c1;

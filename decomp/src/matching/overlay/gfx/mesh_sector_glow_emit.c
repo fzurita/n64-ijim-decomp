@@ -77,7 +77,7 @@ void mesh_sector_cmd_sort_emit(Rs3dCamRangeParams *pSectorParams, Rs3dLoMeshCmdS
         u32 len;
         mid[0] = verts[tri->idx[0]].x + ((verts[tri->idx[1]].x + verts[tri->idx[2]].x) - verts[tri->idx[0]].x * 2) / 2;
         mid[2] = verts[tri->idx[0]].z + ((verts[tri->idx[1]].z + verts[tri->idx[2]].z) - verts[tri->idx[0]].z * 2) / 2;
-        j = (s32)(math_scalar_util_1((f32)mid[0], (f32)mid[2]) / 0.7853982f) & 7;
+        j = (s32)(math_scalar_util_1((f32)mid[0], (f32)mid[2]) / F5_QUARTER_PI_F) & 7;
         bins[j][counts[j]] = total;
         len = (cmd->msecNextUpdate >> 22) & 0xFC;
         cmd = (SithAiDangerAlertFlags *)&((u8 *)cmd)[len];

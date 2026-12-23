@@ -24,12 +24,12 @@ f32 math_scalar_util(f32 x) {
     f32 res;
     s32 is_in_range;
     if (x > 0.999999f) {
-        return 1.5707964f;
+        return F5_HALF_PI_F;
     }
     if (x < -0.999999f) {
-        return -1.5707964f;
+        return -F5_HALF_PI_F;
     }
-    is_in_range = (x < 0.70710677f) & (x > -0.70710677f);
+    is_in_range = (x < F5_INV_SQRT2_F) & (x > -F5_INV_SQRT2_F);
     if (!is_in_range) {
         f32 sq = x * x;
         if (x < 0.0f) {
@@ -50,9 +50,9 @@ f32 math_scalar_util(f32 x) {
     }
     if (!is_in_range) {
         if (x < 0.0f) {
-            return -1.5707964f - res;
+            return -F5_HALF_PI_F - res;
         }
-        return 1.5707964f - res;
+        return F5_HALF_PI_F - res;
     }
     return res;
 }
@@ -76,26 +76,26 @@ f32 math_scalar_util_1(f32 x, f32 y)
         {
           return math_scalar_util(len);
         }
-        out = 3.1415927f - math_scalar_util(len);
+        out = F5_PI_F - math_scalar_util(len);
       }
       else if (ny >= 0.0f)
       {
-        out = 6.2831855f - math_scalar_util(-len);
+        out = F5_TWO_PI_F - math_scalar_util(-len);
       }
       else
       {
-        out = math_scalar_util(-len) + 3.1415927f;
+        out = math_scalar_util(-len) + F5_PI_F;
       }
     }
     else if (len >= 0.0f)
     {
       if (ny >= 0.0f)
       {
-        out = 1.5707964f - math_scalar_util(ny);
+        out = F5_HALF_PI_F - math_scalar_util(ny);
       }
       else
       {
-        out = math_scalar_util(-ny) + 1.5707964f;
+        out = math_scalar_util(-ny) + F5_HALF_PI_F;
       }
     }
     else if (ny >= 0.0f)
@@ -138,9 +138,9 @@ void mtx_inverse_3x3_rebuild(u8 *rec, f32 *m)
   rsp_current_matrix_coeff_words[0] = (s16) ((-x) * 256.0f);
   rsp_current_matrix_coeff_words[1] = (s16) ((-y) * 256.0f);
   rsp_current_matrix_coeff_words[2] = (s16) ((-z) * 256.0f);
-  m[9] = x + (((f32) sx) * 0.00390625f);
-  m[10] = y + (((f32) sy) * 0.00390625f);
-  m[11] = z + (((f32) sz) * 0.00390625f);
+  m[9] = x + (((f32) sx) * F5_INV_FX8_F);
+  m[10] = y + (((f32) sy) * F5_INV_FX8_F);
+  m[11] = z + (((f32) sz) * F5_INV_FX8_F);
   mtx_inverse_3x3(rec + 0x54, m);
   m[9] = save[0];
   m[10] = save[1];
@@ -181,7 +181,7 @@ float math_acos_via_asin_complement(f32 cosVal)
   float asinVal;
   
   asinVal = (float)math_scalar_util(cosVal);
-  return 1.5707963705062866f - asinVal;
+  return F5_HALF_PI_F - asinVal;
 }
 
 /* --- member 6: matrix_identity_init --- */
@@ -279,7 +279,7 @@ void matrix_scale_init(f32 *m, f32 sx, f32 sy, f32 sz) {
 
 /* --- member 14: sincos_rotate_buffer_apply --- */
 void sincos_rotate_buffer_apply(f32 *m, f32 deg) {
-    f32 rad = deg * 0.017453292f;
+    f32 rad = deg * F5_DEG2RAD_F;
     f32 s = math_sin(rad);
     f32 c = math_cos(rad);
     f32 z = 0.0f;
@@ -290,7 +290,7 @@ void sincos_rotate_buffer_apply(f32 *m, f32 deg) {
 
 /* --- member 15: rot_matrix_angle_fill_b --- */
 void rot_matrix_angle_fill_b(f32 *m, f32 deg) {
-    f32 rad = deg * (0.0174532924f);
+    f32 rad = deg * (F5_DEG2RAD_F);
     f32 s = math_sin(rad);
     f32 c = math_cos(rad);
     f32 z = 0.0f;
@@ -301,7 +301,7 @@ void rot_matrix_angle_fill_b(f32 *m, f32 deg) {
 
 /* --- member 16: rot_matrix_angle_fill --- */
 void rot_matrix_angle_fill(f32 *m, f32 deg) {
-    f32 rad = deg * (0.0174532924f);
+    f32 rad = deg * (F5_DEG2RAD_F);
     f32 s = math_sin(rad);
     f32 c = math_cos(rad);
     f32 z = 0.0f;
@@ -423,7 +423,7 @@ void quat_slerp_step(f32 *q0, f32 *q1, f32 t, f32 *out) {
         dot = 1.0f;
     }
     if (1.0f - dot > 0.00001f) {
-        f32 theta = 1.5707964f - math_scalar_util(dot);
+        f32 theta = F5_HALF_PI_F - math_scalar_util(dot);
         f32 sin_t = math_sin(theta);
         s0 = math_sin((1.0f - t) * theta) / sin_t;
         s1 = math_sin(t * theta) / sin_t;

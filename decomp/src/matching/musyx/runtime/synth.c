@@ -129,7 +129,7 @@ u32 do_voice_portamento(u8 key, u8 midi, u8 midiSet) {
 static __inline__ u32 _check_port_n64(u8 key, u8 midi, u8 midiSet);
 static __inline__ u32 _check_port_n64(u8 key, u8 midi, u8 midiSet) {
   u32 vid;
-  if (midi != 0xFF && inpGetMidiPortState(midi, midiSet) != 0) {
+  if (midi != MUSYX_MIDI_NONE && inpGetMidiPortState(midi, midiSet) != 0) {
     if ((vid = do_voice_portamento(key & 0x7f, midi, midiSet)) != 0xFFFFFFFF) {
       return vid;
     }
@@ -218,7 +218,7 @@ end:
 static __inline__ u32 _check_port_n64_g2(u8 key, u8 midi, u8 midiSet);
 static __inline__ u32 _check_port_n64_g2(u8 key, u8 midi, u8 midiSet) {
   u32 vid;
-  if (midi != 0xFF && inpGetMidiPortState(midi, midiSet) != 0) {
+  if (midi != MUSYX_MIDI_NONE && inpGetMidiPortState(midi, midiSet) != 0) {
     if ((vid = do_voice_portamento(key & 0x7f, midi, midiSet)) != 0xFFFFFFFF) {
       return vid;
     }
@@ -434,14 +434,14 @@ void HandleVoices(void) {
         }
       }
 
-      if (s->midi != 0xFF && inpGetPedal(s) >= 0x1F81) {
+      if (s->midi != MUSYX_MIDI_NONE && inpGetPedal(s) >= 0x1F81) {
         s->cFlags |= 0x20000000;
       } else {
         s->cFlags &= ~0x20000000;
       }
 
       if ((s->cFlags & 0x1000) == 0) {
-        if (s->midi != 0xFF) {
+        if (s->midi != MUSYX_MIDI_NONE) {
           if (inpGetPortamento(s) < 0x1F81) {
             s->cFlags &= ~0x800;
             inpSetMidiPortState(s->midi, s->midiSet, 0);
@@ -455,7 +455,7 @@ void HandleVoices(void) {
                 }
                 s->portCurPitch = (u32)s->lastNote << 16;
               }
-              if (s->midi != 0xFF) {
+              if (s->midi != MUSYX_MIDI_NONE) {
                 inpSetMidiPortState(s->midi, s->midiSet, 1);
               }
             }
@@ -497,7 +497,7 @@ void HandleVoices(void) {
 
       pitch = ((u32)s->curNote << 16) + ((s32)s->curDetune << 16) / 100;
       if (s->cFlags & 0x20010) {
-        if (s->midi != 0xFF) {
+        if (s->midi != MUSYX_MIDI_NONE) {
           pb = inpGetPitchBend(s);
           s->pbLast = pb;
           goto do_pb;
@@ -514,7 +514,7 @@ do_pb:
       if (s->cFlags & 0x4000) {
         s32 range = (s->vibKeyRange << 8) + ((s->vibCentRange << 8) / 100);
         s32 mod;
-        if ((s->cFlags & 0x8000) && s->midi != 0xFF) {
+        if ((s->cFlags & 0x8000) && s->midi != MUSYX_MIDI_NONE) {
           mod = (s32)(s->vibMod * ((inpGetModulation(s) >> 7) & 0xFFFF)) >> 7;
         } else {
           mod = s->vibMod;
@@ -545,7 +545,7 @@ do_pb:
         p += (hwScaleSemitone((u16)p0) - p0) * f;
       }
       pitch = p + (s->sweepOff[0] + s->sweepOff[1]);
-      if (s->midi != 0xFF) {
+      if (s->midi != MUSYX_MIDI_NONE) {
         pitch = ((pitch >> 16) * inpGetDoppler(s)) >> 13;
       } else {
         pitch >>= 16;
@@ -575,7 +575,7 @@ do_pb:
         vol = (vol >> 7) * synth_voices_block_table[s->section];
       }
       if (msx_synthIdleWaitActive == 0) {
-        if (midi != 0xFF) {
+        if (midi != MUSYX_MIDI_NONE) {
           vol = (vol >> 7) * ((inpGetVolume(s) >> 7) & 0xFFFF);
           if (pan != 0x800000) {
             pan += ((((inpGetPanning(s) >> 7) & 0xFFFF) - 0x40) << 16);
@@ -589,13 +589,13 @@ do_pb:
         }
         auxa = 0;
       } else {
-        if (midi != 0xFF) {
+        if (midi != MUSYX_MIDI_NONE) {
           vol = (vol >> 7) * ((inpGetVolume(s) >> 7) & 0xFFFF);
         }
         pan = 0x400000;
         span = 0;
 do_aux:
-        if (midi != 0xFF) {
+        if (midi != MUSYX_MIDI_NONE) {
           auxa = ((s32)(((inpGetPreAuxA(s) >> 7) & 0xFFFF) * vol)) >> 7;
           if (auxa > 0x7F0000) {
             auxa = 0x7F0000;
@@ -1067,7 +1067,7 @@ void synthHandle(void)
 
 
 u32 synthGetTicksPerSec(SYNTH_VOICE *svoice) {
-  return msx_synthTrackTime[svoice->midiSet == 0xFF ? 3 : svoice->midiSet];
+  return msx_synthTrackTime[svoice->midiSet == MUSYX_MIDI_NONE ? 3 : svoice->midiSet];
 }
 
 
@@ -1084,7 +1084,7 @@ void synthInitPortamento(SYNTH_VOICE *svoice) {
     }
     svoice->portCurPitch = (u32)svoice->lastNote << 16;
   }
-  if (svoice->midi != 0xFF) {
+  if (svoice->midi != MUSYX_MIDI_NONE) {
     inpSetMidiPortState(svoice->midi, svoice->midiSet, 1);
   }
 }
@@ -1113,7 +1113,7 @@ u16 synthGetVolume(u32 vid) {
 
 s32 synthCheckPortamento(u8 key, u8 midi, u8 midiSet) {
   s32 v;
-  if (midi != 0xFF && inpGetMidiPortState(midi, midiSet) != 0) {
+  if (midi != MUSYX_MIDI_NONE && inpGetMidiPortState(midi, midiSet) != 0) {
     if ((v = do_voice_portamento(key & 0x7f, midi, midiSet)) != -1) {
       return v;
     }

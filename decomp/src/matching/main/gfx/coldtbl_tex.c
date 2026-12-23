@@ -162,12 +162,12 @@ typedef struct TexSubdlInstRec
 } TexSubdlInstRec;
 inline static s32 get_shift_s(TexSubdlInstRec *rec, s8 sh)
 {
-  return (rec->flags & 0x800) ? ((sh - 1) & 0xF) : (sh);
+  return (rec->flags & F5_TEX_FLAG_SHIFT_S_HALF) ? ((sh - 1) & 0xF) : (sh);
 }
 
 inline static s32 get_shift_t(TexSubdlInstRec *rec, s8 sh)
 {
-  return (rec->flags & 0x1000) ? ((sh - 1) & 0xF) : (sh);
+  return (rec->flags & F5_TEX_FLAG_SHIFT_T_HALF) ? ((sh - 1) & 0xF) : (sh);
 }
 
 inline static u32 make_tile_w1(u32 tile, u32 pal_ct, u32 maskt, s32 shiftt, u32 cs, u32 masks, s32 shifts)
@@ -210,7 +210,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
   }
   tex_off = *pTexOff;
   tmem = *pTmem;
-  if (rec->flags & 0x02000000U)
+  if (rec->flags & F5_TEX_FLAG_WRAP_S)
   {
     clamp_s = (rec->flags >> 23) & 1;
     lvl = (((s32) rec->w) >> shift) - 1;
@@ -227,7 +227,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
     clamp_s = 2;
     mask_s = 0;
   }
-  if (rec->flags & 0x01000000U)
+  if (rec->flags & F5_TEX_FLAG_WRAP_T)
   {
     clamp_t = (rec->flags >> 22) & 1;
     lvl = (((s32) rec->h) >> shift) - 1;
@@ -246,36 +246,36 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
   }
   if (startLvl != 0)
   {
-    if (rec->flags & 0x08000000U)
+    if (rec->flags & F5_TEX_FLAG_AUX_ALPHA_I4)
     {
       goto case4_body;
     }
-    if (rec->flags & 0x04000000U)
+    if (rec->flags & F5_TEX_FLAG_AUX_ALPHA_I8)
     {
       goto case5_body;
     }
   }
-  switch (rec->flags & 7)
+  switch (rec->flags & F5_TEX_FMT_MASK)
   {
     case F5_TEX_FMT_CI4:
       if (loadPal != 0)
     {
       if (cur >= (TexSubdlGfx *)(*wm))
       {
-        cur->words.w0 = 0xB5000000U;
+        cur->words.w0 = F5_G_JUMP_CHUNK;
         cur->words.w1 = 0;
         cur = dl_chunk_new(wm);
       }
       ;
       {
         TexSubdlGfx *_g = cur++;
-        _g->words.w0 = 0xE6000000U;
+        _g->words.w0 = G_RDPLOADSYNC;
         _g->words.w1 = 0;
       }
       ;
       if (cur >= (TexSubdlGfx *)(*wm))
       {
-        cur->words.w0 = 0xB5000000U;
+        cur->words.w0 = F5_G_JUMP_CHUNK;
         cur->words.w1 = 0;
         cur = dl_chunk_new(wm);
       }
@@ -288,20 +288,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
       ;
       if (cur >= (TexSubdlGfx *)(*wm))
       {
-        cur->words.w0 = 0xB5000000U;
+        cur->words.w0 = F5_G_JUMP_CHUNK;
         cur->words.w1 = 0;
         cur = dl_chunk_new(wm);
       }
       ;
       {
         TexSubdlGfx *_g = cur++;
-        _g->words.w0 = 0xE8000000U;
+        _g->words.w0 = G_RDPTILESYNC;
         _g->words.w1 = 0;
       }
       ;
       if (cur >= (TexSubdlGfx *)(*wm))
       {
-        cur->words.w0 = 0xB5000000U;
+        cur->words.w0 = F5_G_JUMP_CHUNK;
         cur->words.w1 = 0;
         cur = dl_chunk_new(wm);
       }
@@ -309,32 +309,32 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
       {
         TexSubdlGfx *_g = cur++;
         _g->words.w0 = 0xF50001F0U;
-        _g->words.w1 = 0x07000000U;
+        _g->words.w1 = F5_G_DL_BRANCH;
       }
       ;
       if (cur >= (TexSubdlGfx *)(*wm))
       {
-        cur->words.w0 = 0xB5000000U;
+        cur->words.w0 = F5_G_JUMP_CHUNK;
         cur->words.w1 = 0;
         cur = dl_chunk_new(wm);
       }
       ;
       {
         TexSubdlGfx *_g = cur++;
-        _g->words.w0 = 0xF0000000U;
+        _g->words.w0 = G_LOADTLUT;
         _g->words.w1 = 0x0703C000U;
       }
       ;
       if (cur >= (TexSubdlGfx *)(*wm))
       {
-        cur->words.w0 = 0xB5000000U;
+        cur->words.w0 = F5_G_JUMP_CHUNK;
         cur->words.w1 = 0;
         cur = dl_chunk_new(wm);
       }
       ;
       {
         TexSubdlGfx *_g = cur++;
-        _g->words.w0 = 0xBA001001U;
+        _g->words.w0 = F5_G_SOMH_TEXTLUT;
         _g->words.w1 = 0x8000U;
       }
       ;
@@ -342,29 +342,29 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
       w = ((((s32) rec->w) >> shift) + 0xF) & 0xFFF0;
       h = ((s32) rec->h) >> shift;
       w_orig = ((s32) rec->w) >> shift;
-      if (rec->flags & 0x400)
+      if (rec->flags & F5_TEX_FLAG_LOD_DETAIL)
     {
       TexSubdlGfx *_g;
       if (cur >= (TexSubdlGfx *)(*wm))
       {
-        cur->words.w0 = 0xB5000000U;
+        cur->words.w0 = F5_G_JUMP_CHUNK;
         cur->words.w1 = 0;
         cur = dl_chunk_new(wm);
       }
       ;
       _g = cur++;
       _g->words.w0 = (0xF5400000U | (((w >> 4) & 0x1FF) << 9)) | (tmem & 0x1FF);
-      _g->words.w1 = ((((((startLvl & 7) << 24) | 0xF00000U) | ((mask_t & 0xF) << 14)) | (((rec->flags & 0x01000000U) ? (0xF) : (0)) << 10)) | ((mask_s & 0xF) << 4)) | ((rec->flags & 0x02000000U) ? (0xF) : (0));
+      _g->words.w1 = ((((((startLvl & 7) << 24) | 0xF00000U) | ((mask_t & 0xF) << 14)) | (((rec->flags & F5_TEX_FLAG_WRAP_T) ? (0xF) : (0)) << 10)) | ((mask_s & 0xF) << 4)) | ((rec->flags & F5_TEX_FLAG_WRAP_S) ? (0xF) : (0));
       if (cur >= (TexSubdlGfx *)(*wm))
       {
-        cur->words.w0 = 0xB5000000U;
+        cur->words.w0 = F5_G_JUMP_CHUNK;
         cur->words.w1 = 0;
         cur = dl_chunk_new(wm);
       }
       ;
       {
         TexSubdlGfx *_g = cur++;
-        _g->words.w0 = 0xF2000000U;
+        _g->words.w0 = G_SETTILESIZE;
         _g->words.w1 = (((startLvl & 7) << 24) | ((((w - 1) * 4) & 0xFFF) << 12)) | (((h - 1) * 4) & 0xFFF);
       }
       ;
@@ -378,20 +378,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         TexSubdlGfx *_g;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
         ;
         {
           TexSubdlGfx *_g = cur++;
-          _g->words.w0 = 0xE6000000U;
+          _g->words.w0 = G_RDPLOADSYNC;
           _g->words.w1 = 0;
         }
         ;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -404,7 +404,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         ;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -417,7 +417,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         ;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -425,18 +425,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         {
           TexSubdlGfx *_g = cur++;
           s32 _c;
-          _g->words.w0 = 0xF3000000U;
+          _g->words.w0 = G_LOADBLOCK;
           _c = (((s32) (w * h)) >> 2) - 1;
           if (_c >= 0x800)
           {
             _c = 0x7FF;
           }
-          _g->words.w1 = ((_c & 0xFFF) << 12) | 0x07000000U;
+          _g->words.w1 = ((_c & 0xFFF) << 12) | F5_G_DL_BRANCH;
         }
         ;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -452,7 +452,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         }
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -460,7 +460,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         rec->dl_ptr = (F5Ptr32)(u32)cur;
         {
           TexSubdlGfx *_g = cur++;
-          _g->words.w0 = 0xF2000000U;
+          _g->words.w0 = G_SETTILESIZE;
           _g->words.w1 = (((lvl & 7) << 24) | ((((w_orig - 1) * 4) & 0xFFF) << 12)) | (((h - 1) * 4) & 0xFFF);
         }
         ;
@@ -482,7 +482,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
       case4_body:
     h = ((s32) rec->h) >> shift;
 
-      if ((rec->flags & 0xC0000000U) && (!(rec->flags & 0x20000000U)))
+      if ((rec->flags & (F5_TEX_FLAG_HAS_ALPHA | F5_TEX_FLAG_CHROMA_KEY)) && (!(rec->flags & F5_TEX_FLAG_XLU_INTENSITY)))
     {
       w = ((((s32) rec->w) >> shift) + 7) & 0xFFF8;
       lvl = startLvl;
@@ -493,20 +493,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           TexSubdlGfx *_g;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
           ;
           {
             TexSubdlGfx *_g = cur++;
-            _g->words.w0 = 0xE6000000U;
+            _g->words.w0 = G_RDPLOADSYNC;
             _g->words.w1 = 0;
           }
           ;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -519,7 +519,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           ;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -532,7 +532,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           ;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -540,18 +540,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           {
             TexSubdlGfx *_g = cur++;
             s32 _c;
-            _g->words.w0 = 0xF3000000U;
+            _g->words.w0 = G_LOADBLOCK;
             _c = (((s32) (w * h)) >> 1) - 1;
             if (_c >= 0x800)
             {
               _c = 0x7FF;
             }
-            _g->words.w1 = ((_c & 0xFFF) << 12) | 0x07000000U;
+            _g->words.w1 = ((_c & 0xFFF) << 12) | F5_G_DL_BRANCH;
           }
           ;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -568,7 +568,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           }
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -576,7 +576,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           rec->dl_ptr = (F5Ptr32)(u32)cur;
           {
             TexSubdlGfx *_g = cur++;
-            _g->words.w0 = 0xF2000000U;
+            _g->words.w0 = G_SETTILESIZE;
             _g->words.w1 = (((lvl & 7) << 24) | ((((w - 1) * 4) & 0xFFF) << 12)) | (((h - 1) * 4) & 0xFFF);
           }
           ;
@@ -595,29 +595,29 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
     else
     {
       w = ((((s32) rec->w) >> shift) + 0xF) & 0xFFF0;
-      if (rec->flags & 0x400)
+      if (rec->flags & F5_TEX_FLAG_LOD_DETAIL)
       {
         TexSubdlGfx *_g;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
         ;
         _g = cur++;
         _g->words.w0 = (0xF5800000U | (((w >> 4) & 0x1FF) << 9)) | (tmem & 0x1FF);
-        _g->words.w1 = (((((startLvl & 7) << 24) | ((mask_t & 0xF) << 14)) | (((rec->flags & 0x01000000U) ? (0xF) : (0)) << 10)) | ((mask_s & 0xF) << 4)) | ((rec->flags & 0x02000000U) ? (0xF) : (0));
+        _g->words.w1 = (((((startLvl & 7) << 24) | ((mask_t & 0xF) << 14)) | (((rec->flags & F5_TEX_FLAG_WRAP_T) ? (0xF) : (0)) << 10)) | ((mask_s & 0xF) << 4)) | ((rec->flags & F5_TEX_FLAG_WRAP_S) ? (0xF) : (0));
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
         ;
         {
           TexSubdlGfx *_g = cur++;
-          _g->words.w0 = 0xF2000000U;
+          _g->words.w0 = G_SETTILESIZE;
           _g->words.w1 = (((startLvl & 7) << 24) | ((((w - 1) * 4) & 0xFFF) << 12)) | (((h - 1) * 4) & 0xFFF);
         }
         ;
@@ -631,20 +631,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           TexSubdlGfx *_g;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
           ;
           {
             TexSubdlGfx *_g = cur++;
-            _g->words.w0 = 0xE6000000U;
+            _g->words.w0 = G_RDPLOADSYNC;
             _g->words.w1 = 0;
           }
           ;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -657,7 +657,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           ;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -670,7 +670,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           ;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -678,18 +678,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           {
             TexSubdlGfx *_g = cur++;
             s32 _c;
-            _g->words.w0 = 0xF3000000U;
+            _g->words.w0 = G_LOADBLOCK;
             _c = (((s32) (w * h)) >> 2) - 1;
             if (_c >= 0x800)
             {
               _c = 0x7FF;
             }
-            _g->words.w1 = ((_c & 0xFFF) << 12) | 0x07000000U;
+            _g->words.w1 = ((_c & 0xFFF) << 12) | F5_G_DL_BRANCH;
           }
           ;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -706,7 +706,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           }
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -714,7 +714,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           rec->dl_ptr = (F5Ptr32)(u32)cur;
           {
             TexSubdlGfx *_g = cur++;
-            _g->words.w0 = 0xF2000000U;
+            _g->words.w0 = G_SETTILESIZE;
             _g->words.w1 = (((lvl & 7) << 24) | ((((w - 1) * 4) & 0xFFF) << 12)) | (((h - 1) * 4) & 0xFFF);
           }
           ;
@@ -734,13 +734,13 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
       {
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
         {
           TexSubdlGfx *_g = cur++;
-          _g->words.w0 = 0xBA001001U;
+          _g->words.w0 = F5_G_SOMH_TEXTLUT;
           _g->words.w1 = 0;
         }
       }
@@ -751,20 +751,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
     {
       if (cur >= (TexSubdlGfx *)(*wm))
       {
-        cur->words.w0 = 0xB5000000U;
+        cur->words.w0 = F5_G_JUMP_CHUNK;
         cur->words.w1 = 0;
         cur = dl_chunk_new(wm);
       }
       ;
       {
         TexSubdlGfx *_g = cur++;
-        _g->words.w0 = 0xE6000000U;
+        _g->words.w0 = G_RDPLOADSYNC;
         _g->words.w1 = 0;
       }
       ;
       if (cur >= (TexSubdlGfx *)(*wm))
       {
-        cur->words.w0 = 0xB5000000U;
+        cur->words.w0 = F5_G_JUMP_CHUNK;
         cur->words.w1 = 0;
         cur = dl_chunk_new(wm);
       }
@@ -777,20 +777,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
       ;
       if (cur >= (TexSubdlGfx *)(*wm))
       {
-        cur->words.w0 = 0xB5000000U;
+        cur->words.w0 = F5_G_JUMP_CHUNK;
         cur->words.w1 = 0;
         cur = dl_chunk_new(wm);
       }
       ;
       {
         TexSubdlGfx *_g = cur++;
-        _g->words.w0 = 0xE8000000U;
+        _g->words.w0 = G_RDPTILESYNC;
         _g->words.w1 = 0;
       }
       ;
       if (cur >= (TexSubdlGfx *)(*wm))
       {
-        cur->words.w0 = 0xB5000000U;
+        cur->words.w0 = F5_G_JUMP_CHUNK;
         cur->words.w1 = 0;
         cur = dl_chunk_new(wm);
       }
@@ -798,32 +798,32 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
       {
         TexSubdlGfx *_g = cur++;
         _g->words.w0 = 0xF5000100U;
-        _g->words.w1 = 0x07000000U;
+        _g->words.w1 = F5_G_DL_BRANCH;
       }
       ;
       if (cur >= (TexSubdlGfx *)(*wm))
       {
-        cur->words.w0 = 0xB5000000U;
+        cur->words.w0 = F5_G_JUMP_CHUNK;
         cur->words.w1 = 0;
         cur = dl_chunk_new(wm);
       }
       ;
       {
         TexSubdlGfx *_g = cur++;
-        _g->words.w0 = 0xF0000000U;
+        _g->words.w0 = G_LOADTLUT;
         _g->words.w1 = 0x073FC000U;
       }
       ;
       if (cur >= (TexSubdlGfx *)(*wm))
       {
-        cur->words.w0 = 0xB5000000U;
+        cur->words.w0 = F5_G_JUMP_CHUNK;
         cur->words.w1 = 0;
         cur = dl_chunk_new(wm);
       }
       ;
       {
         TexSubdlGfx *_g = cur++;
-        _g->words.w0 = 0xBA001001U;
+        _g->words.w0 = F5_G_SOMH_TEXTLUT;
         _g->words.w1 = 0x8000U;
       }
       ;
@@ -838,20 +838,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         TexSubdlGfx *_g;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
         ;
         {
           TexSubdlGfx *_g = cur++;
-          _g->words.w0 = 0xE6000000U;
+          _g->words.w0 = G_RDPLOADSYNC;
           _g->words.w1 = 0;
         }
         ;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -864,7 +864,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         ;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -877,7 +877,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         ;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -885,18 +885,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         {
           TexSubdlGfx *_g = cur++;
           s32 _c;
-          _g->words.w0 = 0xF3000000U;
+          _g->words.w0 = G_LOADBLOCK;
           _c = (((s32) (w * h)) >> 1) - 1;
           if (_c >= 0x800)
           {
             _c = 0x7FF;
           }
-          _g->words.w1 = ((_c & 0xFFF) << 12) | 0x07000000U;
+          _g->words.w1 = ((_c & 0xFFF) << 12) | F5_G_DL_BRANCH;
         }
         ;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -913,7 +913,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         }
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -921,7 +921,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         rec->dl_ptr = (F5Ptr32)(u32)cur;
         {
           TexSubdlGfx *_g = cur++;
-          _g->words.w0 = 0xF2000000U;
+          _g->words.w0 = G_SETTILESIZE;
           _g->words.w1 = (((lvl & 7) << 24) | ((((w - 1) * 4) & 0xFFF) << 12)) | (((h - 1) * 4) & 0xFFF);
         }
         ;
@@ -942,7 +942,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
       case5_body:
     h = ((s32) rec->h) >> shift;
 
-      if ((rec->flags & 0xC0000000U) && (!(rec->flags & 0x20000000U)))
+      if ((rec->flags & (F5_TEX_FLAG_HAS_ALPHA | F5_TEX_FLAG_CHROMA_KEY)) && (!(rec->flags & F5_TEX_FLAG_XLU_INTENSITY)))
     {
       w = ((((s32) rec->w) >> shift) + 3) & 0xFFFC;
       lvl = startLvl;
@@ -953,20 +953,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           TexSubdlGfx *_g;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
           ;
           {
             TexSubdlGfx *_g = cur++;
-            _g->words.w0 = 0xE6000000U;
+            _g->words.w0 = G_RDPLOADSYNC;
             _g->words.w1 = 0;
           }
           ;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -979,7 +979,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           ;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -992,7 +992,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           ;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -1000,18 +1000,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           {
             TexSubdlGfx *_g = cur++;
             s32 _c;
-            _g->words.w0 = 0xF3000000U;
+            _g->words.w0 = G_LOADBLOCK;
             _c = (w * h) - 1;
             if (_c >= 0x800)
             {
               _c = 0x7FF;
             }
-            _g->words.w1 = ((_c & 0xFFF) << 12) | 0x07000000U;
+            _g->words.w1 = ((_c & 0xFFF) << 12) | F5_G_DL_BRANCH;
           }
           ;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -1026,7 +1026,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           }
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -1034,7 +1034,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           rec->dl_ptr = (F5Ptr32)(u32)cur;
           {
             TexSubdlGfx *_g = cur++;
-            _g->words.w0 = 0xF2000000U;
+            _g->words.w0 = G_SETTILESIZE;
             _g->words.w1 = (((lvl & 7) << 24) | ((((w - 1) * 4) & 0xFFF) << 12)) | (((h - 1) * 4) & 0xFFF);
           }
           ;
@@ -1061,20 +1061,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           TexSubdlGfx *_g;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
           ;
           {
             TexSubdlGfx *_g = cur++;
-            _g->words.w0 = 0xE6000000U;
+            _g->words.w0 = G_RDPLOADSYNC;
             _g->words.w1 = 0;
           }
           ;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -1087,7 +1087,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           ;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -1100,7 +1100,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           ;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -1108,18 +1108,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           {
             TexSubdlGfx *_g = cur++;
             s32 _c;
-            _g->words.w0 = 0xF3000000U;
+            _g->words.w0 = G_LOADBLOCK;
             _c = (((s32) (w * h)) >> 1) - 1;
             if (_c >= 0x800)
             {
               _c = 0x7FF;
             }
-            _g->words.w1 = ((_c & 0xFFF) << 12) | 0x07000000U;
+            _g->words.w1 = ((_c & 0xFFF) << 12) | F5_G_DL_BRANCH;
           }
           ;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -1136,7 +1136,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           }
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -1144,7 +1144,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           rec->dl_ptr = (F5Ptr32)(u32)cur;
           {
             TexSubdlGfx *_g = cur++;
-            _g->words.w0 = 0xF2000000U;
+            _g->words.w0 = G_SETTILESIZE;
             _g->words.w1 = (((lvl & 7) << 24) | ((((w - 1) * 4) & 0xFFF) << 12)) | (((h - 1) * 4) & 0xFFF);
           }
           ;
@@ -1164,13 +1164,13 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
       {
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
         {
           TexSubdlGfx *_g = cur++;
-          _g->words.w0 = 0xBA001001U;
+          _g->words.w0 = F5_G_SOMH_TEXTLUT;
           _g->words.w1 = 0;
         }
       }
@@ -1179,29 +1179,29 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
     case F5_TEX_FMT_RGBA16:
       w = ((((s32) rec->w) >> shift) + 3) & 0xFFFC;
       h = ((s32) rec->h) >> shift;
-      if (rec->flags & 0x400)
+      if (rec->flags & F5_TEX_FLAG_LOD_DETAIL)
     {
       TexSubdlGfx *_g;
       if (cur >= (TexSubdlGfx *)(*wm))
       {
-        cur->words.w0 = 0xB5000000U;
+        cur->words.w0 = F5_G_JUMP_CHUNK;
         cur->words.w1 = 0;
         cur = dl_chunk_new(wm);
       }
       ;
       _g = cur++;
       _g->words.w0 = (0xF5100000U | (((w >> 2) & 0x1FF) << 9)) | (tmem & 0x1FF);
-      _g->words.w1 = (((((startLvl & 7) << 24) | ((mask_t & 0xF) << 14)) | (((rec->flags & 0x01000000U) ? (0xF) : (0)) << 10)) | ((mask_s & 0xF) << 4)) | ((rec->flags & 0x02000000U) ? (0xF) : (0));
+      _g->words.w1 = (((((startLvl & 7) << 24) | ((mask_t & 0xF) << 14)) | (((rec->flags & F5_TEX_FLAG_WRAP_T) ? (0xF) : (0)) << 10)) | ((mask_s & 0xF) << 4)) | ((rec->flags & F5_TEX_FLAG_WRAP_S) ? (0xF) : (0));
       if (cur >= (TexSubdlGfx *)(*wm))
       {
-        cur->words.w0 = 0xB5000000U;
+        cur->words.w0 = F5_G_JUMP_CHUNK;
         cur->words.w1 = 0;
         cur = dl_chunk_new(wm);
       }
       ;
       {
         TexSubdlGfx *_g = cur++;
-        _g->words.w0 = 0xF2000000U;
+        _g->words.w0 = G_SETTILESIZE;
         _g->words.w1 = (((startLvl & 7) << 24) | ((((w - 1) * 4) & 0xFFF) << 12)) | (((h - 1) * 4) & 0xFFF);
       }
       ;
@@ -1215,20 +1215,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         TexSubdlGfx *_g;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
         ;
         {
           TexSubdlGfx *_g = cur++;
-          _g->words.w0 = 0xE6000000U;
+          _g->words.w0 = G_RDPLOADSYNC;
           _g->words.w1 = 0;
         }
         ;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -1241,7 +1241,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         ;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -1254,7 +1254,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         ;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -1262,18 +1262,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         {
           TexSubdlGfx *_g = cur++;
           s32 _c;
-          _g->words.w0 = 0xF3000000U;
+          _g->words.w0 = G_LOADBLOCK;
           _c = (w * h) - 1;
           if (_c >= 0x800)
           {
             _c = 0x7FF;
           }
-          _g->words.w1 = ((_c & 0xFFF) << 12) | 0x07000000U;
+          _g->words.w1 = ((_c & 0xFFF) << 12) | F5_G_DL_BRANCH;
         }
         ;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -1288,7 +1288,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         }
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -1296,16 +1296,16 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         rec->dl_ptr = (F5Ptr32)(u32)cur;
         {
           TexSubdlGfx *_g = cur++;
-          _g->words.w0 = 0xF2000000U;
+          _g->words.w0 = G_SETTILESIZE;
           _g->words.w1 = (((lvl & 7) << 24) | ((((w - 1) * 4) & 0xFFF) << 12)) | (((h - 1) * 4) & 0xFFF);
         }
         ;
-        if (rec->flags & 0x20)
+        if (rec->flags & F5_TEX_FLAG_DUAL_TILE)
         {
           TexSubdlGfx *_g;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -1320,14 +1320,14 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           }
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
           ;
           {
             TexSubdlGfx *_g = cur++;
-            _g->words.w0 = 0xF2000000U;
+            _g->words.w0 = G_SETTILESIZE;
             _g->words.w1 = (0x01000000U | ((((w - 1) * 4) & 0xFFF) << 12)) | (((h - 1) * 4) & 0xFFF);
           }
           ;
@@ -1347,13 +1347,13 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
       {
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
         {
           TexSubdlGfx *_g = cur++;
-          _g->words.w0 = 0xBA001001U;
+          _g->words.w0 = F5_G_SOMH_TEXTLUT;
           _g->words.w1 = 0;
         }
       }
@@ -1370,20 +1370,20 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         TexSubdlGfx *_g;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
         ;
         {
           TexSubdlGfx *_g = cur++;
-          _g->words.w0 = 0xE6000000U;
+          _g->words.w0 = G_RDPLOADSYNC;
           _g->words.w1 = 0;
         }
         ;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -1396,7 +1396,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         ;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -1409,7 +1409,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         ;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -1417,18 +1417,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         {
           TexSubdlGfx *_g = cur++;
           s32 _c;
-          _g->words.w0 = 0xF3000000U;
+          _g->words.w0 = G_LOADBLOCK;
           _c = (w * h) - 1;
           if (_c >= 0x800)
           {
             _c = 0x7FF;
           }
-          _g->words.w1 = ((_c & 0xFFF) << 12) | 0x07000000U;
+          _g->words.w1 = ((_c & 0xFFF) << 12) | F5_G_DL_BRANCH;
         }
         ;
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -1443,7 +1443,7 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         }
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
@@ -1451,16 +1451,16 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
         rec->dl_ptr = (F5Ptr32)(u32)cur;
         {
           TexSubdlGfx *_g = cur++;
-          _g->words.w0 = 0xF2000000U;
+          _g->words.w0 = G_SETTILESIZE;
           _g->words.w1 = (((lvl & 7) << 24) | ((((w - 1) * 4) & 0xFFF) << 12)) | (((h - 1) * 4) & 0xFFF);
         }
         ;
-        if (rec->flags & 0x20)
+        if (rec->flags & F5_TEX_FLAG_DUAL_TILE)
         {
           TexSubdlGfx *_g;
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
@@ -1475,14 +1475,14 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           }
           if (cur >= (TexSubdlGfx *)(*wm))
           {
-            cur->words.w0 = 0xB5000000U;
+            cur->words.w0 = F5_G_JUMP_CHUNK;
             cur->words.w1 = 0;
             cur = dl_chunk_new(wm);
           }
           ;
           {
             TexSubdlGfx *_g = cur++;
-            _g->words.w0 = 0xF2000000U;
+            _g->words.w0 = G_SETTILESIZE;
             _g->words.w1 = (0x01000000U | ((((w - 1) * 4) & 0xFFF) << 12)) | (((h - 1) * 4) & 0xFFF);
           }
           ;
@@ -1502,13 +1502,13 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
       {
         if (cur >= (TexSubdlGfx *)(*wm))
         {
-          cur->words.w0 = 0xB5000000U;
+          cur->words.w0 = F5_G_JUMP_CHUNK;
           cur->words.w1 = 0;
           cur = dl_chunk_new(wm);
         }
         {
           TexSubdlGfx *_g = cur++;
-          _g->words.w0 = 0xBA001001U;
+          _g->words.w0 = F5_G_SOMH_TEXTLUT;
           _g->words.w1 = 0;
         }
       }
@@ -1561,15 +1561,15 @@ u32 dl_timg_texture_load_commands_emit(u32 dl, InstRec *rec, s32 mip, u32 start_
     tex_off = *tex_off_p;
     tmem_off = *tmem;
     if (start_lv != 0) {
-        if (rec->flags & 0x08000000) {
+        if (rec->flags & F5_TEX_FLAG_AUX_ALPHA_I4) {
             goto do_case4;
         }
-        if (rec->flags & 0x04000000) {
+        if (rec->flags & F5_TEX_FLAG_AUX_ALPHA_I8) {
             goto do_case5;
         }
     }
 
-    switch (rec->flags & 7) {
+    switch (rec->flags & F5_TEX_FMT_MASK) {
     case F5_TEX_FMT_CI4:
         if (load_pal != 0) {
             dl = skip_dl(dl, dl_end, 1);
@@ -1590,7 +1590,7 @@ u32 dl_timg_texture_load_commands_emit(u32 dl, InstRec *rec, s32 mip, u32 start_
         }
         stride = (((s32)rec->w >> mip) + 0xF) & 0xFFF0;
         h = ((s32)rec->h >> mip) & 0xFFFF;
-        if (rec->flags & 0x400) {
+        if (rec->flags & F5_TEX_FLAG_LOD_DETAIL) {
             dl = skip_dl(dl, dl_end, 2);
         }
         for (lv = start_lv; lv < (u32)(rec->fmt + start_lv); lv++) {
@@ -1608,7 +1608,7 @@ u32 dl_timg_texture_load_commands_emit(u32 dl, InstRec *rec, s32 mip, u32 start_
     case F5_TEX_FMT_I4:
     do_case4:
         h = ((s32)rec->h >> mip) & 0xFFFF;
-        if ((rec->flags & 0xC0000000) && !(rec->flags & 0x20000000)) {
+        if ((rec->flags & (F5_TEX_FLAG_HAS_ALPHA | F5_TEX_FLAG_CHROMA_KEY)) && !(rec->flags & F5_TEX_FLAG_XLU_INTENSITY)) {
             stride = (((s32)rec->w >> mip) + 7) & 0xFFF8;
             for (lv = start_lv; lv < (u32)(rec->fmt + start_lv); lv++) {
                 dl = skip_dl(dl, dl_end, 2);
@@ -1620,7 +1620,7 @@ u32 dl_timg_texture_load_commands_emit(u32 dl, InstRec *rec, s32 mip, u32 start_
                 h = (h >> 1) & 0xFFFF;
             }
         } else {
-            if (rec->flags & 0x400) {
+            if (rec->flags & F5_TEX_FLAG_LOD_DETAIL) {
                 dl = skip_dl(dl, dl_end, 2);
             }
             stride = (((s32)rec->w >> mip) + 0xF) & 0xFFF0;
@@ -1708,7 +1708,7 @@ u32 dl_timg_texture_load_commands_emit(u32 dl, InstRec *rec, s32 mip, u32 start_
     case F5_TEX_FMT_RGBA16:
         stride = (((s32)rec->w >> mip) + 3) & 0xFFFC;
         h = ((s32)rec->h >> mip) & 0xFFFF;
-        if (rec->flags & 0x400) {
+        if (rec->flags & F5_TEX_FLAG_LOD_DETAIL) {
             dl = skip_dl(dl, dl_end, 2);
         }
         for (lv = start_lv; lv < (u32)(rec->fmt + start_lv); lv++) {
@@ -1733,7 +1733,7 @@ u32 dl_timg_texture_load_commands_emit(u32 dl, InstRec *rec, s32 mip, u32 start_
             dl = skip_dl(dl, dl_end, 2);
             EMIT_TIMG(dl, dl_end, 0xFD180000, tex_off);
             dl = skip_dl(dl, dl_end, 3);
-            if (rec->flags & 0x20) {
+            if (rec->flags & F5_TEX_FLAG_DUAL_TILE) {
                 dl = skip_dl(dl, dl_end, 2);
             }
             area = stride * h;
@@ -1792,7 +1792,7 @@ InstNode *coldtbl_find_instance(u16 rec_idx, s32 mode, u16 *head_idx_p, u8 force
                         tex_instance_chain_entries[slot].node_idx = (u16)(cur - (InstNode *)inst_node_pool_pp);
                         cur->pinned++;
                         rec = &((InstRec *)inst_rec_tbl)[rec_idx];
-                        if (g_coldtbl_tex_notify_ctx_ptr != 0 && (rec->flags & 0x20080)) {
+                        if (g_coldtbl_tex_notify_ctx_ptr != 0 && (rec->flags & (F5_TEX_FLAG_DYNAMIC_CACHE | F5_TEX_FLAG_NOTIFY_CB))) {
                             instance_row_store_and_notify(rec, &F5_PTR(u8, cur->block_ptr)[8], cur, 0, 1);
                         }
                     }
@@ -1827,7 +1827,7 @@ void coldtbl_reclaim_one(void) {
     }
     if (best != 0) {
         InstRec *rec = &((InstRec *)inst_rec_tbl)[best->rec_idx];
-        if (rec->flags & 0x20000) {
+        if (rec->flags & F5_TEX_FLAG_DYNAMIC_CACHE) {
             rec->u_name.cached_view.cached_ptr = 0;
         }
         free_list_pair_unlink(F5_PTR(void, best->block_ptr));
@@ -1917,7 +1917,7 @@ InstNode *inst_bucket_insert(u16 rec_idx, s32 mode, u16 *head_idx_p, u8 force_pi
         node->tex_state = tex_state_id_edc;
         node->accum_w_save = dl_tex_blend_mode;
         rec = &((InstRec *)inst_rec_tbl)[rec_idx];
-        if (g_coldtbl_tex_notify_ctx_ptr != 0 && (rec->flags & 0x20080)) {
+        if (g_coldtbl_tex_notify_ctx_ptr != 0 && (rec->flags & (F5_TEX_FLAG_DYNAMIC_CACHE | F5_TEX_FLAG_NOTIFY_CB))) {
             instance_row_store_and_notify(rec, &F5_PTR(u8, node->block_ptr)[8], node, 0, node->pinned == 1);
         }
     }
@@ -1942,21 +1942,21 @@ Gfx *dl_instance_material_state_emit(Gfx *pGfxCur, u16 instIdxWord, s32 instKeyB
     if (stateModeWord == 0) {
         InstRec *rec = &((InstRec *)inst_rec_tbl)[instIdxWord];
         if (pGfxCur >= (Gfx *)*ppGfxLimit) {
-            pGfxCur->words.dl_cmd_word = 0xB5000000U;
+            pGfxCur->words.dl_cmd_word = F5_G_JUMP_CHUNK;
             pGfxCur->words.dl_arg_word = 0;
             pGfxCur = dl_chunk_new(ppGfxLimit);
         }
-        if (rec->flags & 0x8000) {
+        if (rec->flags & F5_TEX_FLAG_MAT_TINT) {
             {
                 Gfx *_g = pGfxCur++;
-                _g->words.dl_cmd_word = 0xBC0005A8U;
+                _g->words.dl_cmd_word = F5_MW_POST_LIGHT_TINT;
                 _g->words.dl_arg_word = (rec->p0 << 24) | (rec->p1 << 16) | (rec->p2 << 8) | 0xFF;
             }
             g_dl_modrgba_reset_latch = 1;
         } else if (g_dl_modrgba_reset_latch != 0) {
             {
                 Gfx *_g = pGfxCur++;
-                _g->words.dl_cmd_word = 0xBC0005A8U;
+                _g->words.dl_cmd_word = F5_MW_POST_LIGHT_TINT;
                 _g->words.dl_arg_word = -1;
             }
             g_dl_modrgba_reset_latch = 0;
@@ -1964,7 +1964,7 @@ Gfx *dl_instance_material_state_emit(Gfx *pGfxCur, u16 instIdxWord, s32 instKeyB
 
         if (g_dl_tex_cur_fmt != rec->fmt) {
             if (pGfxCur >= (Gfx *)*ppGfxLimit) {
-                pGfxCur->words.dl_cmd_word = 0xB5000000U;
+                pGfxCur->words.dl_cmd_word = F5_G_JUMP_CHUNK;
                 pGfxCur->words.dl_arg_word = 0;
                 pGfxCur = dl_chunk_new(ppGfxLimit);
             }
@@ -1976,28 +1976,28 @@ Gfx *dl_instance_material_state_emit(Gfx *pGfxCur, u16 instIdxWord, s32 instKeyB
             g_dl_tex_cur_fmt = rec->fmt;
         }
 
-        if (rec->flags & 0x40) {
+        if (rec->flags & F5_TEX_FLAG_ENVMAP) {
             if (pGfxCur >= (Gfx *)*ppGfxLimit) {
-                pGfxCur->words.dl_cmd_word = 0xB5000000U;
+                pGfxCur->words.dl_cmd_word = F5_G_JUMP_CHUNK;
                 pGfxCur->words.dl_arg_word = 0;
                 pGfxCur = dl_chunk_new(ppGfxLimit);
             }
             {
                 Gfx *_g = pGfxCur++;
-                _g->words.dl_cmd_word = 0xBC0000ECU;
+                _g->words.dl_cmd_word = F5_MW_CALCST_SCALE;
                 _g->words.dl_arg_word = ((s32)((f32)rec->w * g_dl_tex_coord_scale * 32.0f) << 16) |
                          (s32)((f32)rec->h * g_dl_tex_coord_scale * 32.0f);
             }
         }
 
         if (pGfxCur >= (Gfx *)*ppGfxLimit) {
-            pGfxCur->words.dl_cmd_word = 0xB5000000U;
+            pGfxCur->words.dl_cmd_word = F5_G_JUMP_CHUNK;
             pGfxCur->words.dl_arg_word = 0;
             pGfxCur = dl_chunk_new(ppGfxLimit);
         }
         {
             Gfx *_g = pGfxCur++;
-            _g->words.dl_cmd_word = 0xBC00058CU;
+            _g->words.dl_cmd_word = F5_MW_PENDING_SUBDL;
             _g->words.dl_arg_word = (u32)inst->block_ptr;
         }
     } else {
@@ -2585,7 +2585,7 @@ u16 alloc_texture_records(u32 *pTexWordArr, u32 paletteWord, u16 texWidthWord, u
 
 #define DL_CHECK_END(cur, wm) \
     if ((cur) >= (Gfx *)*(wm)) { \
-        (cur)->words.dl_cmd_word = 0xB5000000U; \
+        (cur)->words.dl_cmd_word = F5_G_JUMP_CHUNK; \
         (cur)->words.dl_arg_word = 0; \
         (cur) = dl_chunk_new((wm)); \
     }
@@ -2605,31 +2605,31 @@ Gfx *tex_subdl_cmd_writer(Gfx *cur, u16 rec_idx, s32 mode, u8 *out_state, F5Ptr3
     u8 st;
 
     cur = tex_subdl_emitter(cur, rec, 0, 0, 1, &timgAddrOutWord, &texOffWord, wm);
-    if (rec->flags & 0x1C000000U) {
+    if (rec->flags & (F5_TEX_FLAG_AUX_LAYER | F5_TEX_FLAG_AUX_ALPHA_I4 | F5_TEX_FLAG_AUX_ALPHA_I8)) {
         cur = tex_subdl_emitter(cur, rec, rec->levels, 1, 0, &timgAddrOutWord, &texOffWord, wm);
     }
     DL_CHECK_END(cur, wm);
-    EMIT_GFX(cur, 0xBA000F00U, ((rec->flags & 0x100600U) != 0) << 16);
+    EMIT_GFX(cur, F5_G_SOMH_TEXTLOD, ((rec->flags & (F5_TEX_FLAG_MIPMAP | F5_TEX_FLAG_LOD_DETAIL | F5_TEX_FLAG_LOD_SHARPEN)) != 0) << 16);
     DL_CHECK_END(cur, wm);
-    if (rec->flags & 0x400U) {
-        cur->words.dl_cmd_word = 0xBA000D01U;
+    if (rec->flags & F5_TEX_FLAG_LOD_DETAIL) {
+        cur->words.dl_cmd_word = F5_G_SOMH_TEXTDETAIL;
         cur->words.dl_arg_word = 0x40000U;
-    } else if (rec->flags & 0x200U) {
-        cur->words.dl_cmd_word = 0xBA000D01U;
+    } else if (rec->flags & F5_TEX_FLAG_LOD_SHARPEN) {
+        cur->words.dl_cmd_word = F5_G_SOMH_TEXTDETAIL;
         cur->words.dl_arg_word = 0x20000U;
     } else {
-        cur->words.dl_cmd_word = 0xBA000D01U;
+        cur->words.dl_cmd_word = F5_G_SOMH_TEXTDETAIL;
         cur->words.dl_arg_word = 0;
     }
     cur++;
-    tbl_idx = ((rec->flags & 0x100400U) != 0) * 4;
-    if (rec->flags & 0xA0000000U) {
+    tbl_idx = ((rec->flags & (F5_TEX_FLAG_MIPMAP | F5_TEX_FLAG_LOD_DETAIL)) != 0) * 4;
+    if (rec->flags & (F5_TEX_FLAG_HAS_ALPHA | F5_TEX_FLAG_XLU_INTENSITY)) {
         tbl_idx = (tbl_idx | 2) & 0xFFFF;
     }
-    if (rec->flags & 0x10000000U) {
+    if (rec->flags & F5_TEX_FLAG_AUX_LAYER) {
         tbl_idx |= 0x10;
     }
-    if (rec->flags & 0x0C000000U) {
+    if (rec->flags & (F5_TEX_FLAG_AUX_ALPHA_I4 | F5_TEX_FLAG_AUX_ALPHA_I8)) {
         tbl_idx |= 0xA;
     }
     if (mode & 1) {
@@ -2639,16 +2639,16 @@ Gfx *tex_subdl_cmd_writer(Gfx *cur, u16 rec_idx, s32 mode, u8 *out_state, F5Ptr3
         tbl_idx |= 0x80;
     }
     DL_CHECK_END(cur, wm);
-    if (rec->flags & 0x40004000U) {
+    if (rec->flags & (F5_TEX_FLAG_CHROMA_KEY | F5_TEX_FLAG_ALPHA_CUT_LO)) {
         u32 lo;
-        EMIT_GFX(cur, 0xBA041E01U, 1);
+        EMIT_GFX(cur, F5_G_SOML_ALPHACOMPARE, 1);
         dl_tex_blend_mode = 1;
         tbl_idx |= 0x20;
         DL_CHECK_END(cur, wm);
-        lo = (rec->flags & 0x4000U) ? 0x3F : 0x80;
-        EMIT_GFX(cur, 0xF9000000U, lo);
+        lo = (rec->flags & F5_TEX_FLAG_ALPHA_CUT_LO) ? 0x3F : 0x80;
+        EMIT_GFX(cur, G_SETBLENDCOLOR, lo);
     } else {
-        EMIT_GFX(cur, 0xBA041E01U, 0);
+        EMIT_GFX(cur, F5_G_SOML_ALPHACOMPARE, 0);
         dl_tex_blend_mode = 0;
     }
     st = tex_subdl_cmd_writer_table[tbl_idx & 0x3F];
@@ -2656,10 +2656,10 @@ Gfx *tex_subdl_cmd_writer(Gfx *cur, u16 rec_idx, s32 mode, u8 *out_state, F5Ptr3
     if (!(tex_state_id_edc & 0x80)) {
         tex_state_id_edc = st;
         if ((st & 0x7F) != 2) {
-            if (rec->flags & 0x10000000U) {
+            if (rec->flags & F5_TEX_FLAG_AUX_LAYER) {
                 tbl_idx |= 0x40;
             }
-            if (rec->flags & 0x1C000000U) {
+            if (rec->flags & (F5_TEX_FLAG_AUX_LAYER | F5_TEX_FLAG_AUX_ALPHA_I4 | F5_TEX_FLAG_AUX_ALPHA_I8)) {
                 tex_state_id_edc = 2;
                 *out_state = 2;
             }
@@ -2670,7 +2670,7 @@ Gfx *tex_subdl_cmd_writer(Gfx *cur, u16 rec_idx, s32 mode, u8 *out_state, F5Ptr3
     DL_CHECK_END(cur, wm);
     cur->words = pair_table[tbl_idx].words;
     cur++;
-    cur->words.dl_cmd_word = 0xB8000000U;
+    cur->words.dl_cmd_word = G_ENDDL;
     cur->words.dl_arg_word = 0xFFFFFFFFU;
     return cur;
 }
@@ -2898,10 +2898,10 @@ void instance_row_store_and_notify(InstRec *rec, s32 val, u32 a2, u32 a3, u8 fla
     if ((F5_PTR_LOAD((&g_coldtbl_tex_notify_ctx_ptr), LatchObj))->msgq != 0) {
         osRecvMesg((F5_PTR_LOAD((&g_coldtbl_tex_notify_ctx_ptr), LatchObj))->msgq, 0, 1);
     }
-    if (rec->flags & 0x20000) {
+    if (rec->flags & F5_TEX_FLAG_DYNAMIC_CACHE) {
         rec->u_name.cached_view.cached_ptr = val;
     }
-    if (flag != 0 && (rec->flags & 0x80)) {
+    if (flag != 0 && (rec->flags & F5_TEX_FLAG_NOTIFY_CB)) {
         F5_FPTR_GET((F5_PTR_LOAD((&g_coldtbl_tex_notify_ctx_ptr), LatchObj))->cb, LatchObjCb)(a2, a3);
     }
     if ((F5_PTR_LOAD((&g_coldtbl_tex_notify_ctx_ptr), LatchObj))->msgq != 0) {
@@ -2991,7 +2991,7 @@ InstNode *inst_node_alloc_from_freelist_link_at_head(u16 slotIndexValue) {
 
 void coldtbl_evict_unlink(InstNode *node) {
     InstRec *rec = &((InstRec *)inst_rec_tbl)[node->rec_idx];
-    if (rec->flags & 0x20000) {
+    if (rec->flags & F5_TEX_FLAG_DYNAMIC_CACHE) {
         rec->u_name.cached_view.cached_ptr = 0;
     }
     free_list_pair_unlink(F5_PTR(void, node->block_ptr), rec);

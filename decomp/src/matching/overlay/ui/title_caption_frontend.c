@@ -410,10 +410,10 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                     u8 prev_sel;
                     input_ready = 1;
                     prev_sel = menu_ctx->sel_idx;
-                    if ((input_pressed_buttons(0) & 0xC00300) && menu_ctx->slot_action_codes[menu_ctx->sel_idx] == 4) {
+                    if ((input_pressed_buttons(0) & (F5_PAD_LEFT | F5_PAD_RIGHT)) && menu_ctx->slot_action_codes[menu_ctx->sel_idx] == 4) {
                         goto case_4_toggle;
                     }
-                    if (input_pressed_buttons(0) & 0x500500) {
+                    if (input_pressed_buttons(0) & (F5_PAD_RIGHT | F5_PAD_DOWN)) {
                         do {
                             if (++menu_ctx->sel_idx == menu_ctx->sel_count) {
                                 menu_ctx->sel_idx = 0;
@@ -422,7 +422,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                                  menu_ctx->slot_action_codes[menu_ctx->sel_idx] == 0 ||
                                  menu_ctx->slot_action_codes[menu_ctx->sel_idx] == 8);
                     }
-                    if (input_pressed_buttons(0) & 0xA00A00) {
+                    if (input_pressed_buttons(0) & (F5_PAD_LEFT | F5_PAD_UP)) {
                         do {
                             if ((u8)(--menu_ctx->sel_idx) == 0xFF) {
                                 menu_ctx->sel_idx = menu_ctx->sel_count - 1;
@@ -436,7 +436,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                         menu_ctx->anim_timer_a = 0.0f;
                         menu_ctx->anim_timer_b = 0.5f;
                     }
-                    if (input_pressed_buttons(0) & 0x4000) {
+                    if (input_pressed_buttons(0) & B_BUTTON) {
                         s32 back_action = menu_ctx->back_action_state;
                         if (back_action != menu_ctx->menu_state) {
                             pending_action = back_action;
@@ -447,7 +447,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                             goto apply_stream_rebind;
                         }
                     }
-                    if (input_pressed_buttons(0) & 0x9000) {
+                    if (input_pressed_buttons(0) & (A_BUTTON | START_BUTTON)) {
                         switch (menu_ctx->slot_action_codes[menu_ctx->sel_idx]) {
                         case TITLE_ACT_OPEN_CREDITS:
                             sndFXStartEx(0x1AA, 0x41, 0x40, 0);
@@ -707,7 +707,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                 if (menu_ctx->sel_idx == 0) {
                     s32 char_sel = title_name_letter_wheel_step(&sf.canvas_state, (void *)g_title_letter_wheel_handle, math_ease_in_out_quad(ease_t), 1, 1, 0);
                     if (((TitleLetterWheelHandle *)g_title_letter_wheel_handle)->wheel_angle_vel == 0.0f) {
-                        if (input_pressed_buttons(0) & 0x9000) {
+                        if (input_pressed_buttons(0) & (A_BUTTON | START_BUTTON)) {
                             if (char_cursor < 8U) {
                                 s32 idx = char_cursor;
                                 char_cursor = (idx + 1) & 0xFF;
@@ -718,7 +718,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                                 sndFXStartEx(0x2F5, 0x50, 0x40, 0);
                             }
                         }
-                        if (input_pressed_buttons(0) & 0x4000) {
+                        if (input_pressed_buttons(0) & B_BUTTON) {
                             if (char_cursor != 0) {
                                 sndFXStartEx(0x208, 0x37, 0x40, 0);
                                 char_cursor = (char_cursor - 1) & 0xFF;
@@ -889,21 +889,21 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                         }
                         break;
                     case TITLE_SLIDER_ADJUST:
-                        if (prev_vol1 != cfg[1] && !(input_held_buttons(0) & 0xC00300)) {
+                        if (prev_vol1 != cfg[1] && !(input_held_buttons(0) & (F5_PAD_LEFT | F5_PAD_RIGHT))) {
                             sndFXStartEx((rand_next() & 3) | 0x1F0, 0x7F, 0x40, 0);
                             prev_vol1 = cfg[1];
                         }
-                        if (prev_vol2 != cfg[2] && !(input_held_buttons(0) & 0xC00300) && snd_ch == -1) {
+                        if (prev_vol2 != cfg[2] && !(input_held_buttons(0) & (F5_PAD_LEFT | F5_PAD_RIGHT)) && snd_ch == -1) {
                             snd_ch = sndStreamAlloc(title_artwork_menu_table[(s16)(rand_next() % 3)], 0x2AF8, 0x80, audio_voice_volume_scale(0x50), 0x40, 0x40, 0, 0);
                             prev_vol2 = cfg[2];
                         }
-                        if (input_held_buttons(0) & 0x800200) {
+                        if (input_held_buttons(0) & F5_PAD_LEFT) {
                             if (cfg[sub4_chan] != 0) {
                                 cfg[sub4_chan]--;
                                 audio_master_volumes_apply();
                             }
                         }
-                        if (input_held_buttons(0) & 0x400100) {
+                        if (input_held_buttons(0) & F5_PAD_RIGHT) {
                             if (cfg[sub4_chan] < 0x7FU) {
                                 cfg[sub4_chan]++;
                                 audio_master_volumes_apply();
@@ -911,7 +911,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                         }
                         title_volume_slider_render(layer_pool_handle, fade_alpha, y_pos, cfg[sub4_chan]);
                         dispatch_title_menu_entry_labels(menu_ctx);
-                        if (input_pressed_buttons(0) & 0xD000) {
+                        if (input_pressed_buttons(0) & (A_BUTTON | B_BUTTON | START_BUTTON)) {
                             sndFXStartEx(0x1AA, 0x41, 0x40, 0);
                             fade_alpha = 0.0f;
                             sub4_phase = 3;
@@ -1556,7 +1556,7 @@ void title_letter_wheel_char_scale_set(CapMixerBlock *pEmitter, u8 channelIdxByt
   s32 i;
   s32 j;
   s32 idx;
-  angle = ((((f32) channelIdxByte) * 6.2831855f) / 29.0f) - 0.108330786f;
+  angle = ((((f32) channelIdxByte) * F5_TWO_PI_F) / 29.0f) - 0.108330786f;
   adv = (f32) caption_advance_for_char(((s32)((CaptionCtx *)chan4_driver_ctx_ptr)->font_obj_or_cap_entry_ptr), ((u8 *)g_title_letter_wheel_charset)[channelIdxByte]);
   vx = __cosf(angle) * 2.5f;
   vz = math_sin(angle) * 2.5f;
@@ -1616,12 +1616,12 @@ u8 title_name_letter_wheel_step(F5_PTR_CELL(void) *ppPrevSlotObj, TitleLetterWhe
     void *savedObjWord;
     startFlagWord = startFlagByte;
     if (startFlagWord != 0) {
-        if (input_held_buttons(0) & 0x400100) {
+        if (input_held_buttons(0) & F5_PAD_RIGHT) {
             pWheelCtx->wheel_angle_vel += 7.5f;
             if (pWheelCtx->wheel_angle_vel > 150.0f) {
                 pWheelCtx->wheel_angle_vel = 150.0f;
             }
-        } else if (input_held_buttons(0) & 0x800200) {
+        } else if (input_held_buttons(0) & F5_PAD_LEFT) {
             pWheelCtx->wheel_angle_vel -= 7.5f;
             if (pWheelCtx->wheel_angle_vel < -150.0f) {
                 pWheelCtx->wheel_angle_vel = -150.0f;
@@ -2043,7 +2043,7 @@ u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMe
       break;
 
     case SAVE_CAROUSEL_BROWSE:
-      if (input_pressed_buttons(0) & 0x800200)
+      if (input_pressed_buttons(0) & F5_PAD_LEFT)
     {
       pMenuCtx->anim_t = 0.0f;
       pMenuCtx->pend_or_phase.pend_flag = 1;
@@ -2051,7 +2051,7 @@ u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMe
       pMenuCtx->dir_or_holder.slot_dir = -1.0f;
       sndFXStartEx(0x16E, 0x41, 0x40, 0);
     }
-      if (input_pressed_buttons(0) & 0x400100)
+      if (input_pressed_buttons(0) & F5_PAD_RIGHT)
     {
       pMenuCtx->anim_t = 0.0f;
       pMenuCtx->pend_or_phase.pend_flag = 1;
@@ -2059,7 +2059,7 @@ u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMe
       pMenuCtx->dir_or_holder.slot_dir = 1.0f;
       sndFXStartEx(0x16E, 0x41, 0x40, 0);
     }
-      if (input_pressed_buttons(0) & 0x4000)
+      if (input_pressed_buttons(0) & B_BUTTON)
     {
       pMenuCtx->anim_t = 0.0f;
       pMenuCtx->state_code = 1;
@@ -2157,7 +2157,7 @@ u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMe
       ch = title_name_letter_wheel_step(F5_PTR(void, captionHandleWord), (void *)g_title_letter_wheel_handle, 1.0f, 1, 1, letterRotMtx);
       if (((HandleObj *)g_title_letter_wheel_handle)->wheel_angle_vel == 0.0f)
       {
-        if (input_pressed_buttons(0) & 0x9000)
+        if (input_pressed_buttons(0) & (A_BUTTON | START_BUTTON))
         {
           if (pMenuCtx->name_len < 3)
           {
@@ -2170,7 +2170,7 @@ u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMe
             sndFXStartEx(0x2F5, 0x50, 0x40, 0);
           }
         }
-        if (input_pressed_buttons(0) & 0x4000)
+        if (input_pressed_buttons(0) & B_BUTTON)
         {
           if (pMenuCtx->name_len != 0)
           {
@@ -2577,7 +2577,7 @@ void title_save_slot_backdrops_update(TitleAnimArgU *pAnimCtxU) {
         }
         slot = (pAnimCtx->backdrop_cursor_s32 + i) % 3;
         val = (f32)(i == 0 ? pAnimCtx->fade_alpha_a_byte : pAnimCtx->fade_alpha_b_byte);
-        val *= (f32)pAnimCtx->alpha_scale_byte * 0.00390625f;
+        val *= (f32)pAnimCtx->alpha_scale_byte * F5_INV_FX8_F;
         val *= pAnimCtx->layer_alpha_arr[slot];
         layer = F5_PTR(TitleBackdropLayerRgba, pAnimCtx->backdrop_layer_arr[slot]);
         layer->color_r = 0xFF;

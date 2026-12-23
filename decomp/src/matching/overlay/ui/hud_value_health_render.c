@@ -1520,7 +1520,7 @@ void hud_value_text_render(InGameHudCtx *pHudCtx, InGameHudCtx *pNodeList, s32 a
     }
     switch (id) {
     case SITHWEAPON_WHIP:
-        if (!((F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing))->flags2U.flags2 & 0x40000000)) {
+        if (!((F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing))->flags2U.flags2 & SITH_AF_ELECTRICWHIP)) {
             break;
         }
     case SITHWEAPON_TOKAREV:
@@ -1925,11 +1925,11 @@ void hud_health_endurance_update(InGameHudCtx *pHudCtx, void *pHudRenderCtx) {
     }
 
     underwater = 0;
-    if (F5_PTR(u16, act->inSector.pInSector) != NULL && (*F5_PTR(u16, act->inSector.pInSector) & 2) && !(act->flagsU.flags & 0x200)) {
+    if (F5_PTR(u16, act->inSector.pInSector) != NULL && (*F5_PTR(u16, act->inSector.pInSector) & 2) && !(act->flagsU.flags & SITH_TF_DYING)) {
         underwater = 1;
     }
     special1 = 0;
-    if ((act->flags3U.flags3 & 0x02000000) || act->moveStatusU.moveStatus == 0x46 || act->moveStatusU.moveStatus == 0x47 || act->moveStatusU.moveStatus == 0x48 || act->moveStatusU.moveStatus == 0x49) {
+    if ((act->flags3U.flags3 & SITH_PF_RAFT) || act->moveStatusU.moveStatus == SITHPLAYERMOVE_RAFT_BOARDING || act->moveStatusU.moveStatus == SITHPLAYERMOVE_RAFT_UNBOARDING_LEFT || act->moveStatusU.moveStatus == SITHPLAYERMOVE_RAFT_UNBOARDING_RIGHT || act->moveStatusU.moveStatus == SITHPLAYERMOVE_RAFT_UNBOARD_START) {
         special1 = 1;
     }
     special2 = 0;
@@ -2066,7 +2066,7 @@ void hud_health_bar_nodes_render(InGameHudCtx *pHudCtx, InGameHudCtx *pNodeList,
         pHudCtx->prev_health = healthLevelWord;
     }
     n = ((Rs3dLoHudHealthNode *)&pHudCtx->layers[0]);
-    if (pHealthState->flags2U.flags2 & 0x2000) {
+    if (pHealthState->flags2U.flags2 & SITH_AF_POISONED) {
         n->pulse_alpha = (u8)(u32)(((math_sin(time_accum_f * 5.0f) * 127.0f) + 128.0f) * scale);
         n->seg_count = 2;
     } else {

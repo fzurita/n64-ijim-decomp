@@ -394,7 +394,7 @@ void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 
         states = F5_PTR(Rs3dLoParticleState, sys->states);
         chunk = F5_PTR(Rs3dLoParticleChunk, sys->chunks);
         for (i = 0; i < 32; i++) {
-            f32 angle = (f32)rand_next() * 0.00003051f * 360.0f * 0.017453292f;
+            f32 angle = (f32)rand_next() * 0.00003051f * 360.0f * F5_DEG2RAD_F;
             f32 partSpeed = ((f32)rand_next() * 0.00003051f * 45.0f) + 175.0f;
             chunk->vels[i].vx = (s16)(s32)(math_sin(angle) * partSpeed);
             chunk->vels[i].vy = (s16)(s32)(__cosf(angle) * partSpeed);

@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: __osSpDeviceBusy (legacy: __osSpDeviceBusy) @ 0x40041340 (44 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/io/sp.c (BUILD_VERSION=9) */
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -579,7 +580,7 @@ extern s32 __osAiDeviceBusy(void);
 extern int __osDpDeviceBusy(void);
 #ident "$Revision: 1.17 $"
 int __osSpDeviceBusy(void) {
-    register u32 stat = (*(vu32*)((u32)((0x04040000 + 0x10))|0xA0000000));
+    register u32 stat = (*(vu32*)((u32)((SP_BASE_REG + 0x10))|K1BASE));
     if (stat & ((1 << 2) | (1 << 3) | (1 << 4))) {
         return 1;
     } else {

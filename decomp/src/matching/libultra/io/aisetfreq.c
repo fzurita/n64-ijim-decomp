@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: osAiSetFrequency @ 0x4003ae50 (352 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/io/aisetfreq.c (BUILD_VERSION=6) */
 #define osViClock vi_period_seed_w
 typedef unsigned char u8;
@@ -569,9 +570,9 @@ s32 osAiSetFrequency(u32 frequency) {
     if (bitRate > 16) {
         bitRate = 16;
     }
-    (*(vu32*)((u32)((0x04500000 + 0x10))|0xA0000000)=(u32)(dacRate - 1));
-    (*(vu32*)((u32)((0x04500000 + 0x14))|0xA0000000)=(u32)(bitRate - 1));
-    (*(vu32*)((u32)((0x04500000 + 0x08))|0xA0000000)=(u32)(1));
+    (*(vu32*)((u32)((AI_BASE_REG + 0x10))|K1BASE)=(u32)(dacRate - 1));
+    (*(vu32*)((u32)((AI_BASE_REG + 0x14))|K1BASE)=(u32)(bitRate - 1));
+    (*(vu32*)((u32)((AI_BASE_REG + 0x08))|K1BASE)=(u32)(1));
     return osViClock / (s32)dacRate;
 }
 

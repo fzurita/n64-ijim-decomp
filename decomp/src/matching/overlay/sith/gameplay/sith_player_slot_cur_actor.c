@@ -49,7 +49,7 @@ f32 sithCogFunctionThing_GetInventoryMinimum(s32 unusedSender, s32 slotIndex, vo
 /* --- member 2: sithCogFunctionThing_GetInventory --- */
 
 f32 sithCogFunctionThing_GetInventory(s32 unusedSender, u32 slotIndex, SithThing *pPlayerThing) {
-    if (pPlayerThing != NULL && pPlayerThing->type == 0xA) {
+    if (pPlayerThing != NULL && pPlayerThing->type == SITH_THING_PLAYER) {
         if (slotIndex < 0x80U) {
             return (f32)sithInventory_GetInventory(slotIndex);
         }
@@ -163,7 +163,7 @@ s32 sithCogFunction_GetCurWeapon(s32 unusedSender, void *pPlayerThing) {
 
 void sithCogFunction_DeselectWeaponWait(SithCogWaitRecord *state_ctx, SithThing *msg_ptr)
 {
-  if (((msg_ptr != NULL) && (msg_ptr->type == 10)) && (msg_ptr->curWeaponID != 0))
+  if (((msg_ptr != NULL) && (msg_ptr->type == SITH_THING_PLAYER)) && (msg_ptr->curWeaponID != SITHWEAPON_NO_WEAPON))
   {
     state_ctx->wait_mode = 9;
     state_ctx->target_ptr = (s32)msg_ptr;
@@ -237,7 +237,7 @@ void sithCogFunctionPlayer_SetInvDisabled(u32 unusedSender, u8 evt_payload, int 
 /* --- member 16: sithCogFunctionPlayer_ResetInventory --- */
 void sithCogFunctionPlayer_ResetInventory(s32 unusedSender, void *pPlayerThing) {
     s32 slotStateIdx;
-    if (pPlayerThing != 0 && ((SithThing *)pPlayerThing)->type == 0xA) {
+    if (pPlayerThing != 0 && ((SithThing *)pPlayerThing)->type == SITH_THING_PLAYER) {
         sithInventory_ResetInventory(pPlayerThing);
         if (((SithThing *)pPlayerThing)->swapEntries != 0) {
             sithThing_ResetSwapList(pPlayerThing);

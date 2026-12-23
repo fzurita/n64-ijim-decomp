@@ -92,7 +92,7 @@ void sithCogFunctionSector_SetSectorThrust(s32 unusedArg0, f32 velScaleFloat, F5
     if (outVelObjPtr != NULL) {
         if (srcVecPtr->x != 0.0f || srcVecPtr->y != 0.0f || srcVecPtr->z != 0.0f) {
             f32 vx = srcVecPtr->x * velScaleFloat;
-            outVelObjPtr->flags |= 8;
+            outVelObjPtr->flags |= SITH_SECTOR_USETHRUST;
             outVelObjPtr->thrustX = (s16)(s32)(vx * 256.0f);
             outVelObjPtr->thrustY = (s16)(s32)((srcVecPtr->y * velScaleFloat) * 256.0f);
             outVelObjPtr->thrustZ = (s16)(s32)((srcVecPtr->z * velScaleFloat) * 256.0f);
@@ -100,7 +100,7 @@ void sithCogFunctionSector_SetSectorThrust(s32 unusedArg0, f32 velScaleFloat, F5
             outVelObjPtr->thrustX = 0;
             outVelObjPtr->thrustY = 0;
             outVelObjPtr->thrustZ = 0;
-            outVelObjPtr->flags &= ~8;
+            outVelObjPtr->flags &= ~SITH_SECTOR_USETHRUST;
         }
     }
 }
@@ -169,9 +169,9 @@ s32 sithCogFunctionSector_GetSectorPlayerCount(s32 unusedArg0, s32 compare_secto
 
 F5Vec3f *sithCogFunctionSector_GetSectorThrust(s32 unusedArg0, SithSectorRec *sector) {
     if (sector != NULL) {
-        global_vec3_scratch.x = (f32)sector->thrustX * 0.00390625f;
-        global_vec3_scratch.y = (f32)sector->thrustY * 0.00390625f;
-        global_vec3_scratch.z = (f32)sector->thrustZ * 0.00390625f;
+        global_vec3_scratch.x = (f32)sector->thrustX * F5_INV_FX8_F;
+        global_vec3_scratch.y = (f32)sector->thrustY * F5_INV_FX8_F;
+        global_vec3_scratch.z = (f32)sector->thrustZ * F5_INV_FX8_F;
     } else {
         global_vec3_scratch.x = def_plane_org_x.x;
         global_vec3_scratch.y = def_plane_org_x.y;

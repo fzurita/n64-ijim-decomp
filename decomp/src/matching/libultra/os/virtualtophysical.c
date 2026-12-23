@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: osVirtualToPhysical @ 0x400427c0 (124 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* libultra: src/os/virtualtophysical.c (osVirtualToPhysical) */
 typedef unsigned char u8;
 typedef signed char s8;
@@ -13,11 +14,11 @@ typedef double f64;
 
 extern s32 __osProbeTLB();
 s32 osVirtualToPhysical(u32 virtAddr) {
-    if ((virtAddr >= 0x80000000U) && (virtAddr < 0xA0000000U)) {
-        return virtAddr & 0x1FFFFFFF;
+    if ((virtAddr >= K0BASE) && (virtAddr < K1BASE)) {
+        return virtAddr & KDM_TO_PHYS_MASK;
     }
-    if ((virtAddr >= 0xA0000000U) && (virtAddr < 0xC0000000U)) {
-        return virtAddr & 0x1FFFFFFF;
+    if ((virtAddr >= K1BASE) && (virtAddr < K2BASE)) {
+        return virtAddr & KDM_TO_PHYS_MASK;
     }
     return __osProbeTLB(virtAddr);
 }

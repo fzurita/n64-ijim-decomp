@@ -64,7 +64,7 @@ void sithAI_Process(void) {
             continue;
         }
         obj = F5_PTR(SithThing, slot->pOwner);
-        if (obj->flagsU.flags & 0x80202) {
+        if (obj->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING | SITH_TF_DISABLED)) {
             continue;
         }
         if (obj->health <= 0.0f) {
@@ -73,10 +73,10 @@ void sithAI_Process(void) {
         if (obj->flags_u8 != 0) {
             continue;
         }
-        if (slot->modeU.mode & 0x100) {
+        if (slot->modeU.mode & SITHAI_MODE_BLOCK) {
             continue;
         }
-        if (slot->modeU.mode & 0x3000) {
+        if (slot->modeU.mode & (SITHAI_MODE_SLEEPING | SITHAI_MODE_DISABLED)) {
             continue;
         }
         sithAI_ProcessAIState(slot);
@@ -213,7 +213,7 @@ void sithAI_EmitEvent(SithAIControlBlock *pEntPtr, u32 eventTypeWord, u32 eventA
   {
     return;
   }
-  if (pModelHead->flagsU.flags & 0x80202)
+  if (pModelHead->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING | SITH_TF_DISABLED))
   {
     return;
   }
@@ -294,7 +294,7 @@ void sithAI_EmitEvent(SithAIControlBlock *pEntPtr, u32 eventTypeWord, u32 eventA
     v0 = 0;
   }
   ;
-  if (((v0 == 0) != 0) && (!(pEntPtr->modeU.mode & 0x100)))
+  if (((v0 == 0) != 0) && (!(pEntPtr->modeU.mode & SITHAI_MODE_BLOCK)))
   {
     if (sithAIMove_AIGetMoveState(pEntPtr) == 0)
     {
@@ -320,13 +320,13 @@ void sithAI_EmitEvent(SithAIControlBlock *pEntPtr, u32 eventTypeWord, u32 eventA
   }
   if ((v0 == 0) && (handlerResultWord == 0))
   {
-    if (pEntPtr->modeU.mode & 0x04000000)
+    if (pEntPtr->modeU.mode & SITHAI_MODE_TRAVERSEWPNTS)
     {
       handlerResultWord = sithAI_ProcessUnhandledWpntEvent(pEntPtr, eventTypeWord, eventArgWord);
     }
     if (handlerResultWord == 0)
     {
-      if ((pEntPtr->modeU.mode & 0x100) || (pModelHead->flags2U.flags2 & 0x10000))
+      if ((pEntPtr->modeU.mode & SITHAI_MODE_BLOCK) || (pModelHead->flags2U.flags2 & SITH_AF_NOSLOPEMOVE))
       {
         sithAI_ProcessBlockedEvent(pEntPtr, eventTypeWord, eventArgWord);
       }
@@ -366,11 +366,11 @@ s32 sithAI_ProcessUnhandledEvent(SithAIControlBlock *pLocal, u32 eventTypeWord, 
         sithAIUtil_ApplyForce(pLocal, ((rdVector3 *)&v60.x), 0.05f);
         flg = 0xC002;
         {
-          f32 tmp = ((f32) F5_PTR(SithThing, pLocal->pOwner)->movesizeU.movesize) * 0.000244140625f;
+          f32 tmp = ((f32) F5_PTR(SithThing, pLocal->pOwner)->movesizeU.movesize) * F5_INV_FX12_F;
           if (!(0.089999996f < tmp)) { f20 = 0.089999996f; } else { f20 = tmp; }
         }
         rnd = f20 + ((((f32) rand_next()) * scale) * 0.2f);
-        if (pLocal->modeU.mode & 0x200)
+        if (pLocal->modeU.mode & SITHAI_MODE_ACTIVE)
         {
           flg = 0xC102;
         }
@@ -386,7 +386,7 @@ s32 sithAI_ProcessUnhandledEvent(SithAIControlBlock *pLocal, u32 eventTypeWord, 
     }
 
     case SITHAI_EVENT_TOUCHED:
-      if (!(pLocal->modeU.mode & 1))
+      if (!(pLocal->modeU.mode & SITHAI_MODE_MOVING))
     {
       return 0;
     }
@@ -426,7 +426,7 @@ s32 sithAI_ProcessUnhandledEvent(SithAIControlBlock *pLocal, u32 eventTypeWord, 
         sithAIUtil_AISetMode(pLocal, 4);
         return 1;
       }
-      if (pLocal->submodeU.submode & 0x8000)
+      if (pLocal->submodeU.submode & SITHAI_SUBMODE_CONTINUOUSWPNTMOTION)
       {
         return 1;
       }
@@ -437,14 +437,14 @@ s32 sithAI_ProcessUnhandledEvent(SithAIControlBlock *pLocal, u32 eventTypeWord, 
 
     case SITHAI_EVENT_GOAL_REACHED:
     {
-      if (!(pLocal->modeU.mode & 0x80000))
+      if (!(pLocal->modeU.mode & SITHAI_MODE_CHASE_GOAL))
       {
         return 0;
       }
       sithAIUtil_GetXYHeadingVector(F5_PTR(SithThing, pLocal->pOwner), ((rdVector3 *)&v60.x));
       flg = 0xC102;
       {
-        f32 tmp = ((f32) F5_PTR(SithThing, pLocal->pOwner)->movesizeU.movesize) * 0.000244140625f;
+        f32 tmp = ((f32) F5_PTR(SithThing, pLocal->pOwner)->movesizeU.movesize) * F5_INV_FX12_F;
         if (!(0.089999996f < tmp)) { f20 = 0.089999996f; } else { f20 = tmp; }
       }
       if (sithAIUtil_MakePathPos(pLocal, &F5_PTR(SithThing, pLocal->pOwner)->pos.x, f20, f20 + 0.2f, 45.0f, flg, ((rdVector3 *)&v60.x), ((rdVector3 *)&v20.x)) != 0)
@@ -485,7 +485,7 @@ void sithAI_Create(s32 pThingWord, s32 aiClassPackedWord) {
     aiClassPtr = F5_PTR(void, F5_PTR(SithThing, pThingWord)->id_s32);
     aiFreeIdx = sithAI_CreateAI();
     if (aiFreeIdx < 0) {
-        F5_PTR(SithThing, pThingWord)->controlType = 0;
+        F5_PTR(SithThing, pThingWord)->controlType = SITH_CT_PLOT;
         return;
     }
     {
@@ -527,7 +527,7 @@ void sithAI_Free(SithThing *thing)
   if (thing->pAIControl != 0) {
     sithAI_FreeAI((u32)F5_PTR(SithAIControlBlock, thing->pAIControl)->aiIdx);
     thing->pAIControl = 0;
-    thing->controlType = 0;
+    thing->controlType = SITH_CT_PLOT;
   }
 }
 
@@ -608,7 +608,7 @@ void sithAI_StopAllAttackingAIs(void) {
             if (obj == NULL) {
                 continue;
             }
-            if (obj->controlType == 2 && !(obj->flagsU.flags & 0x80202) && (slot->modeU.mode & 2)) {
+            if (obj->controlType == SITH_CT_AI && !(obj->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING | SITH_TF_DISABLED)) && (slot->modeU.mode & SITHAI_MODE_ATTACKING)) {
                 sithAIMove_AIStop(slot);
                 sithAIUtil_AISetMode(slot, 4);
             }
@@ -644,7 +644,7 @@ s32 sithAI_ProcessBlockedEvent(SithAIControlBlock *ai, u32 mode) {
         return 1;
     case SITHAI_EVENT_TOUCHED:
     case SITHAI_EVENT_HIT_THING:
-        if (!(ai->modeU.mode & 1)) {
+        if (!(ai->modeU.mode & SITHAI_MODE_MOVING)) {
             return 0;
         }
     case SITHAI_EVENT_HIT_WALL:

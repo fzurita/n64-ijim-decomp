@@ -103,11 +103,11 @@ void sithActor_Update(SithThing *pThing, u32 msecDeltaTime) {
     if (s2->voice_channel != -1) {
         sithVoice_UpdateLipSync(pThing);
     }
-    if ((s2->flags_u32 & 0x40) || (pThing->flagsU.flags & 0x202)) {
+    if ((s2->flags_u32 & 0x40) || (pThing->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING))) {
         return;
     }
 
-    if (!(s4->flagsU.flags & 0x100000) && ((F5_PTR_LOAD(&pThing->inSector.pInSector, SithSectorRec))->flags & 2)) {
+    if (!(s4->flagsU.flags & SITH_TF_SEEN) && ((F5_PTR_LOAD(&pThing->inSector.pInSector, SithSectorRec))->flags & 2)) {
         s2->endurance += (f32)msecDeltaTime;
         if (s2->endurance >= 60000.0f) {
             sithThing_DamageThing(pThing, pThing, frame_dt * 100.0f, 0x40);
@@ -117,7 +117,7 @@ void sithActor_Update(SithThing *pThing, u32 msecDeltaTime) {
     }
 
     if (s2->endurance > 0.0f) {
-        if (!(s4->flagsU.flags & 0x2000000)) {
+        if (!(s4->flagsU.flags & SITH_TF_SUBMERGED)) {
             if (s2->endurance > 15000.0f) {
                 if (((sithTime_curFrame + pThing->idx) & 7) == 0) {
                     sithSoundClass_PlayModeRandom(pThing, 0x69);
@@ -158,25 +158,25 @@ typedef struct SithDamageActorView
 } SithDamageActorView;
 f32 sithActor_DamageActor(SithDamageActorView *pActor, SithDamageActorView *pDamager, f32 damage, s32 damageType)
 {
-  if (pActor->type == 0xA)
+  if (pActor->type == SITH_THING_PLAYER)
   {
-    if (((pActor->moveStatus >= 0x46) && (pActor->moveStatus <= 0x49)) || (pActor->moveStatus == 0x30))
+    if (((pActor->moveStatus >= 0x46) && (pActor->moveStatus <= 0x49)) || (pActor->moveStatus == SITHPLAYERMOVE_MINECAR_BOARDING))
     {
       return 0.0f;
     }
-    if (pActor->moveStatus == 0x31)
+    if (pActor->moveStatus == SITHPLAYERMOVE_MINECAR_UNBOARDING_LEFT)
     {
       return 0.0f;
     }
-    if (pActor->moveStatus == 0x32)
+    if (pActor->moveStatus == SITHPLAYERMOVE_MINECAR_UNBOARDING_RIGHT)
     {
       return 0.0f;
     }
-    if (pActor->moveStatus == 0x36)
+    if (pActor->moveStatus == SITHPLAYERMOVE_JEEP_BOARDING)
     {
       return 0.0f;
     }
-    if (pActor->moveStatus == 0x55)
+    if (pActor->moveStatus == SITHPLAYERMOVE_JEEP_UNBOARDING)
     {
       return 0.0f;
     }
@@ -185,7 +185,7 @@ f32 sithActor_DamageActor(SithDamageActorView *pActor, SithDamageActorView *pDam
       return 0.0f;
     }
   }
-  if ((pActor->type == 0xA) & (damage >= 50.0f))
+  if ((pActor->type == SITH_THING_PLAYER) & (damage >= 50.0f))
   {
     f32 v;
     u32 idx;
@@ -245,13 +245,13 @@ f32 sithActor_DamageActor(SithDamageActorView *pActor, SithDamageActorView *pDam
     }
     track_idx_stream_acquire_gate(idx + 4, 1.0f);
   }
-  if ((((pDamager != 0) && (pDamager->type == 3)) && (pDamager->actorFlags & 0x00400000)) && (!(pActor->actorFlags & 0x100)))
+  if ((((pDamager != 0) && (pDamager->type == SITH_THING_WEAPON)) && (pDamager->actorFlags & 0x00400000)) && (!(pActor->actorFlags & 0x100)))
   {
     particle_slot_spawn(pActor, pDamager, damage);
   }
   if (((pActor->actorFlags >> 3) & 1) && (damageType != 0x80))
   {
-    if ((pDamager->pParentThing != (F5Ptr32)0) && (F5_PTR(SithDamageActorView, pDamager->pParentThing)->type == 0xA))
+    if ((pDamager->pParentThing != (F5Ptr32)0) && (F5_PTR(SithDamageActorView, pDamager->pParentThing)->type == SITH_THING_PLAYER))
     {
       sithActor_PlayDamageSoundFx(pActor, damageType);
     }
@@ -261,7 +261,7 @@ f32 sithActor_DamageActor(SithDamageActorView *pActor, SithDamageActorView *pDam
   {
     return damage;
   }
-  if (pActor->type == 0xA)
+  if (pActor->type == SITH_THING_PLAYER)
   {
     f32 z;
     if (damage < 10.0f)
@@ -287,7 +287,7 @@ f32 sithActor_DamageActor(SithDamageActorView *pActor, SithDamageActorView *pDam
   sithActor_PlayDamageSoundFx(pActor, damageType);
   if (pDamager != 0)
   {
-    if ((pDamager != pActor) && (pActor->controlType == 2))
+    if ((pDamager != pActor) && (pActor->controlType == SITH_CT_AI))
     {
       sithAI_EmitEvent(pActor->pAIControl, 1, pDamager);
     }
@@ -340,14 +340,14 @@ void sithActor_PlayDamageSoundFx(void *pThing, u32 damageType) {
     case SITH_DAMAGE_MACHETE:
         if (sithSoundClass_PlayModeRandom(pThing, 0x60) == 0) {
             u16 macheteSoundId = 0x113;
-            if (((SithThing *)pThing)->flags2U.flags2_s & 0x100) {
+            if (((SithThing *)pThing)->flags2U.flags2_s & SITH_AF_DROID) {
                 macheteSoundId = 0x115;
             }
             sithSoundMixer_PlaySoundPos(macheteSoundId, &((SithThing *)pThing)->pos, ((SithThing *)pThing)->inSector.sectorIndex, 1.0f, 0.5f, 2.5f, 2);
         }
         break;
     default:
-        if (((SithThing *)pThing)->type != 0xA || (!(((SithThing *)pThing)->flagsU.flags_s & 0x02000000) && !(((f32)rand_next() * 0.00003051f) > 0.5f))) {
+        if (((SithThing *)pThing)->type != SITH_THING_PLAYER || (!(((SithThing *)pThing)->flagsU.flags_s & SITH_TF_SUBMERGED) && !(((f32)rand_next() * 0.00003051f) > 0.5f))) {
             sithSoundClass_PlayModeRandom(pThing, 0x5C);
         }
         break;
@@ -392,12 +392,12 @@ void sithActor_KillActor(void *pThing, s32 pSrcThing, s32 damageTypeWord) {
         g_engine_game_state.checkpoint_flags[actorBitIdxWord >> 5] |= 1 << (actorBitIdxWord & 0x1F);
     }
     thingFlagsWord = (((SithThing *)pThing)->flagsU.flags);
-    if (!(thingFlagsWord & 0x202) && ((curHealth = (*(f32 *)&((SithActorCombatState *)pActorSub104)->color_bytes_view.flags_s32), ((SithActorCombatState *)pActorSub104)->color_bytes_view.flags_s32 = 0.0f, ((thingFlagsWord & 0x400) == 0)) || (sithCog_ThingSendMessageEx(pThing, pSrcThing, 0xC, 0, damageTypeWord, 0, 0), (((((SithThing *)pThing)->flagsU.flags) & 2) == 0)))) {
+    if (!(thingFlagsWord & 0x202) && ((curHealth = (*(f32 *)&((SithActorCombatState *)pActorSub104)->color_bytes_view.flags_s32), ((SithActorCombatState *)pActorSub104)->color_bytes_view.flags_s32 = 0.0f, ((thingFlagsWord & 0x400) == 0)) || (sithCog_ThingSendMessageEx(pThing, pSrcThing, 0xC, 0, damageTypeWord, 0, 0), (((((SithThing *)pThing)->flagsU.flags) & SITH_TF_DESTROYED) == 0)))) {
         sithSoundMixer_FadeVolumeThing(pThing, 0, 0.0f, 0.02f);
-        if (!((((SithThing *)pThing)->flags3U.flags3) & 0x04000000) && ((((SithThing *)pThing)->moveStatusU.moveStatus) != 0x5F)) {
+        if (!((((SithThing *)pThing)->flags3U.flags3) & SITH_PF_JEEP) && ((((SithThing *)pThing)->moveStatusU.moveStatus) != 0x5F)) {
             if (damageTypeWord == 0x40) {
                 sithSoundClass_PlayModeRandom(pThing, 0x65);
-            } else if ((((SithThing *)pThing)->flagsU.flags) & 0x02000000) {
+            } else if ((((SithThing *)pThing)->flagsU.flags) & SITH_TF_SUBMERGED) {
                 sithSoundClass_PlayModeRandom(pThing, 0x64);
             } else if (curHealth < -10.0f) {
                 sithSoundClass_PlayModeRandom(pThing, 0x63);
@@ -407,8 +407,8 @@ void sithActor_KillActor(void *pThing, s32 pSrcThing, s32 damageTypeWord) {
         }
         sithActor_SetHeadPYR(pThing, &def_plane_org_x);
         sithAIAwareness_CreateEvent((((SithThing *)pThing)->inSector.sectorIndex), &((SithThing *)pThing)->pos, 0, 2.0f, pSrcThing);
-        (((SithThing *)pThing)->flags3U.flags3) = (s32) ((((SithThing *)pThing)->flags3U.flags3) & 0xFFFEFFFF);
-        (((SithThing *)pThing)->flagsU.flags) = (s32) ((((SithThing *)pThing)->flagsU.flags) | 0x200);
+        (((SithThing *)pThing)->flags3U.flags3) = (s32) ((((SithThing *)pThing)->flags3U.flags3) & ~SITH_PF_CROUCHING);
+        (((SithThing *)pThing)->flagsU.flags) = (s32) ((((SithThing *)pThing)->flagsU.flags) | SITH_TF_DYING);
         if ((((SithThing *)pThing)->type) == 0xA) {
             sithPlayer_PlayerKilledAction(pThing, pSrcThing);
             sithCamera_SetCameraFocus(&g_sithCamera_deathCameraSlot, pThing, pThing);
@@ -422,7 +422,7 @@ void sithActor_KillActor(void *pThing, s32 pSrcThing, s32 damageTypeWord) {
             case SITHPLAYERMOVE_CLIMBING_LEFT:
             case SITHPLAYERMOVE_CLIMBING_RIGHT:
                 sithThing_DetachThing(pThing);
-                (((SithThing *)pThing)->flags3U.flags3) = (s32) ((((SithThing *)pThing)->flags3U.flags3) | 0x40);
+                (((SithThing *)pThing)->flags3U.flags3) = (s32) ((((SithThing *)pThing)->flags3U.flags3) | SITH_PF_FLOORSTICK);
                 ((SithThing *)pThing)->movesizeU.movesize_s = 0xA3;
                 break;
             case SITHPLAYERMOVE_CRAWL_STILL:
@@ -482,7 +482,7 @@ void sithActor_KillActor(void *pThing, s32 pSrcThing, s32 damageTypeWord) {
             if ((((SithActorCombatState *)pActorSub104)->flags_view.flags) & 0x40) {
                 ((SithThing *)pThing)->physBuoyancy = 0.3f;
             }
-            if ((((SithThing *)pThing)->flags3U.flags3) & 0x2000) {
+            if ((((SithThing *)pThing)->flags3U.flags3) & SITH_PF_FLY) {
                 sithActor_DestroyActor(pThing);
                 return;
             }
@@ -494,7 +494,7 @@ void sithActor_KillActor(void *pThing, s32 pSrcThing, s32 damageTypeWord) {
 
 void sithActor_SetHeadPYR(void *pThing, F5Vec3f *headAngles) {
     SithHeadAttachEntry *ptr = F5_PTR(SithHeadAttachEntry, ((SithThing *)pThing)->pAnimTable);
-    ((SithThing *)pThing)->flags2U.flags2 &= ~0x10;
+    ((SithThing *)pThing)->flags2U.flags2 &= ~SITH_AF_VIEWCENTRED;
     ((SithThing *)pThing)->head_pyr_vec_x.x = headAngles->x;
     ((SithThing *)pThing)->head_pyr_vec_x.y = headAngles->y;
     ((SithThing *)pThing)->head_pyr_vec_x.z = headAngles->z;
@@ -537,7 +537,7 @@ void sithActor_DestroyActor(s32 pThing) {
     F5_PTR(SithThing, pThing)->type = 9;
     F5_PTR(SithThing, pThing)->controlType = 8;
     F5_PTR(SithThing, pThing)->msecLifeLeft = 0x7530;
-    F5_PTR(SithThing, pThing)->flags3U.flags3_s = (F5_PTR(SithThing, pThing)->flags3U.flags3_s | 0x51) & ~0x2980;
+    F5_PTR(SithThing, pThing)->flags3U.flags3_s = (F5_PTR(SithThing, pThing)->flags3U.flags3_s | (SITH_PF_USEGRAVITY | SITH_PF_ALIGNSURFACE | SITH_PF_FLOORSTICK)) & ~0x2980;
     sithPhysics_FindFloor(pThing, 0);
 }
 
@@ -673,7 +673,7 @@ s32 sithActor_SurfaceCollisionHandler(s32 pThing, s32 *pSurfaceCollidedPtr, s32 
     if (aiControlHandle == 0) {
         return 0;
     }
-    if ((F5_PTR(SithThing, pThing)->flags3U.flags3_s & 0x01000000) && ((f32)F5_PTR(SithThing, pThing)->movesizeU.movesize * 0.00024414062f > 0.3f)) {
+    if ((F5_PTR(SithThing, pThing)->flags3U.flags3_s & SITH_PF_MINECAR) && ((f32)F5_PTR(SithThing, pThing)->movesizeU.movesize * F5_INV_FX12_F > 0.3f)) {
         return 0;
     }
     collHitResult = sithCollision_HandleThingHitSurface(pThing, pSurfaceCollidedPtr, pCollisionPtr);

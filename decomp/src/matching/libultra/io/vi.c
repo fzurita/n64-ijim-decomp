@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: __osViInit (legacy: display_mode_params_install_and_vi_start) @ 0x400422f0 (316 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/io/vi.c (iso:__osViInit, BUILD_VERSION=9) */
 #define __osViCurr dlctx_head_anchor_w
 #define __osViNext dlctx_ring_cursor_pp
@@ -558,9 +559,9 @@ void __osViInit(void) {
     }
     ((__OSViContext *)__osViNext)->state = 0x20;
     ((__OSViContext *)__osViNext)->control = ((OSViMode *)((__OSViContext *)__osViNext)->modep)->comRegs.ctrl;
-    while ((*(vu32*)((u32)((0x04400000 + 0x10))|0xA0000000)) > 10) {
+    while ((*(vu32*)((u32)((VI_BASE_REG + 0x10))|K1BASE)) > 10) {
     }
-    (*(vu32*)((u32)((0x04400000 + 0x00))|0xA0000000)=(u32)(0));
+    (*(vu32*)((u32)((VI_BASE_REG + 0x00))|K1BASE)=(u32)(0));
     __osViSwapContext();
 }
 

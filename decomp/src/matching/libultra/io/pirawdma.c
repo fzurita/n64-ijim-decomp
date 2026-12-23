@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: __osPiRawStartDma (legacy: __osPiRawStartDma) @ 0x400407a0 (224 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/io/pirawdma.c (orig, BUILD_VERSION=9) */
 #define osRomBase osRomBase
 #define OS_READ 0
@@ -536,15 +537,15 @@ OSErrorHandler osSetErrorHandler(OSErrorHandler);
 #ident "$Revision: 1.17 $"
 s32 __osPiRawStartDma(s32 direction, u32 devAddr, void* dramAddr, u32 size) {
     register u32 stat;
-    { stat = (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)); while (stat & ((1 << 1) | (1 << 0))) stat = (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)); } (void)0;
-    (*(vu32*)((u32)((0x04600000 + 0x00))|0xA0000000)=(u32)(osVirtualToPhysical(dramAddr)));
-    (*(vu32*)((u32)((0x04600000 + 0x04))|0xA0000000)=(u32)(((u32)((u32)osRomBase | devAddr)&0x1FFFFFFF)));
+    { stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); while (stat & ((1 << 1) | (1 << 0))) stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); } (void)0;
+    (*(vu32*)((u32)((PI_BASE_REG + 0x00))|K1BASE)=(u32)(osVirtualToPhysical(dramAddr)));
+    (*(vu32*)((u32)((PI_BASE_REG + 0x04))|K1BASE)=(u32)(((u32)((u32)osRomBase | devAddr)&KDM_TO_PHYS_MASK)));
     switch (direction) {
         case OS_READ:
-            (*(vu32*)((u32)((0x04600000 + 0x0C))|0xA0000000)=(u32)(size - 1));
+            (*(vu32*)((u32)((PI_BASE_REG + 0x0C))|K1BASE)=(u32)(size - 1));
             break;
         case OS_WRITE:
-            (*(vu32*)((u32)((0x04600000 + 0x08))|0xA0000000)=(u32)(size - 1));
+            (*(vu32*)((u32)((PI_BASE_REG + 0x08))|K1BASE)=(u32)(size - 1));
             break;
         default:
             return -1;

@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: __osAiDeviceBusy (legacy: __osAiDeviceBusy) @ 0x4003b060 (48 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/io/ai.c (BUILD_VERSION=9) */
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -512,7 +513,7 @@ extern int __osAtomicDec(unsigned int *p);
 extern u32 __osRdbSend(u8 *buf, u32 size, u32 type);
 #ident "$Revision: 1.17 $"
 s32 __osAiDeviceBusy(void) {
-    register s32 status = (*(vu32*)((u32)((0x04500000 + 0x0C))|0xA0000000));
+    register s32 status = (*(vu32*)((u32)((AI_BASE_REG + 0x0C))|K1BASE));
     if (status & (1 << 31)) {
         return 1;
     } else {

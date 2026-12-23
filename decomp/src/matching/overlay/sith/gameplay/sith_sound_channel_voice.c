@@ -168,7 +168,7 @@ void sithSoundMixer_Update(void) {
                     goto fail_chan;
                 }
                 if (ch->flags & 0x40) {
-                    f32 s = math_sin((frame_dt_accum_f * 0.05f) - 1.5707964f);
+                    f32 s = math_sin((frame_dt_accum_f * 0.05f) - F5_HALF_PI_F);
                     sndSeqSpeed(
                         F5_PTR(WorldSub, ((WorldCtx *)world_ptr)->queue_ctx)->seq_id_table[ch->handle],
                         (u16)(u32)(((s * 0.275f) + 0.95f) * 256.0f));

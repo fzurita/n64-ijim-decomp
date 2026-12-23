@@ -149,15 +149,15 @@ void sithAnimate_UpdateLightAnim(SithActiveAnimEntry *pTintObj) {
         }
         if (((u32)pTintObj->flags) & 0x40000) {
             if (((*(u32 *)sub & F5_BE_BYTES32(0x00FFFFFF)) == 0) || (*(f32 *)(sub + 4) <= 0.0f)) {
-                F5_PTR(SithThing, pTintObj->sub)->flagsU.flags &= ~1;
+                F5_PTR(SithThing, pTintObj->sub)->flagsU.flags &= ~SITH_TF_EMITLIGHT;
             }
         }
         if (((u32)pTintObj->flags) & 0x10000) {
             anim_task_register(0, tex_inst_rec_ptr_by_entry_get(pTintObj->control_ptr_view.h.task_register_u16), 0.0f, 0);
         }
         if (((u32)pTintObj->flags) & 0x40000000) {
-            if (F5_PTR(SithThing, pTintObj->sub) != 0 && F5_PTR(SithThing, pTintObj->sub)->state_5 == 1) {
-                F5_PTR(SithThing, pTintObj->sub)->flags3U.flags3 &= ~0x800000;
+            if (F5_PTR(SithThing, pTintObj->sub) != 0 && F5_PTR(SithThing, pTintObj->sub)->state_5 == SITH_MT_PHYSICS) {
+                F5_PTR(SithThing, pTintObj->sub)->flags3U.flags3 &= ~SITH_PF_NOUPDATE;
             }
         }
         sithAnimate_FreeAnim(pTintObj);
@@ -173,8 +173,8 @@ static __inline__ void sithAnimate_Stop(SithActiveAnimEntry *pAnim) {
     }
     if (((u32)pAnim->flags) & 0x40000000) {
         SithThing *a = F5_PTR(SithThing, pAnim->sub);
-        if (a != 0 && a->state_5 == 1) {
-            a->flags3U.flags3 &= 0xFF7FFFFF;
+        if (a != 0 && a->state_5 == SITH_MT_PHYSICS) {
+            a->flags3U.flags3 &= ~SITH_PF_NOUPDATE;
         }
     }
     sithAnimate_FreeAnim(pAnim);
@@ -185,7 +185,7 @@ void sithAnimate_UpdateSpriteSizeAnim(SithActiveAnimEntry *pAnim) {
     f32 t;
 
     actor = F5_PTR(SithThing, pAnim->sub);
-    if (actor == 0 || (actor->flagsU.flags & 0x202)) {
+    if (actor == 0 || (actor->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING))) {
         sithAnimate_Stop(pAnim);
         return;
     }
@@ -232,11 +232,11 @@ void sithAnimate_UpdateThingMovePosAnim(SithActiveAnimEntry *pAnimSlot) {
         }
     }
     a0 = F5_PTR(SithThing, pAnimSlot->sub);
-    if (a0->flagsU.flags & 0x400) {
+    if (a0->flagsU.flags & SITH_TF_COGLINKED) {
         sithCog_ThingSendMessageEx(a0, 0, 0xB, 0, 0, 0, 0);
     }
     a0 = F5_PTR(SithThing, pAnimSlot->sub);
-    if (a0->type == 10 || a0->type == 2) {
+    if (a0->type == SITH_THING_PLAYER || a0->type == SITH_THING_ACTOR) {
         a0->puppet_mode_view.p_thing_sbyte = 0;
     }
     if (((u32)pAnimSlot->flags) & 0x10000) {
@@ -244,8 +244,8 @@ void sithAnimate_UpdateThingMovePosAnim(SithActiveAnimEntry *pAnimSlot) {
     }
     if (((u32)pAnimSlot->flags) & 0x40000000) {
         a0 = F5_PTR(SithThing, pAnimSlot->sub);
-        if (a0 != 0 && a0->state_5 == 1) {
-            a0->flags3U.flags3 &= ~0x800000;
+        if (a0 != 0 && a0->state_5 == SITH_MT_PHYSICS) {
+            a0->flags3U.flags3 &= ~SITH_PF_NOUPDATE;
         }
     }
     sithAnimate_FreeAnim(pAnimSlot);
@@ -277,8 +277,8 @@ void sithAnimate_UpdateThingFadeAnim(SithActiveAnimEntry *anim) {
             if (((u32)anim->flags) & 0x10000) {
                 anim_task_register(0, tex_inst_rec_ptr_by_entry_get(anim->control_ptr_view.h.task_register_u16), 0, 0);
             }
-            if ((((u32)anim->flags) & 0x40000000) && F5_PTR(SithThing, anim->sub) != NULL && F5_PTR(SithThing, anim->sub)->state_5 == 1) {
-                F5_PTR(SithThing, anim->sub)->flags3U.flags3 &= ~0x800000U;
+            if ((((u32)anim->flags) & 0x40000000) && F5_PTR(SithThing, anim->sub) != NULL && F5_PTR(SithThing, anim->sub)->state_5 == SITH_MT_PHYSICS) {
+                F5_PTR(SithThing, anim->sub)->flags3U.flags3 &= ~SITH_PF_NOUPDATE;
             }
             sithAnimate_FreeAnim(anim);
         }
@@ -379,9 +379,9 @@ void sithAnimate_UpdatePullItemAnim(SithActiveAnimEntry *pAnim)
       if (((u32)pFinishedAnim->flags) & 0x40000000)
       {
         SithThing *a0 = F5_PTR(SithThing, pFinishedAnim->sub);
-        if ((a0 != 0) && (a0->state_5 == 1))
+        if ((a0 != 0) && (a0->state_5 == SITH_MT_PHYSICS))
         {
-          a0->flags3U.flags3 &= ~0x800000;
+          a0->flags3U.flags3 &= ~SITH_PF_NOUPDATE;
         }
       }
       sithAnimate_FreeAnim(pFinishedAnim);
@@ -477,9 +477,9 @@ void sithAnimate_UpdatePushItemAnim(SithActiveAnimEntry *pAnimSlot)
       if (((u32)p->flags) & 0x40000000)
       {
         SithThing *a0 = F5_PTR(SithThing, p->sub);
-        if ((a0 != 0) && (a0->state_5 == 1))
+        if ((a0 != 0) && (a0->state_5 == SITH_MT_PHYSICS))
         {
-          a0->flags3U.flags3 &= ~0x800000;
+          a0->flags3U.flags3 &= ~SITH_PF_NOUPDATE;
         }
       }
       sithAnimate_FreeAnim(p);
@@ -532,7 +532,7 @@ s32 sithAnimate_GetThingFloorSurface(void *pThing) {
     moveNormVec.x = -def_plane_nrm_x.x;
     moveNormVec.y = -def_plane_nrm_x.y;
     moveNormVec.z = -def_plane_nrm_x.z;
-    sithCollision_SearchForCollisions(((SithThing *)pThing)->inSector.sectorIndex, 0, (s8 *)&((SithThing *)pThing)->pos.x, &moveNormVec, moveSizeFloat * 4.0f * 0.00024414062f, moveSizeFloat * 0.5f * 0.00024414062f, 0x2812);
+    sithCollision_SearchForCollisions(((SithThing *)pThing)->inSector.sectorIndex, 0, (s8 *)&((SithThing *)pThing)->pos.x, &moveNormVec, moveSizeFloat * 4.0f * F5_INV_FX12_F, moveSizeFloat * 0.5f * F5_INV_FX12_F, 0x2812);
     while ((collisionSlotPtr = sithCollision_PopStack()) != NULL) {
         if (*(u8 *)collisionSlotPtr & 2) {
             ret = ((SithFloorCollisionSlot *)collisionSlotPtr)->p_surface;
@@ -568,8 +568,8 @@ void sithAnimate_FinishAnim(void *animRecPtr) {
     }
     if ((((SithActiveAnimEntry *)animRecPtr)->flags) & 0x40000000) {
         animSubRecPtr = F5_PTR(void, ((SithActiveAnimEntry *)animRecPtr)->sub);
-        if ((animSubRecPtr != NULL) && (((SithThing *)animSubRecPtr)->state_5 == 1)) {
-            ((SithThing *)animSubRecPtr)->flags3U.flags3_s &= 0xFF7FFFFF;
+        if ((animSubRecPtr != NULL) && (((SithThing *)animSubRecPtr)->state_5 == SITH_MT_PHYSICS)) {
+            ((SithThing *)animSubRecPtr)->flags3U.flags3_s &= ~SITH_PF_NOUPDATE;
         }
     }
     sithAnimate_FreeAnim(animRecPtr);
@@ -748,7 +748,7 @@ void *sithAnimate_PullItem(s32 actorSigArg, void *pItemThing, void *pDirectionVe
     ((SithActiveAnimEntry *)newAnimSlotPtr)->dest_pos_vec.y = (f32)(((SithThing *)pItemThing)->pos.y + (((SithVec3Padded *)pDirectionVec)->y * 0.2f));
     ((SithActiveAnimEntry *)newAnimSlotPtr)->prev_surf = floorSurfaceVal;
     ((SithActiveAnimEntry *)newAnimSlotPtr)->dest_pos_vec.z = (f32)(((SithThing *)pItemThing)->pos.z + (((SithVec3Padded *)pDirectionVec)->z * 0.2f));
-    ((SithThing *)pItemThing)->finished_anim = 0U;
+    ((SithThing *)pItemThing)->finished_anim = SITH_COLLIDE_NONE;
     floorSurfHandleVal = ((SithActiveAnimEntry *)newAnimSlotPtr)->prev_surf;
     if (floorSurfHandleVal != 0) {
         sithAnimate_EnterFloorSurface(pItemThing, floorSurfHandleVal);
@@ -782,7 +782,7 @@ void *sithAnimate_PushItem(s32 actorSigArg, void *pItemThing, void *pDirectionVe
     ((SithActiveAnimEntry *)newAnimSlotPtr)->dest_pos_vec.y = (f32)(((SithThing *)pItemThing)->pos.y + (((SithVec3Padded *)pDirectionVec)->y * 0.2f));
     ((SithActiveAnimEntry *)newAnimSlotPtr)->prev_surf = floorSurfaceVal;
     ((SithActiveAnimEntry *)newAnimSlotPtr)->dest_pos_vec.z = (f32)(((SithThing *)pItemThing)->pos.z + (((SithVec3Padded *)pDirectionVec)->z * 0.2f));
-    ((SithThing *)pItemThing)->finished_anim = 0U;
+    ((SithThing *)pItemThing)->finished_anim = SITH_COLLIDE_NONE;
     floorSurfHandleVal = ((SithActiveAnimEntry *)newAnimSlotPtr)->prev_surf;
     if (floorSurfHandleVal != 0) {
         sithAnimate_EnterFloorSurface(pItemThing, floorSurfHandleVal);
@@ -864,8 +864,8 @@ void *sithAnimate_StartThingMoveToPos(void *pThing, void *pPosVecPtr, f32 timeFl
     ((SithActiveAnimEntry *)p)->sub = (u32)pThing;
     ((SithActiveAnimEntry *)p)->flags = 0x40040000;
     ((SithActiveAnimEntry *)p)->dest_pos_vec.z = ((F5Vec3f *)pPosVecPtr)->z;
-    if (((SithThing *)pThing)->state_5 == 1) {
-        ((SithThing *)pThing)->flags3U.flags3 |= 0x800000;
+    if (((SithThing *)pThing)->state_5 == SITH_MT_PHYSICS) {
+        ((SithThing *)pThing)->flags3U.flags3 |= SITH_PF_NOUPDATE;
     }
     return p;
 }
@@ -949,8 +949,8 @@ void sithAnimate_FinishPushPullAnim(void) {
         }
         if (((SithActiveAnimEntry *)((u32)pushPullAnimPtr))->flags & 0x40000000) {
             linkedAnimPtr = F5_PTR(void, ((SithActiveAnimEntry *)((u32)pushPullAnimPtr))->sub);
-            if ((linkedAnimPtr != NULL) && (((SithThing *)linkedAnimPtr)->state_5 == 1)) {
-                ((SithThing *)linkedAnimPtr)->flags3U.flags3_s = (s32) (((SithThing *)linkedAnimPtr)->flags3U.flags3_s & 0xFF7FFFFF);
+            if ((linkedAnimPtr != NULL) && (((SithThing *)linkedAnimPtr)->state_5 == SITH_MT_PHYSICS)) {
+                ((SithThing *)linkedAnimPtr)->flags3U.flags3_s = (s32) (((SithThing *)linkedAnimPtr)->flags3U.flags3_s & ~SITH_PF_NOUPDATE);
             }
         }
         sithAnimate_FreeAnim(pushPullAnimPtr);
@@ -1031,7 +1031,7 @@ void sithAnimate_FindAndEnterFloorSurface(SithThing *pThing, s32 pPrevSurfWord) 
     moveNormVec[0] = -(*(f32 *)(((f32 *)(&def_plane_nrm_x))));
     moveNormVec[1] = -((((f32 *)(&def_plane_nrm_x)))[1]);
     moveNormVec[2] = -((((f32 *)(&def_plane_nrm_x)))[2]);
-    sithCollision_SearchForCollisions(pThing->inSector.sectorIndex, 0, &pThing->pos, moveNormVec, moveSizeFloat * 4.0f * 0.00024414062f, moveSizeFloat * 0.5f * 0.00024414062f, 0x2812);
+    sithCollision_SearchForCollisions(pThing->inSector.sectorIndex, 0, &pThing->pos, moveNormVec, moveSizeFloat * 4.0f * F5_INV_FX12_F, moveSizeFloat * 0.5f * F5_INV_FX12_F, 0x2812);
 loop_1:
     pCollisionSlot = sithCollision_PopStack();
     if (pCollisionSlot != NULL) {
@@ -1059,8 +1059,8 @@ void sithAnimate_UpdateCameraZoomAnim(void *pAnim) {
         }
         if (((SithActiveAnimEntry *)pAnim)->flags & 0x40000000) {
             sub2 = F5_PTR(void, ((SithActiveAnimEntry *)pAnim)->sub);
-            if (sub2 != (void *)0 && ((SithThing *)sub2)->state_5 == 1) {
-                ((SithThing *)sub2)->flags3U.flags3 &= 0xFF7FFFFF;
+            if (sub2 != (void *)0 && ((SithThing *)sub2)->state_5 == SITH_MT_PHYSICS) {
+                ((SithThing *)sub2)->flags3U.flags3 &= ~SITH_PF_NOUPDATE;
             }
         }
         sithAnimate_FreeAnim(pAnim);

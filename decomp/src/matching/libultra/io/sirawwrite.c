@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: __osSiRawWriteIo @ 0x400412f0 (76 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/io/sirawwrite.c (BUILD_VERSION=9) */
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -522,7 +523,7 @@ s32 __osSiRawWriteIo(u32 devAddr, u32 data) {
     if (__osSiDeviceBusy()) {
         return -1;
     }
-    (*(vu32*)((u32)(devAddr)|0xA0000000)=(u32)(data));
+    (*(vu32*)((u32)(devAddr)|K1BASE)=(u32)(data));
     return 0;
 }
 

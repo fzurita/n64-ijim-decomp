@@ -171,7 +171,7 @@ void title_sequence_run(s32 sceneIdxWord) {
             break;
         }
 
-        if (pad_ok != 0 && (input_pressed_buttons(0) & 0x9000) && ((state != 2) & (state != 0))) {
+        if (pad_ok != 0 && (input_pressed_buttons(0) & (A_BUTTON | START_BUTTON)) && ((state != 2) & (state != 0))) {
             audio_seq_fade_volume( (void *)ctx_queue_slot_ptr, 2, 0, 1.5f);
             state = 2;
             sndFXStartEx(0x2F6, 0x32, 0x40, 0);

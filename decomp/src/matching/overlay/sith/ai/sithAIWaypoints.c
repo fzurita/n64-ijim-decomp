@@ -87,14 +87,14 @@ s32 sithAIUtil_SelectWpntLink(SithAIControlBlock *pActor, u32 neighborCountLimit
   SithAiWpBestScoreRec *pWaypointRec;
   u8 s5;
   f32 dot;
-  if (pActor->modeU.mode & 0x800000)
+  if (pActor->modeU.mode & SITHAI_MODE_HUNTING)
   {
     sithAIUtil_RankWpntsFromPlayer();
   }
   else
-    if (pActor->modeU.mode & 0x800)
+    if (pActor->modeU.mode & SITHAI_MODE_FLEEING)
   {
-    if (pActor->modeU.mode & 0x10000000)
+    if (pActor->modeU.mode & SITHAI_MODE_FLEEINGTOWAYPOINT)
     {
       sithAIUtil_RankWpntsFromThing(F5_PTR(SithThing, pActor->pFleeFromThing));
     }
@@ -116,12 +116,12 @@ s32 sithAIUtil_SelectWpntLink(SithAIControlBlock *pActor, u32 neighborCountLimit
       {
         s32 s0 = g_sithAIUtil_wpntEntryFlags[s5].scale_flags_view.b.b3;
         s32 s1 = flags & 0xFF;
-        if (pActor->modeU.mode & 0x800)
+        if (pActor->modeU.mode & SITHAI_MODE_FLEEING)
         {
           SithThing *a0 = F5_PTR(SithThing, pActor->pFleeFromThing);
           if (a0 != 0)
           {
-            if (!(pActor->modeU.mode & 0x10000000))
+            if (!(pActor->modeU.mode & SITHAI_MODE_FLEEINGTOWAYPOINT))
             {
               f32 t;
               f32 f20;
@@ -196,11 +196,11 @@ s32 sithAIUtil_SelectWpntLink(SithAIControlBlock *pActor, u32 neighborCountLimit
               goto done_score;
             }
           }
-          if (pActor->modeU.mode & 0x800)
+          if (pActor->modeU.mode & SITHAI_MODE_FLEEING)
           {
             if (a0 != 0)
             {
-              if (pActor->modeU.mode & 0x10000000)
+              if (pActor->modeU.mode & SITHAI_MODE_FLEEINGTOWAYPOINT)
               {
                 s0 = 0;
                 s1 = 0;
@@ -227,7 +227,7 @@ s32 sithAIUtil_SelectWpntLink(SithAIControlBlock *pActor, u32 neighborCountLimit
             }
           }
         }
-        if ((pActor->modeU.mode & 0x800000) && (F5_PTR(void, pActor->pTargetThing) != 0))
+        if ((pActor->modeU.mode & SITHAI_MODE_HUNTING) && (F5_PTR(void, pActor->pTargetThing) != 0))
         {
           s0 = 0;
           s1 = 0;
@@ -251,7 +251,7 @@ s32 sithAIUtil_SelectWpntLink(SithAIControlBlock *pActor, u32 neighborCountLimit
           }
         }
         else
-          if (pActor->modeU.mode & 6)
+          if (pActor->modeU.mode & (SITHAI_MODE_ATTACKING | SITHAI_MODE_SEARCHING))
         {
           if (waypointRecIdx != (-1))
           {
@@ -319,7 +319,7 @@ s32 sithAIUtil_AIAdvanceToNextWpnt(SithAIControlBlock *pLocalAiBlock, u8 notifyF
                         }
                     }
                 }
-                if ((found != 0) && (((ai_waypoint_node_table_60[wpntIdx].count != 1) || (aLinks[0] != (sithAIUtil_aWpntOwners[idx].b & 0xFF))) || (pLocalAiBlock->submodeU.submode_s & 0x18000))) {
+                if ((found != 0) && (((ai_waypoint_node_table_60[wpntIdx].count != 1) || (aLinks[0] != (sithAIUtil_aWpntOwners[idx].b & 0xFF))) || (pLocalAiBlock->submodeU.submode_s & (SITHAI_SUBMODE_CONTINUOUSWPNTMOTION | SITHAI_SUBMODE_SEMICONTINUOUSWPNTMOTION)))) {
                     f32 *pos;
                     res = sithAIUtil_SelectWpntLink(pLocalAiBlock, ai_waypoint_node_table_60[wpntIdx].count, aLinks, i, idx);
                     pos = ai_waypoint_node_table_60[res].pos;
@@ -377,7 +377,7 @@ void sithAIUtil_CheckWpntMoveAlign(void *pLocal)
     dir.y = goalLVec_y + (uvec.y * neg_plane_dist);
     dir.z = goalLVec_z + (uvec.z * neg_plane_dist);
     vec3_normalize(&dir);
-    if (((SithAIControlBlock *)pLocal)->modeU.mode_s & 0x200000)
+    if (((SithAIControlBlock *)pLocal)->modeU.mode_s & SITHAI_MODE_WALLCRAWLING)
     {
       dot = ((dir.x * lvec.x) + (dir.y * lvec.y)) + (dir.z * lvec.z);
     }
@@ -385,9 +385,9 @@ void sithAIUtil_CheckWpntMoveAlign(void *pLocal)
     {
       dot = (dir.x * lvec.x) + (dir.y * lvec.y);
     }
-    if ((sithAIUtil_aWpntOwners[wpntNumber].fview[0] <= dot) || (!(((SithAIControlBlock *)pLocal)->modeU.mode_s & 8)))
+    if ((sithAIUtil_aWpntOwners[wpntNumber].fview[0] <= dot) || (!(((SithAIControlBlock *)pLocal)->modeU.mode_s & SITHAI_MODE_TURNING)))
     {
-      ((SithAIControlBlock *)pLocal)->submodeU.submode_s &= ~0x10;
+      ((SithAIControlBlock *)pLocal)->submodeU.submode_s &= ~SITHAI_SUBMODE_WAIT_ALIGN;
     }
     else
     {
@@ -418,7 +418,7 @@ s32 sithAIUtil_AIFindNearestWpnt(SithThing *pThing, s32 wpntSearchModeWord) {
         sithCog_ThingSendMessageEx((s32)pThing, 0, 0x2F, 0, 0, 0, 0);
     }
 
-    radius = (f32)pThing->movesizeU.movesize * 0.00024414062f + 0.03f;
+    radius = (f32)pThing->movesizeU.movesize * F5_INV_FX12_F + 0.03f;
     radSq = radius * radius;
     head = -1;
 
@@ -480,7 +480,7 @@ s32 sithAIUtil_AIFindNearestWpnt(SithThing *pThing, s32 wpntSearchModeWord) {
         i = head;
         while (i != 0) {
             best = i;
-            if (sithAIUtil_CheckPathToPoint(pThing, ai_waypoint_node_table_60[i].pos, (f32)pThing->movesizeU.movesize * 0.00024414062f, &varA0, buf60, 1, 0) == 0) {
+            if (sithAIUtil_CheckPathToPoint(pThing, ai_waypoint_node_table_60[i].pos, (f32)pThing->movesizeU.movesize * F5_INV_FX12_F, &varA0, buf60, 1, 0) == 0) {
                 found = 1;
                 break;
             }
@@ -507,7 +507,7 @@ s32 sithAIUtil_AIFindNearestWpnt(SithThing *pThing, s32 wpntSearchModeWord) {
             for (j = 0; j < ai_waypoint_node_table_60[best].count; j++) {
                 if (ai_waypoint_node_table_60[best].neighbors[j] == i) {
                     steps++;
-                    if (sithAIUtil_CheckPathToPoint(pThing, ai_waypoint_node_table_60[i].pos, (f32)pThing->movesizeU.movesize * 0.00024414062f, &varA0, buf60, 1, 0) == 0) {
+                    if (sithAIUtil_CheckPathToPoint(pThing, ai_waypoint_node_table_60[i].pos, (f32)pThing->movesizeU.movesize * F5_INV_FX12_F, &varA0, buf60, 1, 0) == 0) {
                         path[pathLen] = i;
                         pathLen++;
                         break;
@@ -536,7 +536,7 @@ void sithAIUtil_RankWpntsFromPlayer(void)
   s32 next_val;
   u8 nb;
   u32 flags;
-  if (!((F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing))->flags2U.flags2 & 0x80))
+  if (!((F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing))->flags2U.flags2 & SITH_AF_INVISIBLE))
   {
     for (i = 0; i < 60; i++)
     {
@@ -677,7 +677,7 @@ s32 sithAIUtil_AIMoveToNextWpnt(SithAIControlBlock *ai, f32 moveSpeedFloat, f32 
     f32 curDegTurn = degTurnFloat;
     s32 nearestWpntIdx = sithAIUtil_AIFindNearestWpnt(F5_PTR(void, ai->pOwner), 1);
     if (nearestWpntIdx >= 0) {
-        if (ai->submodeU.submode_s & 0x100) {
+        if (ai->submodeU.submode_s & SITHAI_SUBMODE_LOOK_AT_MOVEPOS) {
             curDegTurn = 180.0f;
         }
         sithAIUtil_AITraverseWpnts(ai, nearestWpntIdx, moveSpeedFloat, curDegTurn, traverseModeWord);
@@ -711,15 +711,15 @@ void sithAIUtil_AITraverseWpnts(void *pLocal, u32 wpntIdx, f32 moveSpeed, f32 de
       sithAIMove_AIStop(pLocal);
       return;
     }
-    ((SithAIControlBlock *)pLocal)->modeU.mode_s |= 0x04000000;
+    ((SithAIControlBlock *)pLocal)->modeU.mode_s |= SITHAI_MODE_TRAVERSEWPNTS;
     if (mode == 1)
     {
-      ((SithAIControlBlock *)pLocal)->submodeU.submode_s |= 0x10000;
+      ((SithAIControlBlock *)pLocal)->submodeU.submode_s |= SITHAI_SUBMODE_SEMICONTINUOUSWPNTMOTION;
     }
     else
       if (mode >= 2U)
     {
-      ((SithAIControlBlock *)pLocal)->submodeU.submode_s |= 0x8000;
+      ((SithAIControlBlock *)pLocal)->submodeU.submode_s |= SITHAI_SUBMODE_CONTINUOUSWPNTMOTION;
     }
     sithAIUtil_aWpntOwners[ownerNum].b = (sithAIUtil_aWpntOwners[ownerNum].b & 0xFFFF00FF) | (wpntIdx << 8);
     pThingPos = (f32 *) (((u8 *) (&g_sithAIUtil_wpntEntryPos)) + (wpntIdx * 0x24));
@@ -763,7 +763,7 @@ s32 sithAIUtil_CreateAIWaypoint(F5_PTR_CELL(void) *thingPtrSlotArg, f32 turnAngl
         } else {
             val = turnAngleDeg;
         }
-        sithAIUtil_aWpntOwners[wpntNum].fview[0] = __cosf(val * 0.017453292f);
+        sithAIUtil_aWpntOwners[wpntNum].fview[0] = __cosf(val * F5_DEG2RAD_F);
         sithAIUtil_aWpntOwners[wpntNum].a = ((SithThing *)*thingPtrSlotArg)->idx;
     }
     return wpntNum;

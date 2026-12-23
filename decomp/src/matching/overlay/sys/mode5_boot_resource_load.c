@@ -101,7 +101,7 @@ s32 poll_mode_progress(void) {
         }
         switch (scene_mode_progress_latch) {
             case SCENE_PAUSE_STATE_GAMEPLAY:
-                if ((input_pressed_buttons(0) & 0x1000) && actor_state_gate_pred() != 0) {
+                if ((input_pressed_buttons(0) & START_BUTTON) && actor_state_gate_pred() != 0) {
                     scene_ctx->menu_lock_flag = 0;
                     scene_mode_progress_latch = 1;
                 }
@@ -177,7 +177,7 @@ s32 actor_state_gate_pred(void) {
         if (actor == NULL) {
             return 0;
         }
-        if ((actor->flagsU.flags_s & 0x202) != 0) {
+        if ((actor->flagsU.flags_s & (SITH_TF_DESTROYED | SITH_TF_DYING)) != 0) {
             return 0;
         }
         if ((mode_cell_ptr == 0xC) && (g_sith_mempakExpansionEnabled == 0)) {

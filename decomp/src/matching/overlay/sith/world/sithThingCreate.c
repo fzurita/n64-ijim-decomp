@@ -105,13 +105,13 @@ void sithThing_Initialize(SithThing *pObj) {
             sithPuppet_New(pObj);
         }
     }
-    if (pObj->controlType == 2) {
+    if (pObj->controlType == SITH_CT_AI) {
         idx = pObj->id_s32 - 1;
         if (idx >= 0) {
             pObj->id_s32 = (s32)&((u8 *)((WorldCtx *)world_ptr)->subd30_recs)[idx * 3376];
             sithAI_Create(pObj, ((s32)pObj->pAIControl));
         } else {
-            pObj->controlType = 0;
+            pObj->controlType = SITH_CT_PLOT;
         }
     }
     {
@@ -146,8 +146,8 @@ void sithThing_Initialize(SithThing *pObj) {
     if (((u32)pObj->pCog) != 0) {
         sithCog_SendMessageEx(((u32)pObj->pCog), 0x2E, 3, pObj->idx, 0, 0, 0, 0, 0, 0, 0);
     }
-    if (pObj->state_5 == 1) {
-        if (pObj->flags3U.flags3 & 0xC0) {
+    if (pObj->state_5 == SITH_MT_PHYSICS) {
+        if (pObj->flags3U.flags3 & (SITH_PF_FLOORSTICK | SITH_PF_WALLSTICK)) {
             sithPhysics_FindFloor(pObj, 1);
         }
     }
@@ -231,16 +231,16 @@ SithThing *sithThing_CreateFromTemplate(SithThing *pTemplateThing, s32 posWord, 
             obj->pParentThing = parentThingWord;
         }
         sithThing_Initialize(obj);
-        if (obj->type == 6) {
+        if (obj->type == SITH_THING_EXPLOSION) {
             sithExplosion_CreateSpriteThing(obj);
         }
-        if ((obj->state_5 == 1) && !(obj->flags3U.flags3_s & 0x20000)) {
+        if ((obj->state_5 == SITH_MT_PHYSICS) && !(obj->flags3U.flags3_s & SITH_PF_STARTORIENTMOVE)) {
             math_scalar_util_5(mat, ((u8 *)&obj->physVelX), ((u8 *)&obj->physVelX));
         }
         if (((void *)obj->pCog) != NULL) {
             sithCog_SendMessageEx(F5_PTR(void, obj->pCog), 0xF, 3, obj->idx, 0, 0, 0, 0, 0, 0, 0);
         }
-        if (obj->type != 6) {
+        if (obj->type != SITH_THING_EXPLOSION) {
             if (obj->from_template_u16 != 0) {
                 sithThing_CreateFromTemplate(sithTemplate_CacheLoadByIndex(obj->from_template_u16 - 1), posWord, orientWord, pSector, parentThingWord);
             }
@@ -280,9 +280,9 @@ SithThing *sithThing_CreateThing(SithThing *pTemplateThing, SithThing *pMarkerTh
     switch (pMarkerThing->aux90U.aux90 & 7) {
         case RD_THING_MODEL3: {
             SithThingMeshHeader *d = F5_PTR(SithThingMeshHeader, pMarkerThing->aux88U.aux88p);
-            v2.x = d->insert_x_q8 * 0.00390625f;
-            v2.y = d->vec_y_flags_view.f8_h * 0.00390625f;
-            v2.z = d->insert_z_q8 * 0.00390625f;
+            v2.x = d->insert_x_q8 * F5_INV_FX8_F;
+            v2.y = d->vec_y_flags_view.f8_h * F5_INV_FX8_F;
+            v2.z = d->insert_z_q8 * F5_INV_FX8_F;
             break;
         }
         case RD_THING_SPRITE3: {
@@ -316,7 +316,7 @@ SithThing *sithThing_CreateThing(SithThing *pTemplateThing, SithThing *pMarkerTh
     if (res == 0) {
         return 0;
     }
-    if (res->state_5 == 2 && pMarkerThing->state_5 == 2 && pMarkerThing->flags3U.flags3_s != 0 && res->flags3U.flags3_s == 0) {
+    if (res->state_5 == SITH_MT_PATH && pMarkerThing->state_5 == SITH_MT_PATH && pMarkerThing->flags3U.flags3_s != 0 && res->flags3U.flags3_s == 0) {
         sithPathMove_Create(res, pMarkerThing, &v1);
     }
     return res;
@@ -455,7 +455,7 @@ void sithThing_FreeThing(s32 thingValue) {
     if (F5_PTR(SithThing, thingValue)->inSector.sectorIndex != 0) {
         sithThing_ExitSector(thingValue);
     }
-    if (F5_PTR(SithThing, thingValue)->state_5 == 2) {
+    if (F5_PTR(SithThing, thingValue)->state_5 == SITH_MT_PATH) {
         pathFramesPtr = F5_PTR(SithThing, thingValue)->flags3U.flags3_s;
         if ((pathFramesPtr != 0) && F5_PTR(SithThing, thingValue)->p_obj_byte != 0) {
             heap_free(pathFramesPtr);
@@ -493,7 +493,7 @@ void sithThing_InitializeWorldThings(void)
   if (-1 < thingSlotIndexDescending) {
     thingSlotByteAddrWord = thingSlotIndexDescending * (s32)sizeof(SithThing);
     do {
-      if (((SithThing *)(thingSlotByteAddrWord + ((WorldCtx *)world_ptr)->things))->type == 0) {
+      if (((SithThing *)(thingSlotByteAddrWord + ((WorldCtx *)world_ptr)->things))->type == SITH_THING_FREE) {
         sithThing_FreeThingIndex(thingSlotIndexDescending);
       }
       else if (((WorldCtx *)world_ptr)->thing_high < thingSlotIndexDescending) {
@@ -519,7 +519,7 @@ void sithThing_PurgeGarbageThings(void) {
     thingIdx = startCursor;
     if (thingIdx < (u16) ((WorldCtx *)world_ptr)->thing_count) {
         do {
-            if (((((SithThing *)thingPtrCursor)->flagsU.flags_s) & 2) || ((thingType = (((SithThing *)thingPtrCursor)->type), (((thingType == 4) | (thingType == 0xD)) != 0)) && ((((SithThing *)thingPtrCursor)->msecLifeLeft) > 0)) || ((thingType == 3) && ((*(s32 *)&(((SithThing *)thingPtrCursor)->health) & 0x08000000) != 0) && (((((SithThing *)thingPtrCursor)->flags3U.flags3_s) & 0x20) == 0))) {
+            if (((((SithThing *)thingPtrCursor)->flagsU.flags_s) & SITH_TF_DESTROYED) || ((thingType = (((SithThing *)thingPtrCursor)->type), (((thingType == 4) | (thingType == 0xD)) != 0)) && ((((SithThing *)thingPtrCursor)->msecLifeLeft) > 0)) || ((thingType == 3) && ((*(s32 *)&(((SithThing *)thingPtrCursor)->health) & 0x08000000) != 0) && (((((SithThing *)thingPtrCursor)->flags3U.flags3_s) & SITH_PF_SURFACEBOUNCE) == 0))) {
                 sithThing_RemoveThing((s32) thingPtrCursor);
                 purgedCount += 1;
             }

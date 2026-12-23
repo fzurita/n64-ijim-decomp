@@ -239,9 +239,9 @@ u32 mcmdPlayMacro(SYNTH_VOICE *svoice, MSTEP *cstep) {
 static __inline__ u8 _voiceIsLastStarted_n64(SYNTH_VOICE *svoice);
 static __inline__ u8 _voiceIsLastStarted_n64(SYNTH_VOICE *svoice) {
   u8 i;
-  if (svoice->id != 0xFFFFFFFF && svoice->midi != 0xFF) {
+  if (svoice->id != F5_INVALID_U32 && svoice->midi != MUSYX_MIDI_NONE) {
     i = svoice->id & 0xFF;
-    if (svoice->midiSet == 0xFF) {
+    if (svoice->midiSet == MUSYX_MIDI_NONE) {
       if (synth_last_fxstarted[i] == i) return 1;
     } else if (synth_last_started[svoice->midiSet][svoice->midi] == i) {
       return 1;
@@ -788,9 +788,9 @@ typedef struct SynthVoiceMacroView {
 
 static __inline__ void setLastStarted(SynthVoiceMacroView *svoice) {
   u8 v;
-  if (svoice->id != 0xFFFFFFFF && svoice->midi != 0xFF) {
+  if (svoice->id != F5_INVALID_U32 && svoice->midi != MUSYX_MIDI_NONE) {
     v = (u8)svoice->id;
-    if (svoice->midiSet == 0xFF) {
+    if (svoice->midiSet == MUSYX_MIDI_NONE) {
       synth_last_fxstarted[v] = v;
     } else {
       synth_last_started[svoice->midiSet][svoice->midi] = v;
@@ -800,9 +800,9 @@ static __inline__ void setLastStarted(SynthVoiceMacroView *svoice) {
 
 static __inline__ u8 isLastStarted(SynthVoiceMacroView *svoice) {
   u8 v;
-  if (svoice->id != 0xFFFFFFFF && svoice->midi != 0xFF) {
+  if (svoice->id != F5_INVALID_U32 && svoice->midi != MUSYX_MIDI_NONE) {
     v = (u8)svoice->id;
-    if (svoice->midiSet == 0xFF) {
+    if (svoice->midiSet == MUSYX_MIDI_NONE) {
       if (synth_last_fxstarted[v] == v) return 1;
     } else {
       if (synth_last_started[svoice->midiSet][svoice->midi] == v) return 1;
@@ -871,7 +871,7 @@ static __inline__ void mcmdIfVelocity(SynthVoiceMacroView *svoice, MSTEP *cstep)
 static __inline__ void mcmdIfModulation(SynthVoiceMacroView *svoice, MSTEP *cstep) {
   MSTEP *addr;
   u8 mod;
-  if (svoice->midi == 0xFF) {
+  if (svoice->midi == MUSYX_MIDI_NONE) {
     return;
   }
   mod = inpGetModulation(svoice) >> 7;
@@ -959,7 +959,7 @@ static __inline__ void mcmdPortamento(SynthVoiceMacroView *svoice, MSTEP *cstep)
   switch ((u8)(cstep->para[0] >> 8)) {
   case MAC_PORTAMENTO_OFF:
     svoice->cFlags = (svoice->cFlags & ~0x800) | 0x1000;
-    if (svoice->midi != 0xFF) {
+    if (svoice->midi != MUSYX_MIDI_NONE) {
       inpSetMidiPortState(svoice->midi, svoice->midiSet, 0);
     }
     break;
@@ -998,7 +998,7 @@ static __inline__ u8 mcmdLastKeyInline(SynthVoiceMacroView *svoice, MSTEP *cstep
   svoice->curNote = svoice->lastNote + (s8)(u8)(cstep->para[0] >> 8);
   svoice->curNote = (s16)svoice->curNote < 0 ? 0 : svoice->curNote > 0x7f ? 0x7f : svoice->curNote;
   svoice->curDetune = (s8)(cstep->para[0] >> 16);
-  if (svoice->midi != 0xFF) {
+  if (svoice->midi != MUSYX_MIDI_NONE) {
     inpSetMidiLastNote(svoice->midi, svoice->midiSet, (u8)svoice->curNote);
   }
   cstep->para[0] = 4;

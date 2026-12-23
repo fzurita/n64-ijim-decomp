@@ -148,7 +148,7 @@ case13_tail:
         type = 0xC;
         pParticleSub104->turnRate = (f32)rand_next() * 3.051e-05f * 0.1f + 0.3f;
         pThing->msecLifeLeft = 0x384;
-        *(u32 *)&pThing->flagsU.flags &= ~2U;
+        *(u32 *)&pThing->flagsU.flags &= ~SITH_TF_DESTROYED;
         pParticleSub104->pos.z = (f32)rand_next() * 3.051e-05f * 0.2f + 2.5f;
         pParticleSub104->flags_view.flags |= 4;
         break;

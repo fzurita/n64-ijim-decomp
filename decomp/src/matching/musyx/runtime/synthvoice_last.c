@@ -34,9 +34,9 @@ void voiceInitLastStarted() {
 
 void voiceResetLastStarted(struct SYNTH_VOICE *svoice) {
   u8 i;
-  if ((svoice->id != 0xffffffff) && (svoice->midi != 0xff)) {
+  if ((svoice->id != F5_INVALID_U32) && (svoice->midi != MUSYX_MIDI_NONE)) {
     i = svoice->id & 0xff;
-    if (svoice->midiSet == 0xff) {
+    if (svoice->midiSet == MUSYX_MIDI_NONE) {
       if (synth_last_fxstarted[i] == i) {
         synth_last_fxstarted[i] = 0xff;
       }
@@ -53,10 +53,10 @@ void voiceResetLastStarted(struct SYNTH_VOICE *svoice) {
 void voiceSetLastStarted(SYNTH_VOICE *svoice)
 {
   unsigned char i;
-  if ((svoice->id != 0xFFFFFFFF) && (svoice->midi != 0xFF))
+  if ((svoice->id != F5_INVALID_U32) && (svoice->midi != MUSYX_MIDI_NONE))
   {
     i = svoice->id & 0xFF;
-    if (svoice->midiSet == 0xFF)
+    if (svoice->midiSet == MUSYX_MIDI_NONE)
     {
       synth_last_fxstarted[i] = i;
     }
@@ -73,9 +73,9 @@ void voiceSetLastStarted(SYNTH_VOICE *svoice)
 
 u32 voiceIsLastStarted(SYNTH_VOICE *svoice) {
   u8 i;
-  if (svoice->id != 0xFFFFFFFF && svoice->midi != 0xFF) {
+  if (svoice->id != F5_INVALID_U32 && svoice->midi != MUSYX_MIDI_NONE) {
     i = svoice->id & 0xFF;
-    if (svoice->midiSet == 0xFF) {
+    if (svoice->midiSet == MUSYX_MIDI_NONE) {
       if (synth_last_fxstarted[i] == i) {
         return 1;
       }

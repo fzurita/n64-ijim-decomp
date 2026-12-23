@@ -162,7 +162,7 @@ void sithRender_BuildSectorThingList(SithVisSweepCtx *pSectorCtx) {
 
             sec = &F5_PTR(SithVisSweepSector, pSectorCtx->sectors)[i];
             for (act = F5_PTR(SithSectorActorNode, sec->actors); act != NULL; act = F5_PTR(SithThing, act->pNextThingInSector)) {
-                if (!(act->flagsU.flags & 0x80012)) {
+                if (!(act->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_INVISIBLE | SITH_TF_DISABLED))) {
                     f32 radius;
                     dref = ((DrawRef *)&act->aux88U.aux88);
                     switch (dref->flags & 7) {
@@ -173,7 +173,7 @@ void sithRender_BuildSectorThingList(SithVisSweepCtx *pSectorCtx) {
                             if (F5_PTR(sModelInfo, dref->u.info)->info_flags_u16 & 0x4000) {
                                 goto draw_act;
                             }
-                            radius = (f32)F5_PTR(sModelInfo, dref->u.info)->bounds_radius_u16 * 0.00024414062f;
+                            radius = (f32)F5_PTR(sModelInfo, dref->u.info)->bounds_radius_u16 * F5_INV_FX12_F;
                             break;
                         case RD_THING_POLYLINE:
                             radius = *F5_PTR(f32, dref->u.radius_ptr);
@@ -210,7 +210,7 @@ void sithRender_BuildSectorThingList(SithVisSweepCtx *pSectorCtx) {
                     cull_range_instance_create(dref, &p->pos);
                     if (F5_PTR(sPropInst, p->draw.inst) != NULL) {
                         F5Vec3f *ppos = &p->pos;
-                        if (frustum_rect_visibility_test(ppos, (f32)F5_PTR(sModelInfo, p->draw.info)->bounds_radius_u16 * 0.00024414062f, vx, vy, vz, vw) != 0) {
+                        if (frustum_rect_visibility_test(ppos, (f32)F5_PTR(sModelInfo, p->draw.info)->bounds_radius_u16 * F5_INV_FX12_F, vx, vy, vz, vw) != 0) {
                             SithWorldMat4x3Pad *mat = (SithWorldMat4x3Pad *)((SithWorldMat4x3Pad *)F5_PTR(sPropInst, p->draw.inst)->mat)->sub_mat;
                             if (mat->pos.x != p->pos.x || mat->pos.y != p->pos.y || mat->pos.z != p->pos.z) {
                                 euler_to_rotation_matrix(mat, &p->rot);
@@ -294,16 +294,16 @@ void sithRender_RenderThing(s8 *actorPtr) {
     ((SithThing *)actorPtr)->orient.dvec.y = actorPosZ;
     ((SithThing *)actorPtr)->orient.dvec.x = actorPosZ;
     if ((((((SithThing *)actorPtr)->flagsU.flags >> 0x14) ^ 1) & 1) & (visibleFlag != 0)) {
-        if (((SithThing *)actorPtr)->flagsU.flags & 0x400) {
+        if (((SithThing *)actorPtr)->flagsU.flags & SITH_TF_COGLINKED) {
             sithCog_ThingSendMessageEx(actorPtr, 0, 9, 0, 0, 0, 0);
         }
-        if (((SithThing *)actorPtr)->controlType == 2) {
+        if (((SithThing *)actorPtr)->controlType == SITH_CT_AI) {
             s8 *p = (s8 *)F5_PTR(SithAIControlBlock, ((SithThing *)actorPtr)->pAIControl);
             if (p != 0) {
-                ((SithAIControlBlock *)p)->modeU.mode &= ~0x1000;
+                ((SithAIControlBlock *)p)->modeU.mode &= ~SITHAI_MODE_SLEEPING;
             }
         }
-        ((SithThing *)actorPtr)->flagsU.flags |= 0x100000;
+        ((SithThing *)actorPtr)->flagsU.flags |= SITH_TF_SEEN;
     }
 }
 /* --- member 3: sithRender_UpdateMotionRectGate --- */

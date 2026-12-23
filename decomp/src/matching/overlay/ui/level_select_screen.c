@@ -156,7 +156,7 @@ void level_select_screen_run(void)
       }
     }
     fadeClamped = (fade < 0.0f) ? (0.0f) : ((fade > 1.0f) ? (1.0f) : (fade));
-    if ((input_pressed_buttons(0) & 0x9000) && (fade == 1.0f))
+    if ((input_pressed_buttons(0) & (A_BUTTON | START_BUTTON)) && (fade == 1.0f))
     {
       sprintf(nameBuf, &g_level_sel_wrld_path_fmt, menu_cursor_col_w);
       if (drive_entry_stored_size(drive_ring_active_slot, nameBuf) != 0)
@@ -175,7 +175,7 @@ void level_select_screen_run(void)
         sndFXStartEx(0x2F5, 0x50, 0x40, 0);
       }
     }
-    if ((input_pressed_buttons(0) & 0x4000) && (fade == 1.0f))
+    if ((input_pressed_buttons(0) & B_BUTTON) && (fade == 1.0f))
     {
       fade = 2.0f;
       g_engine_game_state.next_state = 3;
@@ -190,7 +190,7 @@ void level_select_screen_run(void)
         pad_buttons_clear_mask(0, 0xF00F00, 1);
       }
     }
-    if (input_pressed_buttons(0) & 0x200800)
+    if (input_pressed_buttons(0) & F5_PAD_UP)
     {
       level_grid_row_count--;
       if (level_grid_row_count < 0)
@@ -204,7 +204,7 @@ void level_select_screen_run(void)
       }
     }
     else
-      if (input_pressed_buttons(0) & 0x100400)
+      if (input_pressed_buttons(0) & F5_PAD_DOWN)
     {
       level_grid_row_count++;
       if (((level_grid_row_count * 5) + level_grid_selected_column) > maxLevel)
@@ -213,7 +213,7 @@ void level_select_screen_run(void)
       }
     }
     else
-      if (input_pressed_buttons(0) & 0x800200)
+      if (input_pressed_buttons(0) & F5_PAD_LEFT)
     {
       level_grid_selected_column--;
       if (level_grid_selected_column < 0)
@@ -222,7 +222,7 @@ void level_select_screen_run(void)
       }
     }
     else
-      if (input_pressed_buttons(0) & 0x400100)
+      if (input_pressed_buttons(0) & F5_PAD_RIGHT)
     {
       level_grid_selected_column++;
       if ((level_grid_row_count == (maxLevel / 5)) ? (level_grid_selected_column > (maxLevel - (level_grid_row_count * 5))) : (level_grid_selected_column >= 5))

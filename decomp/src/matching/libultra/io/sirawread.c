@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: __osSiRawReadIo @ 0x400412a0 (80 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/io/sirawread.c (BUILD_VERSION=9) */
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -523,7 +524,7 @@ s32 __osSiRawReadIo(u32 devAddr, u32* data) {
     if (__osSiDeviceBusy()) {
         return -1;
     }
-    *data = (*(vu32*)((u32)(devAddr)|0xA0000000));
+    *data = (*(vu32*)((u32)(devAddr)|K1BASE));
     return 0;
 }
 

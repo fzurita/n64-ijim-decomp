@@ -36,7 +36,7 @@ s32 tex_desc_load_register(char *name1, char *name2, u32 flags)
   s32 ret;
   sprintf(buf, &g_backdrop_res_path_fmt, name1);
   res1 = res_load_by_name(buf);
-  kind = res1->flags & 7;
+  kind = res1->flags & F5_TEX_FMT_MASK;
   bpp = 0x10;
   if (kind != 0)
   {
@@ -55,7 +55,7 @@ s32 tex_desc_load_register(char *name1, char *name2, u32 flags)
   desc.color.b = res1->e;
   desc.color.a = 0xFF;
   ;
-  if (((((res1->flags & 7) == 4) || ((res1->flags & 7) == 5)) || ((res1->flags & 7) == 2)) || ((res1->flags & 7) == 3))
+  if (((((res1->flags & F5_TEX_FMT_MASK) == F5_TEX_FMT_I4) || ((res1->flags & F5_TEX_FMT_MASK) == F5_TEX_FMT_I8)) || ((res1->flags & F5_TEX_FMT_MASK) == F5_TEX_FMT_RGBA16)) || ((res1->flags & F5_TEX_FMT_MASK) == F5_TEX_FMT_RGBA32))
   {
     p = res1->data;
   }

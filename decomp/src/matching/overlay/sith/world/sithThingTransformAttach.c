@@ -57,9 +57,9 @@ void sithSurface_GetFaceVertexAndNormal(u32 packedKeyWord, F5Vec3f *pOutVertex, 
     if (pOutVertex != NULL) {
         s32 verts = vertBaseWord;
         pVertVec = F5_PTR(Vec3s, (vertIndexWord * 6) + verts);
-        pOutVertex->x = (f32)pVertVec->x * 0.00024414062f;
-        pOutVertex->y = (f32)pVertVec->y * 0.00024414062f;
-        pOutVertex->z = (f32)pVertVec->z * 0.00024414062f;
+        pOutVertex->x = (f32)pVertVec->x * F5_INV_FX12_F;
+        pOutVertex->y = (f32)pVertVec->y * F5_INV_FX12_F;
+        pOutVertex->z = (f32)pVertVec->z * F5_INV_FX12_F;
         math_scalar_util_5(((u8 *)&pWorldObj->orient), pOutVertex, pOutVertex);
         pOutVertex->x += pWorldObj->pos.x;
         pOutVertex->y += pWorldObj->pos.y;
@@ -98,7 +98,7 @@ void sithThing_SetPosAndOrientWithChildren(void *pThing, s32 orientSrcWord, f32 
     ((SithThing *)pThing)->pos.y = pThingPos[1];
     ((SithThing *)pThing)->pos.z = pThingPos[2];
     sithThing_SetSector(pThing, F5_PTR(void, sectorPtrWord), 0);
-    if (((SithThing *)pThing)->state_5 == 1)
+    if (((SithThing *)pThing)->state_5 == SITH_MT_PHYSICS)
     {
       if ((((u32)((SithThing *)pThing)->flags3U.flags3) >> 6) & 1 && (canDetachWord))
       {
@@ -117,9 +117,9 @@ void sithThing_SetPosAndOrientWithChildren(void *pThing, s32 orientSrcWord, f32 
     {
       do
       {
-        _sf.attach_off_x = ((f32) ((s32) (((SithThing *)pChildThing)->attachOffX))) * 0.00390625f;
-        _sf.attach_off_y = ((f32) ((s32) (((SithThing *)pChildThing)->attachOffY))) * 0.00390625f;
-        _sf.attach_off_z = ((f32) (((SithThing *)pChildThing)->attachOffZ)) * 0.00390625f;
+        _sf.attach_off_x = ((f32) ((s32) (((SithThing *)pChildThing)->attachOffX))) * F5_INV_FX8_F;
+        _sf.attach_off_y = ((f32) ((s32) (((SithThing *)pChildThing)->attachOffY))) * F5_INV_FX8_F;
+        _sf.attach_off_z = ((f32) (((SithThing *)pChildThing)->attachOffZ)) * F5_INV_FX8_F;
         math_scalar_util_5(&((SithThing *)pThing)->orient, &_sf.attach_off_x, &_sf.world_pos_x);
         _sf.world_pos_x += pThingPos[0];
         _sf.world_pos_y += pThingPos[1];

@@ -104,7 +104,7 @@ SithThing *sithFX_CreateLaserThing(SithThing *srcThing, u16 wpIndex, rdVector3 *
     newThing->diff_x = 0;
     newThing->diff_y = 0;
     newThing->diff_z = 0xE6;
-    (*(s32 *)&newThing->flagsU.flags_s) |= 1;
+    (*(s32 *)&newThing->flagsU.flags_s) |= SITH_TF_EMITLIGHT;
     newThing->light_color_vec_flt = *trailWork + *trailWork;
     newThing->msecLifeLeft = (s32)(1000.0f * lifeSec);
     sithThing_EnterSector(newThing, (F5_PTR_LOAD(&srcThing->inSector.pInSector, u16)), 1, 1);

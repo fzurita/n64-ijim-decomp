@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: __osPiRawReadIo @ 0x40040880 (84 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/io/pirawread.c (orig, BUILD_VERSION=9) */
 #define osRomBase osRomBase
 typedef unsigned char u8;
@@ -535,8 +536,8 @@ OSErrorHandler osSetErrorHandler(OSErrorHandler);
 s32 __osPiRawReadIo(u32 devAddr, u32* data) {
     register u32 stat;
     ((void)0);
-    { stat = (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)); while (stat & ((1 << 1) | (1 << 0))) stat = (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)); } (void)0;
-    *data = (*(vu32*)((u32)((u32)osRomBase | devAddr)|0xA0000000));
+    { stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); while (stat & ((1 << 1) | (1 << 0))) stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); } (void)0;
+    *data = (*(vu32*)((u32)((u32)osRomBase | devAddr)|K1BASE));
     return 0;
 }
 

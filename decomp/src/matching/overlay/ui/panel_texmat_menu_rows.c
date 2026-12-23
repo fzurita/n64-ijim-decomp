@@ -271,7 +271,7 @@ void iq_shop_screen_run(void) {
         {
             s32 damp = 1;
             if (ctx->active_row == 1) {
-                if ((input_held_buttons(0) & 0x800200) || ctx->hold_l != 0) {
+                if ((input_held_buttons(0) & F5_PAD_LEFT) || ctx->hold_l != 0) {
                     if (ctx->vel == 0.0f) {
                         ctx->vel = -75.0f;
                     }
@@ -283,7 +283,7 @@ void iq_shop_screen_run(void) {
                         ctx->hold_l = 1;
                     }
                     damp = 0;
-                } else if ((input_held_buttons(0) & 0x400100) || ctx->hold_r != 0) {
+                } else if ((input_held_buttons(0) & F5_PAD_RIGHT) || ctx->hold_r != 0) {
                     if (ctx->vel == 0.0f) {
                         ctx->vel = 75.0f;
                     }
@@ -296,7 +296,7 @@ void iq_shop_screen_run(void) {
                     }
                     damp = 0;
                 }
-            } else if (input_pressed_buttons(0) & 0xC00300) {
+            } else if (input_pressed_buttons(0) & (F5_PAD_LEFT | F5_PAD_RIGHT)) {
                 ctx->active_row = (ctx->active_row == 0) * 2;
                 sndFXStartEx(0x16C, 0x4B, 0x40, 0);
             }
@@ -330,16 +330,16 @@ void iq_shop_screen_run(void) {
             ctx->hold_r--;
         }
 
-        if ((input_pressed_buttons(0) & 0x200800) && ctx->active_row != 1) {
+        if ((input_pressed_buttons(0) & F5_PAD_UP) && ctx->active_row != 1) {
             ctx->active_row = 1;
             sndFXStartEx(0x16C, 0x4B, 0x40, 0);
         }
-        if ((input_pressed_buttons(0) & 0x100400) && ctx->active_row == 1) {
+        if ((input_pressed_buttons(0) & F5_PAD_DOWN) && ctx->active_row == 1) {
             ctx->active_row = 2;
             sndFXStartEx(0x16C, 0x4B, 0x40, 0);
         }
 
-        if (input_pressed_buttons(0) & 0x9000) {
+        if (input_pressed_buttons(0) & (A_BUTTON | START_BUTTON)) {
             switch (ctx->active_row) {
             case TRADING_POST_ROW_RESET:
                 if (ctx->dirty != 0) {
@@ -546,7 +546,7 @@ void iq_shop_items_render(PanelCtxRec *pPanelObj, GfxMatrixListNode *pListPair, 
         if (elem->item_kind_u8 >= 8) {
             f20 *= 0.9f;
         }
-        f20 += math_sin(elem->spin_phase * 3.1415927f) * 0.15f;
+        f20 += math_sin(elem->spin_phase * F5_PI_F) * 0.15f;
         matrix_scale_mul(mat, f20, f20, f20);
 
         if (0.0f < elem->spin_phase) {
@@ -741,7 +741,7 @@ void iq_shop_carousel_item_render(PanelCtxRec *panelCtx, F5_PTR_CELL(s32) *outLi
         panelCtx->lights[2].col[2] = (f32)(lightGreen * 0.9f);
     }
 
-    itemScaleOrAngle += math_sin(slot->spin_t * 3.1415927f) * 0.1f;
+    itemScaleOrAngle += math_sin(slot->spin_t * F5_PI_F) * 0.1f;
     matrix_scale_mul(((u32)matAddr), itemScaleOrAngle, itemScaleOrAngle, itemScaleOrAngle);
     sincos_rotate_buffer_scaled(((u32)matAddr), 90.0f);
 
@@ -771,7 +771,7 @@ void iq_shop_carousel_item_render(PanelCtxRec *panelCtx, F5_PTR_CELL(s32) *outLi
         rot_matrix_angle_neg_call(matAddr, math_ease_in_out_quad(slot->spin_t) * 360.0f);
     }
 
-    orbitRad = (itemScaleOrAngle - 90.0f) * 0.017453292f;
+    orbitRad = (itemScaleOrAngle - 90.0f) * F5_DEG2RAD_F;
     orbitX = __cosf(orbitRad) * 0.7f;
     orbitOffset.y = 0.0f;
     orbitOffset.x = orbitX;

@@ -36,7 +36,7 @@ void sithFX_CreateRipple(SithThing *pThing, f32 sizeFloat)
   SithVec3Padded ripplePosVec;
   SithVec3Padded attachedFaceVert;
   SithVec3Padded faceNormalVec;
-  if (pThing->attachFlags & 1)
+  if (pThing->attachFlags & SITH_ATTACH_SURFACE)
   {
     SithThing *act = sithTemplate_MasterFileGetTemplateByIndex(0xE);
     u16 *idxp;
@@ -53,14 +53,14 @@ void sithFX_CreateRipple(SithThing *pThing, f32 sizeFloat)
     ripplePosVec.x += pThing->pos.x;
     ripplePosVec.y += pThing->pos.y;
     ripplePosVec.z = pThing->pos.z + zLiftFloat;
-    faceNormalVec.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].norm_idx & 0x3FFF].x) * 0.000061035156f;
-    faceNormalVec.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].norm_idx & 0x3FFF].y) * 0.000061035156f;
-    faceNormalVec.z = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].norm_idx & 0x3FFF].z) * 0.000061035156f;
+    faceNormalVec.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].norm_idx & 0x3FFF].x) * F5_INV_FX14_F;
+    faceNormalVec.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].norm_idx & 0x3FFF].y) * F5_INV_FX14_F;
+    faceNormalVec.z = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].norm_idx & 0x3FFF].z) * F5_INV_FX14_F;
     idxp = link_word_tile_cell_lookup(&F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s]);
-    attachedFaceVert.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*idxp].x) * 0.00390625f;
-    attachedFaceVert.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*idxp].y) * 0.00390625f;
+    attachedFaceVert.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*idxp].x) * F5_INV_FX8_F;
+    attachedFaceVert.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*idxp].y) * F5_INV_FX8_F;
     pTemplateData = ((u8 *)&act->orient);
-    attachedFaceVert.z = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*idxp].z) * 0.00390625f;
+    attachedFaceVert.z = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*idxp].z) * F5_INV_FX8_F;
     ripplePosVec.z = ripplePosVec.z - (((faceNormalVec.x * (pThing->pos.x - attachedFaceVert.x)) + (faceNormalVec.y * (pThing->pos.y - attachedFaceVert.y))) + (faceNormalVec.z * (pThing->pos.z - attachedFaceVert.z)));
     ret = sithThing_CreateFromTemplate(act, &ripplePosVec, pTemplateData, pThing->inSector.sectorIndex, 0);
     if (ret != 0)
@@ -82,7 +82,7 @@ void sithFX_CreateRaftWake(SithThing *pThing) {
     SithVec3Padded wakePosVec;
     SithVec3Padded velDirVec;
 
-    if (pThing->attachFlags & 1) {
+    if (pThing->attachFlags & SITH_ATTACH_SURFACE) {
         SithThing *act = sithTemplate_MasterFileGetTemplateByIndex(0xD);
         u16 *idxp;
         SithThing *ret;
@@ -96,13 +96,13 @@ void sithFX_CreateRaftWake(SithThing *pThing) {
         wakePosVec.x = pThing->pos.x;
         wakePosVec.y = pThing->pos.y;
         wakePosVec.z = pThing->pos.z;
-        faceNormalVec.x = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].norm_idx & 0x3FFF].x * 0.000061035156f;
-        faceNormalVec.y = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].norm_idx & 0x3FFF].y * 0.000061035156f;
-        faceNormalVec.z = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].norm_idx & 0x3FFF].z * 0.000061035156f;
+        faceNormalVec.x = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].norm_idx & 0x3FFF].x * F5_INV_FX14_F;
+        faceNormalVec.y = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].norm_idx & 0x3FFF].y * F5_INV_FX14_F;
+        faceNormalVec.z = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].norm_idx & 0x3FFF].z * F5_INV_FX14_F;
         idxp = link_word_tile_cell_lookup(&F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s]);
-        attachedFaceVert.x = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*idxp].x * 0.00390625f;
-        attachedFaceVert.y = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*idxp].y * 0.00390625f;
-        attachedFaceVert.z = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*idxp].z * 0.00390625f;
+        attachedFaceVert.x = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*idxp].x * F5_INV_FX8_F;
+        attachedFaceVert.y = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*idxp].y * F5_INV_FX8_F;
+        attachedFaceVert.z = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*idxp].z * F5_INV_FX8_F;
         wakePosVec.z = (wakePosVec.z - (faceNormalVec.x * (pThing->pos.x - attachedFaceVert.x) + faceNormalVec.y * (pThing->pos.y - attachedFaceVert.y) + faceNormalVec.z * (pThing->pos.z - attachedFaceVert.z))) + 0.002f;
         ret = sithThing_CreateFromTemplate(act, &wakePosVec, ((u8 *)&act->orient), pThing->inSector.sectorIndex, 0);
         if (ret != 0) {
@@ -216,12 +216,12 @@ void sithFX_CreateRaftRipple(SithThing *pThing)
   f32 s1;
   f32 s2;
   f32 d;
-  if (!(pThing->attachFlags & 1))
+  if (!(pThing->attachFlags & SITH_ATTACH_SURFACE))
   {
     return;
   }
   tgt = sithTemplate_MasterFileGetTemplateByIndex(0xE);
-  s1 = ((f32) pThing->movesizeU.movesize) * 0.00024414062f;
+  s1 = ((f32) pThing->movesizeU.movesize) * F5_INV_FX12_F;
   a.z = 1.0f;
   b.z = 0.0f;
   s2 = s1 * 4.0f;
@@ -238,9 +238,9 @@ void sithFX_CreateRaftRipple(SithThing *pThing)
   nrm.z = ((f32) (&F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].norm_idx & 0x3FFF])->z) * 6.1035156e-05f;
   cell = link_word_tile_cell_lookup(&F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s]);
   verts = F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts);
-  vtx.x = ((f32) verts[cell[0]].x) * 0.00390625f;
-  vtx.y = ((f32) verts[cell[0]].y) * 0.00390625f;
-  vtx.z = ((f32) verts[cell[0]].z) * 0.00390625f;
+  vtx.x = ((f32) verts[cell[0]].x) * F5_INV_FX8_F;
+  vtx.y = ((f32) verts[cell[0]].y) * F5_INV_FX8_F;
+  vtx.z = ((f32) verts[cell[0]].z) * F5_INV_FX8_F;
   pos.x = pThing->pos.x + (((((f32) rand_next()) * 3.051e-05f) - 0.5) * 0.03f);
   pos.y = pThing->pos.y + (((((f32) rand_next()) * 3.051e-05f) - 0.5) * 0.03f);
   d = ((nrm.x * (pThing->pos.x - vtx.x)) + (nrm.y * (pThing->pos.y - vtx.y))) + (nrm.z * (pThing->pos.z - vtx.z));

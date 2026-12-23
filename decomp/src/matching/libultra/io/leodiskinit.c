@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: osLeoDiskInit @ 0x4003e080 (256 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/io/leodiskinit.c (orig, BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osRestoreInt os_enable_interrupts
@@ -517,16 +518,16 @@ u32 __osDiskHandle;
 OSPiHandle *osLeoDiskInit(void) {
     u32 saveMask;
     LeoDiskHandle.type = 2;
-    LeoDiskHandle.baseAddress = ((u32)(0x05000000)|0xA0000000);
+    LeoDiskHandle.baseAddress = ((u32)(LEO_BASE_REG)|K1BASE);
     LeoDiskHandle.latency = 3;
     LeoDiskHandle.pulse = 6;
     LeoDiskHandle.pageSize = 6;
     LeoDiskHandle.relDuration = 2;
     LeoDiskHandle.domain = 1;
-    (*(vu32*)((u32)((0x04600000 + 0x24))|0xA0000000)=(u32)(LeoDiskHandle.latency));
-    (*(vu32*)((u32)((0x04600000 + 0x28))|0xA0000000)=(u32)(LeoDiskHandle.pulse));
-    (*(vu32*)((u32)((0x04600000 + 0x2C))|0xA0000000)=(u32)(LeoDiskHandle.pageSize));
-    (*(vu32*)((u32)((0x04600000 + 0x30))|0xA0000000)=(u32)(LeoDiskHandle.relDuration));
+    (*(vu32*)((u32)((PI_BASE_REG + 0x24))|K1BASE)=(u32)(LeoDiskHandle.latency));
+    (*(vu32*)((u32)((PI_BASE_REG + 0x28))|K1BASE)=(u32)(LeoDiskHandle.pulse));
+    (*(vu32*)((u32)((PI_BASE_REG + 0x2C))|K1BASE)=(u32)(LeoDiskHandle.pageSize));
+    (*(vu32*)((u32)((PI_BASE_REG + 0x30))|K1BASE)=(u32)(LeoDiskHandle.relDuration));
     LeoDiskHandle.speed = 0;
     bzero(&LeoDiskHandle.transferInfo, sizeof(__OSTranxInfo));
     saveMask = __osDisableInt();

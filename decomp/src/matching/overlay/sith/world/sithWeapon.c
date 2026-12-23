@@ -116,7 +116,7 @@ void sithWeapon_UpdateActorWeaponState(SithThing *pThing) {
     SithWeaponActorSub *s0 = ((SithWeaponActorSub *)&pThing->secWeaponActivationStartTime);
     SithSoundAttachSlot *res;
 
-    if (pThing->type == 0xA) {
+    if (pThing->type == SITH_THING_PLAYER) {
         if (obj_state171_w != -1) {
             if (!(time_accum_f < actor_deadline_b_f)) {
                 res = sithInventory_GetType(s0->curWeaponID);
@@ -138,7 +138,7 @@ void sithWeapon_UpdateActorWeaponState(SithThing *pThing) {
     }
     if (s0->by_index_s8 != -1) {
         if (!(time_accum_f < s0->secAimWaitEndTime)) {
-            if (pThing->type == 0xA && weapon_update_input_gate_flag != 0) {
+            if (pThing->type == SITH_THING_PLAYER && weapon_update_input_gate_flag != 0) {
                 sithWeapon_DeactivateCurrentWeapon(pThing);
                 return;
             }
@@ -147,23 +147,23 @@ void sithWeapon_UpdateActorWeaponState(SithThing *pThing) {
                 if (((s32)res->pCog) != 0) {
                     sithCog_SendMessageEx(((s32)res->pCog), 0x12, 1, s0->message_ex_s8, 3, pThing->idx, 0, 0, 0, 0, 0);
                 }
-                if (pThing->type == 0xA) {
+                if (pThing->type == SITH_THING_PLAYER) {
                     weapon_aim_input_gate_flag = 0;
                     sithInventory_SetCurrentWeapon(0);
                     hud_quick_slot_undim_by_item(((s32)((WorldCtx *)world_ptr)->sprite_tex), s0->by_index_s8);
                 }
-                s0->curWeaponID = 0;
+                s0->curWeaponID = SITHWEAPON_NO_WEAPON;
                 s0->by_index_s8 = -1;
             }
         }
     } else if (s0->message_ex_s8 != -1) {
-        if ((pThing->type != 0xA || !(time_accum_f < actor_deadline_a_f)) && !(time_accum_f < s0->secAimWaitEndTime)) {
+        if ((pThing->type != SITH_THING_PLAYER || !(time_accum_f < actor_deadline_a_f)) && !(time_accum_f < s0->secAimWaitEndTime)) {
             res = sithInventory_GetType(s0->message_ex_s8);
             if ((res->flags & 4) && ((s32)res->pCog) != 0) {
                 s0->secLastRapidFireTime = -1.0f;
                 sithCog_SendMessageEx(((s32)res->pCog), 0x11, 0, 0, 3, pThing->idx, 0, 0, 0, 0, 0);
             }
-            if (pThing->type == 0xA) {
+            if (pThing->type == SITH_THING_PLAYER) {
                 sithInventory_SetCurrentWeapon(s0->message_ex_s8);
                 hud_quick_slot_dim_by_item(((s32)((WorldCtx *)world_ptr)->sprite_tex), s0->message_ex_s8);
             }
@@ -178,16 +178,16 @@ void sithWeapon_UpdateActorWeaponState(SithThing *pThing) {
                 sithCog_SendMessageEx(((s32)res->pCog), 0x24, 0, 0, 3, pThing->idx, 0, 0, 0, 0, 0);
                 s0->secWeaponActivationWaitEndTime = time_accum_f + s0->secActivationWaitTime;
             }
-            if (pThing->type == 0xA && weapon_update_input_gate_flag == 0) {
+            if (pThing->type == SITH_THING_PLAYER && weapon_update_input_gate_flag == 0) {
                 weapon_update_input_gate_flag = 1;
                 sithWeapon_DeactivateCurrentWeapon(pThing);
             }
         }
-    } else if (pThing->type == 0xA && s0->curWeaponID == 2) {
+    } else if (pThing->type == SITH_THING_PLAYER && s0->curWeaponID == SITHWEAPON_WHIP) {
         s32 cond = 0;
-        if (pThing->attachFlags & 1) {
+        if (pThing->attachFlags & SITH_ATTACH_SURFACE) {
             cond = ((u32)F5_PTR(SurfEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx].flags >> 28) & 1;
-        } else if (pThing->attachFlags & 2) {
+        } else if (pThing->attachFlags & SITH_ATTACH_THINGFACE) {
             cond = (pThing->surfIdxU.surfIdx >> 15) & 1;
         }
         if (cond != 0) {
@@ -236,7 +236,7 @@ void sithWeapon_ProcessWeaponControls(SithThing *pEntity) {
     if (sithWeapon_IsLocalPlayerUnableToUseWeapon() != 0) {
         return;
     }
-    if (sithCamera_bCutsceneDisabled != 0 || (pEntity->flagsU.flags & 0x200) || (pEntity->flags3U.flags3 & 0x01000000)) {
+    if (sithCamera_bCutsceneDisabled != 0 || (pEntity->flagsU.flags & SITH_TF_DYING) || (pEntity->flags3U.flags3 & SITH_PF_MINECAR)) {
         if (weapon_update_input_gate_flag != 0) {
             sithWeapon_DeactivateCurrentWeapon(pEntity);
         }
@@ -244,14 +244,14 @@ void sithWeapon_ProcessWeaponControls(SithThing *pEntity) {
     }
     slot = pEntity->curWeaponID;
     sub = sithInventory_GetType(slot);
-    if ((pEntity->flags2U.flags2 & 0x00200000) && !(sub->flags & 0x200)) {
+    if ((pEntity->flags2U.flags2 & SITH_WF_EMITAITARGETEDEVENT) && !(sub->flags & 0x200)) {
         if (weapon_update_input_gate_flag == 1) {
             sithWeapon_DeactivateCurrentWeapon(pEntity);
         }
         return;
     }
     if (slot > 0 && time_accum_f > pEntity->secAimWaitEndTime) {
-        if (input_held_buttons(0) & 0x4000) {
+        if (input_held_buttons(0) & B_BUTTON) {
             if (weapon_update_input_gate_flag == 0) {
                 s32 prev = obj_state171_w;
                 if (prev != -1) {
@@ -317,7 +317,7 @@ void sithWeapon_HandleImpact(SithThing *pWeapon) {
         flags = 0x200;
     }
 
-    sithCollision_SearchForCollisions(pWeapon->inSector.sectorIndex, pWeapon, &pWeapon->pos.x, &dir, sub->range, (f32)pWeapon->movesizeU.movesize * 0.00024414062f, flags);
+    sithCollision_SearchForCollisions(pWeapon->inSector.sectorIndex, pWeapon, &pWeapon->pos.x, &dir, sub->range, (f32)pWeapon->movesizeU.movesize * F5_INV_FX12_F, flags);
 
     while ((slot = sithCollision_PopStack()) != 0) {
         if (sub->flags_u32 & 0x4000) {
@@ -335,7 +335,7 @@ void sithWeapon_HandleImpact(SithThing *pWeapon) {
             hit = ((SithThing *)slot->hit_actor_view.actor);
             sithThing_DamageThing(hit, pWeapon, dmg, sub->damageType);
             sithWeapon_CreateWeaponExplosion(pWeapon, tgt, 0, 0);
-            if (sub->imp_x != 0.0f && hit->state_5 == 1) {
+            if (sub->imp_x != 0.0f && hit->state_5 == SITH_MT_PHYSICS) {
                 imp.x = dir.x * sub->imp_x;
                 imp.y = dir.y * sub->imp_x;
                 imp.z = dir.z * sub->imp_x;
@@ -355,37 +355,37 @@ s32 sithWeapon_ThingCollisionHandler(SithThing *pWeaponThing, SithThing *pCollid
     SithWorldVecPad hitOffsetVec;
     void *s20 = (((SithWeaponParams *)&pWeaponThing->flags2U)->explodeTemplateIdx != 0) ? sithTemplate_CacheLoadByIndex(((SithWeaponParams *)&pWeaponThing->flags2U)->explodeTemplateIdx - 1) : 0;
 
-    if (pCollidedThing->flagsU.flags & 4) {
+    if (pCollidedThing->flagsU.flags & SITH_TF_NOWEAPONCOLLIDE) {
         return 0;
     }
 
-    if ((pWeaponThing->flags2U.flags2 & 0x800000) && pCollidedThing->type == 0xA) {
+    if ((pWeaponThing->flags2U.flags2 & SITH_WF_MOPHIABOMB) && pCollidedThing->type == SITH_THING_PLAYER) {
         if (sithWeapon_ReflectMophiaProjectile(pWeaponThing, pCollidedThing, pCollisionCtx, secondIsSourceFlagWord) != 0) {
             return 1;
         }
     }
 
-    if (pWeaponThing->flags2U.flags2 & 0x1000) {
-        pWeaponThing->flags2U.flags2 = (pWeaponThing->flags2U.flags2 & ~0x1000) | 0x100;
+    if (pWeaponThing->flags2U.flags2 & SITH_WF_PROXIMITY) {
+        pWeaponThing->flags2U.flags2 = (pWeaponThing->flags2U.flags2 & ~SITH_WF_PROXIMITY) | 0x100;
         pWeaponThing->collide_size_q12 = 0;
         pWeaponThing->msecLifeLeft = 0x1F4;
         sithSoundClass_PlayModeFirst(pWeaponThing, 2);
         return 0;
     }
 
-    if ((pWeaponThing->flags2U.flags2 & 0x80000) && pCollidedThing->type == 7) {
+    if ((pWeaponThing->flags2U.flags2 & SITH_WF_SURFACERICOCHET) && pCollidedThing->type == SITH_THING_COG) {
         if (((SithWeaponParams *)&pWeaponThing->flags2U)->ricochetCount++ < 6) {
             sithSoundClass_PlayModeRandom(pWeaponThing, 0x55);
         } else {
-            pWeaponThing->flags3U.flags3 = (pWeaponThing->flags3U.flags3 & ~0x20) | 0x40;
+            pWeaponThing->flags3U.flags3 = (pWeaponThing->flags3U.flags3 & ~SITH_PF_SURFACEBOUNCE) | 0x40;
         }
     }
 
-    if (pCollidedThing->type != 2 && pCollidedThing->type != 0xA) {
+    if (pCollidedThing->type != SITH_THING_ACTOR && pCollidedThing->type != SITH_THING_PLAYER) {
         if (pWeaponThing->maxHealth != 0.0f) {
             sithThing_DamageThing(pCollidedThing, pWeaponThing, pWeaponThing->maxHealth, ((SithWeaponParams *)&pWeaponThing->flags2U)->damageClassU.damageClass);
         }
-        if (pWeaponThing->flags2U.flags2 & 4) {
+        if (pWeaponThing->flags2U.flags2 & SITH_WF_FACEHITEXPLODE) {
             if (((SithWeaponParams *)&pWeaponThing->flags2U)->explodeTemplateIdx != 0) {
                 void *p = sithTemplate_CacheLoadByIndex(((SithWeaponParams *)&pWeaponThing->flags2U)->explodeTemplateIdx - 1);
                 if (F5_PTR(void, pCollisionCtx->hit_surf) != 0) {
@@ -403,7 +403,7 @@ s32 sithWeapon_ThingCollisionHandler(SithThing *pWeaponThing, SithThing *pCollid
         }
     } else {
         f32 f;
-        if (pWeaponThing->maxHealth == 0.0f && !(pWeaponThing->flags2U.flags2 & 8)) {
+        if (pWeaponThing->maxHealth == 0.0f && !(pWeaponThing->flags2U.flags2 & SITH_WF_THINGHITEXPLODE)) {
             return 0;
         }
         if (sithCollision_ThingCollisionHandler(pWeaponThing, pCollidedThing, pCollisionCtx, secondIsSourceFlagWord) == 0) {
@@ -413,7 +413,7 @@ s32 sithWeapon_ThingCollisionHandler(SithThing *pWeaponThing, SithThing *pCollid
         if (f != 0.0f) {
             sithThing_DamageThing(pCollidedThing, pWeaponThing, f, ((SithWeaponParams *)&pWeaponThing->flags2U)->damageClassU.damageClass);
         }
-        if (pWeaponThing->flags2U.flags2 & 8) {
+        if (pWeaponThing->flags2U.flags2 & SITH_WF_THINGHITEXPLODE) {
             sithWeapon_CreateWeaponExplosion(pWeaponThing, s20, 0, 0);
             return 1;
         }
@@ -435,7 +435,7 @@ s32 sithWeapon_SurfaceCollisionHandler(SithThing *pThing, Surface *pSurf, s32 pH
   void *tgt;
   s32 flag;
   int surfIdxWord;
-  if (pThing->state_5 != 1)
+  if (pThing->state_5 != SITH_MT_PHYSICS)
   {
     return 0;
   }
@@ -485,7 +485,7 @@ s32 sithWeapon_SurfaceCollisionHandler(SithThing *pThing, Surface *pSurf, s32 pH
     }
     {
       F5_PTR_CELL(WpCtx) *ctx_p = &wp_ctx_ptr;
-      u32 idx = pSurf->nrm_idx & 0x3FFF;
+      u32 idx = pSurf->nrm_idx & SITH_SURF_NRM_IDX_MASK;
       SithWpNorm *base = F5_PTR(SithWpNorm, (F5_PTR_LOAD(ctx_p, WpCtx))->normals);
       u32 off = idx * (sizeof(SithWpNorm));
       off = off + ((u32) base);
@@ -509,7 +509,7 @@ s32 sithWeapon_SurfaceCollisionHandler(SithThing *pThing, Surface *pSurf, s32 pH
     pThing->movesizeU.movesize_s = 0;
     sithThing_AttachThingToSurface(pThing, pSurf, 0);
     ppWpCtxShort3 = ((F5_PTR_CELL(SithWpNorm) *)&F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals);
-    surfIdxWord = pSurf->nrm_idx & 0x3FFF;
+    surfIdxWord = pSurf->nrm_idx & SITH_SURF_NRM_IDX_MASK;
     {
       SithWpNorm *base = F5_PTR_LOAD(ppWpCtxShort3, SithWpNorm);
       u32 off = surfIdxWord * (sizeof(SithWpNorm));
@@ -520,7 +520,7 @@ s32 sithWeapon_SurfaceCollisionHandler(SithThing *pThing, Surface *pSurf, s32 pH
     surfNormalVecB.y = ((f32) nrm->y) * 6.1035156e-05f;
     surfNormalVecB.z = ((f32) nrm->z) * 6.1035156e-05f;
     sithPhysics_SetThingLook(pThing, &surfNormalVecB, 0.0f);
-    pThing->flags3U.flags3 |= 0x400000;
+    pThing->flags3U.flags3 |= SITH_PF_NOTHRUST;
     return 1;
   }
   return sithCollision_HandleThingHitSurface(pThing, pSurf, pHitCollisionWord);
@@ -538,7 +538,7 @@ s32 sithWeapon_ReflectMophiaProjectile(SithThing *pProjectile, SithThing *pTarge
     SithThing *tgt;
     SithThing *res;
 
-    if (pTargetThing->curWeaponID != 0x32) {
+    if (pTargetThing->curWeaponID != SITHWEAPON_MIRROR) {
         goto fail_lbl;
     }
     res = 0;
@@ -659,7 +659,7 @@ SithThing *sithWeapon_CreateWeaponExplosion(SithThing *pWeapon, s32 pExplosionTe
     s32 s0 = pExplosionTemplateWord;
     SithThing *ret = 0;
 
-    if ((pWeapon->flags2U.flags2 & 0x100) && (pWeapon->flagsU.flags & 0x02000000) && !(pWeapon->flags3U.flags3 & 0x100000)) {
+    if ((pWeapon->flags2U.flags2 & SITH_WF_EXPLODE) && (pWeapon->flagsU.flags & SITH_TF_SUBMERGED) && !(pWeapon->flags3U.flags3 & SITH_PF_ONWATERSURFACE)) {
         s0 = sithTemplate_MasterFileGetTemplateByIndex(0xF);
     }
     if (s0 != 0) {
@@ -707,7 +707,7 @@ SithThing *sithWeapon_CreateWeaponExplosion(SithThing *pWeapon, s32 pExplosionTe
 
 
 void sithWeapon_SetHolsterModel(SithThing *pThing, s32 slotKindIndex, s32 meshNumArg) {
-    if (pThing->type == 0xA) {
+    if (pThing->type == SITH_THING_PLAYER) {
         switch (slotKindIndex) {
             case SITHWEAPON_WHIP:
                 sithWeapon_playerWhipHolsterSwapRefNum = sithThing_AddSwapEntry(pThing, meshNumArg, F5_PTR(MeshBatchPoolHdr, ((WorldCtx *)world_ptr)->mesh_mgr)->count + ((u16 *)((MeshBatchPoolHdr *)((WorldCtx *)world_ptr)->mesh_mgr)->items)[((SithHolsterSlotDesc *)slot_desc_res_ptr)[slotKindIndex].slot_entry_s16], 0);
@@ -725,7 +725,7 @@ void sithWeapon_SetHolsterModel(SithThing *pThing, s32 slotKindIndex, s32 meshNu
                 sithWeapon_playerBackHolsterSwapRefNum = sithThing_AddSwapEntry(pThing, meshNumArg, F5_PTR(MeshBatchPoolHdr, ((WorldCtx *)world_ptr)->mesh_mgr)->count + ((u16 *)((MeshBatchPoolHdr *)((WorldCtx *)world_ptr)->mesh_mgr)->items)[((SithHolsterSlotDesc *)slot_desc_res_ptr)[slotKindIndex].slot_entry_s16], 0);
                 break;
         }
-    } else if (pThing->type == 2) {
+    } else if (pThing->type == SITH_THING_ACTOR) {
         sithThing_AddSwapEntry(pThing, meshNumArg, F5_PTR(MeshBatchPoolHdr, ((WorldCtx *)world_ptr)->mesh_mgr)->count + ((u16 *)((MeshBatchPoolHdr *)((WorldCtx *)world_ptr)->mesh_mgr)->items)[((SithHolsterSlotDesc *)slot_desc_res_ptr)[slotKindIndex].slot_entry_s16], 0);
     }
 }
@@ -857,7 +857,7 @@ void *sithWeapon_WeaponFireProjectile(void *pSrcThing, void *pTemplateThing, s32
     {
       searchDist = 5.0f;
     }
-    sithCollision_SearchForCollisions((((SithThing *)pProjectile)->inSector.sectorIndex), pProjectile, &((SithThing *)pProjectile)->pos, &utilOutVec, searchDist, ((f32) ((s32)(((SithThing *)pProjectile)->movesizeU.movesize))) * 0.00024414062f, 2);
+    sithCollision_SearchForCollisions((((SithThing *)pProjectile)->inSector.sectorIndex), pProjectile, &((SithThing *)pProjectile)->pos, &utilOutVec, searchDist, ((f32) ((s32)(((SithThing *)pProjectile)->movesizeU.movesize))) * F5_INV_FX12_F, 2);
     pDrawSlot = sithCollision_PopStack();
     rs3d_draw_slot_idx -= 1;
     if ((pDrawSlot != NULL) && ((((Rs3dDrawSlot *)pDrawSlot)->hit_kind_view.kind) & 1))
@@ -916,10 +916,10 @@ s32 sithWeapon_FireProjectileEx(SithThing *pShooter, void *pProjectileTemplate, 
     SithVec3Padded reusedDotFireOffsetVec;
     SithVec3Padded *pFireDirVec;
 
-    if (pShooter->type != 2) {
+    if (pShooter->type != SITH_THING_ACTOR) {
         return 0;
     }
-    if (pShooter->controlType == 2) {
+    if (pShooter->controlType == SITH_CT_AI) {
         lookVecX = pShooter->orient.rvec.y;
         lookVecY = pShooter->orient.lvec.y;
         lookVecZ = pShooter->orient.uvec.y;
@@ -973,7 +973,7 @@ s32 sithWeapon_FireProjectileEx(SithThing *pShooter, void *pProjectileTemplate, 
             pFireDirVec = &fireDirVec;
             expectedFiresRemainder -= 1.0f;
             secDeltaTime = expectedFiresRemainder * pShooter->secWeaponActivationWaitTime;
-            if (pShooter->type == 0xA) {
+            if (pShooter->type == SITH_THING_PLAYER) {
                 if (!(((SithWeaponParams *)&((SithThing *)pProjectileTemplate)->flags2U)->damageClassU.damageClass & 0x838)) {
                     sithAIAwareness_CreateEvent(pShooter->inSector.sectorIndex, (&pShooter->pos.x), 3, 1.5f, pShooter);
                 }
@@ -988,7 +988,7 @@ s32 sithWeapon_FireProjectileEx(SithThing *pShooter, void *pProjectileTemplate, 
     if ((hSndFire != 0) && (hSndFire != 0xFFFF)) {
         sithAIAwareness_CreateEvent(pShooter->inSector.sectorIndex, (&pShooter->pos.x), 0, 3.0f, pShooter);
     }
-    if (pShooter->type == 0xA) {
+    if (pShooter->type == SITH_THING_PLAYER) {
         if (!(((SithWeaponParams *)&((SithThing *)pProjectileTemplate)->flags2U)->damageClassU.damageClass & 0x838)) {
             sithAIAwareness_CreateEvent(pShooter->inSector.sectorIndex, (&pShooter->pos.x), 3, 1.5f, pShooter);
         }
@@ -1008,7 +1008,7 @@ void sithWeapon_FireProjectile(SithThing *pShooter, SithThing *pProjectileTempla
     f32 secDeltaTime;
     SithLoMtx4f *pFireDirVec;
 
-    if (pShooter->type == 2) {
+    if (pShooter->type == SITH_THING_ACTOR) {
         SithAiTargetPosSub *pAiLocalSub;
         scratchFireVec.m[0] = pShooter->weaponVecX;
         scratchFireVec.m[1] = pShooter->weaponVecY;
@@ -1074,7 +1074,7 @@ done_rot:
             pFireDirVec = &scratchFireVec;
             expectedFiresRemainder -= 1.0f;
             secDeltaTime = expectedFiresRemainder * pShooter->secWeaponActivationWaitTime;
-            if (pShooter->type == 0xA && !(((SithWeaponParams *)&pProjectileTemplate->flags2U)->damageClassU.damageClass_u & 0x838)) {
+            if (pShooter->type == SITH_THING_PLAYER && !(((SithWeaponParams *)&pProjectileTemplate->flags2U)->damageClassU.damageClass_u & 0x838)) {
                 sithAIAwareness_CreateEvent(pShooter->inSector.sectorIndex, &pShooter->pos.x, 3, 1.5f, pShooter);
             }
             sithWeapon_WeaponFireProjectile(pShooter, pProjectileTemplate, pFireDirVec, pFireOffset, 0, submode, extra, flags, secDeltaTime);
@@ -1088,7 +1088,7 @@ done_rot:
     if (hFireSnd != 0 && hFireSnd != 0xFFFF) {
         sithAIAwareness_CreateEvent(pShooter->inSector.sectorIndex, &pShooter->pos.x, 0, 3.0f, pShooter);
     }
-    if (pShooter->type == 0xA && !(((SithWeaponParams *)&pProjectileTemplate->flags2U)->damageClassU.damageClass_u & 0x838)) {
+    if (pShooter->type == SITH_THING_PLAYER && !(((SithWeaponParams *)&pProjectileTemplate->flags2U)->damageClassU.damageClass_u & 0x838)) {
         sithAIAwareness_CreateEvent(pShooter->inSector.sectorIndex, &pShooter->pos.x, 3, 1.5f, pShooter);
     }
     sithWeapon_WeaponFireProjectile(pShooter, pProjectileTemplate, pFireDirVec, pFireOffset, hFireSnd, submode, extra, flags, secDeltaTime);
@@ -1155,7 +1155,7 @@ void sithWeapon_SendMessageAim(SithThing *pThing, u8 bAimByte) {
     if (sub == 0 || ((s32)sub->pCog) == 0) {
         return;
     }
-    if (pThing->type == 0xA) {
+    if (pThing->type == SITH_THING_PLAYER) {
         if (sithWeapon_IsWaitActiveInline(pThing)) {
             return;
         }
@@ -1170,7 +1170,7 @@ void sithWeapon_SendMessageAim(SithThing *pThing, u8 bAimByte) {
             weapon_aim_input_gate_flag = 1;
             return;
         }
-        if (pThing->curWeaponID == 2) {
+        if (pThing->curWeaponID == SITHWEAPON_WHIP) {
             if (sithWhip_GetWhipSwingThing() != 0) {
                 return;
             }
@@ -1184,7 +1184,7 @@ void sithWeapon_SendMessageAim(SithThing *pThing, u8 bAimByte) {
         if (sithPuppet_IsModeOnTrack(pThing, 0x3F) != 0) {
             sithCog_SendMessageEx(((s32)sub->pCog), 0x13, 0, 0, 3, pThing->idx, 0, 0, 0, 0, 0);
         }
-    } else if (pThing->type == 2) {
+    } else if (pThing->type == SITH_THING_ACTOR) {
         if (bAimByte != 0) {
             if (sithWeapon_IsMountingOrAimingInline(pThing)) {
                 return;
@@ -1196,7 +1196,7 @@ void sithWeapon_SendMessageAim(SithThing *pThing, u8 bAimByte) {
                     goto reset_timers;
                 }
                 if ((u32)slot < 0x19U) {
-                    if (pThing->type == 0xA) {
+                    if (pThing->type == SITH_THING_PLAYER) {
                         if (weapon_update_input_gate_flag == 1) {
                             weapon_update_input_gate_flag = 0;
                             obj_state171_w = pThing->curWeaponID;
@@ -1240,12 +1240,12 @@ void sithWeapon_ActivateWeapon(void *pThing, f32 durationSecFloat) {
 s32 sithWeapon_SelectWeapon(s32 thingValue, s32 typeId) {
     s32 hasWeapon;
 
-    if (F5_PTR(SithThing, thingValue)->type == 0xA) {
+    if (F5_PTR(SithThing, thingValue)->type == SITH_THING_PLAYER) {
         F5_PTR(SithThing, thingValue)->curWeaponID = sithInventory_GetCurrentWeapon(thingValue);
     }
     if (typeId != F5_PTR(SithThing, thingValue)->curWeaponID) {
         if (F5_PTR(SithThing, thingValue)->selectedWeaponID == -1) {
-            if (F5_PTR(SithThing, thingValue)->type == 0xA) {
+            if (F5_PTR(SithThing, thingValue)->type == SITH_THING_PLAYER) {
                 hasWeapon = 0;
                 if ((f32) sithInventory_GetInventory(typeId) != 0.0f) {
                     hasWeapon = sithInventory_IsInventoryAvailable(typeId) != 0;
@@ -1255,11 +1255,11 @@ s32 sithWeapon_SelectWeapon(s32 thingValue, s32 typeId) {
                 sithPlayerControls_CenterActorOrientation(thingValue);
             }
             if (hasWeapon != 0) {
-                if ((F5_PTR(SithThing, thingValue)->secWeaponActivationStartTime != -1.0f) && (F5_PTR(SithThing, thingValue)->type == 0xA)) {
+                if ((F5_PTR(SithThing, thingValue)->secWeaponActivationStartTime != -1.0f) && (F5_PTR(SithThing, thingValue)->type == SITH_THING_PLAYER)) {
                     obj_state171_w = (s32) F5_PTR(SithThing, thingValue)->curWeaponID;
                     actor_deadline_b_f = F5_PTR(SithThing, thingValue)->secWeaponActivationWaitEndTime;
                 }
-                if (F5_PTR(SithThing, thingValue)->curWeaponID != 0) {
+                if (F5_PTR(SithThing, thingValue)->curWeaponID != SITHWEAPON_NO_WEAPON) {
                     F5_PTR(SithThing, thingValue)->deselectedWeaponID = (u8) F5_PTR(SithThing, thingValue)->curWeaponID;
                 }
                 if (typeId != 0) {
@@ -1306,7 +1306,7 @@ f32 sithWeapon_DeactivateWeapon(SithThing *pThing) {
 void sithWeapon_DeactivateCurrentWeapon(void *pThingRecord) {
     void *pSlotDescEntry;
 
-    if (((SithThing *)pThingRecord)->type == 0xA) {
+    if (((SithThing *)pThingRecord)->type == SITH_THING_PLAYER) {
         if (weapon_update_input_gate_flag == 1) {
             weapon_update_input_gate_flag = 0;
             obj_state171_w = (s32) ((SithThing *)pThingRecord)->curWeaponID;
@@ -1325,7 +1325,7 @@ void *sithWeapon_AIFireProjectile(SithThing *shooterThing, SithThing *targetThin
     if (weaponId != 0 && weaponId != 0xFFFF) {
         sithAIAwareness_CreateEvent(shooterThing->inSector.sectorIndex, &shooterThing->pos, 0, 3.0f, shooterThing);
     }
-    if (shooterThing->type == 0xA && !(((SithWeaponParams *)&targetThing->flags2U)->damageClassU.damageClass & 0x838)) {
+    if (shooterThing->type == SITH_THING_PLAYER && !(((SithWeaponParams *)&targetThing->flags2U)->damageClassU.damageClass & 0x838)) {
         sithAIAwareness_CreateEvent(shooterThing->inSector.sectorIndex, &shooterThing->pos, 3, 1.5f, shooterThing);
     }
     return sithWeapon_WeaponFireProjectile(shooterThing, targetThing, fireArg2, F5_PTR(void, fireArg3), weaponId, fireArg5, fireArg6F, fireArg7, fireArg8F);
@@ -1374,11 +1374,11 @@ f32 sithWeapon_GetWeaponMaxAimDistance(u32 idx) {
 
 
 s32 sithWeapon_HasWeaponSelected(SithThing *pThing) {
-    if (pThing->type == 0xA && pThing->curWeaponID > 0 && pThing->curWeaponID < 0xB) {
+    if (pThing->type == SITH_THING_PLAYER && pThing->curWeaponID > 0 && pThing->curWeaponID < 0xB) {
         return 1;
     }
-    if (pThing->type == 2) {
-        if (pThing->flags3U.flags3 & 0x0F000000) {
+    if (pThing->type == SITH_THING_ACTOR) {
+        if (pThing->flags3U.flags3 & (SITH_PF_VEHICLE_MASK | SITH_PF_NEAR_WATER_SURFACE)) {
             return 0;
         }
         if (pThing->curWeaponID >= 0x14) {
@@ -1394,10 +1394,10 @@ s32 sithWeapon_HasWeaponSelected(SithThing *pThing) {
 
 
 s32 sithWeapon_IsAiming(SithThing *pThing) {
-    if (pThing->type == 0xA) {
+    if (pThing->type == SITH_THING_PLAYER) {
         return weapon_aim_input_gate_flag;
     }
-    if (pThing->type == 2) {
+    if (pThing->type == SITH_THING_ACTOR) {
         if (pThing->curWeaponID < 0x14) {
             return 0;
         }
@@ -1440,7 +1440,7 @@ s32 sithWeapon_IsLocalPlayerUnableToUseWeapon(void) {
 
 
 s32 sithWeapon_IsMountingWeapon(SithThing *ovlTimedObjPtr) {
-    if ((ovlTimedObjPtr->type == 0xA && time_accum_f < actor_deadline_a_f) || ovlTimedObjPtr->selectedWeaponID != -1) {
+    if ((ovlTimedObjPtr->type == SITH_THING_PLAYER && time_accum_f < actor_deadline_a_f) || ovlTimedObjPtr->selectedWeaponID != -1) {
         return 1;
     }
     if (time_accum_f < ovlTimedObjPtr->secAimWaitEndTime) {
@@ -1457,7 +1457,7 @@ s32 sithWeapon_IsMountingWeapon(SithThing *ovlTimedObjPtr) {
 void sithWeapon_InitalizeActor(SithThing *actorObjPtr) {
     f32 z = 0.0f;
     actorObjPtr->selectedWeaponID = -1;
-    actorObjPtr->curWeaponID = 0;
+    actorObjPtr->curWeaponID = SITHWEAPON_NO_WEAPON;
     actorObjPtr->deselectedWeaponID = -1;
     actorObjPtr->weaponSwapRefNum = -1;
     actorObjPtr->secAimWaitEndTime = z;
@@ -1468,7 +1468,7 @@ void sithWeapon_InitalizeActor(SithThing *actorObjPtr) {
     actorObjPtr->secWeaponActivationStartTime = -1.0f;
     actorObjPtr->secTimeLastRapidFired = -1.0f;
     actorObjPtr->secWeaponActivationWaitEndTime = -1.0f;
-    if (actorObjPtr->type == 0xA) {
+    if (actorObjPtr->type == SITH_THING_PLAYER) {
         sithWeapon_playerBackHolsterSwapRefNum = -1;
         sithWeapon_playerPistolHolsterSwapRefNum = -1;
         sithWeapon_playerWhipHolsterSwapRefNum = -1;
@@ -1563,7 +1563,7 @@ void sithWeapon_SaveDeselectedWeapon(SithThing *rec)
 {
   SlotDescRec *slotDesc;
 
-  if ((rec->curWeaponID != 0) &&
+  if ((rec->curWeaponID != SITHWEAPON_NO_WEAPON) &&
      (slotDesc = (SlotDescRec *)sithInventory_GetType((s32)rec->curWeaponID), (slotDesc->flags & 4) != 0)) {
     rec->selectedWeaponID = 0;
     rec->deselectedWeaponID = rec->curWeaponID;
@@ -1578,9 +1578,9 @@ void sithWeapon_DestroyWeapon(SithThing *weaponThing) {
     SithThing *explosionThing;
     s32 materialIdx;
 
-    if ((weaponThing->flags2U.flags2 & 0x100) && ((SithWeaponParams *)&weaponThing->flags2U)->explodeTemplateIdx != 0) {
+    if ((weaponThing->flags2U.flags2 & SITH_WF_EXPLODE) && ((SithWeaponParams *)&weaponThing->flags2U)->explodeTemplateIdx != 0) {
         explosionTemplate = sithTemplate_CacheLoadByIndex(((SithWeaponParams *)&weaponThing->flags2U)->explodeTemplateIdx - 1);
-        if ((weaponThing->attachFlags & 1) && ((WorldCtx *)world_ptr)->count_u16 > weaponThing->surfIdxU.surfIdx) {
+        if ((weaponThing->attachFlags & SITH_ATTACH_SURFACE) && ((WorldCtx *)world_ptr)->count_u16 > weaponThing->surfIdxU.surfIdx) {
             materialIdx = sithSurface_getDefaultMaterialIndex(((s32)F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces) + weaponThing->surfIdxU.surfIdx * 8);
         } else {
             materialIdx = 0x7FF;

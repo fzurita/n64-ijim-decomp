@@ -3,6 +3,7 @@
 /* libjpeg v6a (Factor 5 N64 wrapper): f5jpeg.c (jpeg_open) */
 #include "f5_ovl_ui_types.h"
 #include "types.h"
+#include "f5_shared_types.h"
 
 /* --- member 0 (head): jpeg_open --- */
 /* libjpeg v6a (Factor 5 N64 wrapper): f5jpeg.c (jpeg_open) */
@@ -130,7 +131,7 @@ u8 jpeg_reset_params(JpegCtx *ctx, void *params) {
     if (ctx->cr_g_tab != 0) heap_free(F5_PTR(s32, ctx->cr_g_tab));
     if (ctx->cb_g_tab != 0) heap_free(F5_PTR(s32, ctx->cb_g_tab));
     build_ycc_rgb_table(ctx);
-    if (ctx->out_fmt != 2 && ctx->out_fmt != 4 && ctx->out_fmt != 5) return 22;
+    if (ctx->out_fmt != 2 && ctx->out_fmt != 4 && ctx->out_fmt != F5_TEX_FMT_I8) return 22;
     ctx->bit_cnt = 0;
     ctx->cur_y = 0;
     ctx->decoded_y = 0;
@@ -811,7 +812,7 @@ s32 jpeg_decode_tile(JpegCtx *ctx, u8 *dst, u8 swizzle) {
     lim_b = F5_PTR(u8, ctx->range_limit); if (ctx->flags & 4) lim_b += ctx->bright_b;
     out_idx = 0;
     y_stride = ctx->comp[0].downsampled_width;
-    if (ctx->out_fmt == 4) {
+    if (ctx->out_fmt == F5_TEX_FMT_I4) {
         for (y = 0; y < ctx->param_h; y++) {
             row_swiz = (y & 1) * 4;
             for (x = ctx->tile_x; x < ctx->tile_x + ctx->param_w; x++) {
@@ -825,7 +826,7 @@ s32 jpeg_decode_tile(JpegCtx *ctx, u8 *dst, u8 swizzle) {
                 }
             }
         }
-    } else if (ctx->out_fmt == 5) {
+    } else if (ctx->out_fmt == F5_TEX_FMT_I8) {
         for (y = 0; y < ctx->param_h; y++) {
             row_swiz = (y & 1) * 4;
             for (x = ctx->tile_x; x < ctx->tile_x + ctx->param_w; x++) {
@@ -840,7 +841,7 @@ s32 jpeg_decode_tile(JpegCtx *ctx, u8 *dst, u8 swizzle) {
                 else dst[out_idx++ ^ row_swiz] = px;
             }
         }
-    } else if (ctx->out_fmt == 2) {
+    } else if (ctx->out_fmt == F5_TEX_FMT_RGBA16) {
         u8 h_shift, v_shift; s16 dy; s32 w_param, c_stride;
         w_param = ctx->param_w;
         c_stride = ctx->comp[1].downsampled_width;

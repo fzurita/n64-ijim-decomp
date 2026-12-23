@@ -201,4 +201,6 @@ extern unsigned int pc_hle_running_thread(void);
 #define F5_RUNNING_THREAD()             pc_hle_running_thread()
 #endif
 
+#include "f5_constants.h"
+
 #endif
