@@ -1488,32 +1488,7 @@ typedef struct SithAiMoveActorView {
     SithAiMoveTargetSub actorInfo;
 } SithAiMoveActorView;
 
-/* Canonical Sith AI enumerations (verified against Jones3D PC + N64 retail) */
-typedef enum eSithAIMode {
-    SITHAI_MODE_MOVING            = 0x01,
-    SITHAI_MODE_ATTACKING         = 0x02,
-    SITHAI_MODE_SEARCHING         = 0x04,
-    SITHAI_MODE_TURNING           = 0x08,
-    SITHAI_MODE_TOUGHSKIN         = 0x20,
-    SITHAI_MODE_NOCHECKFORCLIFF   = 0x40,
-    SITHAI_MODE_BLOCK             = 0x100,
-    SITHAI_MODE_ACTIVE            = 0x200,
-    SITHAI_MODE_TARGETVISIBLE     = 0x400,
-    SITHAI_MODE_FLEEING           = 0x800,
-    SITHAI_MODE_SLEEPING          = 0x1000,
-    SITHAI_MODE_DISABLED          = 0x2000,
-    SITHAI_MODE_CIRCLESTRAFING    = 0x4000,
-    SITHAI_MODE_WANTALLEVENTS     = 0x10000,
-    SITHAI_MODE_LOSTSIGHTOFGOAL   = 0x20000,
-    SITHAI_MODE_INSTINCTUSEWPNTS  = 0x40000,
-    SITHAI_MODE_CHASE_GOAL        = 0x80000,
-    SITHAI_MODE_WALLCRAWLING      = 0x200000,
-    SITHAI_MODE_HUNTING           = 0x800000,
-    SITHAI_MODE_NOCHASING         = 0x2000000,
-    SITHAI_MODE_TRAVERSEWPNTS     = 0x4000000,
-    SITHAI_MODE_ARMOREDSKIN       = 0x8000000,
-    SITHAI_MODE_FLEEINGTOWAYPOINT = 0x10000000
-} SithAIMode;
+/* eSithAIMode and SITHAI_SUBMODE_* are defined in sith_types.h (included above). */
 
 typedef enum eSithAIEventType {
     SITHAI_EVENT_NONE                = 0x0,

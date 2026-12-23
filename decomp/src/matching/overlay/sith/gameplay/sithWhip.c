@@ -159,7 +159,7 @@ s32 sithWhip_StartWhipSwing(SithThing *pThing)
   sithWhip_CreatePlayerWhip(pThing);
   if (whip_target_thing_ptr != 0)
   {
-    pThing->moveStatusU.moveStatus_s = 0xA;
+    pThing->moveStatusU.moveStatus_s = SITHPLAYERMOVE_WHIPSWINGING;
     F5_PTR_STORE((&sithWhip_pSwingTargetThing), SithThing, 0);
     pThing->puppet_mode_view.p_thing_sbyte = 1;
     pThing->forceMoveStartPos.x = pThing->pos.x;
@@ -213,7 +213,7 @@ void sithWhip_ProcessWhipClimbMove(SithThing *jump_rec, f32 dt) {
                     sithPuppet_climbAnimFrameRate = 30.0f;
                 }
             } else {
-                jump_pressed = (input_pressed_buttons(0) & 0xC000) != 0;
+                jump_pressed = (input_pressed_buttons(0) & (A_BUTTON | B_BUTTON)) != 0;
                 if (jump_pressed) {
                     if (height_delta > 0.3f) {
                         jump_rec->forceMoveStartPos.x = jump_rec->pos.x;
@@ -234,12 +234,12 @@ void sithWhip_ProcessWhipClimbMove(SithThing *jump_rec, f32 dt) {
                         }
                         sithPuppet_StopMode(jump_rec, 0x29, fadeZero);
                         sithInventory_SetCurrentWeapon(2);
-                        jump_rec->curWeaponID = 2;
+                        jump_rec->curWeaponID = SITHWEAPON_WHIP;
                         sithWeapon_SetWeaponModel(jump_rec, 2);
                         sithPuppet_PlayMode(jump_rec, 0x3E, 0, fadeZero);
-                        jump_rec->moveStatusU.moveStatus = 0xF;
+                        jump_rec->moveStatusU.moveStatus = SITHPLAYERMOVE_FALLING;
                         jump_rec->attachFlags = 0;
-                        jump_rec->flags3U.flags3 |= 1;
+                        jump_rec->flags3U.flags3 |= SITH_PF_USEGRAVITY;
                         sithInventory_SetSwimmingInventory(jump_rec, 1);
                         sithSoundClass_PlayModeFirst(jump_rec, 0x89);
                         whip_climb_mode_flags = 0;
@@ -356,7 +356,7 @@ s32 sithWhip_SearchWhipClimbThing(SithThing *pThing)
     goto loop_cond;
     do
     {
-      if (((slot->flags & 1) && ((cand = F5_PTR(SithActorPosView, slot->actor)) != pThing)) && (cand->flagsU.flags & 8))
+      if (((slot->flags & 1) && ((cand = F5_PTR(SithActorPosView, slot->actor)) != pThing)) && (cand->flagsU.flags & SITH_TF_WHIPCLIMB))
       {
         F5_PTR_STORE((&sithWhip_pClimbTargetThing), void, cand);
         if ((cand->pos.z - pThing->pos.z) < 0.3f)
@@ -412,10 +412,10 @@ s32 sithWeapon_ActivateWhip(SithThing *pThing, s32 pCogWord) {
             f32 tz;
             sithCamera_RestoreExtCamera();
             sithInventory_SetSwimmingInventory(pThing, 0);
-            pThing->moveStatusU.moveStatus = 0x1C;
+            pThing->moveStatusU.moveStatus = SITHPLAYERMOVE_WHIP_CLIMB_START;
             pThing->puppet_mode_view.mode_code_u8_field_155 = 1;
             sithThing_DetachThing(pThing);
-            pThing->flags3U.flags3 &= ~1;
+            pThing->flags3U.flags3 &= ~SITH_PF_USEGRAVITY;
             sithPuppet_StopMode(pThing, 0x3E, fadeZero);
             sithPuppet_StopMode(pThing, 0x3F, fadeZero);
             tx = tgt->pos.x;
@@ -439,7 +439,7 @@ s32 sithWeapon_ActivateWhip(SithThing *pThing, s32 pCogWord) {
         }
     }
     if (tgt != 0) {
-        if (pThing->flags2U.flags2 & 0x40000000) {
+        if (pThing->flags2U.flags2 & SITH_AF_ELECTRICWHIP) {
             sithCog_ThingSendMessageEx(tgt, pThing, 0xA, 0, 0x800, 0, 0);
         } else {
             sithCog_ThingSendMessageEx(tgt, pThing, 0xA, 0, 0x10, 0, 0);
@@ -499,10 +499,10 @@ void sithWhip_StartWhipClimb(SithThing *pThingCls, SithThing *pWhippedThing) {
     f32 whippedPosYVal;
     sithCamera_RestoreExtCamera();
     sithInventory_SetSwimmingInventory(pThingCls, 0);
-    pThingCls->moveStatusU.moveStatus_s = 0x1C;
+    pThingCls->moveStatusU.moveStatus_s = SITHPLAYERMOVE_WHIP_CLIMB_START;
     pThingCls->puppet_mode_view.p_thing_sbyte = 1;
     sithThing_DetachThing(pThingCls);
-    pThingCls->flags3U.flags3_s = (s32) (pThingCls->flags3U.flags3_s & ~1);
+    pThingCls->flags3U.flags3_s = (s32) (pThingCls->flags3U.flags3_s & ~SITH_PF_USEGRAVITY);
     sithPuppet_StopMode(pThingCls, 0x3E, 0);
     sithPuppet_StopMode(pThingCls, 0x3F, 0);
     whippedPosXVal = pWhippedThing->pos.x;
@@ -533,7 +533,7 @@ void sithWhip_SetActorWhipClimbIdle(SithThing *pThing)
     *climbThingGlobalAddr = 0;
   } while (0);
   sithPhysics_ResetThingMovement(pThing);
-  pThingMain->moveStatusU.moveStatus = 0xB;
+  pThingMain->moveStatusU.moveStatus = SITHPLAYERMOVE_WHIPCLIMBIDLE;
   pThingMain->puppet_mode_view.mode_code_u8_field_155 = 0;
   pThingMain->attachFlags = 0x20;
   pThingMain->attachOffZ = 0;
@@ -560,12 +560,12 @@ void sithWhip_WhipClimbDismount(SithThing *pThing)
   activateCallZeroArgValue = 0;
   sithPuppet_StopMode(pThing, 0x29, 0);
   sithInventory_SetCurrentWeapon(2);
-  pThing->curWeaponID = 2;
+  pThing->curWeaponID = SITHWEAPON_WHIP;
   sithWeapon_SetWeaponModel(pThing, 2);
   sithPuppet_PlayMode(pThing, 0x3e, 0, activateCallZeroArgValue);
-  pThing->moveStatusU.moveStatus = 0xf;
+  pThing->moveStatusU.moveStatus = SITHPLAYERMOVE_FALLING;
   pThing->attachFlags = 0;
-  pThing->flags3U.flags3 |= 1;
+  pThing->flags3U.flags3 |= SITH_PF_USEGRAVITY;
   sithInventory_SetSwimmingInventory(pThing, 1);
 }
 

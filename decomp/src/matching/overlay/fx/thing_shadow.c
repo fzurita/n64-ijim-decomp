@@ -361,7 +361,7 @@ void thing_shadow_quad_build(SithThing *pThing, Rs3dLoObjWrap *pShadowWrap, f32 
 
     dot = (vD0.x * (pThing->pos.x - v10.x) + vD0.y * (pThing->pos.y - v10.y) + vD0.z * (pThing->pos.z - v10.z)) / vD0.z;
     {
-        f32 sc2 = (f32)F5_PTR(Rs3dLoThingShadowScale, pThing->aux88U.aux88p)->shadow_scale_q12 * 0.000244140625f * 10.0f;
+        f32 sc2 = (f32)F5_PTR(Rs3dLoThingShadowScale, pThing->aux88U.aux88p)->shadow_scale_q12 * F5_INV_FX12_F * 10.0f;
         f32 scale = sc2 * shadowScaleFloat;
     m[9] = pThing->pos.x;
     m[10] = pThing->pos.y;
@@ -400,7 +400,7 @@ void thing_shadow_quad_build(SithThing *pThing, Rs3dLoObjWrap *pShadowWrap, f32 
     m[5] = vD0.y;
     m[8] = vD0.z;
 
-    F5_PTR(Rs3dLoShadowGroupSub, pShadowWrap->shadow_group_ptr)->p_thing = (u8)(u32)((f32)pThing->alpha * 0.65f * f12 * (f32)pThing->shadowAlpha * 0.003921568859368563f);
+    F5_PTR(Rs3dLoShadowGroupSub, pShadowWrap->shadow_group_ptr)->p_thing = (u8)(u32)((f32)pThing->alpha * 0.65f * f12 * (f32)pThing->shadowAlpha * F5_INV_U8_F);
     if (F5_PTR(Rs3dLoShadowGroupSub, pShadowWrap->shadow_group_ptr)->p_thing != 0) {
         Rs3dLoShadowGroupSub *old = F5_PTR_LOAD(F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dLoShadowGroupSub)), Rs3dLoShadowGroupSub);
         F5_PTR_STORE(F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dLoShadowGroupSub)), Rs3dLoShadowGroupSub, p1);
@@ -525,17 +525,17 @@ s32 shadow_surface_cast(SithThing *pEnt, f32 *pOutNormalArr, f32 *pOutVertPosArr
     if ((pEnt->inSector.sectorIndex) == 0) {
         return 0;
     }
-    if ((pEnt->attachFlags) & 1) {
+    if ((pEnt->attachFlags) & SITH_ATTACH_SURFACE) {
         u16 *vp = link_word_tile_cell_lookup(&F5_PTR(Rs3dLoShadowCastTriEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[(pEnt->surfIdxU.surfIdx_s)]);
         u16 ni;
-        pOutVertPosArr[0] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*vp].x * 0.00390625f;
-        pOutVertPosArr[1] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*vp].y * 0.00390625f;
-        pOutVertPosArr[2] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*vp].z * 0.00390625f;
+        pOutVertPosArr[0] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*vp].x * F5_INV_FX8_F;
+        pOutVertPosArr[1] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*vp].y * F5_INV_FX8_F;
+        pOutVertPosArr[2] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*vp].z * F5_INV_FX8_F;
         ni = F5_PTR(Rs3dLoShadowCastTriEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[(*(s32 *)&pEnt->surfIdxU.surfIdx_s)].n & 0x3FFF;
-        pOutNormalArr[0] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[ni].x * 0.000061035156f;
-        pOutNormalArr[1] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(Rs3dLoShadowCastTriEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[(pEnt->surfIdxU.surfIdx_s)].n & 0x3FFF].y * 0.000061035156f;
-        pOutNormalArr[2] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(Rs3dLoShadowCastTriEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[(pEnt->surfIdxU.surfIdx_s)].n & 0x3FFF].z * 0.000061035156f;
-    } else if ((pEnt->attachFlags) & 2) {
+        pOutNormalArr[0] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[ni].x * F5_INV_FX14_F;
+        pOutNormalArr[1] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(Rs3dLoShadowCastTriEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[(pEnt->surfIdxU.surfIdx_s)].n & 0x3FFF].y * F5_INV_FX14_F;
+        pOutNormalArr[2] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(Rs3dLoShadowCastTriEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[(pEnt->surfIdxU.surfIdx_s)].n & 0x3FFF].z * F5_INV_FX14_F;
+    } else if ((pEnt->attachFlags) & SITH_ATTACH_THINGFACE) {
         sithSurface_GetFaceVertexAndNormal((pEnt->surfIdxU.surfIdx_s), pOutVertPosArr, pOutNormalArr);
     } else {
         f32 dist = sithPhysics_GetThingHeight(pEnt) + extraDistFloat;
@@ -552,9 +552,9 @@ s32 shadow_surface_cast(SithThing *pEnt, f32 *pOutNormalArr, f32 *pOutVertPosArr
                 pOutNormalArr[1] = rec->pos.y;
                 pOutNormalArr[2] = rec->pos.z;
                 vp2 = link_word_tile_cell_lookup(F5_PTR(void, rec->vert_indices));
-                pOutVertPosArr[0] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*vp2].x * 0.00390625f;
-                pOutVertPosArr[1] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*vp2].y * 0.00390625f;
-                pOutVertPosArr[2] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*vp2].z * 0.00390625f;
+                pOutVertPosArr[0] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*vp2].x * F5_INV_FX8_F;
+                pOutVertPosArr[1] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*vp2].y * F5_INV_FX8_F;
+                pOutVertPosArr[2] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*vp2].z * F5_INV_FX8_F;
                 goto done;
             }
             if ((rec->flags_u8 & 1) && rec->ent != pEnt && F5_PTR(SithThing, rec->ent)->finished_anim == 3 && (F5_PTR(SithThing, rec->ent)->aux90U.aux90 & 7) == 1) {

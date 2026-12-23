@@ -113,7 +113,7 @@ void run_attract_hud_loop(void)
     frame_dt = get_frame_delta_time();
     pad_records_pump();
     pad_edge_filter_per_channel();
-    if ((has_pad != 0) && (input_pressed_buttons(0) & 0x9000))
+    if ((has_pad != 0) && (input_pressed_buttons(0) & (A_BUTTON | START_BUTTON)))
     {
       fade_out = 1;
     }

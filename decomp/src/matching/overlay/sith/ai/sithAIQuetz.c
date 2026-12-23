@@ -61,7 +61,7 @@ void sithAIMove_GetQuetzStrikeAngles(SithAIControlBlock *pLocal, f32 *pYaw, f32 
     targetEye.x += p18->pos.x;
     targetEye.y += p18->pos.y;
     targetEye.z += p18->pos.z;
-    if ((p18->flags3U.flags3 & 0x10000) != 0) {
+    if ((p18->flags3U.flags3 & SITH_PF_CROUCHING) != 0) {
         targetEye.z -= 0.1f;
     }
     dir.x = targetEye.x - ownerEye.x;
@@ -463,7 +463,7 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
     step_dist = dot * pChainNode->distance_moved;
 
     while (cur != NULL) {
-        if ((cur->attachFlags) & 0x40) {
+        if ((cur->attachFlags) & SITH_ATTACH_TAIL) {
             f32 rem = ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->remainingLen - step_dist;
             f32 ratio = rem / ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength;
             f32 t;
@@ -575,13 +575,13 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
                 }
 
                 if (sithThing_prevQuetzAttachInfo != 0) {
-                    f32 c = __cosf(((SithLoChainSeg *)sithThing_prevQuetzAttachInfo)->attachRotPYR.x * 0.017453292f);
+                    f32 c = __cosf(((SithLoChainSeg *)sithThing_prevQuetzAttachInfo)->attachRotPYR.x * F5_DEG2RAD_F);
                     ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength = FABS_F(((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->nextAttachOffsetY) * c;
                 } else {
                     ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength = FABS_F(((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->v_y);
                 }
                 {
-                    f32 c = __cosf(((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->attachRotPYR.x * 0.017453292f);
+                    f32 c = __cosf(((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->attachRotPYR.x * F5_DEG2RAD_F);
                     ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength += FABS_F(((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->nextAttachOffsetY) * c;
                 }
                 if (sithThing_bQuetzTurnFlipped != 0) {

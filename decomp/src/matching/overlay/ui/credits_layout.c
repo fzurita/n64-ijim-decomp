@@ -109,7 +109,7 @@ void credits_screen_run(u8 allowInputSkipFlag) {
             }
             credits_state_step(caption, creditsAlpha, frame_dt);
             if (allowInputSkipFlag != 0) {
-                if (input_pressed_buttons(0) & 0x9000) {
+                if (input_pressed_buttons(0) & (A_BUTTON | START_BUTTON)) {
                     g_credits_skip_or_done_flag = 1;
                 }
             }

@@ -62,7 +62,7 @@ void sithCogFunction_SetWeaponModel(u32 unusedSender,int slot_index,SithThing *i
 
 {
   if (((interact_target != NULL) &&
-      (interact_target->type == 10 || interact_target->type == 2)) &&
+      (interact_target->type == SITH_THING_PLAYER || interact_target->type == SITH_THING_ACTOR)) &&
      (F5_PTR(SlotDescRec, slot_desc_res_ptr)[slot_index].mesh_idx != -1)) {
     sithWeapon_SetWeaponModel(interact_target,slot_index);
   }
@@ -74,7 +74,7 @@ void sithCogFunction_SetWeaponModel(u32 unusedSender,int slot_index,SithThing *i
 void sithCogFunction_ResetWeaponModel(u32 unusedSender,SithThing *msg_ptr)
 
 {
-  if ((msg_ptr != NULL) && (msg_ptr->type == 10 || msg_ptr->type == 2)) {
+  if ((msg_ptr != NULL) && (msg_ptr->type == SITH_THING_PLAYER || msg_ptr->type == SITH_THING_ACTOR)) {
     sithWeapon_ResetWeaponModel(msg_ptr);
   }
   return;
@@ -113,7 +113,7 @@ void sithCogFunction_DeactivateCurrentWeapon(u32 unusedArg1,void *target)
 /* @rodata_f32 0xbf800000=kRodata_stamp_thing_deadline_scaled_if_above_thr_neg_one_f32 */
 void sithCogFunction_SetFireWait(s32 unusedSender, f32 duration, SithThing *pThing) {
     if (pThing != NULL) {
-        if (pThing->type == 0xA || pThing->type == 2) {
+        if (pThing->type == SITH_THING_PLAYER || pThing->type == SITH_THING_ACTOR) {
             if (duration >= -1.0f) {
                 sithWeapon_SetFireWait(pThing, duration);
             }
@@ -221,13 +221,13 @@ s32 sithCogFunction_SetHintUnsolved(s32 unusedArg0, SithThing *seedEntryPtr) {
     minHintOrder = 0xFA000;
     if (seedEntryPtr != NULL) {
         thingIdx = 0;
-        if (seedEntryPtr->type == 0xC) {
+        if (seedEntryPtr->type == SITH_THING_HINT) {
             seedEntryPtr->entry_flags_word = (f32) ((s32) seedEntryPtr->entry_flags_word & ~0x4000);
             worldEntryCount = ((WorldCtx *)world_ptr)->thing_high;
             if (worldEntryCount >= 0) {
                 do {
                     SithThing *elem = &F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[thingIdx];
-                    if (elem->type == 0xC) {
+                    if (elem->type == SITH_THING_HINT) {
                         entryFlagsWord = (s32) elem->entry_flags_word;
                         if (!(entryFlagsWord & 0x4000)) {
                             unflaggedFlagsWord = entryFlagsWord & 0xFFFF3FFF;

@@ -158,7 +158,7 @@ void hwInitStudioVolume(u8 studio, u8 val) {
     os_writeback_dcache(((STUDIO_HALF *)msx_hw_studio_vols)[studio * 2 + 1].buf, 0x480);
     mem_zero_dcache((u8 *)msx_hw_studio_aux_bufs[studio] + 8, 0x60);
     os_writeback_dcache((u8 *)msx_hw_studio_aux_bufs[studio] + 8, 0x60);
-    ((STUDIO_HALF *)msx_hw_studio_vols)[studio * 2].vol = ((STUDIO_HALF *)msx_hw_studio_vols)[studio * 2 + 1].vol = (s16)(hwPitchLookup((s32)val << 16) * 32767.0f);
+    ((STUDIO_HALF *)msx_hw_studio_vols)[studio * 2].vol = ((STUDIO_HALF *)msx_hw_studio_vols)[studio * 2 + 1].vol = (s16)(hwPitchLookup((s32)val << 16) * F5_S16_MAX_F);
 }
 
 /* --- member 3: hwAdvanceVoicePos --- */
@@ -485,8 +485,8 @@ void *hwBuildStudioMixCmd(u8 studio) {
         for (i = 0; i < voice_rate_factor_h; i++) {
             if ((msx_hw_cb_mask[studio] >> i) & 1) {
                 cfg = (MIX_CFG_N64 *)msx_hw_cb_tab[studio][i];
-                a = (u16)(hwPitchLookup((s32)cfg->volL << 16) * 65535.0f);
-                b = (u16)(hwPitchLookup((s32)cfg->volR << 16) * 65535.0f);
+                a = (u16)(hwPitchLookup((s32)cfg->volL << 16) * F5_U16_MAX_F);
+                b = (u16)(hwPitchLookup((s32)cfg->volR << 16) * F5_U16_MAX_F);
                 a2 = a * 2;
                 cmd->volL = a2;
                 cmd->volL2 = a2;
@@ -795,10 +795,10 @@ void hwSetStudioVolume(u8 studio, u8 val) {
             msx_hw_studio_state[studio] = 1;
             return;
         }
-        ((STUDIO_HALF *)msx_hw_studio_vols)[studio * 2].vol = ((STUDIO_HALF *)msx_hw_studio_vols)[studio * 2 + 1].vol = (s32)(hwPitchLookup((s32)val << 16) * 32767.0f);
+        ((STUDIO_HALF *)msx_hw_studio_vols)[studio * 2].vol = ((STUDIO_HALF *)msx_hw_studio_vols)[studio * 2 + 1].vol = (s32)(hwPitchLookup((s32)val << 16) * F5_S16_MAX_F);
     } else if (val != 0) {
         msx_hw_studio_state[studio] = 2;
-        ((STUDIO_HALF *)msx_hw_studio_vols)[studio * 2].vol = ((STUDIO_HALF *)msx_hw_studio_vols)[studio * 2 + 1].vol = (s32)(hwPitchLookup((s32)val << 16) * 32767.0f);
+        ((STUDIO_HALF *)msx_hw_studio_vols)[studio * 2].vol = ((STUDIO_HALF *)msx_hw_studio_vols)[studio * 2 + 1].vol = (s32)(hwPitchLookup((s32)val << 16) * F5_S16_MAX_F);
     }
 }
 

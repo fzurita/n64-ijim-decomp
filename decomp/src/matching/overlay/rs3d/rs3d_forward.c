@@ -42,9 +42,9 @@ void euler_to_rotation_matrix(f32 *m, F5Vec3f *euler)
   f32 sy_sz;
   f32 cy_sz;
   f32 sy_cz;
-  tx = euler->x * 0.017453292f;
-  z = euler->z * 0.017453292f;
-  ty = euler->y * 0.017453292f;
+  tx = euler->x * F5_DEG2RAD_F;
+  z = euler->z * F5_DEG2RAD_F;
+  ty = euler->y * F5_DEG2RAD_F;
   x = ((tx < 0.0f) ? ((-tx) > 1e-5f) : (tx > 1e-5f)) ? (tx) : (0.0f);
   y = ((ty < 0.0f) ? ((-ty) > 1e-5f) : (ty > 1e-5f)) ? (ty) : (0.0f);
   z = ((z < 0.0f) ? ((-z) > 1e-5f) : (z > 1e-5f)) ? (z) : (0.0f);
@@ -73,11 +73,11 @@ void euler_to_rotation_matrix(f32 *m, F5Vec3f *euler)
 
 
 void euler_angles_deg_to_quat(f32 *pEulerDegVec, f32 *pOutQuat) {
-    f32 rx = pEulerDegVec[0] * 0.017453292f;
+    f32 rx = pEulerDegVec[0] * F5_DEG2RAD_F;
     f32 sx = math_sin(rx);
-    f32 ry = pEulerDegVec[1] * 0.017453292f;
+    f32 ry = pEulerDegVec[1] * F5_DEG2RAD_F;
     f32 sy = math_sin(ry);
-    f32 rz = pEulerDegVec[2] * 0.017453292f;
+    f32 rz = pEulerDegVec[2] * F5_DEG2RAD_F;
     f32 sz = math_sin(rz);
     f32 cx = __cosf(rx);
     f32 cy = __cosf(ry);
@@ -134,7 +134,7 @@ void rot_matrix_to_euler_extract(f32 *m, F5Vec3f *out)
     f32 t = math_scalar_util(-v90.x);
     f32 vy = v90.y;
     f32 z0 = 0.0f;
-    angle = 90.0f - (t * 57.29578f);
+    angle = 90.0f - (t * F5_RAD2DEG_F);
     if ((vy > z0) && (v10.z > z0))
     {
       angle = -angle;
@@ -148,7 +148,7 @@ void rot_matrix_to_euler_extract(f32 *m, F5Vec3f *out)
   }
   else
   {
-    angle = 90.0f - (math_scalar_util(vD0.y / len) * 57.29578f);
+    angle = 90.0f - (math_scalar_util(vD0.y / len) * F5_RAD2DEG_F);
     if (v10.x > 0.0f)
     {
       angle = -angle;
@@ -168,7 +168,7 @@ void rot_matrix_to_euler_extract(f32 *m, F5Vec3f *out)
     }
     else
     {
-      out->x = 90.0f - (math_scalar_util(dot) * 57.29578f);
+      out->x = 90.0f - (math_scalar_util(dot) * F5_RAD2DEG_F);
     }
   }
   zero = 0.0f;
@@ -194,7 +194,7 @@ void rot_matrix_to_euler_extract(f32 *m, F5Vec3f *out)
     }
     else
     {
-      out->z = 90.0f - (math_scalar_util(dot) * 57.29578f);
+      out->z = 90.0f - (math_scalar_util(dot) * F5_RAD2DEG_F);
     }
     if (v90.z < 0.0f)
     {
@@ -280,7 +280,7 @@ f32 dot_class_signed_result(f32 *v0, f32 *v1, f32 *v2) {
     if (dot == -1.0f) {
         return 180.0f;
     }
-    ang = 90.0f - math_scalar_util(dot) * 57.29578f;
+    ang = 90.0f - math_scalar_util(dot) * F5_RAD2DEG_F;
     cross[0] = v0[1] * v1[2] - v0[2] * v1[1];
     cross[1] = v0[2] * v1[0] - v0[0] * v1[2];
     cross[2] = v0[0] * v1[1] - v0[1] * v1[0];
@@ -447,7 +447,7 @@ void xform_euler_wrap_trio(s32 scalarApplyValueWord, s32 scalarApplyKindWord, s3
 
 
 void rotate_vec2_z_degrees(F5Vec3f *dst, F5Vec3f *src, f32 deg) {
-    f32 rad = deg * 0.017453292f;
+    f32 rad = deg * F5_DEG2RAD_F;
     f32 s = math_sin(rad);
     f32 c = __cosf(rad);
     dst->x = c * src->x - s * src->y;
@@ -465,7 +465,7 @@ f32 stdMath_NormalizeAngle(f32 angleDegFloat) {
         if (angleDegFloat < 360.0f) {
             normAngle = 360.0f - angleDegFloat;
         } else {
-            normAngle = 360.0f - (angleDegFloat - ((f32)(s32)(angleDegFloat * 0.0027777778f) * 360.0f));
+            normAngle = 360.0f - (angleDegFloat - ((f32)(s32)(angleDegFloat * F5_INV_360_F) * 360.0f));
         }
     } else {
         if (angleDegFloat < 360.0f) {
@@ -493,7 +493,7 @@ f32 wrap_angle_deg_to_signed_180(f32 angleDegIn) {
         if (negAngleMagFloat < 360.0f) {
             normAngle = 360.0f - negAngleMagFloat;
         } else {
-            normAngle = 360.0f - (negAngleMagFloat - ((n = (s32)(negAngleMagFloat * 0.0027777778f), (f32)n * 360.0f)));
+            normAngle = 360.0f - (negAngleMagFloat - ((n = (s32)(negAngleMagFloat * F5_INV_360_F), (f32)n * 360.0f)));
         }
         goto clamp_wrap;
     }

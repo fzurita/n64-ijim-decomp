@@ -310,7 +310,7 @@ void page_grid_transition_update(PageObj *pPage, DrawList *pDrawList, f32 blendF
 
     vert = pPage->verts;
     inv_blend = 1.0f - blend;
-    inv_pi = 0.31830987f;
+    inv_pi = F5_INV_PI_F;
     for (y = 0; y < pPage->h + 1; y++) {
         for (x = 0; x < pPage->w + 1; x++) {
             v.x = 0.0f;
@@ -916,7 +916,7 @@ s32 projection_zoom_interp_step(SceneBundleZoomCam *pCamObj, SceneBundleZoomObj 
     f32 v;
     matrix_scale_init(pObj->mat_block_ptr, ((len / half_h) * 1.333f) * 1.04f, 0.020833334f, 1.0f);
     z = math_scalar_util_1(-zoomOffsetVec.y, (zoomOffsetVec.x * 1.333f) / (240.0f / half_h));
-    rot_matrix_angle_scaled_call(pObj->mat_block_ptr, (-z) * 57.29578f);
+    rot_matrix_angle_scaled_call(pObj->mat_block_ptr, (-z) * F5_RAD2DEG_F);
     pPosVecBytes = pObj->mat_block_ptr;
     vec3_add_inplace(pPosVecBytes, (((((f32) pObj->coord_lo_x) / half_h) - 1.0f) * 1.333f) * 1.04f, (((f32) pObj->coord_lo_y) / half_h) - 1.0f, a);
     v = (zoomFactorFloat - 0.1f) * 10.0f;

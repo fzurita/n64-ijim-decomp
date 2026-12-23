@@ -103,9 +103,9 @@ Rs3dLoDlInst *dl_instance_create(Rs3dLoMaskArg *pInstanceMask, Rs3dLoDlCtx *ctx,
         }
         if (i != 0) {
             Vec3s *v = &p->pos;
-            pos.x = (f32)v->x * 0.00390625f;
-            pos.y = (f32)v->y * 0.00390625f;
-            pos.z = (f32)v->z * 0.00390625f;
+            pos.x = (f32)v->x * F5_INV_FX8_F;
+            pos.y = (f32)v->y * F5_INV_FX8_F;
+            pos.z = (f32)v->z * F5_INV_FX8_F;
             v = &p->rot;
             rot.x = (f32)v->x * 0.087890625f;
             rot.y = (f32)v->y * 0.087890625f;

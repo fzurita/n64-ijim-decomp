@@ -193,27 +193,27 @@ void fb_mode_apply_tweak_words(void) {
         }
     }
     if (mix_tweak_word_b_w & 2) {
-        osViSetSpecialFeatures(2);
+        osViSetSpecialFeatures(OS_VI_GAMMA_OFF);
         coldtbl_ptr.status_mask_sel_d = 0;
     }
     if (mix_tweak_word_b_w & 4) {
-        osViSetSpecialFeatures(0x80);
+        osViSetSpecialFeatures(OS_VI_DITHER_FILTER_OFF);
         coldtbl_ptr.status_mask_sel_b = 0;
     }
     if (mix_tweak_word_b_w & 0x10) {
-        osViSetSpecialFeatures(0x20);
+        osViSetSpecialFeatures(OS_VI_DIVOT_OFF);
         coldtbl_ptr.status_mask_sel_c = 0;
     }
     if (mix_tweak_word_a_w & 2) {
-        osViSetSpecialFeatures(1);
+        osViSetSpecialFeatures(OS_VI_GAMMA_ON);
         coldtbl_ptr.status_mask_sel_d = 1;
     }
     if (mix_tweak_word_a_w & 4) {
-        osViSetSpecialFeatures(0x40);
+        osViSetSpecialFeatures(OS_VI_DITHER_FILTER_ON);
         coldtbl_ptr.status_mask_sel_b = 1;
     }
     if (mix_tweak_word_a_w & 0x10) {
-        osViSetSpecialFeatures(0x10);
+        osViSetSpecialFeatures(OS_VI_DIVOT_ON);
         coldtbl_ptr.status_mask_sel_c = 1;
     }
     mix_tweak_word_b_w = mix_tweak_word_a_w = 0;
@@ -536,7 +536,7 @@ void ai_done_rsp_task_launch_loop(void) {
 
     ai_done_rsp_msgq_first = 0x81;
     osCreateMesgQueue(((u8 *)(&ai_done_response_ring)), (s32)ai_done_rsp_msgq_buf_second, 8);
-    osSetEventMesg(4, ((u8 *)(&ai_done_response_ring)), (s32)&ai_done_rsp_msgq_first);
+    osSetEventMesg(OS_EVENT_SP, ((u8 *)(&ai_done_response_ring)), (s32)&ai_done_rsp_msgq_first);
     osCreateMesgQueue(present_barrier_and_frame_record_drain_msgq, (s32)ai_done_rsp_msgq_buf_first, 1);
     osCreateMesgQueue(ai_done_rsp_msgq, (s32)ai_done_rsp_msgq_buf, 1);
     ai_done_rsp_last_msg_payload = 0;
@@ -832,7 +832,7 @@ void msg_delivery_launch_poll_cycle(void) {
 
 void rs3d_overlay_park_dispatch_daemon(void) {
     osCreateMesgQueue(&rs3d_park_event_msgq, &rs3d_overlay_park_msgq_buf, 1);
-    osSetEventMesg(9, &rs3d_park_event_msgq, 0);
+    osSetEventMesg(OS_EVENT_DP, &rs3d_park_event_msgq, 0);
     osCreateMesgQueue(&present_barrier_msgq, &present_barrier_msgq_buf, 1);
     while (1) {
         osRecvMesg(&rs3d_park_event_msgq, 0, 1);

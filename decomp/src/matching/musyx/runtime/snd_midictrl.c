@@ -268,7 +268,7 @@ void inpSetMidiCtrl(u8 ctrl, u8 channel, u8 set, u8 value) {
 
 
 void inpSetMidiLastNote(u8 midi, u8 midiSet, u8 key) {
-  if (midiSet != 0xFF) {
+  if (midiSet != MUSYX_MIDI_NONE) {
     midi_lastNote[midiSet][midi] = key;
   } else {
     fx_lastNote[midi] = key;
@@ -281,7 +281,7 @@ void inpSetMidiLastNote(u8 midi, u8 midiSet, u8 key) {
 
 
 u8 inpGetMidiLastNote(u8 midi, u8 midiSet) {
-  if (midiSet != 0xFF) {
+  if (midiSet != MUSYX_MIDI_NONE) {
     return midi_lastNote[midiSet][midi];
   }
   return fx_lastNote[midi];
@@ -294,7 +294,7 @@ u8 inpGetMidiLastNote(u8 midi, u8 midiSet) {
 
 
 void inpSetMidiPortState(u8 midi, u8 midiSet, u8 state) {
-  if (midiSet != 0xFF) {
+  if (midiSet != MUSYX_MIDI_NONE) {
     midi_portstate[midiSet][midi] = state;
   } else {
     fx_portstate[midi] = state;
@@ -308,7 +308,7 @@ void inpSetMidiPortState(u8 midi, u8 midiSet, u8 state) {
 
 
 u8 inpGetMidiPortState(u8 midi, u8 midiSet) {
-  if (midiSet != 0xFF) {
+  if (midiSet != MUSYX_MIDI_NONE) {
     return midi_portstate[midiSet][midi];
   }
   return fx_portstate[midi];
@@ -552,7 +552,7 @@ u16 inpGetExCtrl(SYNTH_VOICE *svoice, u8 ctrl) {
     v = (svoice->lfo[1].value << 1) + 0x2000;
     break;
   default:
-    v = svoice->midi != 0xFF ? inpGetMidiCtrl(ctrl, svoice->midi, svoice->midiSet) : 0;
+    v = svoice->midi != MUSYX_MIDI_NONE ? inpGetMidiCtrl(ctrl, svoice->midi, svoice->midiSet) : 0;
     break;
   }
   return v;
@@ -587,7 +587,7 @@ void inpSetExCtrl(SYNTH_VOICE *svoice, u8 ctrl, s16 v) {
   case MIDI_INT_CTRL_LFO1:
     break;
   default:
-    if (svoice->midi != 0xFF) {
+    if (svoice->midi != MUSYX_MIDI_NONE) {
       inpSetMidiCtrl14(ctrl, svoice->midi, svoice->midiSet, v);
     }
     break;

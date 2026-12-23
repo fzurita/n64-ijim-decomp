@@ -378,13 +378,13 @@ void object_event_layer_dispatch(Rs3dLoTexEventLayerCtx *ctx, u8 layer_id) {
             Rs3dLoEventLayerTileSlot *rec2;
             width = (f32)(caption_advance_for_tile_id(((s32)cap->font_obj_or_cap_entry_ptr), F5_PTR(u16, slot->tiles)[len - 1]) + F5_PTR(s16, slot->xs)[(len - 1) * 2]);
             slot = ((Rs3dLoEventLayerTileSlot *)&ctx->dir_slots[i]);
-            cosv = __cosf((2.0f * ctx->angles[i] * 3.1415927f) / 360.0f);
+            cosv = __cosf((2.0f * ctx->angles[i] * F5_PI_F) / 360.0f);
             if (width > 35.0f) {
                 rx = cosv * width;
             } else {
                 rx = cosv * 35.0f;
             }
-            sinv = math_sin((2.0f * ctx->angles[i] * 3.1415927f) / 360.0f) * 1.2f * 3.0f * ((f32)F5_PTR(CaptionCtx, g_caption_ctx_table[ctx->cap_idx])->line_h + 3.0f);
+            sinv = math_sin((2.0f * ctx->angles[i] * F5_PI_F) / 360.0f) * 1.2f * 3.0f * ((f32)F5_PTR(CaptionCtx, g_caption_ctx_table[ctx->cap_idx])->line_h + 3.0f);
             slot->x = (f32)(s32)(rx - width * 0.5f);
             yval = sinv - (f32)F5_PTR(CaptionCtx, g_caption_ctx_table[ctx->cap_idx])->line_h * 0.5f;
             slot->sx = (width + 6.0f) * 0.0078125f;
@@ -417,7 +417,7 @@ Rs3dLoStickRet *radial_wheel_stick_update(Rs3dLoTexEventLayerCtx *pStickCtx) {
     F5Vec3f *q;
 
     mem_zero_dcache(&g_debug_wheel_selection_ret, 0xC);
-    if (input_pressed_buttons(0) & 0x400) {
+    if (input_pressed_buttons(0) & D_JPAD) {
         pStickCtx->enabled = (pStickCtx->enabled == 0);
         if (pStickCtx->enabled != 0) {
             object_event_layer_dispatch(pStickCtx, 0);
@@ -478,13 +478,13 @@ Rs3dLoStickRet *radial_wheel_stick_update(Rs3dLoTexEventLayerCtx *pStickCtx) {
             x = pStickCtx->stick_x;
             y = -pStickCtx->stick_y;
             if ((x >= 0.0f) & (y >= 0.0f)) {
-                angle = (math_acos_via_asin_complement(x / len) * 360.0f) / 6.2831855f;
+                angle = (math_acos_via_asin_complement(x / len) * 360.0f) / F5_TWO_PI_F;
             } else if ((x < 0.0f) & (y >= 0.0f)) {
-                angle = 180.0f - (math_acos_via_asin_complement(-x / len) * 360.0f) / 6.2831855f;
+                angle = 180.0f - (math_acos_via_asin_complement(-x / len) * 360.0f) / F5_TWO_PI_F;
             } else if ((x < 0.0f) & (y < 0.0f)) {
-                angle = (math_acos_via_asin_complement(-x / len) * 360.0f) / 6.2831855f + 180.0f;
+                angle = (math_acos_via_asin_complement(-x / len) * 360.0f) / F5_TWO_PI_F + 180.0f;
             } else if ((x >= 0.0f) & (y < 0.0f)) {
-                angle = 360.0f - (math_acos_via_asin_complement(x / len) * 360.0f) / 6.2831855f;
+                angle = 360.0f - (math_acos_via_asin_complement(x / len) * 360.0f) / F5_TWO_PI_F;
             } else {
                 angle = 0.0f;
             }
@@ -513,7 +513,7 @@ Rs3dLoStickRet *radial_wheel_stick_update(Rs3dLoTexEventLayerCtx *pStickCtx) {
             F5_PTR(CaptionRec, F5_PTR(CaptionCtx, g_caption_ctx_table[pStickCtx->cap_idx])->recs)[sel].r = g_ui_highlight_color_rgba.r;
             F5_PTR(CaptionRec, F5_PTR(CaptionCtx, g_caption_ctx_table[pStickCtx->cap_idx])->recs)[sel].g = g_ui_highlight_color_rgba.g;
             F5_PTR(CaptionRec, F5_PTR(CaptionCtx, g_caption_ctx_table[pStickCtx->cap_idx])->recs)[sel].b = g_ui_highlight_color_rgba.b;
-            if (input_pressed_buttons(0) & 0x8000) {
+            if (input_pressed_buttons(0) & A_BUTTON) {
                 pStickCtx->enabled = 0;
                 val = pStickCtx->event_bytes[sel];
                 if (val != 0) {

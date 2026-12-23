@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: __osSiRawStartDma (legacy: ai_system_dma_set) @ 0x400411c0 (172 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* libultra: src/io/sirawdma.c (__osSiRawStartDma) */
 typedef unsigned char u8;
 typedef signed char s8;
@@ -39,9 +40,9 @@ s32 __osSiRawStartDma(s32 dmaDirectionFlag, s32 pifDmaAddr) {
     }
     OS_SI_DRAM_ADDR_REG = osVirtualToPhysical(pifDmaAddr);
     if (dmaDirectionFlag == 0) {
-        OS_SI_PIF_ADDR_RD64B_REG = 0x1FC007C0;
+        OS_SI_PIF_ADDR_RD64B_REG = PIF_RAM_START;
     } else {
-        OS_SI_PIF_ADDR_WR64B_REG = 0x1FC007C0;
+        OS_SI_PIF_ADDR_WR64B_REG = PIF_RAM_START;
     }
     if (dmaDirectionFlag == 0) {
         os_inval_dcache(pifDmaAddr, 0x40);

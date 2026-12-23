@@ -142,9 +142,9 @@ void sithPathMove_UpdateRotate(SithThing *pThing) {
     math_scalar_util_3(&pathForwardVec, &orientMtx, &orientMtx);
 
     if (s184->flags_u8 & 0x10) {
-        anchorOffsetVec.x = (f32)s184->anchor_offset_vec_x[0] * 0.0009765625f;
-        anchorOffsetVec.y = (f32)s184->anchor_offset_vec_x[1] * 0.0009765625f;
-        anchorOffsetVec.z = (f32)s184->anchor_offset_vec_x[2] * 0.0009765625f;
+        anchorOffsetVec.x = (f32)s184->anchor_offset_vec_x[0] * F5_INV_FX10_F;
+        anchorOffsetVec.y = (f32)s184->anchor_offset_vec_x[1] * F5_INV_FX10_F;
+        anchorOffsetVec.z = (f32)s184->anchor_offset_vec_x[2] * F5_INV_FX10_F;
         moveNorm.x = anchorOffsetVec.x + orientMtx.pos.x;
         moveNorm.y = anchorOffsetVec.y + orientMtx.pos.y;
         moveNorm.z = anchorOffsetVec.z + orientMtx.pos.z;
@@ -177,9 +177,9 @@ void sithPathMove_UpdateRotate(SithThing *pThing) {
     sithCollision_ApplyThingOrient(pThing, &orientMtx);
     if (s184->rotProgress >= 1.0f || s184->rotProgress <= -1.0f) {
         if (!(s184->flags_u8 & 0x10)) {
-            anchorOffsetVec.x = (f32)s184->anchor_offset_vec_x_f5_e[0] * 0.00390625f;
-            anchorOffsetVec.y = (f32)s184->anchor_offset_vec_x_f5_e[1] * 0.00390625f;
-            anchorOffsetVec.z = (f32)s184->anchor_offset_vec_x_f5_e[2] * 0.00390625f;
+            anchorOffsetVec.x = (f32)s184->anchor_offset_vec_x_f5_e[0] * F5_INV_FX8_F;
+            anchorOffsetVec.y = (f32)s184->anchor_offset_vec_x_f5_e[1] * F5_INV_FX8_F;
+            anchorOffsetVec.z = (f32)s184->anchor_offset_vec_x_f5_e[2] * F5_INV_FX8_F;
             rs3d_forward_then_zero_trio(&orientMtx, &anchorOffsetVec);
             pThing->orient.dvec.z = zero;
             pThing->orient.dvec.y = zero;
@@ -219,7 +219,7 @@ void sithPathMove_UpdateMove(SithThing *pThing) {
     pPath->time_remaining = timeRemaining;
     if (!((timeRemaining < 0.0f) ? (-timeRemaining > 0.00001f) : (timeRemaining > 0.00001f)) || pPath->time_remaining == 0.0f) {
         pPath->flags_u8 &= 0xFE;
-    } else if (pPath->count_u8 >= 3 && (pThing->flagsU.flags_s & 0x400)) {
+    } else if (pPath->count_u8 >= 3 && (pThing->flagsU.flags_s & SITH_TF_COGLINKED)) {
         sithCog_ThingSendMessageEx(pThing, 0, 5, 0, 0, 0, 0);
     }
 }
@@ -387,7 +387,7 @@ void sithPathMove_Finish(void *thingPtrWord) {
         sithSoundClass_PlayModeFirst(thingPtrWord, 4);
     }
     ((struct sSithPathMoveToFrameState *)pathMoveInfoPtr)->path_move_state = (u8) (((struct sSithPathMoveToFrameState *)pathMoveInfoPtr)->path_move_state & 0xA8);
-    if (((SithThing *)thingPtrWord)->flagsU.flags_s & 0x400) {
+    if (((SithThing *)thingPtrWord)->flagsU.flags_s & SITH_TF_COGLINKED) {
         sithCog_ThingSendMessageEx(thingPtrWord, 0, 0xB, 0, 0, 0, 0);
     }
 }

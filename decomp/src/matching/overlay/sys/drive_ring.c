@@ -49,7 +49,7 @@ void drive_register_movement(Rs3dLoDriveRingVec3Triad *pDriveObj) {
     v50.v = drive_register_movement_vec3;
     dt = frame_dt;
 
-    if (input_held_buttons(0) & 0x8000) {
+    if (input_held_buttons(0) & A_BUTTON) {
         u32 btns = input_held_buttons(0);
         f32 s = 0.25f;
         if (btns & 0x10) {
@@ -59,7 +59,7 @@ void drive_register_movement(Rs3dLoDriveRingVec3Triad *pDriveObj) {
         pDriveObj->pos.y += (pDriveObj->fwd.y * dt) * s;
         pDriveObj->pos.z += (pDriveObj->fwd.z * dt) * s;
     }
-    if (input_held_buttons(0) & 0x4000) {
+    if (input_held_buttons(0) & B_BUTTON) {
         u32 btns = input_held_buttons(0);
         f32 s = 0.25f;
         if (btns & 0x10) {

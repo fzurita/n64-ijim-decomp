@@ -104,7 +104,7 @@ void hwDaemonThread(void) {
 void hwSpawnDaemon(u32 *frq) {
   msx_daem_msg = 1;
   osCreateMesgQueue(msx_daem_mq, msx_daem_mq_buf, 4);
-  osSetEventMesg(6, msx_daem_mq, &msx_daem_msg);
+  osSetEventMesg(OS_EVENT_AI, msx_daem_mq, &msx_daem_msg);
   *frq = msx_daem_frq = osAiSetFrequency(*frq);
   audiod_tcb_spbase_w = (u32)SAL_MALLOC(msx_hw_hooks, 0x400, 0x80);
   osCreateThread(msx_daem_tcb, 42, hwDaemonThread, NULL, (u8 *)audiod_tcb_spbase_w + 0x400, 122);
@@ -523,8 +523,8 @@ void hwAllocStudioBuf(u8 idx, STUDIO_IN_N64 *in) {
             obj->delays[i] = (((msx_daem_frq * in->delay_ms[i]) / 1000) + 3) & 0xFFFC;
             obj->level_q8[i] = in->level[i] << 8;
         }
-        obj->pitch_a = (u32)(hwPitchLookup(in->pitch_a << 16) * 65535.0f);
-        obj->pitch_b = (u32)(hwPitchLookup(in->pitch_b << 16) * 65535.0f);
+        obj->pitch_a = (u32)(hwPitchLookup(in->pitch_a << 16) * F5_U16_MAX_F);
+        obj->pitch_b = (u32)(hwPitchLookup(in->pitch_b << 16) * F5_U16_MAX_F);
         if (in->coeffs_on == 1) {
             for (i = 0; i < 4; ++i) {
                 obj->coeff[i] = in->coeff[i];

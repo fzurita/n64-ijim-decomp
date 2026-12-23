@@ -71,7 +71,7 @@ s32 sithAIAwareness_Update(void) {
         do {
             actor = (SithAIControlBlock *)sithAI_apControlBlocks[aiNum];
             if (actor != NULL && F5_PTR(SithAIClass, actor->ai_class_or_instinct_recs_ptr) != 0) {
-                if (F5_PTR(SithThing, actor->pOwner) != NULL && (F5_PTR(SithThing, actor->pOwner)->flagsU.flags & 0x80202) == 0) {
+                if (F5_PTR(SithThing, actor->pOwner) != NULL && (F5_PTR(SithThing, actor->pOwner)->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING | SITH_TF_DISABLED)) == 0) {
                     rangeDist = sithAIAwareness_IsInTransmittingRange(actor, key_record_table_cell[eventIdx].transmitting_range_s32, &key_record_table_cell[eventIdx].transmitting_range_rd_vector3.x, key_record_table_cell[eventIdx].levelAtTransmittingPos);
                     if (rangeDist != 0.0f) {
                         bit_slot_idx = key_record_table_cell[eventIdx].event_type;
@@ -136,7 +136,7 @@ f32 sithAIAwareness_IsInTransmittingRange(SithAIControlBlock *awarenessSectorPtr
     if (!(d2 < transmitRangeFloat * transmitRangeFloat)) {
         return 0.0f;
     }
-    if (sithCollision_CanMoveToPos(startSectorHandle, thingPosVecPtr, ((f32 *)&p->pos), 0.0f) != 0 || (awarenessSectorPtr->modeU.mode & 0x20000000)) {
+    if (sithCollision_CanMoveToPos(startSectorHandle, thingPosVecPtr, ((f32 *)&p->pos), 0.0f) != 0 || (awarenessSectorPtr->modeU.mode & SITHAI_MODE_IGNORE_AWARENESS_PATH)) {
         return transmitRangeFloat - sqrtf(d2);
     }
     return 0.0f;

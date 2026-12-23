@@ -98,11 +98,10 @@
          } else {
              title_sequence_run(mode_cell_ptr);
          }
--
 +        if (pc_worldsnap_prepare_boot_jump(&mode_cell_ptr)) {
 +            title_timeout_flag = 0;
 +        }
-+
+ 
 +    enter_worldsnap_play:
          for (;;) {
              prog = poll_mode_progress();
@@ -248,7 +247,7 @@
  
  typedef enum F5GearLogoPart {
      F5_GEAR_PART_PLATTE  = 0,
-@@ -344,6 +345,11 @@
+@@ -340,6 +341,11 @@
      dl_segment_begin(((s32 *)&canvasCtx.draw_list_head));
      dl_frame_seal();
      frame_post_seal_gc(0xFF);
@@ -270,16 +269,16 @@
  
  typedef enum CreditsScreenState {
      CREDITS_SCREEN_ACTIVE   = 0,
-@@ -137,6 +138,9 @@
-         }
-         layer_record_dispatch((void *)fade_rec_cell_w, (LayerRec *)fade_anim_cell_w, maskFadeT > 0.05f);
+@@ -139,6 +140,9 @@
          if (done == 1) {
-+            break;
-+        }
-+        if (pc_worldsnap_load_pending()) {
              break;
          }
++        if (pc_worldsnap_load_pending()) {
++            break;
++        }
          dc0_retry_wait();
+         canvas.layer_rec_ptr = zero_arg_heap_free_leaker(((u32)g_credits_fade_layer_ctx), -1);
+         canvas.layer_head = (u32)zero_arg_heap_free_leaker((void *)fade_rec_cell_w, -1);
 --- a/overlay/ui/level_select_screen.c
 +++ b/overlay/ui/level_select_screen.c
 @@ -3,6 +3,7 @@
@@ -331,7 +330,7 @@
  
  typedef enum TitleMainState {
      TITLE_MAIN_STATE_BROWSE           = 0,
-@@ -357,6 +358,10 @@
+@@ -353,6 +354,10 @@
      audio_seq_play( (void *)ctx_queue_slot_ptr, 0x83, 0x50);
  
      do {

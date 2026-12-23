@@ -960,7 +960,7 @@ void jonesCog_StartCutsceneFunc(void)
   actor = F5_PTR(SithThing, *F5_PTR_GET(cur_actor_ptr, s32));
   sithCamera_camInfo.flags_s32 = sithCamera_camInfo.flags_s32 | 1;
   if ((actor != NULL) &&
-     (actor->flags2U.flags2 |= 8,
+     (actor->flags2U.flags2 |= SITH_AF_INVULNERABLE,
      actor->pCog != 0)) {
     sithCog_SendMessageEx(actor->pCog, 0x1d, 3, actor->idx, 0, 0, 0, 0, 0, 0, 0);
   }
@@ -968,7 +968,7 @@ void jonesCog_StartCutsceneFunc(void)
   actor = F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things);
   if (-1 < ((WorldCtx *)world_ptr)->thing_high) {
     do {
-      if ((actor->type == 3) && ((((SithWeaponParams *)&actor->flags2U)->damageClassU.damageClass_u & 0x8000000) == 0))
+      if ((actor->type == SITH_THING_WEAPON) && ((((SithWeaponParams *)&actor->flags2U)->damageClassU.damageClass_u & 0x8000000) == 0))
       {
         sithThing_DestroyThing(actor);
       }
@@ -989,7 +989,7 @@ void jonesCog_EndCutscene(void)
 
   cur_actor = F5_PTR(SithThing, *F5_PTR_GET(cur_actor_ptr, s32));
   if ((cur_actor != NULL) &&
-     (cur_actor->flags2U.flags2 &= 0xfffffff7,
+     (cur_actor->flags2U.flags2 &= ~SITH_AF_INVULNERABLE,
      cur_actor->pCog != 0)) {
     sithCog_SendMessageEx(cur_actor->pCog, 0x1e, 3, cur_actor->idx, 0, 0, 0, 0, 0, 0, 0);
   }

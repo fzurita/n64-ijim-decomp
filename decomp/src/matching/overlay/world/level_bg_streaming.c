@@ -155,7 +155,7 @@ void inst_rec_table_allocator(u8 altTableSelFlag) {
                     break;
                 }
             }
-            if ((exiting == 0) && (input_pressed_buttons(0) & 0xD000)) {
+            if ((exiting == 0) && (input_pressed_buttons(0) & (A_BUTTON | B_BUTTON | START_BUTTON))) {
                 sndFXStartEx(0x16A, 0x50, 0x40, 0);
                 audio_seq_fade_volume( (void *)ctx_queue_slot_ptr, cur_track, 0, 1.0f);
                 exiting = 1;
@@ -171,7 +171,7 @@ void inst_rec_table_allocator(u8 altTableSelFlag) {
                     }
                     if (menu_alpha >= 1.0f) {
                         u8 old_sel = page->sel;
-                        if (input_pressed_buttons(0) & 0x500500) {
+                        if (input_pressed_buttons(0) & (F5_PAD_RIGHT | F5_PAD_DOWN)) {
                             do {
                                 page->sel++;
                                 if (page->sel == page->count) {
@@ -179,7 +179,7 @@ void inst_rec_table_allocator(u8 altTableSelFlag) {
                                 }
                             } while (!((page->mask >> page->sel) & 1) || (page->items[page->sel] == 0) || (page->items[page->sel] == 8));
                         }
-                        if (input_pressed_buttons(0) & 0xA00A00) {
+                        if (input_pressed_buttons(0) & (F5_PAD_LEFT | F5_PAD_UP)) {
                             do {
                                 page->sel--;
                                 if (page->sel == 0xFF) {
@@ -192,14 +192,14 @@ void inst_rec_table_allocator(u8 altTableSelFlag) {
                             page->anim_state = 0;
                             page->anim_timer = 0.5f;
                         }
-                        if ((input_pressed_buttons(0) & 0x4020) && ((page->id == 6) || (page->parent_id != page->id))) {
+                        if ((input_pressed_buttons(0) & (B_BUTTON | L_TRIG)) && ((page->id == 6) || (page->parent_id != page->id))) {
                             if (page->id == 6) {
                                 goto exit_menu;
                             }
                             next_page = page->parent_id;
                             sndFXStartEx(0x16A, 0x50, 0x40, 0);
                             goto set_mode_1;
-                        } else if (input_pressed_buttons(0) & 0x9000) {
+                        } else if (input_pressed_buttons(0) & (A_BUTTON | START_BUTTON)) {
                             switch (page->items[page->sel]) {
                             case TITLE_ACT_BACK:
                                 if (page->id == 6) {
@@ -293,11 +293,11 @@ set_mode_1:
                         fade = 1.0f;
                     }
                     img_timer += frame_dt;
-                    if ((img_timer > 30.0f) || (input_pressed_buttons(0) & 0xC00300)) {
-                        if (input_pressed_buttons(0) & 0xC00300) {
+                    if ((img_timer > 30.0f) || (input_pressed_buttons(0) & (F5_PAD_LEFT | F5_PAD_RIGHT))) {
+                        if (input_pressed_buttons(0) & (F5_PAD_LEFT | F5_PAD_RIGHT)) {
                             sndFXStartEx(0x16C, 0x50, 0x40, 0);
                         }
-                        if (!(input_pressed_buttons(0) & 0x800200)) {
+                        if (!(input_pressed_buttons(0) & F5_PAD_LEFT)) {
                             img_idx++;
                             if (img_idx >= 13) {
                                 img_idx = 0;
@@ -309,7 +309,7 @@ set_mode_1:
                             }
                         }
                         sub_state = 1;
-                    } else if (input_pressed_buttons(0) & 0x4020) {
+                    } else if (input_pressed_buttons(0) & (B_BUTTON | L_TRIG)) {
                         sub_state = 2;
                     }
                     break;

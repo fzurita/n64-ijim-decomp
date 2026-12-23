@@ -756,11 +756,11 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
               ex->next = (u32)(*headPtr);
               *headPtr = (F5Ptr32)(u32)ex;
             }
-            stk_v20.x = ((f32) sec->cx) * 0.00390625f;
-            stk_v20.y = ((f32) sec->cy) * 0.00390625f;
-            stk_v20.z = ((f32) sec->cz) * 0.00390625f;
+            stk_v20.x = ((f32) sec->cx) * F5_INV_FX8_F;
+            stk_v20.y = ((f32) sec->cy) * F5_INV_FX8_F;
+            stk_v20.z = ((f32) sec->cz) * F5_INV_FX8_F;
             math_scalar_util_4(F5_PTR_GET(g_sithRender_pActiveCameraCtx, s8) + 0x24, &stk_v20, &stk_v20);
-            stk_v20.z = (stk_v20.z * (F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->v_z) + (((f32) sec->radius) * 0.00390625f);
+            stk_v20.z = (stk_v20.z * (F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->v_z) + (((f32) sec->radius) * F5_INV_FX8_F);
             if (maxDepth < stk_v20.z)
             {
               maxDepth = stk_v20.z;
@@ -787,7 +787,7 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
             if ((prev & 1ULL) == 0)
             {
               link = F5_PTR(u32, ctx->portalLinks)[portalIdx];
-              if (!(link & 0x10000000U))
+              if (!(link & SITH_PORTAL_BLOCKED))
               {
                 nextSec = (link >> 16) & 0xFFF;
                 if ((F5_PTR(Rs3dLoSector, ctx->sectors)[nextSec].id_s32 != 0) || (F5_PTR(Rs3dLoSector, ctx->sectors)[nextSec].id_u16 != 0))
@@ -799,7 +799,7 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
             else
             {
               link = F5_PTR(u32, ctx->portalLinks)[portalIdx];
-              if (!(link & 0x10000000U))
+              if (!(link & SITH_PORTAL_BLOCKED))
               {
                 nextSec = (link >> 16) & 0xFFF;
                 if ((F5_PTR(Rs3dLoSector, ctx->sectors)[nextSec].id_s32 != 0) || (F5_PTR(Rs3dLoSector, ctx->sectors)[nextSec].id_u16 != 0))
@@ -807,7 +807,7 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
                   ctx->visited[nextSec >> 5] |= 1 << (nextSec & 0x1F);
                 }
                 visBuf->out[nextSec >> 3] |= 1 << (nextSec & 7);
-                if (!(link & 0x20000000U))
+                if (!(link & SITH_PORTAL_HIDDEN))
                 {
                   u16 *portal = &F5_PTR(u16, ctx->portals)[link & 0xFFFF];
                   f32 nx0;
@@ -818,12 +818,12 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
                   {
                     s16 *nrm = &F5_PTR(s16, (F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->normals)[portal[1] * 3];
                     s16 *pt = &F5_PTR(s16, (F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->verts)[portal[3] * 3];
-                    stk_nrm120.x = ((f32) nrm[0]) * 0.000061035156f;
-                    stk_nrm120.y = ((f32) nrm[1]) * 0.000061035156f;
-                    stk_nrm120.z = ((f32) nrm[2]) * 0.000061035156f;
-                    stk_pt160.x = ((f32) pt[0]) * 0.00390625f;
-                    stk_pt160.y = ((f32) pt[1]) * 0.00390625f;
-                    stk_pt160.z = ((f32) pt[2]) * 0.00390625f;
+                    stk_nrm120.x = ((f32) nrm[0]) * F5_INV_FX14_F;
+                    stk_nrm120.y = ((f32) nrm[1]) * F5_INV_FX14_F;
+                    stk_nrm120.z = ((f32) nrm[2]) * F5_INV_FX14_F;
+                    stk_pt160.x = ((f32) pt[0]) * F5_INV_FX8_F;
+                    stk_pt160.y = ((f32) pt[1]) * F5_INV_FX8_F;
+                    stk_pt160.z = ((f32) pt[2]) * F5_INV_FX8_F;
                     if (fabsf(((stk_nrm120.x * (F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->x - stk_pt160.x)) + (stk_nrm120.y * (F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->y - stk_pt160.y))) + (stk_nrm120.z * (F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->z - stk_pt160.z))) < 0.008f)
                     {
                       ny0 = -1.0f;
@@ -895,9 +895,9 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
                       sector_resolution_table_third[nextSec] = (u8) (slot + 1);
                       sec = &F5_PTR(Rs3dLoSector, ctx->sectors)[nextSec];
                       g_sector_portal_queue[qCnt++] = (nextSec << 16) | slot;
-                      stk_v20.x = (((f32) sec->cx) * 0.00390625f) - camPos->x;
-                      stk_v20.y = (((f32) sec->cy) * 0.00390625f) - camPos->y;
-                      stk_v20.z = (((f32) sec->cz) * 0.00390625f) - camPos->z;
+                      stk_v20.x = (((f32) sec->cx) * F5_INV_FX8_F) - camPos->x;
+                      stk_v20.y = (((f32) sec->cy) * F5_INV_FX8_F) - camPos->y;
+                      stk_v20.z = (((f32) sec->cz) * F5_INV_FX8_F) - camPos->z;
                       sector_resolution_rects[slot].xMin = nx0;
                       sector_resolution_rects[slot].yMin = ny0;
                       sector_resolution_rects[slot].xMax = nx1;
@@ -981,15 +981,15 @@ void sector_portal_tint_build(WpCtx *pPortalObj, u8 *pTintOutBytes, s32 *pTintOu
     col[1] = 0xD2;
     col[2] = 0xFF;
 
-    pTintOutBytes[0] = (u8)((f32)(col[0] * pPortalObj->tint_r) * 0.003921569f);
-    pTintOutBytes[1] = (u8)((f32)(col[1] * pPortalObj->tint_g) * 0.003921569f);
-    pTintOutBytes[2] = (u8)((f32)(col[2] * pPortalObj->tint_b) * 0.003921569f);
+    pTintOutBytes[0] = (u8)((f32)(col[0] * pPortalObj->tint_r) * F5_INV_U8_F);
+    pTintOutBytes[1] = (u8)((f32)(col[1] * pPortalObj->tint_g) * F5_INV_U8_F);
+    pTintOutBytes[2] = (u8)((f32)(col[2] * pPortalObj->tint_b) * F5_INV_U8_F);
     pTintOutBytes[3] = 0xFF;
 
     if (tintModeFlagByte != 0) {
-        pPortalObj->tint_r = (u8)((f32)pPortalObj->tint_r * ((f32)col[0] * 0.003921569f));
-        pPortalObj->tint_g = (u8)((f32)pPortalObj->tint_g * ((f32)col[1] * 0.003921569f));
-        pPortalObj->tint_b = (u8)((f32)pPortalObj->tint_b * ((f32)col[2] * 0.003921569f));
+        pPortalObj->tint_r = (u8)((f32)pPortalObj->tint_r * ((f32)col[0] * F5_INV_U8_F));
+        pPortalObj->tint_g = (u8)((f32)pPortalObj->tint_g * ((f32)col[1] * F5_INV_U8_F));
+        pPortalObj->tint_b = (u8)((f32)pPortalObj->tint_b * ((f32)col[2] * F5_INV_U8_F));
     }
 
     *pTintOutWordA = (s32)((math_sin(time_accum_f * 0.5f) * 0.035f + (*(f32 *)&((ModeTableEntry *)mode_desc_tbl_pp)->math_sin_u8)) * 255.0f);

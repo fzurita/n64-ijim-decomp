@@ -139,31 +139,31 @@ s32 sithIntersect_CheckSphereThingModelIntersection(SithThing *pAltObj, rdVector
     f32 hitDistFloat;
     s32 s5 = 0;
 
-    if (pObj->flagsU.flags & 0x8000) {
-        if (pAltObj == 0 || pAltObj->type != 0xA) {
+    if (pObj->flagsU.flags & SITH_TF_JEEPSTOP) {
+        if (pAltObj == 0 || pAltObj->type != SITH_THING_PLAYER) {
             return 0;
         }
-        if (pAltObj->flags3U.flags3 & 0x04000000) {
+        if (pAltObj->flags3U.flags3 & SITH_PF_JEEP) {
             objForwardArr[0] = pObj->orient.rvec.y;
             objForwardArr[1] = pObj->orient.lvec.y;
             objForwardArr[2] = pObj->orient.uvec.y;
             if (objForwardArr[0] * pAltObj->physVelX + objForwardArr[1] * pAltObj->physVelY + objForwardArr[2] * pAltObj->physVelZ >= 0.0f) {
                 return 0;
             }
-        } else if (!(pAltObj->flags3U.flags3 & 0x01000000)) {
+        } else if (!(pAltObj->flags3U.flags3 & SITH_PF_MINECAR)) {
             return 0;
         }
     }
 
     if (!(hitFlagsWord & 0x80)) {
-        if (pObj->finished_anim == 3) {
+        if (pObj->finished_anim == SITH_COLLIDE_FACE) {
             s5 = 1;
-        } else if (pAltObj != 0 && pAltObj->finished_anim == 3) {
+        } else if (pAltObj != 0 && pAltObj->finished_anim == SITH_COLLIDE_FACE) {
             s5 = 1;
         }
     }
 
-    if (sithIntersect_CheckSphereIntersection(pRayOriginVec, pRayDirVec, moveDistFloat, radiusFloat, ((rdVector3 *)&pObj->pos), (f32)pObj->collide_size_q12 * 0.00024414062f, &hitDistFloat, s5, hitFlagsWord) == 0) {
+    if (sithIntersect_CheckSphereIntersection(pRayOriginVec, pRayDirVec, moveDistFloat, radiusFloat, ((rdVector3 *)&pObj->pos), (f32)pObj->collide_size_q12 * F5_INV_FX12_F, &hitDistFloat, s5, hitFlagsWord) == 0) {
         return 0;
     }
     if (s5 == 0) {
@@ -181,7 +181,7 @@ s32 sithIntersect_CheckSphereThingModelIntersection(SithThing *pAltObj, rdVector
         SithThing *obj;
         s32 ret;
 
-        if (pObj->finished_anim == 3) {
+        if (pObj->finished_anim == SITH_COLLIDE_FACE) {
             flip = 0;
             obj = pObj;
             rayDirLocalArr[0] = pRayDirVec->x;
@@ -192,7 +192,7 @@ s32 sithIntersect_CheckSphereThingModelIntersection(SithThing *pAltObj, rdVector
             rayOriginLocalArr[2] = pRayOriginVec->z;
         } else {
             obj = pAltObj;
-            radiusFloat = (f32)pObj->collide_size_q12 * 0.00024414062f;
+            radiusFloat = (f32)pObj->collide_size_q12 * F5_INV_FX12_F;
             rayDirLocalArr[0] = -pRayDirVec->x;
             rayDirLocalArr[1] = -pRayDirVec->y;
             rayDirLocalArr[2] = -pRayDirVec->z;
@@ -1057,10 +1057,10 @@ s32 sithIntersect_IsSphereInSector(Vec3 *pt, u16 sec_idx) {
     Vec3s *n;
 
     sec = &F5_PTR(SithIntersectSector, ((WpCtx52DCC *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->secs)[sec_idx];
-    diff.x = (f32)sec->cx * 0.00390625f - pt->x;
-    diff.y = (f32)sec->cy * 0.00390625f - pt->y;
-    diff.z = (f32)sec->cz * 0.00390625f - pt->z;
-    rad = (f32)sec->radius * 0.00390625f;
+    diff.x = (f32)sec->cx * F5_INV_FX8_F - pt->x;
+    diff.y = (f32)sec->cy * F5_INV_FX8_F - pt->y;
+    diff.z = (f32)sec->cz * F5_INV_FX8_F - pt->z;
+    rad = (f32)sec->radius * F5_INV_FX8_F;
     if (rad * rad < diff.x * diff.x + diff.y * diff.y + diff.z * diff.z) {
         return 0;
     }
@@ -1075,11 +1075,11 @@ s32 sithIntersect_IsSphereInSector(Vec3 *pt, u16 sec_idx) {
                 Vec3s *v = &F5_PTR(Vec3s, ((WpCtx52DCC *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->verts)[pr->vtx_idx];
                 s32 fail;
 
-                d.x = pt->x - (f32)v->x * 0.00390625f;
-                d.y = pt->y - (f32)v->y * 0.00390625f;
+                d.x = pt->x - (f32)v->x * F5_INV_FX8_F;
+                d.y = pt->y - (f32)v->y * F5_INV_FX8_F;
                 n = &F5_PTR(Vec3s, ((WpCtx52DCC *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->norms.p)[pr->nrm_idx];
-                d.z = pt->z - (f32)v->z * 0.00390625f;
-                inv_len = 0.00006103515625f / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+                d.z = pt->z - (f32)v->z * F5_INV_FX8_F;
+                inv_len = F5_INV_FX14_F / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
                 dot = ((f32)n->x * d.x + (f32)n->y * d.y + (f32)n->z * d.z) * inv_len;
                 fail = (dot < -0.002f) | (dot > 1.002f);
                 if (entry & 0x40000000) {
@@ -1099,11 +1099,11 @@ s32 sithIntersect_IsSphereInSector(Vec3 *pt, u16 sec_idx) {
             u16 vidx = *link_word_tile_cell_lookup(tr) & 0x7FFF;
             Vec3s *v = &F5_PTR(Vec3s, ((WpCtx52DCC *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->verts)[vidx];
 
-            d.x = pt->x - (f32)v->x * 0.00390625f;
-            d.y = pt->y - (f32)v->y * 0.00390625f;
-            n = &F5_PTR(Vec3s, ((WpCtx52DCC *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->norms.p)[tr->nrm_idx & 0x3FFF];
-            d.z = pt->z - (f32)v->z * 0.00390625f;
-            inv_len = 0.00006103515625f / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+            d.x = pt->x - (f32)v->x * F5_INV_FX8_F;
+            d.y = pt->y - (f32)v->y * F5_INV_FX8_F;
+            n = &F5_PTR(Vec3s, ((WpCtx52DCC *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->norms.p)[tr->nrm_idx & SITH_SURF_NRM_IDX_MASK];
+            d.z = pt->z - (f32)v->z * F5_INV_FX8_F;
+            inv_len = F5_INV_FX14_F / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
             dot = ((f32)n->x * d.x + (f32)n->y * d.y + (f32)n->z * d.z) * inv_len;
             if ((dot < -0.002f) | (dot > 1.002f)) {
                 return 0;
@@ -1163,7 +1163,7 @@ s32 sithIntersect_CheckSphereThingIntersection(s32 rayOriginVecWord, s32 rayDirL
     u32 count;
 
     mesh_vertex_slot_alloc(hdr, &vert_pool_ptr, &tri_nrm_table_base_cell);
-    vert_pos_scale_f = 0.000244140625f;
+    vert_pos_scale_f = F5_INV_FX12_F;
     count = hdr->flags & 0x3F;
     tris = hdr->tris;
     ret = 0;

@@ -170,10 +170,10 @@ s32 sithInventory_GetCurrentWeapon(SithThing *thing)
   s32 selected_value;
 
   selected_value = 0;
-  if ((thing->type == 2) && (thing->pAIControl != 0)) {
+  if ((thing->type == SITH_THING_ACTOR) && (thing->pAIControl != 0)) {
     selected_value = (s32)thing->curWeaponID;
   }
-  else if (thing->type == 10) {
+  else if (thing->type == SITH_THING_PLAYER) {
     selected_value = (s32)(s16)F5_PTR(SithInventorySlotTable, slot_state_tbl_ptr)->active_slot;
   }
   return selected_value;

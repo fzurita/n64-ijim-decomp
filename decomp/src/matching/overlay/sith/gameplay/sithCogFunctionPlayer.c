@@ -77,7 +77,7 @@ s32 sithCogFunctionPlayer_MakeMeStop(s8 *pMoveStatusStampRec) {
     if (pCurActorThing == 0) {
         return -1;
     }
-    if (((SithThing *)pCurActorThing)->flags3U.flags3_s & 0x07000000) {
+    if (((SithThing *)pCurActorThing)->flags3U.flags3_s & SITH_PF_VEHICLE_MASK) {
         return -1;
     }
     switch (((SithThing *)pCurActorThing)->moveStatusU.moveStatus) {
@@ -99,10 +99,10 @@ s32 sithCogFunctionPlayer_MakeMeStop(s8 *pMoveStatusStampRec) {
         case SITHPLAYERMOVE_WALKING:
         case SITHPLAYERMOVE_RUNNING:
             sithPhysics_ResetThingMovement(pCurActorThing);
-            ((SithThing *)pCurActorThing)->moveStatusU.moveStatus = 0;
+            ((SithThing *)pCurActorThing)->moveStatusU.moveStatus = SITHPLAYERMOVE_STILL;
             break;
     }
-    ((SithThing *)pCurActorThing)->flags2U.flags2_s |= 0x200000;
+    ((SithThing *)pCurActorThing)->flags2U.flags2_s |= SITH_AF_CONTROLSDISABLED;
     ((SithCogWaitRecord *)pMoveStatusStampRec)->wait_mode = 0xC;
     return 0;
 }
@@ -154,7 +154,7 @@ void sithPlayerActions_StartInvisibility(void) {
 
     sithPlayer_bDyingResetPending = 1;
     curActorPtrVal = (void *)*F5_PTR_GET(cur_actor_ptr, u32);
-    (((SithThing *)curActorPtrVal)->flags2U.flags2_s) = (s32) ((((SithThing *)curActorPtrVal)->flags2U.flags2_s) | 0x80);
+    (((SithThing *)curActorPtrVal)->flags2U.flags2_s) = (s32) ((((SithThing *)curActorPtrVal)->flags2U.flags2_s) | SITH_AF_INVISIBLE);
 }
 
 /* --- member 9: sithPlayerActions_EndInvisibility --- */
@@ -164,7 +164,7 @@ void sithPlayerActions_EndInvisibility(void) {
 
     curActorPtrVal = (void *)*F5_PTR_GET(cur_actor_ptr, u32);
     sithPlayer_bDyingResetPending = 0;
-    (((SithThing *)curActorPtrVal)->flags2U.flags2_s) = (s32) ((((SithThing *)curActorPtrVal)->flags2U.flags2_s) & ~0x80);
+    (((SithThing *)curActorPtrVal)->flags2U.flags2_s) = (s32) ((((SithThing *)curActorPtrVal)->flags2U.flags2_s) & ~SITH_AF_INVISIBLE);
 }
 
 /* --- member 10: sithCogFunctionPlayer_JewelFlyingStatus --- */
@@ -207,9 +207,9 @@ void sithCogFunctionPlayer_SetPauseOverlayAnim(s32 unusedSender, u16 animEntryId
     pauseFlagMaskedByte = animPauseFlagByte & 0xFF;
     pCurActorThing = (void *)*F5_PTR_GET(cur_actor_ptr, u32);
     if (pauseFlagMaskedByte != 0) {
-        (((SithThing *)pCurActorThing)->flags2U.flags2_s) = (s32) ((((SithThing *)pCurActorThing)->flags2U.flags2_s) | 0x40000000);
+        (((SithThing *)pCurActorThing)->flags2U.flags2_s) = (s32) ((((SithThing *)pCurActorThing)->flags2U.flags2_s) | SITH_AF_ELECTRICWHIP);
     } else {
-        (((SithThing *)pCurActorThing)->flags2U.flags2_s) = (s32) ((((SithThing *)pCurActorThing)->flags2U.flags2_s) & 0xBFFFFFFF);
+        (((SithThing *)pCurActorThing)->flags2U.flags2_s) = (s32) ((((SithThing *)pCurActorThing)->flags2U.flags2_s) & ~SITH_AF_ELECTRICWHIP);
     }
     anim_task_pause_frame_set(tex_inst_rec_ptr_by_entry_get(animEntryIdx & 0xFFFF), pauseFlagMaskedByte != 0);
 }

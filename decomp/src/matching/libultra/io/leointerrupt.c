@@ -1,5 +1,6 @@
 /* MATCHING TIER-1 GROUP TU (3 fns): __osLeoInterrupt + __osLeoAbnormalResume + __osLeoResume
    union 0x4003d5d0..0x4003de48 (2168 B, profile=ido53_o1_mul, single link slot at head VMA) */
+#include "f5_constants.h"
 /* --- member 0 (head): __osLeoInterrupt --- */
 /* ultralib: src/io/leointerrupt.c (iso:__osLeoInterrupt, BUILD_VERSION=9) */
 #define __osEPiRawStartDma osEPiRawStartDma
@@ -584,18 +585,18 @@ s32 __osLeoInterrupt(void) {
     u32 bm_stat;
     __OSTranxInfo *info = &((OSPiHandle *)__osDiskHandle)->transferInfo;
     __OSBlockInfo *blockInfo = &info->block[info->blockNum];
-    pi_stat = (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000));
+    pi_stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE));
     if (pi_stat & (1 << 0)) {
         __OSGlobalIntMask = __OSGlobalIntMask & ~0x00000800;
         blockInfo->errStatus = 29;
         __osLeoResume();
         return 1;
     }
-    { pi_stat = (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)); while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)); } (void)0;
-    stat = (*(vu32*)((u32)((0x05000000 + 0x508))|0xA0000000));
+    { pi_stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); } (void)0;
+    stat = (*(vu32*)((u32)((LEO_BASE_REG + 0x508))|K1BASE));
     if (stat & 0x02000000) {
-        { pi_stat = (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)); while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)); } (void)0;
-        (*(vu32*)((u32)((0x05000000 + 0x510))|0xA0000000)=(u32)(info->bmCtlShadow | 0x01000000));
+        { pi_stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); } (void)0;
+        (*(vu32*)((u32)((LEO_BASE_REG + 0x510))|K1BASE)=(u32)(info->bmCtlShadow | 0x01000000));
         blockInfo->errStatus = 0;
         return 0;
     }
@@ -603,12 +604,12 @@ s32 __osLeoInterrupt(void) {
         return 1;
     }
     if (stat & 0x08000000) {
-        { pi_stat = (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)); while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)); } (void)0;
-        stat = (*(vu32*)((u32)((0x05000000 + 0x508))|0xA0000000));
+        { pi_stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); } (void)0;
+        stat = (*(vu32*)((u32)((LEO_BASE_REG + 0x508))|K1BASE));
         blockInfo->errStatus = 22;
         __osLeoResume();
-        (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)=(u32)((1 << 1)));
-        __OSGlobalIntMask |= 0x00100401;
+        (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)=(u32)((1 << 1)));
+        __OSGlobalIntMask |= OS_IM_PI;
         return 1;
     }
     if (info->cmdType == 1) {
@@ -618,15 +619,15 @@ s32 __osLeoInterrupt(void) {
                 __osLeoAbnormalResume();
                 return 1;
             }
-            (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)=(u32)((1 << 1)));
-            __OSGlobalIntMask |= 0x00100401;
+            (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)=(u32)((1 << 1)));
+            __OSGlobalIntMask |= OS_IM_PI;
             blockInfo->errStatus = 0;
             __osLeoResume();
             return 1;
         } else {
             blockInfo->dramAddr = (u32)blockInfo->dramAddr + blockInfo->sectorSize;
             info->sectorNum++;
-            __osEPiRawStartDma( (OSPiHandle *)__osDiskHandle, 1, (0x05000000 + 0x400), (void *)(u32)blockInfo->dramAddr, blockInfo->sectorSize);
+            __osEPiRawStartDma( (OSPiHandle *)__osDiskHandle, 1, (LEO_BASE_REG + 0x400), (void *)(u32)blockInfo->dramAddr, blockInfo->sectorSize);
             return 1;
         }
     } else if (info->cmdType == 0) {
@@ -644,7 +645,7 @@ s32 __osLeoInterrupt(void) {
         } else {
             blockInfo->dramAddr = (u32)blockInfo->dramAddr + blockInfo->sectorSize;
         }
-        bm_stat = (*(vu32*)((u32)((0x05000000 + 0x510))|0xA0000000));
+        bm_stat = (*(vu32*)((u32)((LEO_BASE_REG + 0x510))|K1BASE));
         if ((bm_stat & 0x00200000 && bm_stat & 0x00400000) || bm_stat & 0x02000000) {
             if (blockInfo->C1ErrNum > 3) {
                 if (info->transferMode != 3 || info->sectorNum > 0x52) {
@@ -669,12 +670,12 @@ s32 __osLeoInterrupt(void) {
                 info->block[1].dramAddr = (u32)info->block[1].dramAddr - info->block[1].sectorSize;
                 blockInfo->errStatus = 22;
             } else {
-                (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)=(u32)((1 << 1)));
-                __OSGlobalIntMask |= 0x00100401;
+                (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)=(u32)((1 << 1)));
+                __OSGlobalIntMask |= OS_IM_PI;
                 info->cmdType = 2;
                 blockInfo->errStatus = 0;
             }
-            __osEPiRawStartDma( (OSPiHandle *)__osDiskHandle, 0, (0x05000000 + 0x000), (void *)(u32)blockInfo->C2Addr, blockInfo->sectorSize * 4);
+            __osEPiRawStartDma( (OSPiHandle *)__osDiskHandle, 0, (LEO_BASE_REG + 0x000), (void *)(u32)blockInfo->C2Addr, blockInfo->sectorSize * 4);
             return 1;
         }
         if (info->sectorNum == -1 && info->transferMode == 2 && info->blockNum == 1) {
@@ -696,7 +697,7 @@ s32 __osLeoInterrupt(void) {
                 __osLeoAbnormalResume();
                 return 1;
             }
-            __osEPiRawStartDma( (OSPiHandle *)__osDiskHandle, 0, (0x05000000 + 0x400), (void *)(u32)blockInfo->dramAddr, blockInfo->sectorSize);
+            __osEPiRawStartDma( (OSPiHandle *)__osDiskHandle, 0, (LEO_BASE_REG + 0x400), (void *)(u32)blockInfo->dramAddr, blockInfo->sectorSize);
             blockInfo->errStatus = 0;
             return 1;
         } else if (info->sectorNum <= 0x54) {
@@ -719,13 +720,13 @@ void __osLeoAbnormalResume(void) {
     __OSTranxInfo *info;
     volatile u32 pi_stat;
     info = &((OSPiHandle *)__osDiskHandle)->transferInfo;
-    { pi_stat = (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)); while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)); } (void)0;
-    (*(vu32*)((u32)((0x05000000 + 0x510))|0xA0000000)=(u32)(info->bmCtlShadow | 0x10000000));
-    { pi_stat = (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)); while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)); } (void)0;
-    (*(vu32*)((u32)((0x05000000 + 0x510))|0xA0000000)=(u32)(info->bmCtlShadow));
+    { pi_stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); } (void)0;
+    (*(vu32*)((u32)((LEO_BASE_REG + 0x510))|K1BASE)=(u32)(info->bmCtlShadow | 0x10000000));
+    { pi_stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); while (pi_stat & ((1 << 1) | (1 << 0))) pi_stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); } (void)0;
+    (*(vu32*)((u32)((LEO_BASE_REG + 0x510))|K1BASE)=(u32)(info->bmCtlShadow));
     __osLeoResume();
-    (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)=(u32)((1 << 1)));
-    __OSGlobalIntMask |= 0x00100401;
+    (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)=(u32)((1 << 1)));
+    __OSGlobalIntMask |= OS_IM_PI;
 }
 
 /* --- member 2: __osLeoResume --- */

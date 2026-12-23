@@ -195,7 +195,7 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
     totalDist = 0.0f;
     fracRem = 0.0f;
 
-    if (pThing->moveStatusU.moveStatus == 3 && sithCollision_CheckMoveFloorFlat(pThing, pTargetPosVec, rangeLimitFloat) == 0) {
+    if (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_CRAWL_STILL && sithCollision_CheckMoveFloorFlat(pThing, pTargetPosVec, rangeLimitFloat) == 0) {
         return 0.0f;
     }
     if (rangeLimitFloat <= 0.0f) {
@@ -206,10 +206,10 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
     vE0.y = pTargetPosVec->y;
     vE0.z = pTargetPosVec->z;
 
-    if (pThing->finished_anim == 0) {
+    if (pThing->finished_anim == SITH_COLLIDE_NONE) {
         flags |= 5;
     }
-    if (pThing->state_5 == 2) {
+    if (pThing->state_5 == SITH_MT_PATH) {
         flags |= 4;
     }
     if (flags & 1) {
@@ -217,25 +217,25 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
     } else {
         flags |= 0x800;
     }
-    if (pThing->type == 0xA) {
+    if (pThing->type == SITH_THING_PLAYER) {
         flags |= 0x8000;
     }
-    if (pThing->type == 2 && (pThing->flagsU.flags_s & 0x200120) == 0x200120) {
+    if (pThing->type == SITH_THING_ACTOR && (pThing->flagsU.flags_s & SITH_TF_ACTIVATE_PROMPT_MASK) == SITH_TF_ACTIVATE_PROMPT_MASK) {
         flags |= 0x200;
     }
 
     for (child = (F5_PTR_LOAD(&pThing->pAttachedThing, SithThing)); child != NULL; child = (F5_PTR_LOAD(&child->pNextAttachedThing, SithThing))) {
         f32 childDist;
-        if (child->attachFlags & 8) {
+        if (child->attachFlags & SITH_ATTACH_NOMOVE) {
             continue;
         }
-        if (child->type == 0xA && child->flags_u8 != 0) {
+        if (child->type == SITH_THING_PLAYER && child->flags_u8 != 0) {
             v120.x = child->pos.x;
             v120.y = child->pos.y;
             v120.z = child->pos.z;
         }
         childDist = sithCollision_MoveThing(child, pTargetPosVec, rangeLimitFloat, 0x40);
-        if (child->type == 0xA && child->flags_u8 != 0) {
+        if (child->type == SITH_THING_PLAYER && child->flags_u8 != 0) {
             SithPlayerControlBlock *pObj;
             f32 *dst;
             v160.v.x = v120.x - child->pos.x;
@@ -256,7 +256,7 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
         }
         child->joint_cache_state = 0;
         if (childDist < rangeLimitFloat) {
-            if (child->attachFlags & 2) {
+            if (child->attachFlags & SITH_ATTACH_THINGFACE) {
                 f32 dot;
                 sithSurface_GetFaceVertexAndNormal(child->surfIdxU.surfIdx_s, 0, &v160);
                 dot = v160.v.x * pTargetPosVec->x + v160.v.y * pTargetPosVec->y + v160.v.z * pTargetPosVec->z;
@@ -264,7 +264,7 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
                     continue;
                 }
             }
-            if (!(pThing->flagsU.flags_s & 0x800)) {
+            if (!(pThing->flagsU.flags_s & SITH_TF_NOCRUSH)) {
                 sithThing_DamageThing(child, pThing, rangeLimitFloat - childDist * 100.0f, 1);
             }
             rangeLimitFloat = childDist;
@@ -272,27 +272,27 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
     }
 
     sithCollision_bConsecutiveSurfaceHit = 0;
-    if (pThing == F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing) && !(phys->flagsU.flags & 0x0F000000) && (st = pThing->moveStatusU.moveStatus) < 6 && st != 0) {
+    if (pThing == F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing) && !(phys->flagsU.flags & (SITH_PF_VEHICLE_MASK | SITH_PF_NEAR_WATER_SURFACE)) && (st = pThing->moveStatusU.moveStatus) < 6 && st != 0) {
         if (F5_BE_U32_HI16_MASK(*(F5_PTR_LOAD(&pThing->inSector.pInSector, s32)), 0x0102U)) {
-            pThing->moveStatusU.moveStatus = 0xC;
+            pThing->moveStatusU.moveStatus = SITHPLAYERMOVE_SWIMIDLE;
         } else if (pThing->attachFlags != 0) {
             s32 res;
             v20.x = pThing->pos.x;
             v20.y = pThing->pos.y;
             v20.z = pThing->pos.z;
             if ((u32)(pThing->moveStatusU.moveStatus - 1) < 2U) {
-                v60.x = v20.x + pTargetPosVec->x * ((f32)pThing->movesizeU.movesize * 0.000244140625f);
-                v60.y = v20.y + pTargetPosVec->y * ((f32)pThing->movesizeU.movesize * 0.000244140625f);
-                v60.z = v20.z + pTargetPosVec->z * ((f32)pThing->movesizeU.movesize * 0.000244140625f);
+                v60.x = v20.x + pTargetPosVec->x * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F);
+                v60.y = v20.y + pTargetPosVec->y * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F);
+                v60.z = v20.z + pTargetPosVec->z * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F);
             } else {
-                v60.x = v20.x + pTargetPosVec->x * ((f32)pThing->movesizeU.movesize * 0.000244140625f * 3.0f);
-                v60.y = v20.y + pTargetPosVec->y * ((f32)pThing->movesizeU.movesize * 0.000244140625f * 3.0f);
-                v60.z = v20.z + pTargetPosVec->z * ((f32)pThing->movesizeU.movesize * 0.000244140625f * 3.0f);
+                v60.x = v20.x + pTargetPosVec->x * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F * 3.0f);
+                v60.y = v20.y + pTargetPosVec->y * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F * 3.0f);
+                v60.z = v20.z + pTargetPosVec->z * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F * 3.0f);
             }
             v60.z = v20.z;
             res = sithPlayerActions_ProbeClimbMove(pThing, &v60, &aheadCollideType);
             if ((res == 0) | (res == 3)) {
-                if (pThing->moveStatusU.moveStatus == 2) {
+                if (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_RUNNING) {
                     s32 r2 = sithPlayerActions_SearchClimbSurface(pThing, pTargetPosVec);
                     if (r2 == 1) {
                         f32 px, py, pz;
@@ -311,7 +311,7 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
                         } else {
                             sithCamera_SetLookTargetAndResetLerp(pTargetPosVec, 0x80);
                         }
-                        pThing->moveStatusU.moveStatus = 0;
+                        pThing->moveStatusU.moveStatus = SITHPLAYERMOVE_STILL;
                         sithPhysics_ResetThingMovement(pThing);
                         sithThing_SetPos(pThing, &sithCollision_vecPendingThingPos);
                         return 0.0f;
@@ -320,8 +320,8 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
                         return 0.0f;
                     }
                 } else {
-                    if (pThing->moveStatusU.moveStatus == 1) {
-                        pThing->moveStatusU.moveStatus = 0;
+                    if (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_WALKING) {
+                        pThing->moveStatusU.moveStatus = SITHPLAYERMOVE_STILL;
                     }
                     phys->disp.x = phys->disp.y = phys->disp.z = 0.0f;
                     sithPhysics_ResetThingMovement(pThing);
@@ -331,7 +331,7 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
         }
     }
 
-    radius = (f32)pThing->movesizeU.movesize * 0.000244140625f;
+    radius = (f32)pThing->movesizeU.movesize * F5_INV_FX12_F;
     if (radius > 0.02f) {
         radius -= 0.002f;
     }
@@ -359,7 +359,7 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
                 pThing->moveDir.x = vE0.x * rem;
                 pThing->moveDir.y = vE0.y * rem;
                 pThing->moveDir.z = vE0.z * rem;
-                if (pThing->state_5 == 1 && (pThing->flags3U.flags3_s & 0x20)) {
+                if (pThing->state_5 == SITH_MT_PHYSICS && (pThing->flags3U.flags3_s & SITH_PF_SURFACEBOUNCE)) {
                     f32 v1dc = pThing->step_vel_z;
                     if (v1dc != 0.0f) {
                         fracRem = 1.0f - (stepDist / rangeLimitFloat);
@@ -437,17 +437,17 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
             }
             iter++;
         }
-        if (pThing->flagsU.flags_s & 2) {
+        if (pThing->flagsU.flags_s & SITH_TF_DESTROYED) {
             return totalDist;
         }
-        if (pThing->moveStatusU.moveStatus == 3) {
+        if (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_CRAWL_STILL) {
             rangeLimitFloat = 0.0f;
         }
     }
 
-    if (iter >= 4U && pThing->state_5 == 1) {
+    if (iter >= 4U && pThing->state_5 == SITH_MT_PHYSICS) {
         sithPhysics_ResetThingMovement(pThing);
-        if (pThing->type == 0xA && (*(u8 *)&pThing->moveStatusU.moveStatus) == 0xF) {
+        if (pThing->type == SITH_THING_PLAYER && (*(u8 *)&pThing->moveStatusU.moveStatus) == 0xF) {
             pThing->physVelX = (((f32)rand_next() * 0.00003051f) - 0.5f) * 0.5f;
             pThing->physVelY = (((f32)rand_next() * 0.00003051f) - 0.5f) * 0.5f;
             pThing->physVelZ = (f32)rand_next() * 0.00003051f * 0.7f;
@@ -458,9 +458,9 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
 
     for (child = (F5_PTR_LOAD(&pThing->pAttachedThing, SithThing)); child != NULL; child = (F5_PTR_LOAD(&child->pNextAttachedThing, SithThing))) {
         if (F5_BE_U32_HI16_MASK(*(s32 *)&child->attachFlags, 0x48) == F5_BE_U32_HI16_CONST(0x8)) {
-            v160.v.x = (f32)child->attachOffX * 0.00390625f;
-            v160.v.y = (f32)child->attachOffY * 0.00390625f;
-            v160.v.z = (f32)child->attachOffZ * 0.00390625f;
+            v160.v.x = (f32)child->attachOffX * F5_INV_FX8_F;
+            v160.v.y = (f32)child->attachOffY * F5_INV_FX8_F;
+            v160.v.z = (f32)child->attachOffZ * F5_INV_FX8_F;
             math_scalar_util_5(&pThing->orient, &v160, ((rdVector3 *)&child->pos));
             child->pos.x += pThing->pos.x;
             child->pos.y += pThing->pos.y;
@@ -471,7 +471,7 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
         }
     }
 
-    if (pThing->state_5 == 1) {
+    if (pThing->state_5 == SITH_MT_PHYSICS) {
         if (totalDist == 0.0f) {
             return 0.0f;
         }
@@ -522,12 +522,12 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
                 case SITHPLAYERMOVE_LEAPFWD:
                     break;
                 default:
-                    if (!(pThing->flags3U.flags3_s & 0x02000000)) {
-                        if ((F5_PTR_LOAD(&pThing->pAttachedThing, SithThing)) == NULL || !((F5_PTR_LOAD(&pThing->pAttachedThing, SithThing))->attachFlags & 0x40)) {
-                            if (!(pThing->attachFlags & 0x40)) {
-                                if (pThing->attachFlags != 0 && !(pThing->attachFlags & 8)) {
+                    if (!(pThing->flags3U.flags3_s & SITH_PF_RAFT)) {
+                        if ((F5_PTR_LOAD(&pThing->pAttachedThing, SithThing)) == NULL || !((F5_PTR_LOAD(&pThing->pAttachedThing, SithThing))->attachFlags & SITH_ATTACH_TAIL)) {
+                            if (!(pThing->attachFlags & SITH_ATTACH_TAIL)) {
+                                if (pThing->attachFlags != 0 && !(pThing->attachFlags & SITH_ATTACH_NOMOVE)) {
                                     sithPhysics_FindFloor(pThing, 0);
-                                } else if (pThing->flags3U.flags3_s & 0x40) {
+                                } else if (pThing->flags3U.flags3_s & SITH_PF_FLOORSTICK) {
                                     if (pThing->physVelZ >= -2.0f && pThing->physVelZ <= 0.2f) {
                                         sithPhysics_FindFloor(pThing, 0);
                                     }
@@ -622,7 +622,7 @@ SithThing *sithCollision_FindActivatedThing(SithThing *pThing, s32 *pOutFoundFla
   s32 cull;
   s32 cmd = 4;
   Rs3dDrawSlot *slot;
-  if ((pThing->curWeaponID != 0) && (pThing->curWeaponID != 0xD))
+  if ((pThing->curWeaponID != SITHWEAPON_NO_WEAPON) && (pThing->curWeaponID != SITHWEAPON_ZIPPO))
   {
     return 0;
   }
@@ -647,7 +647,7 @@ SithThing *sithCollision_FindActivatedThing(SithThing *pThing, s32 *pOutFoundFla
     if (slot->hit_kind_view.kind & 1)
     {
       ret = ((SithThing *)slot->hit_actor_view.actor);
-      if (ret->type == 5)
+      if (ret->type == SITH_THING_ITEM)
       {
         found = 1;
         *pOutFoundFlagWord = 0;
@@ -670,7 +670,7 @@ SithThing *sithCollision_FindActivatedThing(SithThing *pThing, s32 *pOutFoundFla
     if (slot->hit_kind_view.kind & 1)
     {
       ret = ((SithThing *)slot->hit_actor_view.actor);
-      if (ret->type == 5)
+      if (ret->type == SITH_THING_ITEM)
       {
         fwdDirVec.x = pThing->orient.rvec.y;
         fwdDirVec.y = pThing->orient.lvec.y;
@@ -711,19 +711,19 @@ f32 sithCollision_RaycastSector(SithThing *pSector, SithThing *pThing, rdVector3
     return moveDist;
   }
   best = moveDist;
-  if (!(searchFlags & 1))
+  if (!(searchFlags & SITH_COLLSEARCH_NOTHINGS))
   {
     for (cur = F5_PTR(SithThing, pSector->pNextAttachedThing); cur != NULL; cur = F5_PTR(SithThing, cur->pNextThingInSector))
     {
-      if ((searchFlags & 8) && (!(cur->flagsU.flags & 0x80)))
+      if ((searchFlags & SITH_COLLSEARCH_MOUNTABLE) && (!(cur->flagsU.flags & SITH_TF_MOUNTABLE)))
       {
         continue;
       }
-      if ((searchFlags & 0x10) && (!(cur->flagsU.flags & 0x40)))
+      if ((searchFlags & SITH_COLLSEARCH_STANDON) && (!(cur->flagsU.flags & SITH_TF_STANDON)))
       {
         continue;
       }
-      if ((searchFlags & 0x4000) && (((((cur->type == 0xA) || (cur->type == 2)) || (cur->type == 3)) || (cur->type == 4)) || (cur->flagsU.flags & 0x14)))
+      if ((searchFlags & SITH_COLLSEARCH_SOLIDWORLDONLY) && (((((cur->type == SITH_THING_PLAYER) || (cur->type == SITH_THING_ACTOR)) || (cur->type == SITH_THING_WEAPON)) || (cur->type == SITH_THING_DEBRIS)) || (cur->flagsU.flags & (SITH_TF_NOWEAPONCOLLIDE | SITH_TF_INVISIBLE))))
       {
         continue;
       }
@@ -745,7 +745,7 @@ f32 sithCollision_RaycastSector(SithThing *pSector, SithThing *pThing, rdVector3
     }
 
   }
-  if (searchFlags & 0x8000)
+  if (searchFlags & SITH_COLLSEARCH_NOCLAMPDIST)
   {
     sithCollision_SearchForSurfaceCollisions(pSector, pStartPos, pMoveNorm, moveDist, radius, searchFlags);
   }
@@ -764,36 +764,36 @@ s32 sithCollision_CanThingsCollide(SithThing *pThingA, SithThing *pThingB, s32 c
     SithThing *own1;
     if (pThingA == pThingB) goto ret0;
     if (sith_collision_collision_table[pThingA->type][pThingB->type].fn == 0
-        || (pThingA->flagsU.flags & 0x200)
-        || (pThingB->flagsU.flags & 0x200)) goto ret0;
-    if (pThingA->type == 3 && (pThingA->flags2U.flags2 & 1)
+        || (pThingA->flagsU.flags & SITH_TF_DYING)
+        || (pThingB->flagsU.flags & SITH_TF_DYING)) goto ret0;
+    if (pThingA->type == SITH_THING_WEAPON && (pThingA->flags2U.flags2 & SITH_WF_NOSHOOTERDAMAGE)
         && ((F5_PTR(SithThing, pThingA->pParentThing) != 0 && F5_PTR(SithThing, pThingB->pParentThing) != 0 && F5_PTR(SithThing, pThingA->pParentThing) == F5_PTR(SithThing, pThingB->pParentThing)) || F5_PTR(SithThing, pThingA->pParentThing) == pThingB)) {
         goto ret0;
     }
-    if (pThingB->type == 3 && (pThingB->flags2U.flags2 & 1)
+    if (pThingB->type == SITH_THING_WEAPON && (pThingB->flags2U.flags2 & SITH_WF_NOSHOOTERDAMAGE)
         && ((F5_PTR(SithThing, pThingB->pParentThing) != 0 && F5_PTR(SithThing, pThingA->pParentThing) != 0 && F5_PTR(SithThing, pThingB->pParentThing) == F5_PTR(SithThing, pThingA->pParentThing)) || F5_PTR(SithThing, pThingB->pParentThing) == pThingA)) {
         goto ret0;
     }
-    if ((pThingA->attachFlags & 6)
+    if ((pThingA->attachFlags & (SITH_ATTACH_THINGFACE | SITH_ATTACH_THING))
         && (SithThing *)(F5_PTR(u8, ((WorldCtx *)world_ptr)->things) + ((pThingA->surfIdxU.surfIdx_h & 0xFFF) * 0x1FC)) == pThingB
-        && ((pThingA->attachFlags & 8) || (collisionFlagsWord & 0x40) || (pThingA->type == 2 && (pThingA->flags2U.flags2 & 0x20000000)))) {
+        && ((pThingA->attachFlags & SITH_ATTACH_NOMOVE) || (collisionFlagsWord & 0x40) || (pThingA->type == SITH_THING_ACTOR && (pThingA->flags2U.flags2 & 0x20000000)))) {
         goto ret0;
     }
-    if ((pThingB->attachFlags & 6)
+    if ((pThingB->attachFlags & (SITH_ATTACH_THINGFACE | SITH_ATTACH_THING))
         && (SithThing *)(F5_PTR(u8, ((WorldCtx *)world_ptr)->things) + ((pThingB->surfIdxU.surfIdx_h & 0xFFF) * 0x1FC)) == pThingA
-        && ((pThingB->attachFlags & 8) || (collisionFlagsWord & 0x40) || (pThingB->type == 2 && (pThingB->flags2U.flags2 & 0x20000000)))) {
+        && ((pThingB->attachFlags & SITH_ATTACH_NOMOVE) || (collisionFlagsWord & 0x40) || (pThingB->type == SITH_THING_ACTOR && (pThingB->flags2U.flags2 & 0x20000000)))) {
 ret0:
         return 0;
     }
-    if ((pThingA->attachFlags & 0x40) && (pThingB->attachFlags & 0x40)) return 0;
+    if ((pThingA->attachFlags & SITH_ATTACH_TAIL) && (pThingB->attachFlags & SITH_ATTACH_TAIL)) return 0;
     own0 = F5_PTR(SithThing, pThingA->pAttachedThing);
-    if (((own0 != 0 && (own0->attachFlags & 0x40)) || (pThingA->attachFlags & 0x40)) && pThingB->controlType == 2) return 0;
+    if (((own0 != 0 && (own0->attachFlags & SITH_ATTACH_TAIL)) || (pThingA->attachFlags & SITH_ATTACH_TAIL)) && pThingB->controlType == SITH_CT_AI) return 0;
     own1 = F5_PTR(SithThing, pThingB->pAttachedThing);
-    if (((own1 != 0 && (own1->attachFlags & 0x40)) || (pThingB->attachFlags & 0x40)) && pThingA->controlType == 2) return 0;
-    if (((own0 != 0 && (own0->attachFlags & 0x40)) || (pThingA->attachFlags & 0x40)) && pThingB->type == 0xA && (u32)(pThingB->moveStatusU.moveStatus - 0x57) < 2U) return 0;
-    if (((own1 != 0 && (own1->attachFlags & 0x40)) || (pThingB->attachFlags & 0x40)) && pThingA->type == 0xA && (u32)(pThingA->moveStatusU.moveStatus - 0x57) < 2U) return 0;
-    if (pThingA->state_5 == 1 && (pThingA->flags3U.flags3 & 0x05000000) && pThingB->moveStatusU.moveStatus == 0x5F) return 0;
-    if (pThingB->state_5 == 1 && (pThingB->flags3U.flags3 & 0x05000000) && pThingA->moveStatusU.moveStatus == 0x5F) return 0;
+    if (((own1 != 0 && (own1->attachFlags & SITH_ATTACH_TAIL)) || (pThingB->attachFlags & SITH_ATTACH_TAIL)) && pThingA->controlType == SITH_CT_AI) return 0;
+    if (((own0 != 0 && (own0->attachFlags & SITH_ATTACH_TAIL)) || (pThingA->attachFlags & SITH_ATTACH_TAIL)) && pThingB->type == SITH_THING_PLAYER && (u32)(pThingB->moveStatusU.moveStatus - 0x57) < 2U) return 0;
+    if (((own1 != 0 && (own1->attachFlags & SITH_ATTACH_TAIL)) || (pThingB->attachFlags & SITH_ATTACH_TAIL)) && pThingA->type == SITH_THING_PLAYER && (u32)(pThingA->moveStatusU.moveStatus - 0x57) < 2U) return 0;
+    if (pThingA->state_5 == SITH_MT_PHYSICS && (pThingA->flags3U.flags3 & (SITH_PF_MINECAR | SITH_PF_JEEP)) && pThingB->moveStatusU.moveStatus == SITHPLAYERMOVE_RUNOVER) return 0;
+    if (pThingB->state_5 == SITH_MT_PHYSICS && (pThingB->flags3U.flags3 & (SITH_PF_MINECAR | SITH_PF_JEEP)) && pThingA->moveStatusU.moveStatus == SITHPLAYERMOVE_RUNOVER) return 0;
     return 1;
 }
 
@@ -816,9 +816,9 @@ void sithCollision_PushSurfaceCollision(SithSurfRec *surfPtrArg, f32 hitDistFloa
     slot->hit_dist_float = hitDistFloat;
     slot->surf_ptr_arg = (s32) surfPtrArg;
     slot->collided_idx_arg = collidedIdxArg;
-    slot->surf_ptr_arg_rd_vector3.x = ((f32) (((s16 *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void)) + ((surfPtrArg->norm_idx & 0x3FFF) * 3))[0]) * 6.103515625e-5f;
-    slot->surf_ptr_arg_rd_vector3.y = ((f32) (((s16 *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void)) + ((surfPtrArg->norm_idx & 0x3FFF) * 3))[1]) * 6.103515625e-5f;
-    slot->surf_ptr_arg_rd_vector3.z = ((f32) (((s16 *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void)) + ((surfPtrArg->norm_idx & 0x3FFF) * 3))[2]) * 6.103515625e-5f;
+    slot->surf_ptr_arg_rd_vector3.x = ((f32) (((s16 *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void)) + ((surfPtrArg->norm_idx & SITH_SURF_NRM_IDX_MASK) * 3))[0]) * 6.103515625e-5f;
+    slot->surf_ptr_arg_rd_vector3.y = ((f32) (((s16 *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void)) + ((surfPtrArg->norm_idx & SITH_SURF_NRM_IDX_MASK) * 3))[1]) * 6.103515625e-5f;
+    slot->surf_ptr_arg_rd_vector3.z = ((f32) (((s16 *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void)) + ((surfPtrArg->norm_idx & SITH_SURF_NRM_IDX_MASK) * 3))[2]) * 6.103515625e-5f;
     if (hitNormalPtr != ((SithVec3Padded *) 0))
     {
       slot->hit_normal_ptr_rd_vector3.x = hitNormalPtr->x;
@@ -834,8 +834,8 @@ s32 sithCollision_CheckSearchFilter(void *pThing1, void *pThing2) {
     s32 (*fn)(void *, void *);
     f32 otherOrientVec[16];
 
-    if (((SithThing *)pThing2)->flagsU.flags_s & 0x8000) {
-        if (((SithThing *)pThing1)->type == 0xA && (((SithThing *)pThing1)->flags3U.flags3_s & 0x04000000)) {
+    if (((SithThing *)pThing2)->flagsU.flags_s & SITH_TF_JEEPSTOP) {
+        if (((SithThing *)pThing1)->type == SITH_THING_PLAYER && (((SithThing *)pThing1)->flags3U.flags3_s & SITH_PF_JEEP)) {
             otherOrientVec[0] = ((SithThing *)pThing2)->orient.rvec.y;
             otherOrientVec[1] = ((SithThing *)pThing2)->orient.lvec.y;
             otherOrientVec[2] = ((SithThing *)pThing2)->orient.uvec.y;
@@ -907,11 +907,11 @@ void sithCollision_SearchForSurfaceCollisions(SithSectorRec *pCellRec, rdVector3
   rayPosVec.x = px;
   rayPosVec.y = py;
   rayPosVec.z = pz;
-  if (((((((!(pCellRec->flags & 0x1000)) || (!((((f32) pCellRec->bboxMinZ) * 0.00390625f) < (pz - rayRadiusFloat)))) || (!((((f32) pCellRec->bboxMinY) * 0.00390625f) < (py - rayRadiusFloat)))) || (!((((f32) pCellRec->bboxMinX) * 0.00390625f) < (px - rayRadiusFloat)))) || (!((px + rayRadiusFloat) < (((f32) pCellRec->bboxMaxX) * 0.00390625f)))) || (!((py + rayRadiusFloat) < (((f32) pCellRec->bboxMaxY) * 0.00390625f)))) || (!((pz + rayRadiusFloat) < (((f32) pCellRec->bboxMaxZ) * 0.00390625f))))
+  if (((((((!(pCellRec->flags & SITH_SECTOR_HASCOLLIDEBOX)) || (!((((f32) pCellRec->bboxMinZ) * F5_INV_FX8_F) < (pz - rayRadiusFloat)))) || (!((((f32) pCellRec->bboxMinY) * F5_INV_FX8_F) < (py - rayRadiusFloat)))) || (!((((f32) pCellRec->bboxMinX) * F5_INV_FX8_F) < (px - rayRadiusFloat)))) || (!((px + rayRadiusFloat) < (((f32) pCellRec->bboxMaxX) * F5_INV_FX8_F)))) || (!((py + rayRadiusFloat) < (((f32) pCellRec->bboxMaxY) * F5_INV_FX8_F)))) || (!((pz + rayRadiusFloat) < (((f32) pCellRec->bboxMaxZ) * F5_INV_FX8_F))))
   {
     vert_pool_ptr = (u32)(((SithWpNorm *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts), void)));
     i = 0;
-    vert_pos_scale_f = 0.00390625f;
+    vert_pos_scale_f = F5_INV_FX8_F;
     cell = &((SithSurfRec *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces), void))[pCellRec->surfBaseIdx];
     if (i < pCellRec->numSurfs)
     {
@@ -919,19 +919,19 @@ void sithCollision_SearchForSurfaceCollisions(SithSectorRec *pCellRec, rdVector3
       do
       {
         s32 ok = 0;
-        if ((!(cell->flags & 0x8000)) || ((adjoinFlagMask == 0x200) && (cell->flags & 4)))
+        if ((!(cell->flags & SITH_SURFACE_ADJOIN_PASSABLE)) || ((adjoinFlagMask == 0x200) && (cell->flags & SITH_SURFACE_COLLISION)))
         {
           ok = 1;
         }
-        if ((ok && (!(hitFlagsWord & 4))) && ((!(hitFlagsWord & 0x10)) || (cell->flags & 1)))
+        if ((ok && (!(hitFlagsWord & 4))) && ((!(hitFlagsWord & 0x10)) || (cell->flags & SITH_SURFACE_ISFLOOR)))
         {
           u32 tri = link_word_tile_cell_lookup(cell);
-          SithWpNorm *nrm = &((SithWpNorm *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void))[cell->norm_idx & 0x3FFF];
+          SithWpNorm *nrm = &((SithWpNorm *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void))[cell->norm_idx & SITH_SURF_NRM_IDX_MASK];
           s32 hit;
-          candidate_tri_nrm_x.x = ((f32) (ok = nrm->x)) * 0.000061035156f;
-          candidate_tri_nrm_x.y = ((f32) nrm->y) * 0.000061035156f;
+          candidate_tri_nrm_x.x = ((f32) (ok = nrm->x)) * F5_INV_FX14_F;
+          candidate_tri_nrm_x.y = ((f32) nrm->y) * F5_INV_FX14_F;
           tri_idx_list_ptr = tri;
-          candidate_tri_nrm_x.z = ((f32) nrm->z) * 0.000061035156f;
+          candidate_tri_nrm_x.z = ((f32) nrm->z) * F5_INV_FX14_F;
           hit = sithIntersect_CheckSphereFaceIntersectionEx(pRayOrigin, pRayDir, rayStepFloat, rayRadiusFloat, &hitDist, &hitPosVec, hitFlagsWord);
           if ((hit != 0) && ((hitFlagsWord & 0x400) || ((((pRayDir->x * hitPosVec.x) + (pRayDir->y * hitPosVec.y)) + (pRayDir->z * hitPosVec.z)) < 0.0f)))
           {
@@ -1078,8 +1078,8 @@ void sithCollision_ApplyThingOrient(SithThing *pThing, f32 *pOrient) {
                 sithCollision_MoveThing(s2, moveNormVec, len, 0x40);
             }
             sithCollision_ApplyThingOrient(s2, attachedMat);
-            if (s2->state_5 == 1) {
-                s2->flags3U.flags3_s &= ~0x100;
+            if (s2->state_5 == SITH_MT_PHYSICS) {
+                s2->flags3U.flags3_s &= ~SITH_PF_ALIGNED;
             }
             s2 = next;
         }
@@ -1099,14 +1099,14 @@ s32 sithCollision_HandleThingHitSurface(SithThing *pThing, u32 *pSurfaceFlagsWor
     f32 abs_vy;
     f32 dot;
 
-    if (pThing->state_5 == 1) {
+    if (pThing->state_5 == SITH_MT_PHYSICS) {
         sub = (SithCollDistBoundRec *)&pThing->flags3U.flags3;
         dot = -(sub->velX * pHitContact->hitNormX + sub->velY * pHitContact->hitNormY + sub->velZ * pHitContact->hitNormZ);
         abs_vy = fabsf(sub->velZ);
         hitNormalArr[0] = pHitContact->hitNormX;
         hitNormalArr[1] = pHitContact->hitNormY;
         hitNormalArr[2] = pHitContact->hitNormZ;
-        if (pThing->type == 0xA && (pHitContact->flags_u8 & 8) && pHitContact->surfNormZ == 0.0f && hitNormalArr[2] != 0.0f) {
+        if (pThing->type == SITH_THING_PLAYER && (pHitContact->flags_u8 & 8) && pHitContact->surfNormZ == 0.0f && hitNormalArr[2] != 0.0f) {
             hitNormalArr[2] = 0.0f;
             vec3_normalize(hitNormalArr);
         }
@@ -1114,21 +1114,21 @@ s32 sithCollision_HandleThingHitSurface(SithThing *pThing, u32 *pSurfaceFlagsWor
     if (*pSurfaceFlagsWord & 2) {
         sithCog_SurfaceSendMessageEx(pSurfaceFlagsWord, pThing, 0xE, 0, 0, 0, 0);
     }
-    if (pThing->type == 0xA) {
-        if (pThing->flags3U.flags3 & 0x04000000) {
+    if (pThing->type == SITH_THING_PLAYER) {
+        if (pThing->flags3U.flags3 & SITH_PF_JEEP) {
             if (pThing->physVelZ < -1.65f) {
-                if (!(pThing->flags2U.flags2 & 8)) {
-                    pThing->moveStatusU.moveStatus = 0x11;
+                if (!(pThing->flags2U.flags2 & SITH_AF_INVULNERABLE)) {
+                    pThing->moveStatusU.moveStatus = SITHPLAYERMOVE_JEEP_IMPACT;
                     sithActor_KillActor(pThing, pThing, 1);
                 }
-            } else if (pThing->moveStatusU.moveStatus == 0x52) {
+            } else if (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_JEEP_AIRBORNE) {
                 sithPuppet_PlayForceMoveMode(pThing, 0x37, 0, 0.0f);
-                pThing->moveStatusU.moveStatus = 0x1F;
+                pThing->moveStatusU.moveStatus = SITHPLAYERMOVE_JEEP_STILL;
                 sithSoundClass_PlayModeRandom(pThing, 0x46);
             }
-        } else if ((pThing->moveStatusU.moveStatus == 0xF || pThing->attachFlags == 0) && abs_vy >= 1.45f) {
+        } else if ((pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_FALLING || pThing->attachFlags == 0) && abs_vy >= 1.45f) {
             if (abs_vy >= 1.65f) {
-                if ((pThing->type == 0xA || pThing->type == 2) && !(pThing->flags2U.flags2 & 8)) {
+                if ((pThing->type == SITH_THING_PLAYER || pThing->type == SITH_THING_ACTOR) && !(pThing->flags2U.flags2 & SITH_AF_INVULNERABLE)) {
                     sithActor_KillActor(pThing, pThing, 1);
                 }
             } else if (abs_vy >= 1.55f) {
@@ -1140,7 +1140,7 @@ s32 sithCollision_HandleThingHitSurface(SithThing *pThing, u32 *pSurfaceFlagsWor
                 sithSoundClass_PlayModeRandom(pThing, 0x51);
             }
         }
-        if (pThing->moveStatusU.moveStatus == 0xF && !(pThing->flags3U.flags3 & 0x07000000)) {
+        if (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_FALLING && !(pThing->flags3U.flags3 & SITH_PF_VEHICLE_MASK)) {
             sithPlayerControls_GetClimbSurfaceCenter(pHitContact->bbox_center_s32);
             if (hitNormalArr[2] > 0.8f) {
                 if (pThing->pos.x > sithCollision_vecHitPos.x) {
@@ -1185,7 +1185,7 @@ s32 sithCollision_CollideHurt(SithThing *pThing, rdVector3 *pHitNorm, f32 colDis
     f32 push;
     SithAiVelVectorState *s1;
 
-    if (pThing->state_5 != 1) {
+    if (pThing->state_5 != SITH_MT_PHYSICS) {
         return 0;
     }
 
@@ -1315,7 +1315,7 @@ s32 sithCollision_CollideHurt(SithThing *pThing, rdVector3 *pHitNorm, f32 colDis
 
 
 f32 sithCollision_CheckDistance(SithThing *pOwnerThing, s32 rayDirVecPtrWord) {
-    f32 scale = (f32)(pOwnerThing->movesizeU.movesize) * 0.000244140625f;
+    f32 scale = (f32)(pOwnerThing->movesizeU.movesize) * F5_INV_FX12_F;
     f32 min_d = 10.0f;
     Rs3dDrawSlot *slot;
 
@@ -1413,7 +1413,7 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
   Thing *b;
   u8 pa;
   u8 pb;
-  if ((((pSrcThing->type == 7) && (pThingCollided->type == 7)) && (!(pSrcThing->flags & 0x40000000))) && (!(pThingCollided->flags & 0x40000000)))
+  if ((((pSrcThing->type == SITH_THING_COG) && (pThingCollided->type == SITH_THING_COG)) && (!(pSrcThing->flags & 0x40000000))) && (!(pThingCollided->flags & 0x40000000)))
   {
     return 0;
   }
@@ -1430,21 +1430,21 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
     a = pSrcThing;
     b = pThingCollided;
   }
-  if ((a->type != 5) && (a->flags & 0x400))
+  if ((a->type != SITH_THING_ITEM) && (a->flags & 0x400))
   {
     sithCog_ThingSendMessageEx(a, b, 0xE, 0, 0, 0, 0);
   }
-  if ((b->type != 5) && (b->flags & 0x400))
+  if ((b->type != SITH_THING_ITEM) && (b->flags & 0x400))
   {
     sithCog_ThingSendMessageEx(b, a, 0xE, 0, 0, 0, 0);
   }
-  if ((a->type == 0xA) && (b->type == 5))
+  if ((a->type == SITH_THING_PLAYER) && (b->type == SITH_THING_ITEM))
   {
     return 1;
   }
   if (b->flags & 0x8000)
   {
-    if ((a->type == 0xA) && (a->phys_flags_u.v & 0x04000000))
+    if ((a->type == SITH_THING_PLAYER) && (a->phys_flags_u.v & 0x04000000))
     {
       tmp_v1.x = b->m44;
       tmp_v1.y = b->m50;
@@ -1546,7 +1546,7 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
     {
       f32 avz = fabsf(vz);
       vn = (avz < vn) ? (vn) : (avz);
-      if ((a->type == 0xA) && (!(a->phys_flags_u.v & 0x07000000)))
+      if ((a->type == SITH_THING_PLAYER) && (!(a->phys_flags_u.v & 0x07000000)))
       {
         if ((pSrcThing->state_bc == 0) & (vn >= 1.45f))
         {
@@ -1726,7 +1726,7 @@ s32 sithCollision_CheckPathClear(s32 slotIdWord, rdVector3 *pStartVec, rdVector3
                     continue;
                 }
                 a = ((SithThing *)slot->hit_actor_view.actor);
-                if (a == F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing) || a->type == 5 || a->type == 9 || a->type == 3 || a->collide_size_q12 < 0x199) {
+                if (a == F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing) || a->type == SITH_THING_ITEM || a->type == SITH_THING_CORPSE || a->type == SITH_THING_WEAPON || a->collide_size_q12 < 0x199) {
                     continue;
                 }
             hit:
@@ -1761,11 +1761,11 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
     s32 is_a0;
     f32 v;
 
-    if ((pThing->state_5 == 1) && (pThing->flags3U.flags3_s & 0x01000000)) {
+    if ((pThing->state_5 == SITH_MT_PHYSICS) && (pThing->flags3U.flags3_s & SITH_PF_MINECAR)) {
         is_a0 = 1;
-    } else if ((pHitThing->state_5 == 1) && (pHitThing->flags3U.flags3_s & 0x01000000)) {
+    } else if ((pHitThing->state_5 == SITH_MT_PHYSICS) && (pHitThing->flags3U.flags3_s & SITH_PF_MINECAR)) {
         is_a0 = 0;
-    } else if ((pThing->state_5 == 1) && (pThing->flags3U.flags3_s & 0x04000000)) {
+    } else if ((pThing->state_5 == SITH_MT_PHYSICS) && (pThing->flags3U.flags3_s & SITH_PF_JEEP)) {
         is_a0 = 1;
     } else {
         is_a0 = 0;
@@ -1774,7 +1774,7 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
     if (is_a0) {
         pForce[0] = pForce[1] = pForce[2] = 0.0f;
         *pAuxFlagByte = 0;
-        if ((pHitThing->state_5 == 1) && (pHitThing->flags3U.flags3_s & 0x04000000)) {
+        if ((pHitThing->state_5 == SITH_MT_PHYSICS) && (pHitThing->flags3U.flags3_s & SITH_PF_JEEP)) {
             f32 dot;
             f32 imp;
             v110.x = pHitThing->orient.rvec.y;
@@ -1795,7 +1795,7 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
             pImpactForce[1] *= g_sithCollision_vehicleBumpImpulseScale;
             pImpactForce[2] *= g_sithCollision_vehicleBumpImpulseScale;
             sithSoundClass_PlayModeFirstEx(pThing, 0x53U, 1.0f);
-        } else if (pHitThing->type == 0xA) {
+        } else if (pHitThing->type == SITH_THING_PLAYER) {
             f32 dz = pHitThing->pos.z - pThing->pos.z;
             f32 h0;
             f32 h1;
@@ -1843,9 +1843,9 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
                 pImpactForce[1] *= g_sithCollision_vehicleHitDampScale;
                 pImpactForce[2] *= g_sithCollision_vehicleHitDampScale;
             }
-        } else if (pHitThing->moveStatusU.moveStatus == 0x5F) {
+        } else if (pHitThing->moveStatusU.moveStatus == SITHPLAYERMOVE_RUNOVER) {
             pImpactForce[0] = pImpactForce[1] = pImpactForce[2] = 0.0f;
-        } else if (pHitThing->type == 2) {
+        } else if (pHitThing->type == SITH_THING_ACTOR) {
             if ((pHitThing->physMass <= 75.0f) || ((vec3_length((rdVector3 *)pImpactForce) / pHitThing->physMass) >= sithCollision_vehicleDamageSpeed)) {
                 f32 spd = vec3_length(((rdVector3 *)&pThing->physVelX));
                 f32 cl = (spd < 0.0f) ? 0.0f : ((spd > sithCollision_vehicleMaxImpactSpeed) ? sithCollision_vehicleMaxImpactSpeed : spd);
@@ -1865,7 +1865,7 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
                 pHitThing->orient.lvec.x = vD0.y;
                 pHitThing->orient.uvec.x = vD0.z;
                 sithThing_DamageThing(pHitThing, pThing, pHitThing->maxHealth + 1.0f, 0x02000000U);
-                if (pThing->flags3U.flags3_s & 0x04000000) {
+                if (pThing->flags3U.flags3_s & SITH_PF_JEEP) {
                     sithSoundClass_PlayModeFirst(pThing, 0x1AU);
                 }
                 sithSoundClass_PlayModeRandom(pThing, 0x52U);
@@ -1881,7 +1881,7 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
         }
     } else {
         pImpactForce[0] = pImpactForce[1] = pImpactForce[2] = 0.0f;
-        if ((pThing->state_5 == 1) && (pThing->flags3U.flags3_s & 0x04000000)) {
+        if ((pThing->state_5 == SITH_MT_PHYSICS) && (pThing->flags3U.flags3_s & SITH_PF_JEEP)) {
             f32 dot;
             v110.x = pThing->pos.x - pHitThing->pos.x;
             v110.y = pThing->pos.y - pHitThing->pos.y;
@@ -1904,7 +1904,7 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
             pForce[1] *= g_sithCollision_vehicleBumpImpulseScale;
             pForce[2] *= g_sithCollision_vehicleBumpImpulseScale;
             sithSoundClass_PlayModeFirstEx(pHitThing, 0x53U, 1.0f);
-        } else if (pThing->type == 0xA) {
+        } else if (pThing->type == SITH_THING_PLAYER) {
             f32 dz = pThing->pos.z - pHitThing->pos.z;
             f32 h1;
             f32 h0;
@@ -1955,9 +1955,9 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
                 pForce[1] *= g_sithCollision_vehicleHitDampScale;
                 pForce[2] *= g_sithCollision_vehicleHitDampScale;
             }
-        } else if (pThing->moveStatusU.moveStatus == 0x5F) {
+        } else if (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_RUNOVER) {
             pForce[0] = pForce[1] = pForce[2] = 0.0f;
-        } else if (pThing->type == 2) {
+        } else if (pThing->type == SITH_THING_ACTOR) {
             if ((pThing->physMass <= 75.0f) || ((vec3_length((rdVector3 *)pForce) / pThing->physMass) >= sithCollision_vehicleDamageSpeed)) {
                 f32 spd = vec3_length(((rdVector3 *)&pHitThing->physVelX));
                 f32 cl = (spd < 0.0f) ? 0.0f : ((spd > sithCollision_vehicleMaxImpactSpeed) ? sithCollision_vehicleMaxImpactSpeed : spd);
@@ -1980,7 +1980,7 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
                 pThing->orient.lvec.x = vD0.y;
                 pThing->orient.uvec.x = vD0.z;
                 sithThing_DamageThing(pThing, pHitThing, pThing->maxHealth + 1.0f, 0x02000000U);
-                if (pHitThing->flags3U.flags3_s & 0x04000000) {
+                if (pHitThing->flags3U.flags3_s & SITH_PF_JEEP) {
                     sithSoundClass_PlayModeFirst(pHitThing, 0x1AU);
                 }
                 sithSoundClass_PlayModeRandom(pHitThing, 0x52U);
@@ -2004,17 +2004,17 @@ void *sithCollision_FindSectorInRadiusByTrace(SithSectorRec *pRenderCtx, rdVecto
     f32 deltaVecArr[15];
     Rs3dDrawSlot *claim;
 
-    if (pRenderCtx->flags & 0x1000) {
+    if (pRenderCtx->flags & SITH_SECTOR_HASCOLLIDEBOX) {
         f32 f4 = radiusFloat + 0.001f;
         f32 f12 = pToVec->z;
-        if ((f32)pRenderCtx->bboxMinZ * 0.00390625f < f12 - f4) {
+        if ((f32)pRenderCtx->bboxMinZ * F5_INV_FX8_F < f12 - f4) {
             f32 f10 = pToVec->y;
-            if ((f32)pRenderCtx->bboxMinY * 0.00390625f < f10 - f4) {
+            if ((f32)pRenderCtx->bboxMinY * F5_INV_FX8_F < f10 - f4) {
                 f32 f6 = pToVec->x;
-                if ((f32)pRenderCtx->bboxMinX * 0.00390625f < f6 - f4 &&
-                    f6 + f4 < (f32)pRenderCtx->bboxMaxX * 0.00390625f &&
-                    f10 + f4 < (f32)pRenderCtx->bboxMaxY * 0.00390625f &&
-                    f12 + f4 < (f32)pRenderCtx->bboxMaxZ * 0.00390625f) {
+                if ((f32)pRenderCtx->bboxMinX * F5_INV_FX8_F < f6 - f4 &&
+                    f6 + f4 < (f32)pRenderCtx->bboxMaxX * F5_INV_FX8_F &&
+                    f10 + f4 < (f32)pRenderCtx->bboxMaxY * F5_INV_FX8_F &&
+                    f12 + f4 < (f32)pRenderCtx->bboxMaxZ * F5_INV_FX8_F) {
                     sithCollision_bFoundHit = 0;
                     return pRenderCtx;
                 }
@@ -2111,14 +2111,14 @@ u32 sithCollision_FindSectorAtThing(s32 boxPtrWord, s32 posPtrWord, s32 pBoxVec,
     f32 expandMarginFloat;
     f32 boxPosXFloat;
 
-    if (box->flags & 0x1000) {
+    if (box->flags & SITH_SECTOR_HASCOLLIDEBOX) {
         expandMarginFloat = marginFloat + 0.001f;
         boxPosZFloat = boxVec->z;
-        if (((f32) box->bboxMinZ * 0.00390625f) < (boxPosZFloat - expandMarginFloat)) {
+        if (((f32) box->bboxMinZ * F5_INV_FX8_F) < (boxPosZFloat - expandMarginFloat)) {
             boxPosYFloat = boxVec->y;
-            if (((f32) box->bboxMinY * 0.00390625f) < (boxPosYFloat - expandMarginFloat)) {
+            if (((f32) box->bboxMinY * F5_INV_FX8_F) < (boxPosYFloat - expandMarginFloat)) {
                 boxPosXFloat = boxVec->x;
-                if ((((f32) box->bboxMinX * 0.00390625f) < (boxPosXFloat - expandMarginFloat)) && ((boxPosXFloat + expandMarginFloat) < ((f32) box->bboxMaxX * 0.00390625f)) && ((boxPosYFloat + expandMarginFloat) < ((f32) box->bboxMaxY * 0.00390625f)) && ((boxPosZFloat + expandMarginFloat) < ((f32) box->bboxMaxZ * 0.00390625f))) {
+                if ((((f32) box->bboxMinX * F5_INV_FX8_F) < (boxPosXFloat - expandMarginFloat)) && ((boxPosXFloat + expandMarginFloat) < ((f32) box->bboxMaxX * F5_INV_FX8_F)) && ((boxPosYFloat + expandMarginFloat) < ((f32) box->bboxMaxY * F5_INV_FX8_F)) && ((boxPosZFloat + expandMarginFloat) < ((f32) box->bboxMaxZ * F5_INV_FX8_F))) {
                     sithCollision_bFoundHit = 0;
                     return boxPtrWord;
                 }
@@ -2147,7 +2147,7 @@ void sithCollision_RotateThing(SithThing *pThing, s32 pOrientWord) {
             s0->orient.dvec.y = dirVec[1];
             s0->orient.dvec.z = dirVec[2];
             sithCollision_RotateThing(s0, pOrientWord);
-            if (!(s0->attachFlags & 8)) {
+            if (!(s0->attachFlags & SITH_ATTACH_NOMOVE)) {
                 moveNormVec[0] = s0->orient.dvec.x - dirVec[0];
                 moveNormVec[1] = s0->orient.dvec.y - dirVec[1];
                 moveNormVec[2] = s0->orient.dvec.z - dirVec[2];
@@ -2322,10 +2322,10 @@ s32 sithCollision_CheckSectorSearched(s32 pSector) {
 /* --- member 32: sithCollision_IsThingCollidable --- */
 
 s32 sithCollision_IsThingCollidable(void *pThing, s32 searchFlags) {
-    if ((((SithThing *)pThing)->finished_anim == 0) || (((SithThing *)pThing)->flagsU.flags_s & 0x80002)) {
+    if ((((SithThing *)pThing)->finished_anim == SITH_COLLIDE_NONE) || (((SithThing *)pThing)->flagsU.flags_s & (SITH_TF_DESTROYED | SITH_TF_DISABLED))) {
         return 0;
     }
-    if ((searchFlags & 0x2000) && (((SithThing *)pThing)->type != 7) && (((SithThing *)pThing)->mode_code_u8_field_9 != 0xB)) {
+    if ((searchFlags & SITH_COLLSEARCH_COGONLY) && (((SithThing *)pThing)->type != SITH_THING_COG) && (((SithThing *)pThing)->mode_code_u8_field_9 != 0xB)) {
         return 0;
     }
     return 1;
@@ -2347,17 +2347,17 @@ f32 sithCollision_SearchForThingCollisions(SithSectorRec *sectorPtr, s32 selfThi
     SithThing *thingNode = F5_PTR(void, sectorPtr->pFirstThingInSector);
 
     while (thingNode != (SithThing *)0) {
-        if ((!(colFlags & 8) || (thingNode->flagsU.flags_s & 0x80)) && (!(colFlags & 0x10) || (thingNode->flagsU.flags_s & 0x40))) {
+        if ((!(colFlags & 8) || (thingNode->flagsU.flags_s & SITH_TF_MOUNTABLE)) && (!(colFlags & 0x10) || (thingNode->flagsU.flags_s & SITH_TF_STANDON))) {
             if (colFlags & 0x4000) {
                 u8 t = thingNode->type;
                 if ((t == 0xA) | (t == 2)) {
                     goto next;
                 } else {
-                    if (thingNode->type != 3) {
-                        if (thingNode->type == 4) {
+                    if (thingNode->type != SITH_THING_WEAPON) {
+                        if (thingNode->type == SITH_THING_DEBRIS) {
                             goto next;
                         }
-                        if (thingNode->flagsU.flags_s & 0x14) {
+                        if (thingNode->flagsU.flags_s & (SITH_TF_NOWEAPONCOLLIDE | SITH_TF_INVISIBLE)) {
                             goto next;
                         }
                     } else {
@@ -2390,17 +2390,17 @@ s32 sithCollision_CanRaftActorCollide(void *raftThingPtr, void *otherThingPtr) {
     u8 raftTypeByte;
     void *linkedThingPtr;
 
-    if ((((((SithThing *)raftThingPtr)->type) == 0xA) && ((((SithThing *)raftThingPtr)->flags3U.flags3) & 0x05000000)) && ((((SithThing *)otherThingPtr)->type) == 2)) {
+    if ((((((SithThing *)raftThingPtr)->type) == 0xA) && ((((SithThing *)raftThingPtr)->flags3U.flags3) & (SITH_PF_MINECAR | SITH_PF_JEEP))) && ((((SithThing *)otherThingPtr)->type) == 2)) {
         return 0;
     }
     linkedThingPtr = F5_PTR(void, ((SithThing *)raftThingPtr)->pAttachedThing);
-    if ((((linkedThingPtr != NULL) && ((((SithThing *)linkedThingPtr)->attachFlags) & 0x40)) || ((((SithThing *)raftThingPtr)->attachFlags) & 0x40)) && ((((SithThing *)otherThingPtr)->type) == 0xA)) {
+    if ((((linkedThingPtr != NULL) && ((((SithThing *)linkedThingPtr)->attachFlags) & SITH_ATTACH_TAIL)) || ((((SithThing *)raftThingPtr)->attachFlags) & SITH_ATTACH_TAIL)) && ((((SithThing *)otherThingPtr)->type) == 0xA)) {
         return 0;
     }
     raftTypeByte = ((SithThing *)raftThingPtr)->type;
-    if (raftTypeByte == 2 && (((SithThing *)raftThingPtr)->state_5) == 1 && ((((SithThing *)raftThingPtr)->flags3U.flags3) & 0x01000000)) {
+    if (raftTypeByte == 2 && (((SithThing *)raftThingPtr)->state_5) == 1 && ((((SithThing *)raftThingPtr)->flags3U.flags3) & SITH_PF_MINECAR)) {
         otherTypeByte = ((SithThing *)otherThingPtr)->type;
-        if ((otherTypeByte == 0xA && !((((SithThing *)otherThingPtr)->flags3U.flags3) & 0x05000000)) || (otherTypeByte == raftTypeByte)) {
+        if ((otherTypeByte == 0xA && !((((SithThing *)otherThingPtr)->flags3U.flags3) & (SITH_PF_MINECAR | SITH_PF_JEEP))) || (otherTypeByte == raftTypeByte)) {
             return 0;
         }
     }

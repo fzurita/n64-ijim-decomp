@@ -41,7 +41,7 @@ void hwStepVoiceAdsr(HW_VOICE_ADSR_N64 *v, u16 samples, u8 *activeOut) {
     }
   }
   if (v->envTime != 0) {
-    t = (f32)v->envPos / ((f32)v->envTime * 65536.0f);
+    t = (f32)v->envPos / ((f32)v->envTime * F5_FX16_SCALE_F);
   } else {
     t = 1.0f;
   }

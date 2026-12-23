@@ -44,7 +44,7 @@ void sithFX_UpdateSpriteTintPulse(SithThing *pActor) {
     s0 = ((SithThing *)pActor->flags2U.flags2);
     s3 = F5_PTR(SithSpriteTintPulseSub, pActor->aux88U.aux88p);
     s4 = F5_PTR(SithSpriteTintAgeSub, s1->linked_thing_or_deadline_word);
-    if (s0 != 0 && s0->type != 0) {
+    if (s0 != 0 && s0->type != SITH_THING_FREE) {
         get_node_world_matrix_via_link_chain_to_dst(s0, s1->color_bytes_view.b.b4, ((u8 *)&pActor->orient));
         {
             s32 unk24 = s0->inSector.sectorIndex;
@@ -60,7 +60,7 @@ void sithFX_UpdateSpriteTintPulse(SithThing *pActor) {
             pActor->pos.z = f6;
             sithThing_SetSector(pActor, unk24, 1);
         }
-        if (s0->type == 0xA) {
+        if (s0->type == SITH_THING_PLAYER) {
             f32 f2 = (f32)(s0->alpha * s3->alpha_byte) / 65025.0f;
             s1->pos.z = f2;
             if (s3->mode_code_u8 == 0x7C) {

@@ -62,7 +62,7 @@ void sithCogFunctionAI_AISetMoveFrame(s32 unusedSender, s32 pathEntryIdx, SithTh
                 pAiBlock->moveStartPos.y = pThing->pos.y;
                 pAiBlock->moveStartPos.z = pThing->pos.z;
                 sithAIUtil_AISetMode((s32)pAiBlock, 1);
-                if (pAiBlock->modeU.mode_s & 0x10000) {
+                if (pAiBlock->modeU.mode_s & SITHAI_MODE_WANTALLEVENTS) {
                     sithAI_EmitEvent((s32)pAiBlock, 0x40, 0);
                 }
             } else {
@@ -328,7 +328,7 @@ void sithCogFunctionAI_AIDisableBodyTracking(s32 unusedArg0, void *thingPtr) {
     if (thingPtr != NULL) {
         aiOwnerSlotPtr = ((void *)((SithThing *)thingPtr)->pAIControl);
         if (aiOwnerSlotPtr != NULL) {
-            (((SithAIControlBlock *)aiOwnerSlotPtr)->submodeU.submode_s) = (s32) ((((SithAIControlBlock *)aiOwnerSlotPtr)->submodeU.submode_s) & ~0x2000);
+            (((SithAIControlBlock *)aiOwnerSlotPtr)->submodeU.submode_s) = (s32) ((((SithAIControlBlock *)aiOwnerSlotPtr)->submodeU.submode_s) & ~SITHAI_SUBMODE_BODYTRACKINGMOTION);
         }
     }
 }
@@ -341,7 +341,7 @@ void sithCogFunctionAI_AIDisableHeadTracking(s32 unusedArg0, void *thingPtr) {
     if (thingPtr != NULL) {
         aiOwnerSlotPtr = ((void *)((SithThing *)thingPtr)->pAIControl);
         if (aiOwnerSlotPtr != NULL) {
-            (((SithAIControlBlock *)aiOwnerSlotPtr)->submodeU.submode_s) = (s32) ((((SithAIControlBlock *)aiOwnerSlotPtr)->submodeU.submode_s) & ~0x1400);
+            (((SithAIControlBlock *)aiOwnerSlotPtr)->submodeU.submode_s) = (s32) ((((SithAIControlBlock *)aiOwnerSlotPtr)->submodeU.submode_s) & ~(SITHAI_SUBMODE_HEADTRACK_TARGET | SITHAI_SUBMODE_HEADTRACKINGMOTION));
         }
     }
 }
@@ -373,7 +373,7 @@ void sithCogFunctionAI_AIEnableBodyTracking(s32 unusedArg0, s32 aiOwnerValueWord
         if (aiOwnerPtr != NULL) {
             (((SithAIControlBlock *)aiOwnerPtr)->pTargetThing) = (u32)aiOwnerValueWord;
             aiOwnerReloadPtr = F5_PTR(void, ((SithThing *)thingPtr)->pAIControl);
-            (((SithAIControlBlock *)aiOwnerReloadPtr)->submodeU.submode_s) = (s32) ((((SithAIControlBlock *)aiOwnerReloadPtr)->submodeU.submode_s) | 0x2000);
+            (((SithAIControlBlock *)aiOwnerReloadPtr)->submodeU.submode_s) = (s32) ((((SithAIControlBlock *)aiOwnerReloadPtr)->submodeU.submode_s) | SITHAI_SUBMODE_BODYTRACKINGMOTION);
         }
     }
 }
@@ -385,7 +385,7 @@ void sithCogFunctionAI_AIWaitForStop(void *dstRecordPtr, void *thingPtr) {
 
     if (thingPtr != NULL) {
         aiOwnerPtr = F5_PTR(void, ((SithThing *)thingPtr)->pAIControl);
-        if ((aiOwnerPtr != NULL) && ((((SithAIControlBlock *)aiOwnerPtr)->modeU.mode_s) & 9)) {
+        if ((aiOwnerPtr != NULL) && ((((SithAIControlBlock *)aiOwnerPtr)->modeU.mode_s) & (SITHAI_MODE_MOVING | SITHAI_MODE_TURNING))) {
             (((SithCogWaitRecord *)dstRecordPtr)->wait_mode) = 7;
             (((SithCogWaitRecord *)dstRecordPtr)->target_ptr) = (s32)thingPtr;
         }
@@ -428,7 +428,7 @@ void sithCogFunctionAI_AISetInstinctWpntMode(s32 unusedArg0, void *thingPtr) {
     if (thingPtr != NULL) {
         aiOwnerSlotPtr = ((void *)((SithThing *)thingPtr)->pAIControl);
         if (aiOwnerSlotPtr != NULL) {
-            (((SithAIControlBlock *)aiOwnerSlotPtr)->modeU.mode_s) = (s32) ((((SithAIControlBlock *)aiOwnerSlotPtr)->modeU.mode_s) | 0x40000);
+            (((SithAIControlBlock *)aiOwnerSlotPtr)->modeU.mode_s) = (s32) ((((SithAIControlBlock *)aiOwnerSlotPtr)->modeU.mode_s) | SITHAI_MODE_INSTINCTUSEWPNTS);
         }
     }
 }
@@ -441,7 +441,7 @@ void sithCogFunctionAI_AIClearInstinctWpntMode(s32 unusedArg0, void *thingPtr) {
     if (thingPtr != NULL) {
         aiOwnerPtr = ((void *)((SithThing *)thingPtr)->pAIControl);
         if (aiOwnerPtr != NULL) {
-            (((SithAIControlBlock *)aiOwnerPtr)->modeU.mode_s) = (s32) ((((SithAIControlBlock *)aiOwnerPtr)->modeU.mode_s) & 0xFFFBFFFF);
+            (((SithAIControlBlock *)aiOwnerPtr)->modeU.mode_s) = (s32) ((((SithAIControlBlock *)aiOwnerPtr)->modeU.mode_s) & ~SITHAI_MODE_INSTINCTUSEWPNTS);
         }
     }
 }
@@ -453,7 +453,7 @@ void sithCogFunctionAI_AIFleeToWpnt(u32 unusedSender, u32 evt_payload, SithThing
   u32 oldMode;
   SithAIControlBlock *ai;
 
-  if ((thing != NULL) && (thing->type == 2) && (ai = F5_PTR(SithAIControlBlock, thing->pAIControl), ai != NULL)) {
+  if ((thing != NULL) && (thing->type == SITH_THING_ACTOR) && (ai = F5_PTR(SithAIControlBlock, thing->pAIControl), ai != NULL)) {
     ai->pFleeFromThing = (u32)sithAIUtil_AIGetWpntThing(ai, evt_payload);
     oldMode = ai->modeU.mode;
     sithAIUtil_AISetMode(ai, 0x10000000);
@@ -566,7 +566,7 @@ void sithCogFunctionAI_AISetFireTarget(s32 unusedArg0, s32 targetThing, SithThin
             sub->msecAttackStart = (u32)gate_thresh_f;
             oldModeWord = sub->modeU.mode;
             sithAIUtil_AISetMode(sub, 2);
-            if (!(sub->submodeU.submode & 0x8000)) {
+            if (!(sub->submodeU.submode & SITHAI_SUBMODE_CONTINUOUSWPNTMOTION)) {
                 sithAIUtil_AIClearMode(sub, 0x4000000);
             }
             sithAI_ForceInstinctUpdate(sub, 3, 0);
@@ -586,7 +586,7 @@ void sithCogFunctionAI_AIFlee(u32 unusedSender, u32 fleeTarget, SithThing *thing
   SithAIControlBlock *ai;
   u32 oldMode;
 
-  if ((fleeTarget != 0) && (thing != NULL) && (thing->type == 2) && (ai = F5_PTR(SithAIControlBlock, thing->pAIControl), ai != NULL)) {
+  if ((fleeTarget != 0) && (thing != NULL) && (thing->type == SITH_THING_ACTOR) && (ai = F5_PTR(SithAIControlBlock, thing->pAIControl), ai != NULL)) {
     oldMode = ai->modeU.mode;
     ai->pFleeFromThing = fleeTarget;
     if ((oldMode & 0x800) == 0) {
@@ -603,7 +603,7 @@ void sithCogFunctionAI_AIStopFlee(u32 unusedSender, SithThing *thing)
   SithAIControlBlock *ai;
   u32 oldMode;
 
-  if ((thing != NULL) && (thing->type == 2) && (ai = F5_PTR(SithAIControlBlock, thing->pAIControl), ai != NULL) && ((oldMode = ai->modeU.mode, (oldMode & 0x800) != 0))) {
+  if ((thing != NULL) && (thing->type == SITH_THING_ACTOR) && (ai = F5_PTR(SithAIControlBlock, thing->pAIControl), ai != NULL) && ((oldMode = ai->modeU.mode, (oldMode & 0x800) != 0))) {
     sithAIUtil_AISetMode(ai, 4);
     sithAI_EmitEvent(ai, 0x100, oldMode);
     ai->pFleeFromThing = 0;
@@ -640,10 +640,10 @@ void sithCogFunctionAI_AIRunOver(SithCogMsgNode *srcCog, s32 moveArg1, f32 durat
         return;
     }
     sithPuppet_RemoveAllTracks(actor);
-    actor->flags2U.flags2 |= 0x40008;
+    actor->flags2U.flags2 |= (SITH_AF_INVULNERABLE | SITH_AF_IMMOBILE);
     sithPuppet_PlayForceMoveMode(actor, 0x30, &sithAIMove_PuppetCallback, 0.0f);
     actor->puppet_mode_view.mode_code_u8_field_155 = 1;
-    actor->moveStatusU.moveStatus = 0x5F;
+    actor->moveStatusU.moveStatus = SITHPLAYERMOVE_RUNOVER;
     sithSoundClass_PlayModeRandom(actor, 0x63);
     queuedParams[3] = 0;
     queuedParams[1] = moveArg1;
@@ -654,8 +654,8 @@ void sithCogFunctionAI_AIRunOver(SithCogMsgNode *srcCog, s32 moveArg1, f32 durat
     if (invType->pCog != 0) {
         sithCog_SendMessageEx(invType->pCog, 0x12, 0, 0, 3, actor->idx, 0, 0, 0, 0, 0);
     }
-    F5_PTR(SithAIControlBlock, actor->pAIControl)->modeU.mode |= 0x2000;
-    F5_PTR(SithAIControlBlock, actor->pAIControl)->modeU.mode &= ~0x289;
+    F5_PTR(SithAIControlBlock, actor->pAIControl)->modeU.mode |= SITHAI_MODE_DISABLED;
+    F5_PTR(SithAIControlBlock, actor->pAIControl)->modeU.mode &= ~(SITHAI_MODE_MOVING | SITHAI_MODE_TURNING | SITHAI_MODE_LOOKING | SITHAI_MODE_ACTIVE);
 }
 
 /* --- member 39: sithCogFunctionAI_AISetLookPos --- */
@@ -720,7 +720,7 @@ void sithCogFunctionAI_AISetAllowedSurfaceType(s32 unusedArg0, s32 flagsMaskWord
 /* --- member 43: sithCogFunctionAI_IsAITargetInSight --- */
 
 s32 sithCogFunctionAI_IsAITargetInSight(s32 unusedArg0, SithThing *actor) {
-    if (actor != NULL && actor->type == 2) {
+    if (actor != NULL && actor->type == SITH_THING_ACTOR) {
         SithAIControlBlock *sub = F5_PTR_LOAD(&actor->pAIControl, SithAIControlBlock);
         if (sub != NULL && sub->pTargetThing != 0 && sub->targetSightState == 0) {
             return 1;
@@ -781,15 +781,15 @@ void sithCogFunctionAI_AISpat(SithCogMsgNode *srcCog, s32 moveArg1, f32 duration
                 sithPuppet_RemoveAllTracks(actor);
                 sithPuppet_PlayForceMoveMode(actor, 3, 0, 0.0f);
                 actor->puppet_mode_view.mode_code_u8_field_155 = 1;
-                actor->moveStatusU.moveStatus = 2;
+                actor->moveStatusU.moveStatus = SITHPLAYERMOVE_RUNNING;
                 queuedParams[3] = 0;
                 queuedParams[1] = moveArg1;
                 queuedParams[2] = actor->idx;
                 queuedParams[0] = srcCog->cog_id;
                 enqueue_delayed_record(4, queuedParams, (s32)(durationSec * 1000.0f));
-                F5_PTR_LOAD(&actor->pAIControl, SithAIControlBlock)->modeU.mode_s |= 0x2000;
+                F5_PTR_LOAD(&actor->pAIControl, SithAIControlBlock)->modeU.mode_s |= SITHAI_MODE_DISABLED;
             } else {
-                sub->modeU.mode_s &= ~0x2000;
+                sub->modeU.mode_s &= ~SITHAI_MODE_DISABLED;
                 actor->puppet_mode_view.mode_code_u8_field_155 = 0;
             }
         }
@@ -809,10 +809,10 @@ void sithCogFunctionAI_AIKnockout(void *srcActor, s32 moveArg1, f32 durationSec,
         if ((actorPtr->puppetEntriesU.stop_key_s32 != 0) && (F5_PTR(void, actorPtr->pAIControl) != NULL)) {
             if (durationSec > 0.0f) {
                 sithPuppet_RemoveAllTracks(actorPtr);
-                actorPtr->flags2U.flags2_s |= 0x40008;
+                actorPtr->flags2U.flags2_s |= (SITH_AF_INVULNERABLE | SITH_AF_IMMOBILE);
                 sithPuppet_PlayForceMoveMode(actorPtr, 0x3C, &sithAIMove_PuppetCallback, 0.0f);
                 actorPtr->puppet_mode_view.mode_code_u8_field_155 = 1;
-                actorPtr->moveStatusU.moveStatus = 0x5B;
+                actorPtr->moveStatusU.moveStatus = SITHPLAYERMOVE_KNOCKEDOUT;
                 delayMsFloat = durationSec * 1000.0f;
                 queuedParams[1] = moveArg1;
                 queuedParams[3] = 0;
@@ -821,8 +821,8 @@ void sithCogFunctionAI_AIKnockout(void *srcActor, s32 moveArg1, f32 durationSec,
                 delayMs = (u32) delayMsFloat;
                 enqueue_delayed_record(4, queuedParams, delayMs);
                 pAttachedSub = F5_PTR(void, actorPtr->pAIControl);
-                (((SithAIControlBlock *)pAttachedSub)->modeU.mode_s) |= 0x2000;
-                actorPtr->finished_anim = 0;
+                (((SithAIControlBlock *)pAttachedSub)->modeU.mode_s) |= SITHAI_MODE_DISABLED;
+                actorPtr->finished_anim = SITH_COLLIDE_NONE;
             } else {
                 sithPuppet_PlayForceMoveMode(actorPtr, 0x3D, &sithAIMove_PuppetCallback, 0.0f);
                 sithPuppet_StopMode(actorPtr, 0x3C, 0.0f);

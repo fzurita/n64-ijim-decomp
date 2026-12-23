@@ -133,12 +133,12 @@ void *scene_record_pool_build(s32 poolKindWord)
   for (i = 0; i < (F5_PTR_LOAD(F5_PTR_GET(wp_ctx_ptr, WpCtx), WpInner))->box_count; i++)
   {
     Rs3dLoWpBoundsS16 *b = &((Rs3dLoWpBoundsS16 *)(F5_PTR_LOAD(F5_PTR_GET(wp_ctx_ptr, WpCtx), WpInner))->bounds_boxes)[i];
-    boundsCenterArr[0] = (((f32) (b->max_x + b->min_x)) * 0.00390625f) * 0.5f;
-    boundsCenterArr[1] = (((f32) (b->max_y + b->min_y)) * 0.00390625f) * 0.5f;
-    boundsCenterArr[2] = (((f32) (b->max_z + b->min_z)) * 0.00390625f) * 0.5f;
-    boundsExtentArr[0] = ((f32) (b->max_x - b->min_x)) * 0.00390625f;
-    boundsExtentArr[1] = ((f32) (b->max_y - b->min_y)) * 0.00390625f;
-    boundsExtentArr[2] = ((f32) (b->max_z - b->min_z)) * 0.00390625f;
+    boundsCenterArr[0] = (((f32) (b->max_x + b->min_x)) * F5_INV_FX8_F) * 0.5f;
+    boundsCenterArr[1] = (((f32) (b->max_y + b->min_y)) * F5_INV_FX8_F) * 0.5f;
+    boundsCenterArr[2] = (((f32) (b->max_z + b->min_z)) * F5_INV_FX8_F) * 0.5f;
+    boundsExtentArr[0] = ((f32) (b->max_x - b->min_x)) * F5_INV_FX8_F;
+    boundsExtentArr[1] = ((f32) (b->max_y - b->min_y)) * F5_INV_FX8_F;
+    boundsExtentArr[2] = ((f32) (b->max_z - b->min_z)) * F5_INV_FX8_F;
     pool->radii[i] = vec3_length(boundsExtentArr) * 0.5f;
     pool->centers[i] = *((F5Vec3f *) boundsCenterArr);
   }
@@ -207,7 +207,7 @@ void camera_motion_probe_ring_build(Rs3dLoMotionCtx *ctx, F5_PTR_CELL(void) *spl
         ctx->vel[1] = (s16)vy;
     }
     matrix_scale_init(d340, 0.08f, 0.08f, 0.08f);
-    vec3_add_inplace(d340, (f32)next.x * 0.00390625f, (f32)next.y * 0.00390625f, (f32)next.z * 0.00390625f);
+    vec3_add_inplace(d340, (f32)next.x * F5_INV_FX8_F, (f32)next.y * F5_INV_FX8_F, (f32)next.z * F5_INV_FX8_F);
 
     ctx->alpha_b[0] = ctx->alpha_b[1] = ctx->alpha_b[2] = (u8)(u32)(F5_PTR_LOAD(&wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
 
@@ -222,12 +222,12 @@ void camera_motion_probe_ring_build(Rs3dLoMotionCtx *ctx, F5_PTR_CELL(void) *spl
                 u8 *wp = F5_PTR(u8, off + *(s32 *)(F5_PTR_LOAD((&wp_ctx_ptr), u8)));
                 Vec3s *p0 = (Vec3s *)(wp + 0x12E);
                 Vec3s *p1 = (Vec3s *)(wp + 0x134);
-                v0.x = (f32)p0->x * 0.00390625f;
-                v0.y = (f32)p0->y * 0.00390625f;
-                v0.z = (f32)p0->z * 0.00390625f;
-                v1.x = (f32)p1->x * 0.00390625f;
-                v1.y = (f32)p1->y * 0.00390625f;
-                v1.z = (f32)p1->z * 0.00390625f;
+                v0.x = (f32)p0->x * F5_INV_FX8_F;
+                v0.y = (f32)p0->y * F5_INV_FX8_F;
+                v0.z = (f32)p0->z * F5_INV_FX8_F;
+                v1.x = (f32)p1->x * F5_INV_FX8_F;
+                v1.y = (f32)p1->y * F5_INV_FX8_F;
+                v1.z = (f32)p1->z * F5_INV_FX8_F;
 
                 v0.x -= F5_PTR_GET(motion_cull_ctx_pp, f32)[0];
                 v0.y -= F5_PTR_GET(motion_cull_ctx_pp, f32)[1];
@@ -330,7 +330,7 @@ void *jitter_fx_geom_build(void) {
         randSeedWord = rand_next();
         jitterAmtFloat = (f32)randSeedWord * 0.00003051f * ((f32)rand_next() * 0.00003051f);
         sincos_rotate_buffer_apply(rotMtxArr, (jitterAmtFloat * 95.0f) - 5.0f);
-        rot_matrix_angle_scaled_call(rotMtxArr, (f32)iterIdx * 360.0f * 0.00048828125f);
+        rot_matrix_angle_scaled_call(rotMtxArr, (f32)iterIdx * 360.0f * F5_INV_FX11_F);
         math_scalar_util_5(rotMtxArr, &originPosVec, &jitterPosVec);
         ptCursor->x_q8 = (s16)(s32)(jitterPosVec.x * 256.0f);
         ptCursor->y_q8 = (s16)(s32)(jitterPosVec.y * 256.0f);

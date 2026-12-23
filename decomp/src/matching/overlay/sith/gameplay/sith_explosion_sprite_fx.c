@@ -89,7 +89,7 @@ void sithExplosion_CreateSpriteThing(SithThing *pThing) {
         sub->spawned_obj_a_ptr_u32 = objA;
         if (objA != NULL) {
             f32 rot;
-            if (!(pThing->flags2U.explosionFlags & 0x1800)) {
+            if (!(pThing->flags2U.explosionFlags & (SITH_EF_EXPAND | SITH_EF_FADE))) {
                 sithAnimate_StartSpriteSizeAnim(objA, (u8 *)&((SithThing *)pThing)->eyeOffset.y, (u8 *)&((SithThing *)pThing)->headYawMax, (f32)objA->t.msecLifeLeft * 0.001f);
             } else {
                 sithExplosion_UpdateExpandFade(sub);
@@ -295,7 +295,7 @@ void sithExplosion_MakeBlast(SithThing *pThing)
           pHitTarget = ((SithThing *)pDrawSlot->hit_actor_view.actor);
           if (((!(pActorSub->flags_u16 & 0x40)) || (pHitTarget != F5_PTR(void, pThing->pParentThing))) && (sithCollision_HasLOS(pThing, pHitTarget, 1) != 0))
           {
-            if (((blastDamageFloat != 0.0f) && (pHitTarget->state_5 == 1)) && (pHitTarget->flags3U.flags3_s & 0x4000))
+            if (((blastDamageFloat != 0.0f) && (pHitTarget->state_5 == SITH_MT_PHYSICS)) && (pHitTarget->flags3U.flags3_s & SITH_PF_USEBLASTFORCE))
             {
               impulseScaleFloat = (-blastDamageFloat) * falloffScale;
               impulseVecArr[0] = pDrawSlot->hit_pos.x * impulseScaleFloat;
@@ -328,9 +328,9 @@ void sithExplosion_MakeBlast(SithThing *pThing)
         pBlastChild = sithThing_CreateFromTemplate(sithTemplate_CacheLoadByIndex(pActorSub->child_template_ids_u16[childIdx] - 1), ((f32 *)&pThing->pos), randOrientMtx, pThing->inSector.sectorIndex, 0);
         if (pBlastChild != NULL)
         {
-          if (pBlastChild->type == 3)
+          if (pBlastChild->type == SITH_THING_WEAPON)
           {
-            pBlastChild->flags2U.flags2_s |= 2;
+            pBlastChild->flags2U.flags2_s |= SITH_EF_BLASTPHASE;
             pBlastChild->head_pyr_vec_x.y = ((f32) pBlastChild->msecLifeLeft) * 0.001f;
           }
           if (level_change_state_w >= 0xB)

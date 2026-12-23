@@ -70,11 +70,11 @@ void sithPlayer_Update(F5_PTR_CELL(SithThing) *ppPlayer) {
     }
     s->alpha = (u8)(u32)(sithCamera_focusFadeAlpha * dt_accum_f * 255.0f);
     sithWeapon_UpdateActorWeaponState(s);
-    if (s->attachFlags == 0 && !(s->flags2U.flags2 & 0x400000) && s->state_5 == 1 && F5_PTR(u16, s->inSector.pInSector) != NULL && (*F5_PTR(u16, s->inSector.pInSector) & 0x40)) {
-        s->flags2U.flags2 |= 0x400000;
+    if (s->attachFlags == 0 && !(s->flags2U.flags2 & SITH_AF_FALLKILLED) && s->state_5 == SITH_MT_PHYSICS && F5_PTR(u16, s->inSector.pInSector) != NULL && (*F5_PTR(u16, s->inSector.pInSector) & 0x40)) {
+        s->flags2U.flags2 |= SITH_AF_FALLKILLED;
     }
-    if ((s->flags2U.flags2 & 0x400000) && !(s->flagsU.flags & 0x200)) {
-        s->flagsU.flags |= 0x200;
+    if ((s->flags2U.flags2 & SITH_AF_FALLKILLED) && !(s->flagsU.flags & SITH_TF_DYING)) {
+        s->flagsU.flags |= SITH_TF_DYING;
         sithPlayer_KillPlayer(s);
     }
     if (sithPlayer_pendingActionState != -1) {
@@ -112,14 +112,14 @@ void sithPlayer_Update(F5_PTR_CELL(SithThing) *ppPlayer) {
             float_ramp_f = 180.0f;
             sithThing_DamageThing(s, s, frame_dt * 180.0f * player_damage_ramp_floats[g_engine_game_state], 0x10000000);
         }
-    } else if (float_ramp_f != 0.0f && !(s->flagsU.flags & 0x202) && sithPlayer_bSplashBubblePending != 0 && impAppliedFlag == 0) {
+    } else if (float_ramp_f != 0.0f && !(s->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING)) && sithPlayer_bSplashBubblePending != 0 && impAppliedFlag == 0) {
         f32 f = float_ramp_f - frame_dt * 8.0f;
         float_ramp_f = f;
         if (f < 0.0f) {
             float_ramp_f = 0.0f;
         }
     }
-    if ((*F5_PTR(u16, s->inSector.pInSector) & 2) && s->moveStatusU.moveStatus == 0xC && !(s->flags3U.flags3 & 0x100000) && !(sithTime_curFrame & 3) && (rand_next() & 1)) {
+    if ((*F5_PTR(u16, s->inSector.pInSector) & 2) && s->moveStatusU.moveStatus == SITHPLAYERMOVE_SWIMIDLE && !(s->flags3U.flags3 & SITH_PF_ONWATERSURFACE) && !(sithTime_curFrame & 3) && (rand_next() & 1)) {
         sithFX_CreateBubble(s);
     }
     if ((u32)(sithInventory_GetCurrentWeapon(s) - 0xE) < 5U && !(sithTime_curFrame & 0xF)) {
@@ -196,11 +196,11 @@ void sithPlayer_ShowPlayer(int slot_idx)
 
 void sithPlayer_KillPlayer(s32 pPlayerThingAddr) {
     SithThing *pPlayerThing = F5_PTR(SithThing, pPlayerThingAddr);
-    if (!(pPlayerThing->flagsU.flags_s & 0x400) || (sithCog_ThingSendMessageEx(pPlayerThingAddr, pPlayerThingAddr, 0xC, 0, 0, 0, 0), ((pPlayerThing->flagsU.flags_s & 2) == 0))) {
+    if (!(pPlayerThing->flagsU.flags_s & SITH_TF_COGLINKED) || (sithCog_ThingSendMessageEx(pPlayerThingAddr, pPlayerThingAddr, 0xC, 0, 0, 0, 0), ((pPlayerThing->flagsU.flags_s & SITH_TF_DESTROYED) == 0))) {
         sithSoundMixer_FadeVolumeThing(pPlayerThingAddr, 0U, 0.0f, 0.02f);
         sithThing_DetachAttachedThings(pPlayerThingAddr);
         sithActor_SetHeadPYR(pPlayerThingAddr, ((s32)&def_plane_org_x));
-        pPlayerThing->flags3U.flags3_s = (s32) ((pPlayerThing->flags3U.flags3_s | 0x11) & ~0x900);
+        pPlayerThing->flags3U.flags3_s = (s32) ((pPlayerThing->flags3U.flags3_s | (SITH_PF_USEGRAVITY | SITH_PF_ALIGNSURFACE)) & ~0x900);
         sithActor_KillActor(pPlayerThingAddr, 0, 0x40);
         sithWeapon_DeactivateCurrentWeapon(pPlayerThingAddr);
     }
@@ -208,9 +208,9 @@ void sithPlayer_KillPlayer(s32 pPlayerThingAddr) {
 
 /* --- member 7: sithPlayer_PlayerKilledAction --- */
 void sithPlayer_PlayerKilledAction(void *pThing) {
-    u32 flags = (((SithThing *)pThing)->flags3U.flags3 | 0x11) & ~0x900;
+    u32 flags = (((SithThing *)pThing)->flags3U.flags3 | (SITH_PF_USEGRAVITY | SITH_PF_ALIGNSURFACE)) & ~0x900;
     ((SithThing *)pThing)->flags3U.flags3 = flags;
-    ((SithThing *)pThing)->flagsU.flags |= 0x200;
+    ((SithThing *)pThing)->flagsU.flags |= SITH_TF_DYING;
     if (!(flags & 0x5000000)) {
         sithPhysics_ResetThingMovement(pThing);
     } else {

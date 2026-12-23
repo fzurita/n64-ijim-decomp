@@ -360,7 +360,7 @@ s32 sithSoundClass_PlayModeEntry(SithThing *pActor, s32 playModeWord, SithSoundP
             break;
         }
     }
-    if (pActor->state_5 == 2) {
+    if (pActor->state_5 == SITH_MT_PATH) {
         bEmitAlert = 1;
     }
     if (bEmitAlert != 0) {

@@ -593,7 +593,7 @@ void width_fold_helper_caller(ParticleSys *sys, u8 tick_flag) {
                             particle_phase_init(sys, desc, em);
                             em->timer_b += rate + desc->timer_jitter * 0.5f;
                         }
-                        em->timer_b = rate + (f32)rand_next() * (1.0f / 32768.0f) * desc->timer_jitter;
+                        em->timer_b = rate + (f32)rand_next() * (1.0f / F5_FX15_SCALE_F) * desc->timer_jitter;
                     }
                 }
             }
@@ -781,9 +781,9 @@ void particle_slot_lifetime_interpolate_tick(s32 unusedArg0Word, ParticleInterpD
         v50.y = pParticleSlot->vel_y * dt_s;
         v50.z = pParticleSlot->vel_z * dt_s;
 
-        v10.x = (f32)pParticleSlot->pos_x256 * 0.00390625f + v50.x;
-        v10.y = (f32)pParticleSlot->pos_y256 * 0.00390625f + v50.y;
-        v10.z = (f32)pParticleSlot->pos_z256 * 0.00390625f + v50.z;
+        v10.x = (f32)pParticleSlot->pos_x256 * F5_INV_FX8_F + v50.x;
+        v10.y = (f32)pParticleSlot->pos_y256 * F5_INV_FX8_F + v50.y;
+        v10.z = (f32)pParticleSlot->pos_z256 * F5_INV_FX8_F + v50.z;
 
         if ((pParticleSrc->desc_flags & 0x200) && (pParticleSrc->pos_y_floor < v10.y)) {
             v10.y = pParticleSrc->pos_y_floor;

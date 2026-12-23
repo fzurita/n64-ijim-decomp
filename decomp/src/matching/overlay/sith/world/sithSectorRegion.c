@@ -53,12 +53,12 @@ void sithWorld_ClearSectorTileBits(s32 entryBytesAddr)
   if (entry->pairIdx != 0xFFFF)
   {
     u32 *p = &F5_PTR(u32, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portal_lists)[entry->pairIdx];
-    *p &= ~0x20000000U;
-    if (!(*p & 0x80000000U)) {
+    *p &= ~SITH_PORTAL_HIDDEN;
+    if (!(*p & SITH_PORTAL_LIST_END)) {
       s32 k = 1;
       do {
-        p[k] &= ~0x20000000U;
-      } while (!(p[k++] & 0x80000000U));
+        p[k] &= ~SITH_PORTAL_HIDDEN;
+      } while (!(p[k++] & SITH_PORTAL_LIST_END));
     }
   }
 }
@@ -116,9 +116,9 @@ void sithWorld_EnableRegionCellBits(SithSectorRec *region_hdr) {
             if ((cell_bits & 1) != 0) {
                 *cell_byte_ptr = (cell_bits | 0x20) & 0xfe;
             }
-        } while ((cell_val & 0x80000000) == 0);
+        } while ((cell_val & SITH_PORTAL_LIST_END) == 0);
     }
-    region_hdr->flags = region_hdr->flags | 0x80;
+    region_hdr->flags = region_hdr->flags | SITH_SECTOR_ADJOINSOFF;
 }
 
 /* --- member 3: sithWorld_DisableRegionCellBits --- */
@@ -140,7 +140,7 @@ void sithWorld_DisableRegionCellBits(SithSectorRec *region_hdr)
       if ((cell_bits & 0x20) != 0) {
         *cell_byte_ptr = (cell_bits | 1) & 0xdf;
       }
-    } while ((cell_val & 0x80000000) == 0);
+    } while ((cell_val & SITH_PORTAL_LIST_END) == 0);
   }
   region_hdr->flags = region_hdr->flags & 0xff7f;
 }
@@ -266,7 +266,7 @@ s32 *sithSurface_FindByPackedTriList(s32 triListPtrWord)
     do
     {
       t3 = *t2;
-      if (!(t3 & 0x10000000))
+      if (!(t3 & SITH_PORTAL_BLOCKED))
       {
         t0 = 0;
         ptr = (F5_PTR(u16, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portals) + (t3 & 0xFFFF)) + 3;
@@ -290,7 +290,7 @@ s32 *sithSurface_FindByPackedTriList(s32 triListPtrWord)
       }
       t2++;
     }
-    while (!(t3 & 0x80000000));
+    while (!(t3 & SITH_PORTAL_LIST_END));
   }
   }
   idx = (triListPtrWord - ((s32)((WorldCtx *)world_ptr)->head_base)) >> 3;
@@ -332,7 +332,7 @@ s32 sithSurface_GetSurfaceByPackedID(u32 packedSurfId)
     }
     a0++;
   }
-  while (!(entryQuadWord & 0x80000000));
+  while (!(entryQuadWord & SITH_PORTAL_LIST_END));
   s4 = &F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[F5_U32_HI16(a0) & surfIdxMask];
   entryRowPtr = ((s32)((WorldCtx *)world_ptr)->head_base) + (s4->surfBaseIdx * 8);
   for (rowIndex = 0; rowIndex < s4->numSurfs; rowIndex++, entryRowPtr += 8)
@@ -374,6 +374,6 @@ s32 *sithSector_FindWpSectorEntryByKey(u32 wpSectorKeyPacked) {
             break;
         }
         pWpSectorWordWalk += 1;
-    } while (!(wpSectorWord & 0x80000000));
+    } while (!(wpSectorWord & SITH_PORTAL_LIST_END));
     return pWpSectorWordWalk;
 }

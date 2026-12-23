@@ -375,9 +375,9 @@ void scene_descblk_construct(u8 omodKindByte) {
     ctx->items = (u32)heap_alloc(count * 0x30, 0);
     for (i = 0; i < count; i++) {
         Rs3dLoSubRec *rec = (Rs3dLoSubRec *)(F5_PTR(u8, ctx->blob) + F5_PTR(u16, ctx->indices)[i] + 0x22);
-        vec1[0] = (f32)rec->pos_x * 0.00390625f;
-        vec1[1] = (f32)rec->pos_y * 0.00390625f;
-        vec1[2] = (f32)rec->pos_z * 0.00390625f;
+        vec1[0] = (f32)rec->pos_x * F5_INV_FX8_F;
+        vec1[1] = (f32)rec->pos_y * F5_INV_FX8_F;
+        vec1[2] = (f32)rec->pos_z * F5_INV_FX8_F;
         vec2[0] = (f32)rec->rot_x * 0.087890625f;
         vec2[1] = (f32)rec->rot_y * 0.087890625f;
         vec2[2] = (f32)rec->rot_z * 0.087890625f;

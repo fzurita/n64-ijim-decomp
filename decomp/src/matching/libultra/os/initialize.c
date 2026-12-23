@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: osInitialize @ 0x4003d080 (652 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/os/initialize.c (orig, BUILD_VERSION=6) */
 #define __osSetFpcCsr __osSetFpcCsr
 #define osAppNMIBuffer osAppNMIBuffer
@@ -545,9 +546,9 @@ extern __osExceptionVector __osExceptionPreamble[];
 extern OSPiHandle __Dom1SpeedParam;
 extern OSPiHandle __Dom2SpeedParam;
 OSTime osClockRate = 62500000LL;
-s32 osViClock = 48681812;
+s32 osViClock = OS_VI_NTSC_CLOCK;
 u32 __osShutdown = 0;
-u32 __OSGlobalIntMask = 0x003fff01;
+u32 __OSGlobalIntMask = OS_IM_ALL;
 u32 __osFinalrom;
 extern __osExceptionVector __ptExceptionPreamble[];
 void osInitialize() {
@@ -555,7 +556,7 @@ void osInitialize() {
     u32 clock = 0;
     __osFinalrom = 1;
     __osSetSR(__osGetSR() | 0x20000000);
-    __osSetFpcCsr(0x01000000 | 0x00000800 | 0x00000000);
+    __osSetFpcCsr(FPCSR_FS | 0x00000800 | 0x00000000);
     while (__osSiRawReadIo(0x1FC007FF - 3, &pifdata)) {
         ;
     }
@@ -580,11 +581,11 @@ void osInitialize() {
         bzero(osAppNMIBuffer, 64);
     }
     if (osTvType == 0) {
-        osViClock = 49656530;
+        osViClock = OS_VI_PAL_CLOCK;
     } else if (osTvType == 2) {
-        osViClock = 48628316;
+        osViClock = OS_VI_MPAL_CLOCK;
     } else {
-        osViClock = 48681812;
+        osViClock = OS_VI_NTSC_CLOCK;
     }
 }
 

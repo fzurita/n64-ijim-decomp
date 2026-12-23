@@ -1,5 +1,6 @@
 /* MATCHING TIER-1 GROUP TU (3 fns): _VirtualToPhysicalTask + osSpTaskLoad + osSpTaskStartGo
    union 0x40041480..0x4004176c (748 B, profile=ido53_o1_mul, single link slot at head VMA) */
+#include "f5_constants.h"
 /* --- member 0 (head): _VirtualToPhysicalTask --- */
 /* ultralib: src/io/sptask.c (iso:_VirtualToPhysicalTask, BUILD_VERSION=9) */
 typedef unsigned char u8;
@@ -611,15 +612,15 @@ void osSpTaskLoad(OSTask* intp) {
         tp->t.ucode_data_size = tp->t.yield_data_size;
         intp->t.flags &= ~0x0001;
         if (tp->t.flags & 0x0004) {
-            tp->t.ucode = (u32)(*(vu32*)((u32)((u32)intp->t.yield_data_ptr + 0xc00 - 4)|0xA0000000));
+            tp->t.ucode = (u32)(*(vu32*)((u32)((u32)intp->t.yield_data_ptr + 0xc00 - 4)|K1BASE));
         }
     }
     os_writeback_dcache(tp, sizeof(OSTask));
     __osSpSetStatus((1 << 9) | (1 << 11) | (1 << 13) | (1 << 8));
-    while (__osSpSetPc(0x04001000) == -1) {}
-    while (__osSpRawStartDma(1, (0x04001000 - sizeof(*tp)), tp, sizeof(OSTask)) == -1) {}
+    while (__osSpSetPc(SP_IMEM_START) == -1) {}
+    while (__osSpRawStartDma(1, (SP_IMEM_START - sizeof(*tp)), tp, sizeof(OSTask)) == -1) {}
     while (__osSpDeviceBusy()) {}
-    while (__osSpRawStartDma(1, 0x04001000, (u64 *)(u32)tp->t.ucode_boot, tp->t.ucode_boot_size) == -1) {}
+    while (__osSpRawStartDma(1, SP_IMEM_START, (u64 *)(u32)tp->t.ucode_boot, tp->t.ucode_boot_size) == -1) {}
 }
 
 

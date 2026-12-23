@@ -397,9 +397,9 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
                     }
                   }
                 }
-                p.x = (p.x - ((f32) ((s32) bn->px))) * 0.00390625f;
-                p.y = (p.y - ((f32) ((s32) bn->py))) * 0.00390625f;
-                p.z = (p.z - ((f32) ((s32) bn->pz))) * 0.00390625f;
+                p.x = (p.x - ((f32) ((s32) bn->px))) * F5_INV_FX8_F;
+                p.y = (p.y - ((f32) ((s32) bn->py))) * F5_INV_FX8_F;
+                p.z = (p.z - ((f32) ((s32) bn->pz))) * F5_INV_FX8_F;
                 if (bUseQuatBlend == 0)
                 {
                   r.x = wrap_angle_deg_to_signed_180((r.x - ((f32) ((s32) bn->rx))) * 0.087890625f);
@@ -629,9 +629,9 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
 
               vec3_cross_product(&q2, &q1, &q1);
             }
-            pos1.x += ((f32) ((s32) bn->px)) * 0.00390625f;
-            pos1.y += ((f32) ((s32) bn->py)) * 0.00390625f;
-            pos1.z += ((f32) ((s32) bn->pz)) * 0.00390625f;
+            pos1.x += ((f32) ((s32) bn->px)) * F5_INV_FX8_F;
+            pos1.y += ((f32) ((s32) bn->py)) * F5_INV_FX8_F;
+            pos1.z += ((f32) ((s32) bn->pz)) * F5_INV_FX8_F;
             quat_to_matrix_convert(&q1, &F5_PTR(Rs3dLoBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx);
             F5_PTR(Rs3dLoBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx.rows[3].x = pos1.x;
             F5_PTR(Rs3dLoBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx.rows[3].y = pos1.y;
@@ -674,9 +674,9 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
             rot1.x = wrap_angle_deg_to_signed_180(rot1.x);
             rot1.y = wrap_angle_deg_to_signed_180(rot1.y);
             rot1.z = wrap_angle_deg_to_signed_180(rot1.z);
-            pos1.x += ((f32) ((s32) bn->px)) * 0.00390625f;
-            pos1.y += ((f32) ((s32) bn->py)) * 0.00390625f;
-            pos1.z += ((f32) ((s32) bn->pz)) * 0.00390625f;
+            pos1.x += ((f32) ((s32) bn->px)) * F5_INV_FX8_F;
+            pos1.y += ((f32) ((s32) bn->py)) * F5_INV_FX8_F;
+            pos1.z += ((f32) ((s32) bn->pz)) * F5_INV_FX8_F;
             rot1.x += ((f32) ((s32) bn->rx)) * 0.087890625f;
             rot1.y += ((f32) ((s32) bn->ry)) * 0.087890625f;
             rot1.z += ((f32) ((s32) bn->rz)) * 0.087890625f;
@@ -842,7 +842,7 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s3
                     e->flags |= 0x10;
                     e->cur_time = (f32)f4;
                     sithPuppet_StopForceMove(act, 1);
-                    act->moveStatusU.moveStatus = 9;
+                    act->moveStatusU.moveStatus = SITHPLAYERMOVE_CLIMBIDLE;
                     act->movesizeU.movesize_s = 0xA3;
                     sithPuppet_PlayMode(act, 0x22, 0, 0.25f);
                     sithPlayerControls_SnapToClimbSurfacePlane(2, 0);
@@ -877,15 +877,15 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s3
                 actorRefPosVec.x = act->orient.rvec.y;
                 actorRefPosVec.y = act->orient.lvec.y;
                 actorRefPosVec.z = act->orient.uvec.y;
-                if (act->moveStatusU.moveStatus == 8) {
+                if (act->moveStatusU.moveStatus == SITHPLAYERMOVE_PULLING) {
                     actorRefPosVec.x = -actorRefPosVec.x;
                     actorRefPosVec.y = -actorRefPosVec.y;
                     actorRefPosVec.z = -actorRefPosVec.z;
                     g_sithPlayerControls_bPullingObject = 1;
                 }
-                if (!(*((s32 *)claimed_actor_pp) & 0x40000000) || (act->flags2U.flags2_s & 0x200000) || !(input_held_buttons(0) & 0x4000) || sithPlayerControls_CheckClimbForwardClearance(&actorRefPosVec) == 0) {
+                if (!(*((s32 *)claimed_actor_pp) & 0x40000000) || (act->flags2U.flags2_s & SITH_AF_CONTROLSDISABLED) || !(input_held_buttons(0) & B_BUTTON) || sithPlayerControls_CheckClimbForwardClearance(&actorRefPosVec) == 0) {
                     e->flags = (e->flags & ~0x50) | 0x20;
-                    if (act->moveStatusU.moveStatus == 8) {
+                    if (act->moveStatusU.moveStatus == SITHPLAYERMOVE_PULLING) {
                         F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->duration_frames = 0xA8;
                     } else {
                         F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->duration_frames = 0x96;

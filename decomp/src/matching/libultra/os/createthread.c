@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: osCreateThread (legacy: osCreateThread) @ 0x4003c460 (324 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/os/createthread.c (BUILD_VERSION=9) */
 #define __osActiveQueue os_created_thread_list
 #define __osCleanupThread os_thread_cleanup
@@ -568,9 +569,9 @@ void osCreateThread(OSThread* t, OSId id, void (*entry)(void*), void* arg, void*
     t->context.a0 = (s64)(s32)arg;
     t->context.sp = (s64)(s32)sp - 16;
     t->context.ra = (s64)(s32)__osCleanupThread;
-    mask = 0x003fff01;
+    mask = OS_IM_ALL;
     t->context.sr = (mask & (0x0000ff00 | 0x00000001)) | 0x00000002;
-    t->context.rcp = (mask & 0x003f0000) >> 16;
+    t->context.rcp = (mask & RCP_IMASK) >> 16;
     t->context.fpcsr = 0x01000000 | 0x00000800 | 0x00000000;
     t->fp = 0;
     t->state = (1 << 0);

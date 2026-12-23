@@ -28,9 +28,9 @@ SithThing *alloc_thing_from_world_template_entry(s32 templateEntryId) {
     entry = &F5_PTR_LOAD(&((WorldCtx *)world_ptr)->vthg_table, WorldVthgEntry)[maskedEntryIdx];
 
     slot->inSector.sectorIndex = (u32)((WorldCtx *)world_ptr)->cells + ((u32)entry->sector_idx << 6);
-    slot->pos.x = (f32)entry->pos_q8[0] * 0.00390625f;
-    slot->pos.y = (f32)entry->pos_q8[1] * 0.00390625f;
-    slot->pos.z = (f32)entry->pos_q8[2] * 0.00390625f;
+    slot->pos.x = (f32)entry->pos_q8[0] * F5_INV_FX8_F;
+    slot->pos.y = (f32)entry->pos_q8[1] * F5_INV_FX8_F;
+    slot->pos.z = (f32)entry->pos_q8[2] * F5_INV_FX8_F;
     pyrVec[0] = (f32)entry->pyr_q12[0] * 0.087890625f;
     pyrVec[1] = (f32)entry->pyr_q12[1] * 0.087890625f;
     pyrVec[2] = (f32)entry->pyr_q12[2] * 0.087890625f;

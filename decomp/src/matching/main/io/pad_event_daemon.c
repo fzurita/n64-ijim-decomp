@@ -233,7 +233,7 @@ void pad_controllers_reset_all(void) {
 void event_gate_service_daemon(void) {
     s32 i;
     osCreateMesgQueue(((s32 *)pad_motor_ramp_tick_all_channels_msgq), &event_gate_msgq_buf_first, 1);
-    osSetEventMesg(5, ((s32 *)pad_motor_ramp_tick_all_channels_msgq), 0);
+    osSetEventMesg(OS_EVENT_SI, ((s32 *)pad_motor_ramp_tick_all_channels_msgq), 0);
     osContInit(((s32 *)pad_motor_ramp_tick_all_channels_msgq), &g_pad_connected_bitmask, pad_type_entries);
     for (i = 0; i < 3; i++) {
         g_pad_eeprom_probe_result = osEepromProbe(((s32 *)pad_motor_ramp_tick_all_channels_msgq));

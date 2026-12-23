@@ -44,7 +44,7 @@ void actor_input_poll_tick(void) {
             }
             jonesCog_EndLevelFunc(0);
         }
-    } else if (sithCamera_bCutsceneDisabled == 0 && !(actor->flags2U.flags2 & 0x200000) && !(actor->flagsU.flags & 0x200)) {
+    } else if (sithCamera_bCutsceneDisabled == 0 && !(actor->flags2U.flags2 & SITH_AF_CONTROLSDISABLED) && !(actor->flagsU.flags & SITH_TF_DYING)) {
         sithPlayerControls_Process(actor, frame_dt);
         hud_quick_slots_input_update(actor);
     }

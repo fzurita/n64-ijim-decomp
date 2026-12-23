@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: osCartRomInit @ 0x4003fe00 (244 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/io/cartrominit.c (orig, BUILD_VERSION=6) */
 #define __osDisableInt os_disable_interrupts
 #define __osRestoreInt os_enable_interrupts
@@ -536,10 +537,10 @@ OSPiHandle CartRomHandle ;
 OSPiHandle* osCartRomInit(void) {
     u32 domain = 0;
     u32 saveMask;
-    if (CartRomHandle.baseAddress == ((u32)(0x10000000)|0xA0000000))
+    if (CartRomHandle.baseAddress == ((u32)(PI_DOM1_ADDR2)|K1BASE))
         return &CartRomHandle;
     CartRomHandle.type = 0;
-    CartRomHandle.baseAddress = ((u32)(0x10000000)|0xA0000000);
+    CartRomHandle.baseAddress = ((u32)(PI_DOM1_ADDR2)|K1BASE);
     osPiRawReadIo(0, &domain);
     CartRomHandle.latency = domain & 0xff;
     CartRomHandle.pulse = (domain >> 8) & 0xff;

@@ -48,7 +48,7 @@ void sithFX_CreateBubble(SithThing *pThing) {
         d.z = pThing->orient.uvec.y * 0.07f;
         res->pos.x += d.x;
         res->pos.y += d.y;
-        sc = (f32)(*(u16 *)&pThing->movesizeU.movesize) * 0.00024414062f;
+        sc = (f32)(*(u16 *)&pThing->movesizeU.movesize) * F5_INV_FX12_F;
         res->pos.z = res->pos.z + d.z + sc;
         sc2 = sc * 0.334f;
         d.x = pThing->orient.rvec.x * sc2;
@@ -63,7 +63,7 @@ void sithFX_CreateBubble(SithThing *pThing) {
             res->pos.y -= d.y;
             res->pos.z -= d.z;
         }
-        res->flagsU.flags |= 0x10000000;
+        res->flagsU.flags |= SITH_TF_AIRDESTROYED;
         res->physVelX = (f32)rand_next() * 3.051e-05f - 0.5f;
         res->physVelY = (f32)rand_next() * 3.051e-05f - 0.5f;
         jz = (f32)rand_next() * 3.051e-05f * 2.5f;
@@ -88,15 +88,15 @@ void sithFX_CreateWaterRipple(SithThing *pThing) {
     f32 scale;
     SithThing *res;
 
-    if ((F5_PTR(SithFxSectorSub, pThing->inSector.pInSector)->flags_u16 & 2) && !(pThing->flags3U.flags3 & 0x00100000)) {
+    if ((F5_PTR(SithFxSectorSub, pThing->inSector.pInSector)->flags_u16 & 2) && !(pThing->flags3U.flags3 & SITH_PF_ONWATERSURFACE)) {
         return;
     }
     if (F5_PTR(SithFxSectorSub, pThing->inSector.pInSector)->flags_u16 & 0x100) {
         return;
     }
     tmp = sithTemplate_MasterFileGetTemplateByIndex(0xE);
-    scale = pThing->movesizeU.movesize * 0.00024414062f;
-    if (pThing->flags3U.flags3 & 0x02100000) {
+    scale = pThing->movesizeU.movesize * F5_INV_FX12_F;
+    if (pThing->flags3U.flags3 & (SITH_PF_ONWATERSURFACE | SITH_PF_RAFT)) {
         v1.x = scale;
         v1.y = scale;
         v1.z = 1.0f;
@@ -105,7 +105,7 @@ void sithFX_CreateWaterRipple(SithThing *pThing) {
         v2.z = 0.0f;
         v3.x = pThing->pos.x;
         v3.y = pThing->pos.y;
-        v3.z = pThing->pos.z + (pThing->surfDistScaled * 0.00024414062f + 0.001f);
+        v3.z = pThing->pos.z + (pThing->surfDistScaled * F5_INV_FX12_F + 0.001f);
     } else {
         v1.x = scale * 0.25f;
         v1.y = scale * 0.25f;

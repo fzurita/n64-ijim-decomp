@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: __osDevMgrMain @ 0x4003ff00 (1168 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/io/devmgr.c (orig, BUILD_VERSION=9) */
 #define __osEPiRawReadIo osEPiRawReadIo
 #define __osEPiRawWriteIo osEPiRawWriteIo
@@ -570,23 +571,23 @@ void __osDevMgrMain(void* args) {
                 messageSend = 0;
             }
             osRecvMesg((OSMesgQueue *)(u32)dm->acsQueue, &dummy, 1);
-            __osResetGlobalIntMask(0x00100401);
-            __osEPiRawWriteIo((OSPiHandle *)(u32)mb->piHandle, (0x05000000 + 0x510), (info->bmCtlShadow | 0x80000000));
+            __osResetGlobalIntMask(OS_IM_PI);
+            __osEPiRawWriteIo((OSPiHandle *)(u32)mb->piHandle, (LEO_BASE_REG + 0x510), (info->bmCtlShadow | 0x80000000));
         readblock1:
             osRecvMesg((OSMesgQueue *)(u32)dm->evtQueue, &em, 1);
             info = &((OSPiHandle *)(u32)mb->piHandle)->transferInfo;
             blockInfo = &info->block[info->blockNum];
             if (blockInfo->errStatus == 29) {
                 u32 stat;
-                __osEPiRawWriteIo((OSPiHandle *)(u32)mb->piHandle, (0x05000000 + 0x510), info->bmCtlShadow | 0x10000000);
-                __osEPiRawWriteIo((OSPiHandle *)(u32)mb->piHandle, (0x05000000 + 0x510), info->bmCtlShadow);
-                __osEPiRawReadIo((OSPiHandle *)(u32)mb->piHandle, (0x05000000 + 0x508), &stat);
+                __osEPiRawWriteIo((OSPiHandle *)(u32)mb->piHandle, (LEO_BASE_REG + 0x510), info->bmCtlShadow | 0x10000000);
+                __osEPiRawWriteIo((OSPiHandle *)(u32)mb->piHandle, (LEO_BASE_REG + 0x510), info->bmCtlShadow);
+                __osEPiRawReadIo((OSPiHandle *)(u32)mb->piHandle, (LEO_BASE_REG + 0x508), &stat);
                 if (stat & 0x02000000) {
-                    __osEPiRawWriteIo((OSPiHandle *)(u32)mb->piHandle, (0x05000000 + 0x510), info->bmCtlShadow | 0x01000000);
+                    __osEPiRawWriteIo((OSPiHandle *)(u32)mb->piHandle, (LEO_BASE_REG + 0x510), info->bmCtlShadow | 0x01000000);
                 }
                 blockInfo->errStatus = 4;
-                (*(vu32*)((u32)((0x04600000 + 0x10))|0xA0000000)=(u32)((1 << 1)));
-                __osSetGlobalIntMask(0x00100401 | 0x00000800);
+                (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)=(u32)((1 << 1)));
+                __osSetGlobalIntMask(OS_IM_PI | 0x00000800);
             }
             osSendMesg((OSMesgQueue *)(u32)mb->hdr.retQueue, mb, 0);
             if (messageSend == 1 && ((OSPiHandle *)(u32)mb->piHandle)->transferInfo.block[0].errStatus == 0) {

@@ -52,7 +52,7 @@ Rs3dLoMuzzleDiscHolder *weapon_muzzle_disc_build(void) {
     verts[0].z = 0.0f;
     for (i = 0; i < 10; i++) {
         F5Vec3f *vp = &verts[i + 1];
-        angle = (f32)i * 0.017453292f * 36.0f;
+        angle = (f32)i * F5_DEG2RAD_F * 36.0f;
         vp->x = 8.5f;
         vp->y = math_sin(angle);
         vp->z = __cosf(angle);

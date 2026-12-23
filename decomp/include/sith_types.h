@@ -1889,15 +1889,22 @@ typedef enum eSithCameraType {
 } SithCameraType;
 
 typedef enum eSithCameraFollowFlags {
-    SITHCAMERA_FOLLOW_FREELOOK    = 0x0004,
-    SITHCAMERA_FOLLOW_TARGETLOCK  = 0x0008,
-    SITHCAMERA_FOLLOW_ACTOR_AUTO  = 0x0010,
-    SITHCAMERA_FOLLOW_CLIMB_1M    = 0x0020,
-    SITHCAMERA_FOLLOW_CLIMB_2M    = 0x0040,
-    SITHCAMERA_FOLLOW_CLIMB_ALIGN = 0x0080,
-    SITHCAMERA_FOLLOW_TURN_ALIGN  = 0x0100,
-    SITHCAMERA_FOLLOW_PRESET_DIR  = 0x0200,
-    SITHCAMERA_FOLLOW_PATH_AVOID  = 0x4000
+    SITHCAMERA_FOLLOW_INITIALIZED         = 0x0001,
+    SITHCAMERA_FOLLOW_RESTORE_SNAP        = 0x0002,
+    SITHCAMERA_FOLLOW_FREELOOK            = 0x0004,
+    SITHCAMERA_FOLLOW_TARGETLOCK          = 0x0008,
+    SITHCAMERA_FOLLOW_ACTOR_AUTO          = 0x0010,
+    SITHCAMERA_FOLLOW_CLIMB_1M            = 0x0020,
+    SITHCAMERA_FOLLOW_CLIMB_2M            = 0x0040,
+    SITHCAMERA_FOLLOW_CLIMB_ALIGN         = 0x0080,
+    SITHCAMERA_FOLLOW_TURN_ALIGN          = 0x0100,
+    SITHCAMERA_FOLLOW_PRESET_DIR          = 0x0200,
+    SITHCAMERA_FOLLOW_OBSTRUCTED          = 0x0400,
+    SITHCAMERA_FOLLOW_RUNNING_TOWARD_CAM  = 0x0800,
+    SITHCAMERA_FOLLOW_FAST_DIST_BLEND     = 0x1000,
+    SITHCAMERA_FOLLOW_FORCE_DIST_UPDATE   = 0x2000,
+    SITHCAMERA_FOLLOW_PATH_AVOID          = 0x4000,
+    SITHCAMERA_FOLLOW_CUSTOM_LOOK_ACTIVE  = 0x8000
 } SithCameraFollowFlags;
 
 typedef enum eSithMineCarType {
@@ -1994,5 +2001,259 @@ typedef enum eSithSpriteTintStyle {
     SITH_SPRITE_TINT_RAINBOW_GLOW_41 = 0x41,
     SITH_SPRITE_TINT_FLAME_FLICKER   = 0x7C
 } SithSpriteTintStyle;
+
+/* ============================================================================
+ * Verified Sith Engine Bitflag Constants (N64-calibrated)
+ * ============================================================================ */
+
+/* SithThing.flagsU.flags (offset 0x00) */
+#define SITH_TF_EMITLIGHT              0x00000001
+#define SITH_TF_DESTROYED              0x00000002
+#define SITH_TF_NOWEAPONCOLLIDE        0x00000004
+#define SITH_TF_WHIPCLIMB              0x00000008
+#define SITH_TF_INVISIBLE              0x00000010
+#define SITH_TF_ACTIVATE_PROMPT_BIT0   0x00000020
+#define SITH_TF_STANDON                0x00000040
+#define SITH_TF_MOUNTABLE              0x00000080
+#define SITH_TF_ACTIVATE_PROMPT_BIT1   0x00000100
+#define SITH_TF_DYING                  0x00000200
+#define SITH_TF_COGLINKED              0x00000400
+#define SITH_TF_NOCRUSH                0x00000800
+#define SITH_TF_CLIMB_1M_OVERRIDE      0x00001000
+#define SITH_TF_WOOD                   0x00002000
+#define SITH_TF_LIGHT_REGISTERED       0x00004000
+#define SITH_TF_JEEPSTOP               0x00008000
+#define SITH_TF_SNOW                   0x00010000
+#define SITH_TF_PULSESET               0x00020000
+#define SITH_TF_TIMERSET               0x00040000
+#define SITH_TF_DISABLED               0x00080000
+#define SITH_TF_SEEN                   0x00100000
+#define SITH_TF_ACTIVATE_PROMPT_BIT2   0x00200000
+#define SITH_TF_METAL                  0x00400000
+#define SITH_TF_EARTH                  0x00800000
+#define SITH_TF_NOSOUND                0x01000000
+#define SITH_TF_SUBMERGED              0x02000000
+#define SITH_TF_CLIMBCRATE             0x04000000
+#define SITH_TF_WATERDESTROYED         0x08000000
+#define SITH_TF_AIRDESTROYED           0x10000000
+#define SITH_TF_SPLASH                 0x20000000
+#define SITH_TF_MOVABLE                0x40000000
+#define SITH_TF_WHIPSWING              0x80000000U
+#define SITH_TF_ACTIVATE_PROMPT_MASK   (SITH_TF_ACTIVATE_PROMPT_BIT0 | SITH_TF_ACTIVATE_PROMPT_BIT1 | SITH_TF_ACTIVATE_PROMPT_BIT2)
+
+/* SithThing physics flags (flags3U.flags3 @ +0x184 / SithPhysicsInfo.flagsU.flags) */
+#define SITH_PF_USEGRAVITY             0x00000001
+#define SITH_PF_USETHRUST              0x00000002
+#define SITH_PF_ALIGNSURFACE           0x00000010
+#define SITH_PF_SURFACEBOUNCE          0x00000020
+#define SITH_PF_FLOORSTICK             0x00000040
+#define SITH_PF_WALLSTICK              0x00000080
+#define SITH_PF_ALIGNED                0x00000100
+#define SITH_PF_ALIGNUP                0x00000800
+#define SITH_PF_USEANGULARTHRUST       0x00001000
+#define SITH_PF_FLY                    0x00002000
+#define SITH_PF_USEBLASTFORCE          0x00004000
+#define SITH_PF_SKIP_DRAG_ONCE         0x00008000
+#define SITH_PF_CROUCHING              0x00010000
+#define SITH_PF_STARTORIENTMOVE        0x00020000
+#define SITH_PF_PARTIALGRAVITY         0x00040000
+#define SITH_PF_ONWATERSURFACE         0x00100000
+#define SITH_PF_NOTHRUST               0x00400000
+#define SITH_PF_NOUPDATE               0x00800000
+#define SITH_PF_MINECAR                0x01000000
+#define SITH_PF_RAFT                   0x02000000
+#define SITH_PF_JEEP                   0x04000000
+#define SITH_PF_NEAR_WATER_SURFACE     0x08000000
+#define SITH_PF_VEHICLE_MASK           (SITH_PF_MINECAR | SITH_PF_RAFT | SITH_PF_JEEP)
+
+/* SithThing.attachFlags (offset 0xBC) */
+#define SITH_ATTACH_SURFACE            0x0001
+#define SITH_ATTACH_THINGFACE          0x0002
+#define SITH_ATTACH_THING              0x0004
+#define SITH_ATTACH_NOMOVE             0x0008
+#define SITH_ATTACH_CLIMBSURFACE       0x0010
+#define SITH_ATTACH_THINGCLIMBWHIP     0x0020
+#define SITH_ATTACH_TAIL               0x0040
+
+/* SithThing collide type (offset 0xB8) */
+#define SITH_COLLIDE_NONE              0
+#define SITH_COLLIDE_SPHERE            1
+#define SITH_COLLIDE_FACE              3
+#define SITH_COLLIDE_NUMTYPES          4
+
+/* Collision hit result flags */
+#define SITHCOLLISION_THING            0x01
+#define SITHCOLLISION_WORLD            0x02
+#define SITHCOLLISION_FACEEDGE         0x08
+#define SITHCOLLISION_ADJOINTOUCH      0x20
+#define SITHCOLLISION_ADJOINCROSS      0x40
+
+/* Collision query searchFlags */
+#define SITH_COLLSEARCH_NOTHINGS       0x0001
+#define SITH_COLLSEARCH_NOADJOINRAY    0x0002
+#define SITH_COLLSEARCH_NOSURFACES     0x0004
+#define SITH_COLLSEARCH_MOUNTABLE      0x0008
+#define SITH_COLLSEARCH_STANDON        0x0010
+#define SITH_COLLSEARCH_NOPARENT       0x0040
+#define SITH_COLLSEARCH_SPHEREONLY     0x0080
+#define SITH_COLLSEARCH_PASSABLE_COL   0x0200
+#define SITH_COLLSEARCH_BACKFACE       0x0400
+#define SITH_COLLSEARCH_COGONLY        0x2000
+#define SITH_COLLSEARCH_SOLIDWORLDONLY 0x4000
+#define SITH_COLLSEARCH_NOCLAMPDIST    0x8000
+
+/* SithSectorRec.flags (offset 0x00) */
+#define SITH_SECTOR_UNDERWATER         0x0002
+#define SITH_SECTOR_COGLINKED          0x0004
+#define SITH_SECTOR_USETHRUST          0x0008
+#define SITH_SECTOR_NOACTORENTER       0x0020
+#define SITH_SECTOR_FALLDEATH          0x0040
+#define SITH_SECTOR_ADJOINSOFF         0x0080
+#define SITH_SECTOR_AETHERIUM          0x0100
+#define SITH_SECTOR_HAS_SKY            0x0200
+#define SITH_SECTOR_SKIP_LIGHT_SPHERE  0x0800
+#define SITH_SECTOR_HASCOLLIDEBOX      0x1000
+#define SITH_SECTOR_SEEN               0x4000
+
+/* SithSurfRec.flags (offset 0x00) */
+#define SITH_SURFACE_ISFLOOR           0x00000001
+#define SITH_SURFACE_COGLINKED         0x00000002
+#define SITH_SURFACE_COLLISION         0x00000004
+#define SITH_SURFACE_NOAIMOVE          0x00000008
+#define SITH_SURFACE_AETHERIUM         0x00000080
+#define SITH_SURFACE_KILLFLOOR         0x00001000
+#define SITH_SURFACE_CLIMBABLE         0x00002000
+#define SITH_SURFACE_TRACK             0x00004000
+#define SITH_SURFACE_ADJOIN_PASSABLE   0x00008000
+#define SITH_SURFACE_METAL             0x00010000
+#define SITH_SURFACE_WATER             0x00020000
+#define SITH_SURFACE_SHALLOWWATER      0x00040000
+#define SITH_SURFACE_EARTH             0x00080000
+#define SITH_SURFACE_LAVA              0x00200000
+#define SITH_SURFACE_SNOW              0x00400000
+#define SITH_SURFACE_WOOD              0x00800000
+#define SITH_SURFACE_LEDGE             0x01000000
+#define SITH_SURFACE_WATERLEDGE        0x02000000
+#define SITH_SURFACE_ECHO              0x20000000
+#define SITH_SURFACE_WOODECHO          0x40000000
+#define SITH_SURFACE_EARTHECHO         0x80000000U
+
+/* N64 adjoin & packed portal flags */
+#define SITH_ADJOIN_VISIBLE            0x01
+#define SITH_ADJOIN_MOVE               0x02
+#define SITH_ADJOIN_NOPLAYERMOVE       0x10
+#define SITH_ADJOIN_SECTORSET          0x20
+#define SITH_PORTAL_BLOCKED            0x10000000U
+#define SITH_PORTAL_HIDDEN             0x20000000U
+#define SITH_PORTAL_LIST_END           0x80000000U
+
+/* SithThing.flags2U.flags2 (offset 0x104): Actor/Player flags */
+#define SITH_AF_CANROTATEHEAD          0x00000001
+#define SITH_AF_INVULNERABLE           0x00000008
+#define SITH_AF_VIEWCENTRED            0x00000010
+#define SITH_AF_EXPLODE_WHEN_KILLED    0x00000020
+#define SITH_AF_BREATHEUNDERWATER      0x00000040
+#define SITH_AF_INVISIBLE              0x00000080
+#define SITH_AF_DROID                  0x00000100
+#define SITH_AF_BOSS                   0x00000200
+#define SITH_AF_DEAF                   0x00000400
+#define SITH_AF_BLIND                  0x00000800
+#define SITH_AF_SEEINVISIBLE           0x00001000
+#define SITH_AF_POISONED               0x00002000
+#define SITH_AF_FASTMOVE15             0x00004000
+#define SITH_AF_FASTMOVE10             0x00008000
+#define SITH_AF_NOSLOPEMOVE            0x00010000
+#define SITH_AF_DELAYFIRE              0x00020000
+#define SITH_AF_IMMOBILE               0x00040000
+#define SITH_AF_NOUNDERWATERFIRE       0x00080000
+#define SITH_AF_NOTARGET               0x00100000
+#define SITH_AF_CONTROLSDISABLED       0x00200000
+#define SITH_AF_FALLKILLED             0x00400000
+#define SITH_AF_FULLDAMAGE             0x01000000
+#define SITH_AF_SEEINDARK              0x02000000
+#define SITH_AF_HUMAN                  0x08000000
+#define SITH_AF_FLYERMOVE              0x10000000
+#define SITH_AF_ELECTRICWHIP           0x40000000
+
+/* SithThing.flags2U.flags2: Weapon flags (type == SITH_THING_WEAPON) */
+#define SITH_WF_NOSHOOTERDAMAGE              0x00000001
+#define SITH_WF_FACEHITEXPLODE               0x00000004
+#define SITH_WF_THINGHITEXPLODE              0x00000008
+#define SITH_WF_ATTACHFACE                   0x00000080
+#define SITH_WF_EXPLODE                      0x00000100
+#define SITH_WF_DAMAGEDESTROY                0x00000200
+#define SITH_WF_PROXIMITY                    0x00001000
+#define SITH_WF_INSTANTIMPACT                0x00002000
+#define SITH_WF_DAMAGEDECAY                  0x00004000
+#define SITH_WF_AITARGETNODODGE              0x00020000
+#define SITH_WF_DECAYEMITSOUNDAWARENESSEVENT 0x00040000
+#define SITH_WF_SURFACERICOCHET              0x00080000
+#define SITH_WF_EMITAITARGETEDEVENT          0x00200000
+#define SITH_WF_ACTORKILLDESTROY             0x00400000
+#define SITH_WF_MOPHIABOMB                   0x00800000
+
+/* SithThing.flags2U.explosionFlags: Explosion flags (type == SITH_THING_EXPLOSION) */
+#define SITH_EF_ANIMATESPRITE          0x0001
+#define SITH_EF_BLASTPHASE             0x0002
+#define SITH_EF_RANDOMROLL             0x0020
+#define SITH_EF_NOSHOOTERDAMAGE        0x0040
+#define SITH_EF_UPDATEDEBRISMATERIAL   0x0400
+#define SITH_EF_EXPAND                 0x0800
+#define SITH_EF_FADE                   0x1000
+
+/* SithSurfRec.nrm_idx 14-bit normal table index mask */
+#define SITH_SURF_NRM_IDX_MASK         0x3FFF
+
+/* Canonical Sith AI mode & submode bitflags (SithAIControlBlock.modeU / submodeU) */
+typedef enum eSithAIMode {
+    SITHAI_MODE_MOVING                = 0x01,
+    SITHAI_MODE_ATTACKING             = 0x02,
+    SITHAI_MODE_SEARCHING             = 0x04,
+    SITHAI_MODE_TURNING               = 0x08,
+    SITHAI_MODE_DODGING               = 0x10,
+    SITHAI_MODE_TOUGHSKIN             = 0x20,
+    SITHAI_MODE_NOCHECKFORCLIFF       = 0x40,
+    SITHAI_MODE_LOOKING               = 0x80,
+    SITHAI_MODE_BLOCK                 = 0x100,
+    SITHAI_MODE_ACTIVE                = 0x200,
+    SITHAI_MODE_TARGETVISIBLE         = 0x400,
+    SITHAI_MODE_FLEEING               = 0x800,
+    SITHAI_MODE_SLEEPING              = 0x1000,
+    SITHAI_MODE_DISABLED              = 0x2000,
+    SITHAI_MODE_CIRCLESTRAFING        = 0x4000,
+    SITHAI_MODE_MATCH_GOAL_VEL        = 0x8000,
+    SITHAI_MODE_WANTALLEVENTS         = 0x10000,
+    SITHAI_MODE_LOSTSIGHTOFGOAL       = 0x20000,
+    SITHAI_MODE_INSTINCTUSEWPNTS      = 0x40000,
+    SITHAI_MODE_CHASE_GOAL            = 0x80000,
+    SITHAI_MODE_WALLCRAWLING          = 0x200000,
+    SITHAI_MODE_HUNTING               = 0x800000,
+    SITHAI_MODE_NOCHASING             = 0x2000000,
+    SITHAI_MODE_TRAVERSEWPNTS         = 0x4000000,
+    SITHAI_MODE_ARMOREDSKIN           = 0x8000000,
+    SITHAI_MODE_FLEEINGTOWAYPOINT     = 0x10000000,
+    SITHAI_MODE_IGNORE_AWARENESS_PATH = 0x20000000
+} SithAIMode;
+
+#define SITHAI_SUBMODE_WAIT_ALIGN                0x00000010
+#define SITHAI_SUBMODE_SKIPCHECKFIREFOV          0x00000020
+#define SITHAI_SUBMODE_FIREADDEYEOFFSET          0x00000040
+#define SITHAI_SUBMODE_LOOK_AT_MOVEPOS           0x00000100
+#define SITHAI_SUBMODE_CONTINUOUSMOTION          0x00000200
+#define SITHAI_SUBMODE_HEADTRACK_TARGET          0x00000400
+#define SITHAI_SUBMODE_HEADTRACKINGMOTION        0x00001000
+#define SITHAI_SUBMODE_BODYTRACKINGMOTION        0x00002000
+#define SITHAI_SUBMODE_CONTINUOUSWPNTMOTION      0x00008000
+#define SITHAI_SUBMODE_SEMICONTINUOUSWPNTMOTION  0x00010000
+#define SITHAI_SUBMODE_SEMICONTINUOUSMOTION      0x00020000
+#define SITHAI_SUBMODE_QUICKMODEFADE             0x00040000
+#define SITHAI_SUBMODE_SLOWMODEFADE              0x00080000
+#define SITHAI_SUBMODE_USEMATCHVELOCITY          0x00100000
+#define SITHAI_SUBMODE_SWIMNEARSURFACE           0x00200000
+#define SITHAI_SUBMODE_HALVE_FOLLOW_DIST         0x00400000
+#define SITHAI_SUBMODE_ALLOWSTEPTHING            0x00800000
+#define SITHAI_SUBMODE_SPECIALTURNS              0x01000000
+#define SITHAI_SUBMODE_BACKING_OR_IN_RANGE       0x02000000
+#define SITHAI_SUBMODE_WALLCRAWLLOCKED           0x08000000
 
 #endif /* IJIM_SITH_TYPES_H */

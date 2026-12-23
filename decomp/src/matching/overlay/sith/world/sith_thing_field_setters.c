@@ -337,7 +337,7 @@ u32 sithCogFunctionThing_AttachThingToThingMesh(u32 unusedSenderArg1, u32 attach
      (ownerSectorHandleWord = pOwnerThing->inSector.sectorIndex,
       pSpawnedThing = (SithThing *)sithThing_CreateFromTemplate(pTemplateThingHandle, &pOwnerThing->pos, &pOwnerThing->orient,
                              ownerSectorHandleWord, 0), pSpawnedThing != NULL)) {
-    if (pSpawnedThing->type == 6) {
+    if (pSpawnedThing->type == SITH_THING_EXPLOSION) {
       pSpawnedThing->pParentThing = (u32)pOwnerThing;
     }
     sithThing_SetAttachedJoint(pSpawnedThing, pOwnerThing, attachPayloadForwardWord);
@@ -386,7 +386,7 @@ u8 sithCogFunctionThing_BoardVehicle(u32 unusedSender, SithThing *thing)
   {
     result_flag = 0;
   }
-  else if (thing->type == 10)
+  else if (thing->type == SITH_THING_PLAYER)
   {
     result_flag = sithPlayerControls_TryBoardVehicle(thing, 1, 1);
   }
@@ -424,7 +424,7 @@ f32 sithCogFunctionThing_CheckPathToPoint(s32 unusedSender, u8 rayFlagByteLate, 
     f32 hitDistanceFloat;
 
     if (pThing != NULL) {
-        sithAIUtil_CheckPathToPoint(pThing, pRayOriginVecPtr, (f32)(s32)(((SithThing *)pThing)->movesizeU.movesize) * 0.00024414062f, &hitDistanceFloat, rayHitScratchVec16, rayFlagByteEarly, rayFlagByteLate);
+        sithAIUtil_CheckPathToPoint(pThing, pRayOriginVecPtr, (f32)(s32)(((SithThing *)pThing)->movesizeU.movesize) * F5_INV_FX12_F, &hitDistanceFloat, rayHitScratchVec16, rayFlagByteEarly, rayFlagByteLate);
         return hitDistanceFloat;
     }
     return 0.0f;
@@ -502,13 +502,13 @@ void sithCogFunctionThing_CopyOrientAndPos(s32 unusedArg0, void *dstThingPtrWord
 s32 sithCogFunctionThing_CreateThing(s32 unusedSender, s32 pParentThingAddr, s32 pTemplateThing) {
     s32 pNewThingAddr;
 
-    if ((pParentThingAddr != 0) && (F5_PTR(SithThing, pParentThingAddr)->type != 0)) {
+    if ((pParentThingAddr != 0) && (F5_PTR(SithThing, pParentThingAddr)->type != SITH_THING_FREE)) {
         if ((F5_PTR(SithThing, pParentThingAddr)->inSector.sectorIndex != 0) & (pTemplateThing != 0)) {
             pNewThingAddr = sithThing_CreateThing(pTemplateThing, pParentThingAddr);
             if (pNewThingAddr != 0) {
                 F5_PTR(SithThing, pNewThingAddr)->message_ex_u8 = F5_PTR(SithThing, pParentThingAddr)->message_ex_u8;
                 F5_PTR(SithThing, pNewThingAddr)->treasureId = F5_PTR(SithThing, pParentThingAddr)->treasureId;
-                F5_PTR(SithThing, pNewThingAddr)->moveStatusU.moveStatus = 0;
+                F5_PTR(SithThing, pNewThingAddr)->moveStatusU.moveStatus = SITHPLAYERMOVE_STILL;
                 return (s32)F5_PTR(SithThing, pNewThingAddr)->idx;
             }
         }
@@ -751,7 +751,7 @@ f32 sithCogFunctionThing_GetThingCollideSize(s32 unusedArg0, void *thingPtr) {
     if (thingPtr == NULL) {
         return -1.0f;
     }
-    return (f32)(s32)(((SithThing *)thingPtr)->collide_size_q12) * 0.000244140625f;
+    return (f32)(s32)(((SithThing *)thingPtr)->collide_size_q12) * F5_INV_FX12_F;
 }
 /* --- member 37: sithCogFunctionThing_GetCollideType --- */
 
@@ -824,9 +824,9 @@ f32 sithCogFunctionThing_GetHealth(s32 unusedArg0, void *actorPtr) {
 
 f32 *sithCogFunctionThing_GetThingInsertOffset(s32 unusedArg0, void *thingPtrWord) {
     if ((thingPtrWord != NULL) && ((((SithThing *)thingPtrWord)->aux90U.aux90 & 7) == 1)) {
-        global_vec3_scratch[0] = (f32) F5_PTR(SithThingMeshHeader, ((SithThing *)thingPtrWord)->aux88U.aux88p)->insert_x_q8 * 0.00390625f;
-        global_vec3_scratch[1] = (f32) F5_PTR(SithThingMeshHeader, ((SithThing *)thingPtrWord)->aux88U.aux88p)->vec_y_flags_view.f8_h * 0.00390625f;
-        global_vec3_scratch[2] = (f32) F5_PTR(SithThingMeshHeader, ((SithThing *)thingPtrWord)->aux88U.aux88p)->insert_z_q8 * 0.00390625f;
+        global_vec3_scratch[0] = (f32) F5_PTR(SithThingMeshHeader, ((SithThing *)thingPtrWord)->aux88U.aux88p)->insert_x_q8 * F5_INV_FX8_F;
+        global_vec3_scratch[1] = (f32) F5_PTR(SithThingMeshHeader, ((SithThing *)thingPtrWord)->aux88U.aux88p)->vec_y_flags_view.f8_h * F5_INV_FX8_F;
+        global_vec3_scratch[2] = (f32) F5_PTR(SithThingMeshHeader, ((SithThing *)thingPtrWord)->aux88U.aux88p)->insert_z_q8 * F5_INV_FX8_F;
         return global_vec3_scratch;
     }
     return ((f32 *)(&def_plane_org_x));
@@ -862,9 +862,9 @@ f32 sithCogFunctionThing_GetLifeleft(s32 unusedArg0, void *thingPtr) {
 
 f32 *sithCogFunctionThing_GetThingLight(s32 unusedArg0, void *thingPtrWord) {
     if (thingPtrWord != NULL) {
-        global_vec3_scratch[0] = (f32) ((SithThing *)thingPtrWord)->diff_x * 0.003921569f;
-        global_vec3_scratch[1] = (f32) ((f32) ((SithThing *)thingPtrWord)->diff_y * 0.003921569f);
-        global_vec3_scratch[2] = (f32) ((f32) ((SithThing *)thingPtrWord)->diff_z * 0.003921569f);
+        global_vec3_scratch[0] = (f32) ((SithThing *)thingPtrWord)->diff_x * F5_INV_U8_F;
+        global_vec3_scratch[1] = (f32) ((f32) ((SithThing *)thingPtrWord)->diff_y * F5_INV_U8_F);
+        global_vec3_scratch[2] = (f32) ((f32) ((SithThing *)thingPtrWord)->diff_z * F5_INV_U8_F);
     } else {
         global_vec3_scratch[0] = ((f32 *)(&def_plane_org_x))[0];
         global_vec3_scratch[1] = (f32) ((f32 *)(&def_plane_org_x))[1];
@@ -997,7 +997,7 @@ f32 sithCogFunctionThing_GetThingMoveSize(s32 unusedArg0, void *thingPtr) {
     if (thingPtr == NULL) {
         return -1.0f;
     }
-    return (f32)(s32)(((SithThing *)thingPtr)->movesizeU.movesize) * 0.000244140625f;
+    return (f32)(s32)(((SithThing *)thingPtr)->movesizeU.movesize) * F5_INV_FX12_F;
 }
 
 /* --- member 57: sithCogFunctionThing_GetNodeByName --- */
@@ -1082,7 +1082,7 @@ f32 *sithCogFunctionThing_GetThingRVec(s32 unusedArg0, SithThing *thing) {
 /* --- member 63: sithCogFunctionThing_GetThingRotVel --- */
 
 f32 *sithCogFunctionThing_GetThingRotVel(s32 unusedArg0, void *thingPtrWord) {
-    if ((thingPtrWord != NULL) && (((SithThing *)thingPtrWord)->state_5 == 1)) {
+    if ((thingPtrWord != NULL) && (((SithThing *)thingPtrWord)->state_5 == SITH_MT_PHYSICS)) {
         global_vec3_scratch[0] = ((SithThing *)thingPtrWord)->physAngVel.x;
         global_vec3_scratch[1] = (f32) ((SithThing *)thingPtrWord)->physAngVel.y;
         global_vec3_scratch[2] = (f32) ((SithThing *)thingPtrWord)->physAngVel.z;
@@ -1239,7 +1239,7 @@ void sithCogFunctionThing_HealThing(s32 unusedArg0, f32 timerDeltaFloat, u8 *thi
 
 s32 sithCog_hasThingPhysicsGravity(s32 unusedArg0, void *thingPtr) {
     if ((thingPtr != NULL) && ((((SithThing *)thingPtr)->state_5) == 1)) {
-        return F5_U32_HI16(&((SithThing *)thingPtr)->flags3U.flags3_s) & 1;
+        return F5_U32_HI16(&((SithThing *)thingPtr)->flags3U.flags3_s) & SITH_PF_USEGRAVITY;
     }
     return -1;
 }
@@ -1252,7 +1252,7 @@ s32 sithCogFunctionThing_IsGhostVisible(s32 unusedArg0, f32 coneAngleDeg, u8 *fr
     F5Vec3fPadded deltaVec;
     if ((fromThing != NULL) & (toThing != NULL)) {
         if ((coneAngleDeg > 1.0f) & (coneAngleDeg < 90.0f)) {
-            f32 coneCos = __cosf(coneAngleDeg * 0.017453292f);
+            f32 coneCos = __cosf(coneAngleDeg * F5_DEG2RAD_F);
             deltaVec.x = ((SithThing *)fromThing)->pos.x - ((SithThing *)toThing)->pos.x;
             deltaVec.y = ((SithThing *)fromThing)->pos.y - ((SithThing *)toThing)->pos.y;
             deltaVec.z = ((SithThing *)fromThing)->pos.z - ((SithThing *)toThing)->pos.z;
@@ -1280,13 +1280,13 @@ s32 sithCogFunctionThing_IsThingModelName(s32 unusedArg0, s32 expectedModelType,
 
 s32 thing_has_motion_or_ai_flags(s32 unusedArg0, SithThing *thingPtr) {
     u8 ret = 0;
-    if (thingPtr != 0 && thingPtr->type != 0) {
+    if (thingPtr != 0 && thingPtr->type != SITH_THING_FREE) {
         if (F5_PTR(SithAIControlBlock, thingPtr->pAIControl) != 0) {
-            ret = (F5_PTR(SithAIControlBlock, thingPtr->pAIControl)->modeU.mode & 9) ? 1 : 0;
-        } else if (thingPtr->state_5 == 1) {
+            ret = (F5_PTR(SithAIControlBlock, thingPtr->pAIControl)->modeU.mode & (SITHAI_MODE_MOVING | SITHAI_MODE_TURNING)) ? 1 : 0;
+        } else if (thingPtr->state_5 == SITH_MT_PHYSICS) {
             ret = (thingPtr->physVelX != 0.0f || thingPtr->physVelY != 0.0f || thingPtr->physVelZ != 0.0f ||
                    thingPtr->physAngVel.x != 0.0f || thingPtr->physAngVel.y != 0.0f || thingPtr->physAngVel.z != 0.0f) ? 1 : 0;
-        } else if (thingPtr->state_5 == 2) {
+        } else if (thingPtr->state_5 == SITH_MT_PATH) {
             ret = (thingPtr->motionFlags & 3) ? 1 : 0;
         }
     }
@@ -1306,7 +1306,7 @@ s32 sithCog_isThingSelectedTarget(s32 unusedArg0, void *thingPtr) {
 
 void sithCogFunctionThing_JumpToFrame(s32 unusedArg0, s32 sectorPtr, s32 entryIndex, SithThing *thingPtr) {
     if ((thingPtr != 0) & (sectorPtr != 0)) {
-        if (thingPtr->state_5 == 2 && entryIndex < (u32)thingPtr->numEntries) {
+        if (thingPtr->state_5 == SITH_MT_PATH && entryIndex < (u32)thingPtr->numEntries) {
             if (thingPtr->inSector.sectorIndex != 0 && sectorPtr != thingPtr->inSector.sectorIndex) {
                 sithThing_ExitSector(thingPtr);
             }
@@ -1458,7 +1458,7 @@ s32 sithCogFunctionThing_PlayKeyEx(s32 followerRec, u8 linkFlag, s32 trackArg2, 
             slot_scale_stage_cell = 0.0f;
             slotIndex = sithPuppet_PlayKey(puppetSub, F5_PTR(void, trackKey), trackArg4, trackArg3, trackArg2, 0);
             if (slotIndex >= 0) {
-                if (F5_PTR(SithThing, ownerThing)->state_5 == 2) {
+                if (F5_PTR(SithThing, ownerThing)->state_5 == SITH_MT_PATH) {
                     if (F5_PTR(SithThing, ownerThing)->motionFlags != 0) {
                         sithPathMove_Finish(F5_PTR(void, ownerThing));
                     }
@@ -1522,7 +1522,7 @@ void sithCogFunctionThing_ResetThing(u32 cb_ctx, SithThing *rec)
   if ((rec != NULL) && (rec->puppetEntriesU.stop_key_s32 != 0)) {
     sithPhysics_ResetThingMovement(rec);
     sithPuppet_RemoveAllTracks(rec);
-    rec->moveStatusU.moveStatus = 0;
+    rec->moveStatusU.moveStatus = SITHPLAYERMOVE_STILL;
   }
 }
 
@@ -1560,13 +1560,13 @@ s32 sithCogFunctionThing_ResumeKey(s32 unusedArg0, s32 slotIndexValue, void *pup
 
 void sithCogFunctionThing_Rotate(s32 unusedArg0, f32 speedScale, u32 axisIndex, f32 axisAmount, u8 *actorPtr) {
     F5Vec3fPadded insertPos, relPos, axisVec;
-    if (actorPtr != NULL && ((SithThing *)actorPtr)->state_5 == 2 && axisIndex < 3) {
+    if (actorPtr != NULL && ((SithThing *)actorPtr)->state_5 == SITH_MT_PATH && axisIndex < 3) {
         if ((axisAmount != 0.0f) & (speedScale != 0.0f)) {
             u8 *insertRecPtr = F5_PTR(u8, ((SithThing *)actorPtr)->aux88U.aux88p);
             if (insertRecPtr != NULL) {
-                insertPos.x = (f32)((SithThingAuxPosS16 *)insertRecPtr)->insert_pos_x * 0.00390625f;
-                insertPos.y = (f32)((SithThingAuxPosS16 *)insertRecPtr)->insert_pos_y * 0.00390625f;
-                insertPos.z = (f32)((SithThingAuxPosS16 *)insertRecPtr)->insert_pos_z * 0.00390625f;
+                insertPos.x = (f32)((SithThingAuxPosS16 *)insertRecPtr)->insert_pos_x * F5_INV_FX8_F;
+                insertPos.y = (f32)((SithThingAuxPosS16 *)insertRecPtr)->insert_pos_y * F5_INV_FX8_F;
+                insertPos.z = (f32)((SithThingAuxPosS16 *)insertRecPtr)->insert_pos_z * F5_INV_FX8_F;
             } else {
                 insertPos.z = 0.0f; insertPos.y = 0.0f; insertPos.x = 0.0f;
             }
@@ -1597,7 +1597,7 @@ void sithCogFunctionThing_RotatePivotImpl(s32 unusedSender, f32 moveGainFloat, u
     if (moveGainFloat == 0.0f) {
         moveGainFloat = 1.0f;
     }
-    if (pActorThing != 0 && pActorThing->state_5 == 2 && waypointIndex < (u32)(s32)pActorThing->numEntries) {
+    if (pActorThing != 0 && pActorThing->state_5 == SITH_MT_PATH && waypointIndex < (u32)(s32)pActorThing->numEntries) {
         if (moveGainFloat > 0.0f) {
             Waypoint *pWaypointEntry = &((Waypoint *)pActorThing->flags3U.flags3)[waypointIndex];
             sithPathMove_StartMoveToPos(pActorThing, pWaypointEntry->pos, pWaypointEntry->dir, moveGainFloat);
@@ -1613,7 +1613,7 @@ void sithCogFunctionThing_RotatePivotImpl(s32 unusedSender, f32 moveGainFloat, u
 /* --- member 96: sithCogFunctionThing_RotateToPYR --- */
 
 void sithCogFunctionThing_RotateToPYR(u32 unusedArg1, f32 gated_float, void *forwarded_arg, SithThing *obj) {
-    if ((obj != NULL) && (obj->state_5 == 2) && (0.0f < gated_float)) {
+    if ((obj != NULL) && (obj->state_5 == SITH_MT_PATH) && (0.0f < gated_float)) {
         sithPathMove_RotateToPYR(obj, forwarded_arg, gated_float);
     }
 }
@@ -1714,7 +1714,7 @@ void sithCogFunctionThing_SetHeadPYR(s32 unusedArg0, f32 *headAnglesPtr, SithThi
     if (actor != NULL) {
         t = actor->type;
         if ((t == 2) || (t == 0xA)) {
-            if (actor->flags2U.flags2_s & 1) {
+            if (actor->flags2U.flags2_s & SITH_AF_CANROTATEHEAD) {
                 sub = (SithActorSub *)&actor->flags2U;
                 v = headAnglesPtr[0];
                 if (v < (f32)sub->headPitchMin) {
@@ -1755,9 +1755,9 @@ void sithCogFunctionThing_SetHealth(s32 unusedArg0, f32 floatValue108, void *act
 f32 *sithCogFunctionThing_SetThingInsertOffset(s32 unusedArg0, f32 *floatVecPtr, SithThing *thingPtrArg) {
     if (thingPtrArg != 0 && (thingPtrArg->aux90U.aux90 & 7) == 1) {
         f32 x, y, z;
-        global_vec3_scratch[0] = (f32)F5_PTR(SithThingAuxPosS16, thingPtrArg->aux88U.aux88p)->insert_pos_x * 0.00390625f;
-        global_vec3_scratch[1] = (f32)F5_PTR(SithThingAuxPosS16, thingPtrArg->aux88U.aux88p)->insert_pos_y * 0.00390625f;
-        global_vec3_scratch[2] = (f32)F5_PTR(SithThingAuxPosS16, thingPtrArg->aux88U.aux88p)->insert_pos_z * 0.00390625f;
+        global_vec3_scratch[0] = (f32)F5_PTR(SithThingAuxPosS16, thingPtrArg->aux88U.aux88p)->insert_pos_x * F5_INV_FX8_F;
+        global_vec3_scratch[1] = (f32)F5_PTR(SithThingAuxPosS16, thingPtrArg->aux88U.aux88p)->insert_pos_y * F5_INV_FX8_F;
+        global_vec3_scratch[2] = (f32)F5_PTR(SithThingAuxPosS16, thingPtrArg->aux88U.aux88p)->insert_pos_z * F5_INV_FX8_F;
         x = floatVecPtr[0] * 256.0f;
         y = floatVecPtr[1] * 256.0f;
         z = floatVecPtr[2] * 256.0f;
@@ -1915,8 +1915,8 @@ apply_pos:
             ((SithThing *)pThing)->pos.y = ((rdVector3 *)pThingPosVec)->y;
             ((SithThing *)pThing)->pos.z = ((rdVector3 *)pThingPosVec)->z;
             sithThing_SetSector(pThing, ((u32)resolvedSectorHandleWord), 0);
-            if (((SithThing *)pThing)->state_5 == 1) {
-                if (((SithThing *)pThing)->flags3U.flags3_s & 0x40) {
+            if (((SithThing *)pThing)->state_5 == SITH_MT_PHYSICS) {
+                if (((SithThing *)pThing)->flags3U.flags3_s & SITH_PF_FLOORSTICK) {
                     sithPhysics_FindFloor(pThing, 1);
                 }
             }
@@ -1970,7 +1970,7 @@ f32 sithCogFunctionThing_SetPuppetModeFPS(s32 unusedSender, f32 puppetCellByteVa
 /* --- member 125: sithCogFunctionThing_SetThingRotVel --- */
 
 void sithCogFunctionThing_SetThingRotVel(s32 unusedArg0, rdVector3 *srcVec, SithThing *thing) {
-    if ((thing != NULL) && (thing->state_5 == 1)) {
+    if ((thing != NULL) && (thing->state_5 == SITH_MT_PHYSICS)) {
         thing->physAngVel.x = srcVec->x;
         thing->physAngVel.y = srcVec->y;
         thing->physAngVel.z = srcVec->z;
@@ -2072,7 +2072,7 @@ void sithCogFunctionThing_SetThingUserData(s32 unusedArg0, f32 value_f32, void *
 /* --- member 133: sithCogFunctionThing_SetThingVel --- */
 
 void sithCogFunctionThing_SetThingVel(s32 unusedArg0, rdVector3 *srcVec, SithThing *thing) {
-    if ((thing != NULL) && (thing->state_5 == 1)) {
+    if ((thing != NULL) && (thing->state_5 == SITH_MT_PHYSICS)) {
         thing->physVelX = srcVec->x;
         thing->physVelY = srcVec->y;
         thing->physVelZ = srcVec->z;
@@ -2187,7 +2187,7 @@ void sithCogFunctionThing_WaitForAnimStop(SithCogWaitRecord *waitRec, u32 record
 /* --- member 142: sithCogFunctionThing_WaitForStop --- */
 
 void sithCogFunctionThing_WaitForStop(void *dstRecordPtr, void *pathThingPtr) {
-    if ((pathThingPtr != NULL) && (((SithThing *)pathThingPtr)->state_5 == 2) && (((SithThing *)pathThingPtr)->motionFlags & 3)) {
+    if ((pathThingPtr != NULL) && (((SithThing *)pathThingPtr)->state_5 == SITH_MT_PATH) && (((SithThing *)pathThingPtr)->motionFlags & 3)) {
         ((SithCogWaitRecord *)dstRecordPtr)->wait_mode = 4;
         ((SithCogWaitRecord *)dstRecordPtr)->target_ptr = (s32)pathThingPtr;
     }

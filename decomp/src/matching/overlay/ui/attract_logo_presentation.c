@@ -279,7 +279,7 @@ void present_lucasarts_logo(void)
       audio_seq_play( (void *)ctx_queue_slot_ptr, 1, 0x46);
       musicStarted = 1;
     }
-    if (((input_pressed_buttons(0) & 0x9000) && (canSkipFlag != 0)) && (time_accum_f > (-0.7f)))
+    if (((input_pressed_buttons(0) & (A_BUTTON | START_BUTTON)) && (canSkipFlag != 0)) && (time_accum_f > (-0.7f)))
     {
       skipRequested = 1;
     }
@@ -1042,7 +1042,7 @@ void attract_backdrop_flares_update(F5_PTR_CELL(SpliceNode) *head, SpliceNode *n
 
     t = (time_accum_f - 7.5f) * 1.2f;
     if (t > 0.0f && t < 1.0f) {
-        sin_v = math_sin(t * 3.1415927f);
+        sin_v = math_sin(t * F5_PI_F);
         s = sin_v * 0.9f + 0.05f;
         mtx = node_a->mtx;
         matrix_scale_init(mtx, s, s, s);
@@ -1061,7 +1061,7 @@ void attract_backdrop_flares_update(F5_PTR_CELL(SpliceNode) *head, SpliceNode *n
     }
     t = (time_accum_f - 20.0f) * 1.1f;
     if (t > 0.0f && t < 1.0f) {
-        sin_v = math_sin(t * 3.1415927f);
+        sin_v = math_sin(t * F5_PI_F);
         s = sin_v * 0.75f + 0.05f;
         mtx = node_b->mtx;
         matrix_scale_init(mtx, s, s, s);
