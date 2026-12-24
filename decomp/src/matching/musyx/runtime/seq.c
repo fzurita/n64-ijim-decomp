@@ -1004,7 +1004,15 @@ void seqCrossFade(SND_CROSSFADE *ci, u32 *new_seqId, u8 irq_call) {
     msx_seq_instances[seqId].syncCrossU.flat.syncActive = 1;
     msx_seq_instances[seqId].syncCrossU.flat.syncSeqIdPtr = (u32)(new_seqId);
     msx_seq_instances[seqId].syncCrossU.syncCrossInfo.flags &= ~4;
+#ifdef PC_PORT
+    /* On N64 writing *new_seqId when new_seqId == NULL hits RDRAM physical 0; on x86-64
+     * it SIGSEGVs (line 1029 below already checks new_seqId == NULL). */
+    if (new_seqId != NULL) {
+      *new_seqId = ci->seqId1 | 0x80000000;
+    }
+#else
     *new_seqId = ci->seqId1 | 0x80000000;
+#endif
     return;
   }
 

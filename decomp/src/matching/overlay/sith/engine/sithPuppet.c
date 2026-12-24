@@ -650,6 +650,18 @@ f32 sithPuppet_UpdateThingMove(SithThing *actor, s32 callbackArgWord) {
     case SITHPLAYERMOVE_SWIMIDLE:
         {
         SithPuppetFlagWord *p24 = F5_PTR(SithPuppetFlagWord, actor->inSector.pInSector);
+#ifdef PC_PORT
+        /* On N64 dereferencing NULL p24 or pSubE0 silently reads RDRAM physical 0;
+         * on x86-64 it SIGSEGVs (line below already checks p24 != NULL). */
+        if (p24 == NULL || F5_BE_U32_HI16_MASK(p24->w, 0x0102U) != F5_BE_U32_HI16_CONST(0x0002U)) {
+            flag_s2 = 1;
+        }
+        if (p24 != NULL) {
+            if ((((p24->h.hi >> 1) & 1) | flag_s2) && actor->pSubE0 != 0 && F5_PTR(ActorInfo, actor->pSubE0)->moveMode != 1) {
+                sithPuppet_SetArmedMode(actor, 1);
+            }
+        }
+#else
         if (F5_BE_U32_HI16_MASK(p24->w, 0x0102U) != F5_BE_U32_HI16_CONST(0x0002U)) {
             flag_s2 = 1;
         }
@@ -658,6 +670,7 @@ f32 sithPuppet_UpdateThingMove(SithThing *actor, s32 callbackArgWord) {
                 sithPuppet_SetArmedMode(actor, 1);
             }
         }
+#endif
         if (moveModeCode == 1) {
             if (!(actor->flags3U.flags3 & SITH_PF_ONWATERSURFACE)) {
                 if (moveSpeed < 0.0f) {
@@ -743,10 +756,18 @@ s8 sithPuppet_PlayMode(SithThing *pActor, s32 modeIdWord, s32 eventArgWord, f32 
                 if (fadeTimeFloat == 0.0f) {
                     sithPuppet_StopKey(F5_PTR(SithPuppetActivatePool, pActor->puppetEntriesU.pool7850_array), idx, 0.0f);
                 }
+#ifdef PC_PORT
+            /* On N64 reading NULL pAIControl silently reads RDRAM physical 0; on x86-64 it faults. */
+            } else if (pActor->controlType == SITH_CT_AI && pActor->pAIControl != 0 && (F5_PTR(SithPuppetActorFlagRec, pActor->pAIControl)->flags_s32 & 0x40000)) {
+                sithPuppet_StopKey(F5_PTR(SithPuppetActivatePool, pActor->puppetEntriesU.pool7850_array), idx, 0.005f);
+            } else if (pActor->controlType == SITH_CT_AI && pActor->pAIControl != 0 && (F5_PTR(SithPuppetActorFlagRec, pActor->pAIControl)->flags_s32 & 0x80000)) {
+                sithPuppet_StopKey(F5_PTR(SithPuppetActivatePool, pActor->puppetEntriesU.pool7850_array), idx, 0.25f);
+#else
             } else if (pActor->controlType == SITH_CT_AI && (F5_PTR(SithPuppetActorFlagRec, pActor->pAIControl)->flags_s32 & 0x40000)) {
                 sithPuppet_StopKey(F5_PTR(SithPuppetActivatePool, pActor->puppetEntriesU.pool7850_array), idx, 0.005f);
             } else if (pActor->controlType == SITH_CT_AI && (F5_PTR(SithPuppetActorFlagRec, pActor->pAIControl)->flags_s32 & 0x80000)) {
                 sithPuppet_StopKey(F5_PTR(SithPuppetActivatePool, pActor->puppetEntriesU.pool7850_array), idx, 0.25f);
+#endif
             } else {
                 f32 v = fadeTimeFloat;
                 if (fadeTimeFloat < 0.0f) {
@@ -758,7 +779,14 @@ s8 sithPuppet_PlayMode(SithThing *pActor, s32 modeIdWord, s32 eventArgWord, f32 
     }
     if (val2 == 0 && modeIdWord != 0) {
         s32 ret = sithPuppet_PlayForceMoveMode(pActor, modeIdWord, eventArgWord, fadeTimeFloat);
+#ifdef PC_PORT
+        /* On N64 writing to NULL pSubE0 hits RDRAM physical 0; on x86-64 it faults. */
+        if (pActor->pSubE0 != 0) {
+            F5_PTR(SithPuppetSubSlot, pActor->pSubE0)->cur_track_slot = ret;
+        }
+#else
         F5_PTR(SithPuppetSubSlot, pActor->pSubE0)->cur_track_slot = ret;
+#endif
         idx = ret;
         if (idx != -1 && idx != -0x63) {
             if (F5_PTR(SithPuppetActivatePool, pActor->puppetEntriesU.pool7850_array)->slots[idx].flags & 0x400) {
@@ -771,9 +799,16 @@ s8 sithPuppet_PlayMode(SithThing *pActor, s32 modeIdWord, s32 eventArgWord, f32 
                 if (pActor->controlType != SITH_CT_AI) {
                     return idx;
                 }
+#ifdef PC_PORT
+                /* On N64 reading NULL pAIControl reads RDRAM physical 0; on x86-64 it faults. */
+                if (pActor->pAIControl == 0 || !(F5_PTR(SithPuppetActorFlagRec, pActor->pAIControl)->flags_s32 & 0x80000)) {
+                    return idx;
+                }
+#else
                 if (!(F5_PTR(SithPuppetActorFlagRec, pActor->pAIControl)->flags_s32 & 0x80000)) {
                     return idx;
                 }
+#endif
                 anim_slot_timed_progress_advance(F5_PTR(SithPuppetActivatePool, pActor->puppetEntriesU.pool7850_array), idx, 0.25f);
             }
         }
@@ -793,7 +828,12 @@ s32 sithPuppet_PlayForceMoveMode(SithThing *pActor, s32 eventSlotIdWord, s32 key
     u32 val3;
     u8 flags;
     s32 slot;
+#ifdef PC_PORT
+    /* On N64 reading NULL pSubE0 silently reads RDRAM physical 0; on x86-64 it SIGSEGVs. */
+    if (dc == 0 || pActor->pSubE0 == 0 || eventSlotIdWord < 0 || eventSlotIdWord >= 0x54) {
+#else
     if (dc == 0 || eventSlotIdWord < 0 || eventSlotIdWord >= 0x54) {
+#endif
         return -1;
     }
     {
@@ -1206,7 +1246,13 @@ void sithPuppet_DefaultCallback(SithThing *pPuppetThing, s32 track, s32 markerTy
                 if (p24 != NULL && F5_BE_U32_HI16_MASK(p24->w, 0x0102U)) {
                     SithPuppetSubSlot *pe0 = F5_PTR(SithPuppetSubSlot, pPuppetThing->pSubE0);
                     pPuppetThing->moveStatusU.moveStatus = SITHPLAYERMOVE_SWIMIDLE;
+#ifdef PC_PORT
+                    /* On N64 reading pe0->byte_val_word when pe0 == NULL reads RDRAM physical 0;
+                     * on x86-64 it faults (2 lines below already checks pe0 != NULL). */
+                    if (pe0 != NULL && pe0->byte_val_word != 1) {
+#else
                     if (pe0->byte_val_word != 1) {
+#endif
                         if (pPuppetThing->pAnimTable != 0) {
                             if (pe0 != NULL) {
                                 pe0->byte_val_word = 1;
@@ -1389,7 +1435,13 @@ void sithPuppet_DefaultCallback(SithThing *pPuppetThing, s32 track, s32 markerTy
             }
             break;
         default:
+#ifdef PC_PORT
+            /* On N64 writing NULL pAIControl hits RDRAM physical 0; on x86-64 it faults
+             * (RDKEYMARKER_ATTACK right below already checks pAIControl != NULL). */
+            if (pPuppetThing->controlType == SITH_CT_AI && pPuppetThing->pAIControl != 0) {
+#else
             if (pPuppetThing->controlType == SITH_CT_AI) {
+#endif
                 F5_PTR(SithAIControlBlock, pPuppetThing->pAIControl)->modeU.mode_s |= SITHAI_MODE_MOVING;
             }
             break;
@@ -1398,7 +1450,13 @@ void sithPuppet_DefaultCallback(SithThing *pPuppetThing, s32 track, s32 markerTy
     case RDKEYMARKER_JUMPUP:
         if (pPuppetThing->attachFlags != 0) {
             sithPlayerActions_ClimbMove(pPuppetThing, 2.0f, 0);
+#ifdef PC_PORT
+            /* On N64 writing NULL pAIControl hits RDRAM physical 0; on x86-64 it faults
+             * (RDKEYMARKER_ATTACK right below already checks pAIControl != NULL). */
+            if (pPuppetThing->controlType == SITH_CT_AI && pPuppetThing->pAIControl != 0) {
+#else
             if (pPuppetThing->controlType == SITH_CT_AI) {
+#endif
                 F5_PTR(SithAIControlBlock, pPuppetThing->pAIControl)->modeU.mode_s |= SITHAI_MODE_MOVING;
             }
         }
@@ -1494,6 +1552,12 @@ s32 sithPuppet_SynchMode(SithThing *ctx, s32 src_id, s32 dst_id, f32 syncArg4, u
 
     new_slot = -1;
     if (src_id > 0) {
+#ifdef PC_PORT
+        /* On N64 reading NULL pSubE0 silently reads RDRAM physical 0; on x86-64 it faults. */
+        if (ctx->pSubE0 == 0) {
+            return new_slot;
+        }
+#endif
         if (src_id > 0x53) {
             return new_slot;
         }
@@ -1552,7 +1616,14 @@ void sithPuppet_New(void *pThing) {
     pNewSubblock = heap_alloc(0xC, 0);
     ((SithThing *)pThing)->pSubE0 = (u32)pNewSubblock;
     mem_zero_dcache(pNewSubblock, 0xC);
+#ifdef PC_PORT
+    /* On N64 spawning a puppet with pInSector == 0 reads RDRAM physical 0; on x86-64 it faults. */
+    surfaceFlagsWord = (((SithThing *)pThing)->inSector.pInSector != 0)
+        ? F5_PTR(SithSectorRec, ((SithThing *)pThing)->inSector.pInSector)->flags
+        : 0U;
+#else
     surfaceFlagsWord = F5_PTR(SithSectorRec, ((SithThing *)pThing)->inSector.pInSector)->flags;
+#endif
     if ((surfaceFlagsWord & 2) || ((surfaceFlagsWord & 0x100) && (((SithThing *)pThing)->type == SITH_THING_PLAYER))) {
         F5_PTR(SithPuppetSubSlot, ((SithThing *)pThing)->pSubE0)->byte_val_word = 1;
         return;
@@ -1619,6 +1690,12 @@ void sithPuppet_StopFridgetTrack(s32 pThingAddr) {
     void *pSubblockE0Again;
 
     pSubblockE0 = F5_PTR(void, F5_PTR(SithThing, pThingAddr)->pSubE0);
+#ifdef PC_PORT
+    /* On N64 accessing NULL pSubE0 silently hits RDRAM physical 0; on x86-64 it faults. */
+    if (pSubblockE0 == NULL) {
+        return;
+    }
+#endif
     ((SithPuppetSubSlot *)pSubblockE0)->flags_u16 &= 0x8000;
     if ((F5_PTR(SithThing, pThingAddr)->controlType != SITH_CT_AI) || (pAiSubBlock = F5_PTR(void, F5_PTR(SithThing, pThingAddr)->pAIControl), (pAiSubBlock == NULL)) || !(((SithAIControlBlock *)pAiSubBlock)->modeU.mode_s & SITHAI_MODE_BLOCK)) {
         pSubblockE0Again = F5_PTR(void, F5_PTR(SithThing, pThingAddr)->pSubE0);
@@ -1637,7 +1714,13 @@ void sithPuppet_StopFridgetTrackTail(void) {
 
 void write_puppet_state_mode_byte_and_frame_short_from_value(SithThing *actor_ptr, int coord_value)
 {
+#ifdef PC_PORT
+  /* On N64 writing NULL pSubE0 silently hits RDRAM physical 0; on x86-64 it faults
+   * (sibling sithPuppet_SetArmedMode already guards pSubE0 != NULL). */
+  if (actor_ptr->pAnimTable != 0 && actor_ptr->pSubE0 != 0)
+#else
   if (actor_ptr->pAnimTable != 0)
+#endif
   {
     F5_PTR(SithPuppetSubSlot, actor_ptr->pSubE0)->puppet_subrecord_ptr_byte = (u8) coord_value;
     F5_PTR(SithPuppetSubSlot, actor_ptr->pSubE0)->scaled_address_s16 = coord_value + (F5_PTR(SithPuppetSubSlot, actor_ptr->pSubE0)->byte_val_word * 8);
@@ -1663,7 +1746,12 @@ void sithPuppet_ClearMode(SithThing *puppetRecPtr, s32 expectedChannelId, f32 ch
     SithPuppetSubSlot *e0 = F5_PTR(SithPuppetSubSlot, puppetRecPtr->pSubE0);
     s32 idx;
     SithThing *sub;
+#ifdef PC_PORT
+    /* On N64 reading NULL pSubE0 silently reads RDRAM physical 0; on x86-64 it faults. */
+    if (e0 == NULL || e0->event_slot_id_word != expectedChannelId) {
+#else
     if (e0->event_slot_id_word != expectedChannelId) {
+#endif
         return;
     }
     idx = e0->cur_track_slot;

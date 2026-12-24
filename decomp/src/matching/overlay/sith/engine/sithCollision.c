@@ -2022,6 +2022,13 @@ void *sithCollision_FindSectorInRadiusByTrace(SithSectorRec *pRenderCtx, rdVecto
     f32 deltaVecArr[15];
     Rs3dDrawSlot *claim;
 
+#ifdef PC_PORT
+    /* On N64 a NULL starting sector silently reads RDRAM physical 0; on x86-64 it faults
+     * (sibling sithCollision_SearchForCollisions already returns 0 on NULL sector). */
+    if (pRenderCtx == NULL) {
+        return NULL;
+    }
+#endif
     if (pRenderCtx->flags & SITH_SECTOR_HASCOLLIDEBOX) {
         f32 valF = radiusFloat + 0.001f;
         f32 valF2 = pToVec->z;
@@ -2129,6 +2136,12 @@ u32 sithCollision_FindSectorAtThing(s32 boxPtrWord, s32 posPtrWord, s32 pBoxVec,
     f32 expandMarginFloat;
     f32 boxPosXFloat;
 
+#ifdef PC_PORT
+    /* On N64 a NULL starting sector silently reads RDRAM physical 0; on x86-64 it faults. */
+    if (box == NULL) {
+        return 0;
+    }
+#endif
     if (box->flags & SITH_SECTOR_HASCOLLIDEBOX) {
         expandMarginFloat = marginFloat + 0.001f;
         boxPosZFloat = boxVec->z;

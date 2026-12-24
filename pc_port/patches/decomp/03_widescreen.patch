@@ -1,6 +1,22 @@
 --- a/overlay/world/sector_frustum_dl.c
 +++ b/overlay/world/sector_frustum_dl.c
-@@ -582,7 +582,7 @@
+@@ -289,6 +289,15 @@
+                 break;
+             }
+         }
++        if (bit >= 0x180U) {
++            if (i == 1) {
++                mgr->mask_words[slots[0] >> 5] &= ~(1U << (slots[0] & 0x1F));
++                mgr->free_cnt++;
++            }
++            heap_free(info);
++            heap_free((void *)g_mesh_vtx_color_uv_buf);
++            return 0;
++        }
+         slots[i] = (u16)bit;
+         mgr->mask_words[bit >> 5] |= 1 << (bit & 0x1F);
+         mgr->free_cnt--;
+@@ -597,7 +606,7 @@
    {
      s32 h = (canvas_display_mode_cfg_block.screenH + canvas_display_mode_cfg_block.padTop) + canvas_display_mode_cfg_block.padBot;
      s32 num = cam->viewH * canvas_display_mode_cfg_block.screenW;
@@ -9,9 +25,80 @@
    }
    curSlot = 0x40;
    g_sector_queue_slot_mask = 0ULL;
+@@ -656,7 +665,7 @@
+       FrustumRectF *r;
+       if (g_sector_visible_bitset[((u32) curSec) >> 5] & (1 << (curSec & 0x1F)))
+       {
+-        r = &sithRender_aSectorClipRects[sector_resolution_table_fourth[curSec]];
++        r = &F5_PTR(FrustumRectF, 0x42000000U)[sector_resolution_table_fourth[curSec]];
+         if (curX0 < r->xMin)
+         {
+           r->xMin = curX0;
+@@ -674,9 +683,9 @@
+           r->yMax = curY1;
+         }
+       }
+-      else
++      else if (seenCnt < 2304)
+       {
+-        r = &sithRender_aSectorClipRects[seenCnt];
++        r = &F5_PTR(FrustumRectF, 0x42000000U)[seenCnt];
+         sector_resolution_table_fourth[curSec] = (u16) seenCnt;
+         seenCnt++;
+         g_sector_visible_bitset[((u32) curSec) >> 5] |= 1 << (curSec & 0x1F);
+@@ -777,7 +786,7 @@
+               link->col = obj->col;
+               link->flags = obj->flags;
+               link->alpha = obj->alpha;
+-              link->order = (s8) (orderCnt++);
++              link->order = (s8) ((orderCnt < 63) ? (orderCnt++) : 63);
+               link->rect = (u32)r;
+               link->next = (u32)(*headPtr);
+               *headPtr = (F5Ptr32)(u32)link;
+@@ -925,6 +934,14 @@
+                     else
+                     {
+                       slot = sector_queue_slot_alloc();
++                      if (slot >= 64 || qCnt >= 64)
++                      {
++                        if (slot < 64)
++                        {
++                          sector_queue_slot_remove(slot);
++                        }
++                        continue;
++                      }
+                       sector_resolution_table_third[nextSec] = (u8) (slot + 1);
+                       sec = &F5_PTR(Rs3dSector, ctx->sectors)[nextSec];
+                       g_sector_portal_queue[qCnt++] = (nextSec << 16) | slot;
+@@ -979,13 +996,21 @@
+     {
+       camOut->skyMin = (s32) ((2.0f * skyBox->xMin) - 1.35f);
+       camOut->skyMax = (s32) ((2.0f * skyBox->xMax) + 1.35f);
+-      if (camOut->skyMin < (-2))
++      if (pc_widescreen_enabled())
+       {
+-        camOut->skyMin = -2;
++        camOut->skyMin = -4;
++        camOut->skyMax = 3;
+       }
+-      if (camOut->skyMax >= 3)
++      else
+       {
+-        camOut->skyMax = 2;
++        if (camOut->skyMin < (-2))
++        {
++          camOut->skyMin = -2;
++        }
++        if (camOut->skyMax >= 3)
++        {
++          camOut->skyMax = 2;
++        }
+       }
+     }
+     if (mflags & 2)
 --- a/overlay/ui/hud_value_health_render.c
 +++ b/overlay/ui/hud_value_health_render.c
-@@ -1282,7 +1282,7 @@
+@@ -1298,7 +1298,7 @@
  
    s = &obj->c_memcpy_rs3d_lo_slot3_c_sprite_tex_obj_buil;
    obj->item_icon_tex_ids[0] = 0xFFFF;
@@ -20,7 +107,7 @@
    obj->active_icon_tex_ids[0] = 0xFFFF;
    s->w = 3;
    s->h = 1;
-@@ -1556,6 +1556,11 @@
+@@ -1572,6 +1572,11 @@
              sprintf(buf, "%ld", val);
              text_string_layout_build(buf, x, y, pHudCtx->glyph_ctx, F5_PTR(Rs3dStrNode, pHudCtx->str_node), 1);
              node = F5_PTR(Rs3dStrNode, pHudCtx->str_node);
@@ -32,7 +119,7 @@
              node->a = alpha;
              if (alpha & 0xFF) {
                  s32 c = (s32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
-@@ -1793,7 +1798,7 @@
+@@ -1809,7 +1814,7 @@
      s->h = 1;
      s->tex_ids = (u32)(&pHudObj->tex_hr);
      s->coords = (u32)(&pHudObj->layer_coords[0]);
@@ -41,7 +128,7 @@
      s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * -0.366f;
      s->scale_x = (f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f;
      s->scale_y = (f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f;
-@@ -1811,7 +1816,7 @@
+@@ -1827,7 +1832,7 @@
      s->w = 1;
      s->tex_ids = (u32)(&pHudObj->tex_hm);
      s->coords = (u32)(&pHudObj->layer_coords[4]);
@@ -50,7 +137,7 @@
      s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * -0.366f;
      s->scale_x = ((f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f) * 1.46f;
      s->scale_y = ((f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f) * 1.46f;
-@@ -1837,7 +1842,7 @@
+@@ -1853,7 +1858,7 @@
      s->h = 1;
      s->tex_ids = (u32)(&pHudObj->tex_hb);
      s->coords = (u32)(&pHudObj->layer_coords[6]);
@@ -59,7 +146,7 @@
      s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.366f;
      s->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f;
      s->scale_x = (f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f;
-@@ -1845,7 +1850,7 @@
+@@ -1861,7 +1866,7 @@
  
      s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[4]);
      c_memcpy(s, hudTexSlot1, 0x3C);
@@ -68,7 +155,7 @@
      s->tex_ids = (u32)((s16 *)&pHudObj->endur_tex);
      s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.3645f;
      s->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.3649f;
-@@ -1854,7 +1859,7 @@
+@@ -1870,7 +1875,7 @@
  
      s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[5]);
      c_memcpy(s, hudTexSlot0, 0x3C);
@@ -77,14 +164,15 @@
      s->tex_ids = (u32)(&pHudObj->tex_ha);
      s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.366f;
  
-@@ -2232,5 +2237,6 @@
+@@ -2247,6 +2252,7 @@
+                         a = 0xFF;
                      }
                      node = F5_PTR(Rs3dPickupCountNode, pPickupCtx->pickup_node);
 +                    node->flags |= 0x40000000U;
                      node->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.268f;
                      node->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * (0.723f - pPickupCtx->text_t * 0.04f);
                      node->r = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
-@@ -2251,16 +2257,16 @@
+@@ -2267,7 +2273,7 @@
              matrix_scale_init(mat, sc, sc, sc);
              sincos_rotate_buffer_scaled(mat, 90.0f);
              rot_matrix_angle_neg_call(mat, 180.0f);
@@ -93,8 +181,7 @@
              dl_instance_set_alpha(inst, (s32)(pPickupCtx->inst_t * 255.0f));
              {
                  F5_PTR_CELL(InGameHudCtx) *node = (F5_PTR_CELL(InGameHudCtx) *)F5_PTR(u8, inst->node84_or_entry84_array_ptr);
-                 F5_PTR_STORE(node, InGameHudCtx, (F5_PTR_LOAD(&pNodeList->fade_alpha, InGameHudCtx)));
-                 F5_PTR_STORE(&pNodeList->fade_alpha, InGameHudCtx, (InGameHudCtx *)node);
+@@ -2276,7 +2282,7 @@
              }
              sub = pPickupCtx->cap_slot;
              sub[0xB] = 0x81;
@@ -103,3 +190,127 @@
              dl_append_rect_arg_a_set(0);
              dl_append_rect_arg_b_set(1);
              dl_clear_pass_enable_set(1);
+--- a/overlay/sith/world/sithThingSlot.c
++++ b/overlay/sith/world/sithThingSlot.c
+@@ -142,7 +142,7 @@
+             }
+         }
+         if (mask & (1 << bit)) {
+-            Vec4 *v = &sithRender_aSectorClipRects[sector_resolution_table_fourth[i]];
++            Vec4 *v = &F5_PTR(Vec4, 0x42000000U)[sector_resolution_table_fourth[i]];
+             f32 vx = v->x;
+             f32 vz = v->z;
+             f32 vy = v->y;
+--- a/overlay/gfx/scene_mutex_dyn_task.c
++++ b/overlay/gfx/scene_mutex_dyn_task.c
+@@ -75,7 +75,7 @@
+         s32 byte_idx = (i >> 3);
+         s32 bit = i & 7;
+         if (((src[byte_idx] >> bit) & 1) && !((pTileLoadCtx->bits[byte_idx] >> bit) & 1)) {
+-            if (mesh_entry_vertex_load(F5_PTR_GET(wp_ctx_ptr, WpCtx), (u16)i) != 0) {
++            if (F5_PTR_GET(wp_ctx_ptr, WpCtx)->free_cnt >= 2U && mesh_entry_vertex_load(F5_PTR_GET(wp_ctx_ptr, WpCtx), (u16)i) != 0) {
+                 pTileLoadCtx->bits[byte_idx] |= (1 << bit);
+             }
+         }
+--- a/overlay/sys/named_res.c
++++ b/overlay/sys/named_res.c
+@@ -282,7 +282,7 @@
+     ((MainWorldCtxBlock *)world_ptr)->audio_ctx = audio_music_ctx_init();
+     ((MainWorldCtxBlock *)world_ptr)->paged_cache = paged_file_cache_construct((*(u16 *)&((ModeTableEntry *)mode_desc_tbl_pp)->cache_construct_u8));
+     ((MainWorldCtxBlock *)world_ptr)->entry_record_ctx = entry_record_construct(displayModeByte, levelIdxWord);
+-    ((MainWorldCtxBlock *)world_ptr)->lighting_pool = lighting_entry_pool_init(8);
++    ((MainWorldCtxBlock *)world_ptr)->lighting_pool = lighting_entry_pool_init(24);
+     ((MainWorldCtxBlock *)world_ptr)->inv_menu_ctx = inv_menu_ctx_create();
+     ((MainWorldCtxBlock *)world_ptr)->mesh_ctx = mesh_ctx_construct(0x6000);
+     ((MainWorldCtxBlock *)world_ptr)->swap_entry_table = sithThing_AllocSwapEntryTable(0x20);
+--- a/main/gfx/coldtbl_tex.c
++++ b/main/gfx/coldtbl_tex.c
+@@ -28,6 +28,8 @@
+     u16 node_idx;
+ } PoolEntry;
+ extern PoolEntry tex_instance_chain_entries[];
++#define PC_TEX_CHAIN_CAP      0x2000U
++#define PC_TEX_CHAIN_ENTRIES  F5_PTR(PoolEntry, 0x42016000U)
+ extern void instance_row_store_and_notify(InstRec *rec, s32 val, u32 a2, u32 a3, u8 flag);
+ extern void coldtbl_sync_acquire_gate();
+ extern void free_list_pair_unlink();
+@@ -1837,10 +1839,12 @@
+                     if ((void *)arr[lane] != head_target || force_pin != 0) {
+                         u16 slot = instpool_pop();
+                         InstRec *rec;
+-                        tex_instance_chain_entries[slot].next = *head_idx_p;
+-                        *head_idx_p = slot;
+-                        tex_instance_chain_entries[slot].node_idx = (u16)(cur - (InstNode *)inst_node_pool_pp);
+-                        cur->pinned++;
++                        if (slot != 0xFFFFU) {
++                            PC_TEX_CHAIN_ENTRIES[slot].next = *head_idx_p;
++                            *head_idx_p = slot;
++                            PC_TEX_CHAIN_ENTRIES[slot].node_idx = (u16)(cur - (InstNode *)inst_node_pool_pp);
++                            cur->pinned++;
++                        }
+                         rec = &((InstRec *)inst_rec_tbl)[rec_idx];
+                         if (g_coldtbl_tex_notify_ctx_ptr != 0 && (rec->flags & (F5_TEX_FLAG_DYNAMIC_CACHE | F5_TEX_FLAG_NOTIFY_CB))) {
+                             instance_row_store_and_notify(rec, &F5_PTR(u8, cur->block_ptr)[8], cur, 0, 1);
+@@ -1940,10 +1944,14 @@
+         lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
+         if (head_idx_p != 0 && (((void *)g_dl_lane_head_ptr_slots[lane] != &g_dl_parity_chunk_heads[coldtbl_ptr.dl_parity]) | (force_pin != 0))) {
+             u16 slot = instpool_pop();
+-            tex_instance_chain_entries[slot].next = *head_idx_p;
+-            *head_idx_p = slot;
+-            tex_instance_chain_entries[slot].node_idx = (u16)(node - (InstNode *)inst_node_pool_pp);
+-            node->pinned = 1;
++            if (slot != 0xFFFFU) {
++                PC_TEX_CHAIN_ENTRIES[slot].next = *head_idx_p;
++                *head_idx_p = slot;
++                PC_TEX_CHAIN_ENTRIES[slot].node_idx = (u16)(node - (InstNode *)inst_node_pool_pp);
++                node->pinned = 1;
++            } else {
++                node->pinned = 0;
++            }
+         } else {
+             node->pinned = 0;
+         }
+@@ -2079,7 +2087,7 @@
+ 
+     if (*coldSlotPtr != 0xFFFF) {
+         coldtbl_sync_acquire_gate();
+-        pChainEntry = &(((s32 *)tex_instance_chain_entries))[*coldSlotPtr];
++        pChainEntry = &(((s32 *)PC_TEX_CHAIN_ENTRIES))[*coldSlotPtr];
+         do {
+             nodeRecPtr = (InstNode *)(((((ColdTblChainEntry *)pChainEntry)->node_idx) * 0x18) + inst_node_pool_pp);
+             nodeRecPtr->pinned--;
+@@ -2094,7 +2102,7 @@
+             if ((*(u16 *)(pChainEntry)) == 0xFFFF) {
+                 break;
+             }
+-            pChainEntry = &(((s32 *)tex_instance_chain_entries))[(*(u16 *)(pChainEntry))];
++            pChainEntry = &(((s32 *)PC_TEX_CHAIN_ENTRIES))[(*(u16 *)(pChainEntry))];
+         } while (1);
+         (*(u16 *)(pChainEntry)) = (u16) inst_rec_tbl_w;
+         inst_rec_tbl_w = *coldSlotPtr;
+@@ -2922,10 +2930,10 @@
+ void inst_rec_pool_free_list_build(void) {
+     u32 i;
+     inst_rec_tbl_w = 0;
+-    for (i = 1; i < 0x800; i++) {
+-        tex_instance_chain_entries[i - 1].next = i;
++    for (i = 1; i < PC_TEX_CHAIN_CAP; i++) {
++        PC_TEX_CHAIN_ENTRIES[i - 1].next = i;
+     }
+-    tex_instance_chain_entries[i - 1].next = 0xFFFF;
++    PC_TEX_CHAIN_ENTRIES[i - 1].next = 0xFFFF;
+ }
+ 
+ /* --- member 27: instpool_pop --- */
+@@ -2934,7 +2942,10 @@
+     u16 poppedIndexWord;
+ 
+     poppedIndexWord = inst_rec_tbl_w;
+-    inst_rec_tbl_w = tex_instance_chain_entries[poppedIndexWord].next;
++    if (poppedIndexWord == 0xFFFFU) {
++        return 0xFFFFU;
++    }
++    inst_rec_tbl_w = PC_TEX_CHAIN_ENTRIES[poppedIndexWord].next;
+     return poppedIndexWord;
+ }
+ 

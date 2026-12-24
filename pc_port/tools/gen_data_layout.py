@@ -82,11 +82,14 @@ typedef struct {
     u32 control;
     u32 msgq;
     u32 msg;
-    u32 rdp_yScale;
+    u32 x_factor;
+    u16 x_offset;
+    u16 x_pad;
     u32 x_scale;
+    u32 y_factor;
+    u16 y_offset;
+    u16 y_pad;
     u32 y_scale;
-    u32 f28;
-    u32 f2c;
 } __OSViContext;
 typedef struct {
     s32 active;
@@ -171,8 +174,7 @@ OSViMode _u0; __OSViContext _u1; OSDevMgr _u2;
                     w = sz if sz in (1, 2, 4, 8) else 1
                     return (sz, [w] * sz)
                 if tag == "DW_TAG_pointer_type":
-                    sz = int_of(d.get("DW_AT_byte_size")) or 4
-                    return (sz, [4] * sz)
+                    return (4, [4] * 4)
                 if tag == "DW_TAG_enumeration_type":
                     sz = int_of(d.get("DW_AT_byte_size")) or 4
                     return (sz, [sz if sz in (1, 2, 4, 8) else 4] * sz)
@@ -218,8 +220,26 @@ OSViMode _u0; __OSViContext _u1; OSDevMgr _u2;
                     return (sz, [4] * sz if sz % 4 == 0 else [1] * sz)
                 return (0, [])
 
+            def resolves_to_aggregate(toff):
+                seen = set()
+                while toff and toff not in seen:
+                    seen.add(toff)
+                    d = dies.get(toff)
+                    if not d:
+                        return False
+                    tag = d["tag"]
+                    if tag in ("DW_TAG_structure_type", "DW_TAG_union_type"):
+                        return True
+                    if tag in ("DW_TAG_typedef", "DW_TAG_const_type", "DW_TAG_volatile_type"):
+                        toff = ref_off(d.get("DW_AT_type"))
+                        continue
+                    return False
+                return False
+
             for off, d in dies.items():
-                if d["tag"] in ("DW_TAG_typedef", "DW_TAG_structure_type"):
+                if d["tag"] in ("DW_TAG_typedef", "DW_TAG_structure_type", "DW_TAG_union_type"):
+                    if not resolves_to_aggregate(off):
+                        continue
                     nm = name_of(d)
                     if nm and nm not in layouts:
                         sz, w = layout_of(off)
@@ -321,6 +341,14 @@ def main():
 
     sorted_addrs = {s: sorted(v) for s, v in sec_sym_addrs.items()}
 
+    chunks = parse_map_chunks(a.map)
+    def chunk_end_of(va):
+        for _, cva, csz, _, _ in chunks:
+            if cva <= va < cva + csz:
+                return cva + csz
+        sec, base, sz = sec_of(va)
+        return base + sz if sec else va
+
     def span_until_next_sym(va):
         sec, base, sz = sec_of(va)
         if not sec:
@@ -329,7 +357,8 @@ def main():
         import bisect
         idx = bisect.bisect_right(arr, va)
         nxt = arr[idx] if idx < len(arr) else base + sz
-        return nxt - va
+        nxt = min(nxt, chunk_end_of(va))
+        return max(0, nxt - va)
 
     # 2. Parse all C extern declarations across matching/**/*.c and include/*.h
     c_decls = {}
@@ -445,25 +474,25 @@ def main():
     # Override table for symbols with multiple struct aliases or known array counts
     STRUCT_OVERRIDES = [
         # (va, struct_name, count_or_None_for_next_sym_span)
-        (0x40045890, "ModeCfg", 1),        # canvas_display_mode_cfg_block (ModeCfg 0x48 B)
-        (0x400458d8, "F5ColorRGBA", 5),    # 5 RGBA colors @ 400458d8..400458ec
-        (0x40047a20, "__OSViContext", 2),  # vi[2]
-        (0x40047ab0, "OSViMode", 17),      # osViMode{Mpal,Ntsc,Pal}Lan1 + vi_display_mode_tables (0x40047ab0..0x40048000)
-        (0x40048000, "OSViMode", 28),      # NTSC[14] + PAL[14] mode tables (0x40048000..0x400488c0)
-        (0x40048970, "Rs3dLoModeEntry_SelectSectorResolution", 17),  # 0x40048970..0x40048ac4 (17 x 20 B)
-        (0x40048ac4, "Rs3dModeDesc", 17),                          # 0x40048ac4..0x40048c5c (17 x 24 B)
-        (0x40048c5c, "Rs3dDimPair", 9),                            # 0x40048c5c..0x40048c80 (9 x 4 B)
-        (0x40048cb0, "LevelFogPreset", 17),                         # 0x40048cb0..0x40048d7c (17 x 12 B)
-        (0x40048de0, "Rs3dKeyPair", 144),                          # 0x40048de0..0x40048f00 (144 x 2 B)
-        (0x40048f00, "SithLoFlag8CA0", 18),                          # 0x40048f00..0x40048f24 (18 x 2 B)
-        (0x40048f24, "WpEntry20", 134),                              # 0x40048f24..0x4004956c (134 x 12 B)
-        (0x40049698, "Rs3dLoOptEntry_f60c", 4),                      # 0x40049698..0x400496b0 (4 x 6 B)
-        (0x400497a4, "Rs3dLoTbl20AE4", 25),                          # 0x400497a4..0x40049a60 (25 x 28 B)
-        (0x4004c100, "ModeTableEntry_FrontendCanvasInit", 10),       # 0x4004c100..0x4004c218 (10 x 28 B)
-        (0x4004c320, "TblSlotEntry", 3),                             # 0x4004c320..0x4004c332 (3 x 6 B)
-        (0x4004c6f0, "MenuRowDesc", 14),                             # 0x4004c6f0..0x4004c760 (14 x 8 B)
-        (0x4004cb40, "TblEntry_ac1c0", 17),                          # 0x4004cb40..0x4004cbc8 (17 x 8 B)
-        (0x4004cc60, "CaptionCtx_ae150", 6), # 6 x CaptionCtx_ae150 (0x28 B each, 0x4004cc60..0x4004cd50)
+        (0x40045890, "ModeCfg", 1),                # canvas_display_mode_cfg_block (ModeCfg 0x48 B)
+        (0x400458d8, "F5ColorRGBA", 5),            # 5 RGBA colors @ 400458d8..400458ec
+        (0x40047a20, "__OSViContext", 2),          # vi[2] (0x30 B each -> 0x40047a20..0x40047a80)
+        (0x40047ab0, "OSViMode", 17),              # osViMode{Mpal,Ntsc,Pal}Lan1 + vi_display_mode_tables (0x40047ab0..0x40048000)
+        (0x40048000, "OSViMode", 28),              # NTSC[14] + PAL[14] mode tables (0x40048000..0x400488c0)
+        (0x40048970, "Rs3dSectorResModeEntry", 17),# 0x40048970..0x40048ac4 (17 x 20 B)
+        (0x40048ac4, "Rs3dModeDesc", 17),          # 0x40048ac4..0x40048c5c (17 x 24 B)
+        (0x40048c5c, "Rs3dDimPair", 9),            # 0x40048c5c..0x40048c80 (9 x 4 B)
+        (0x40048cb0, "LevelFogPreset", 17),        # 0x40048cb0..0x40048d7c (17 x 12 B)
+        (0x40048de0, "Rs3dKeyPair", 144),          # 0x40048de0..0x40048f00 (144 x 2 B)
+        (0x40048f00, "SithCogStateFlags", 18),     # 0x40048f00..0x40048f24 (18 x 2 B)
+        (0x40048f24, "PanelItemDef", 134),         # 0x40048f24..0x4004956c (134 x 12 B)
+        (0x40049698, "Rs3dOptionsToggleEntry", 4), # 0x40049698..0x400496b0 (4 x 6 B)
+        (0x400497a4, "Rs3dMuzzleQuadPlaceCfg", 25),# 0x400497a4..0x40049a60 (25 x 28 B)
+        (0x4004c100, "FrontendCanvasModeEntry", 10),# 0x4004c100..0x4004c218 (10 x 28 B)
+        (0x4004c320, "TblSlotEntry", 3),           # 0x4004c320..0x4004c332 (3 x 6 B)
+        (0x4004c6f0, "MenuRowDesc", 14),           # 0x4004c6f0..0x4004c760 (14 x 8 B)
+        (0x4004cb40, "SceneBundleGradTableEntry", 17), # 0x4004cb40..0x4004cbc8 (17 x 8 B)
+        (0x4004cc60, "CaptionCtxInit", 6),         # 6 x CaptionCtxInit (0x28 B each, 0x4004cc60..0x4004cd50)
     ]
 
     for nm, decls in sorted(c_decls.items(), key=lambda x: sym_to_va[x[0]]):
@@ -510,20 +539,50 @@ def main():
         for i in range(cnt):
             stamp(va + i * ssz, sw)
 
-    # Explicit libultra scalar/table globals whose ASM-only definitions lack C extern types
+    # Explicit libultra / gameplay static data tables whose ASM-only definitions
+    # lack complete C extern types or carry mixed-width RGBA/s16/f32 fields:
+    stamp_const(0x40044c00, 4, 1)    # g_engine_dbg_tag_str ("DBG\0")
     stamp_const(0x400455e0, 32, 1)   # __osIntOffTable (u8[32])
     stamp_const(0x40045660, 128, 2)  # __osRcpImTable (u16[64])
-    stamp_const(0x40047970, 8, 8)    # osClockRate (u64; low word aliased by vi_period_ticks_w_40047974)
+    stamp_const(0x40047970, 8, 8)    # osClockRate (u64; low word aliased by g_vi_ticks_per_frame)
+    stamp_const(0x40048954, 0x1c, 1) # g_hud_slot_item_gather_ids (u8[])
     # rs3d_lo_table_row_table (0x40048970, 17 x 20 B): { u8 val, u8 rgb[3], f32[3], u8 flags, u8 pad[3] }
     for _i in range(17):
         stamp_const(0x40048970 + _i * 20 + 0x04, 12, 4)
     # rs3d_lo_mode_desc_table (0x40048ac4..0x40048c5c, 17 x 0x18 B): +0x14 mode_flags is u16 (not u32)
     for _i in range((0x40048c5c - 0x40048ac4) // 0x18):
         stamp_const(0x40048ac4 + _i * 0x18 + 0x14, 4, 2)
+    stamp_const(0x40048d80, 0x40, 1) # glyph_advance_deltas / tex_record_ptr_value (char, s8) pairs
+    stamp_const(0x40048dc0, 0x10, 1) # snow flake RGBA color ramp (4 x F5ColorRGBA)
+    stamp_const(0x40048dd0, 0x10, 2) # g_snow_flake_size_keyframes (4 x {s16 u, s16 v})
+    stamp_const(0x40049a5c, 0x14, 1) # blood particle RGBA color ramp (5 x F5ColorRGBA)
+    stamp_const(0x40049a70, 0x10, 2) # g_particle_blood_rgba5551_ramp (4 x {s16 u, s16 v} size LUT)
+    stamp_const(0x40049a80, 0x10, 1) # debris particle RGBA color ramp (4 x F5ColorRGBA)
+    stamp_const(0x40049a90, 0x10, 2) # g_particle_debris_uv_keyframes (4 x {s16 u, s16 v} size LUT)
+    stamp_const(0x4004bb40, 0x0c, 1) # sith_intersect_projection_axes_table (u8[3][2] + pad)
+    stamp_const(0x4004c2e0, 0x30, 2) # g_boot_screen_{no_,}exp_pak_line_y[12] (s16[])
+    # Title letter-wheel Rs3dLightRec nodes (2 x 0x50 B at 0x4004c338 & 0x4004c388): +0x04 active is s8
+    stamp_const(0x4004c338, 0x50, 4)
+    stamp_const(0x4004c33c, 0x04, 1)
+    stamp_const(0x4004c388, 0x50, 4)
+    stamp_const(0x4004c38c, 0x04, 1)
+    # Title/attract strip heights, 7x RspLightSource (+0x04 s8 enabled), particle RGBA & size ramps:
+    stamp_const(0x4004c3ec, 0x24, 2) # g_title_logo_strip_heights[18] (u16[])
+    for _i in range(7):
+        stamp_const(0x4004c430 + _i * 0x50, 0x50, 4)
+        stamp_const(0x4004c430 + _i * 0x50 + 0x04, 0x04, 1)
+    stamp_const(0x4004c660, 0x6c, 1) # g_attract_{spark_*,gear_smoke}_rgba_ramp (F5ColorRGBA[])
+    stamp_const(0x4004c6cc, 0x24, 4) # g_attract_gear_smoke_size_ramp (f32[])
+    # Text gradient TexRef templates: { u16 flags, u16 hmt_idx, char name[16] }
+    stamp_const(0x410bae04, 0x04, 2) # g_text_grad1_name_template flags/hmt_idx
+    stamp_const(0x410bae08, 0x10, 1) # "GRAD1"
+    stamp_const(0x410bae18, 0x04, 2) # g_text_grad2_name_template flags/hmt_idx
+    stamp_const(0x410bae1c, 0x18, 1) # "GRAD2" + "GRAD1A"
     # Short ASCII strings whose C extern types are non-char structs/scalars:
-    # g_text_page_tag_prefix ("P____\0") and g_audio_f5_stream_tag ("f5\0")
+    # g_text_page_tag_prefix ("P____\0"), z_errmsg (" \0"), g_audio_f5_stream_tag ("f5\0") + "data\0"
     stamp_const(0x410badec, 8, 1)
-    stamp_const(0x410be618, 8, 1)
+    stamp_const(0x410be614, 4, 1)    # " " (z_errmsg empty-slot string)
+    stamp_const(0x410be618, 16, 1)   # "f5\0" + "data\0"
 
     # 5. All C call-site string symbols -> width 1 up through trailing NUL padding
     for nm in sorted(str_syms):
@@ -541,7 +600,6 @@ def main():
         stamp_const(va, j, 1)
 
     # 6. Compiled matching C .rodata string literals (matched against each TU's own .rodata chunk!)
-    chunks = parse_map_chunks(a.map)
     for sec, va, sz, sn, obj in chunks:
         if "/matching/" not in obj or sn != ".rodata":
             continue
@@ -595,15 +653,37 @@ def main():
                     end += 1
                 stamp_const(target, end, 1)
 
-    # Known pure-string-pool .s spans (credits text in ovl_data_074.s @0x410bb454..0x410bc520,
-    # track/menu string pool in ovl_data_078.s @0x410bd834..0x410be154)
+    # Known pure-string-pool .s spans (legal/boot text in ovl_data_073.s
+    # @0x410bb010..0x410bb1f4 containing Latin-1/control font escapes, credits
+    # text in ovl_data_074.s @0x410bb454..0x410bc520, track/menu string pool
+    # in ovl_data_078.s @0x410bd834..0x410be154)
+    stamp_const(0x410bb010, 0x410bb1f4 - 0x410bb010, 1)
     stamp_const(0x410bb454, 0x410bc520 - 0x410bb454, 1)
     stamp_const(0x410bd834, 0x410be154 - 0x410bd834, 1)
 
-    # Also mark any explicitly-commented multi-char NUL-terminated ASCII strings
-    # in ovl_data_*.s and main_data_*.s whose word-aligned run has length >= 4
-    # printable ASCII + NUL (e.g. "backdrop/...", "sound/...", "level/..." tables
-    # in ovl_data_000/001/020/072/073 that aren't referenced by static ptrs).
+    # Also mark any word-aligned NUL-terminated ASCII strings in ovl_data_*.s /
+    # main_data_*.s (e.g. "backdrop/...", "sound/...", "level/..." tables that
+    # aren't referenced by static ptrs), rejecting IEEE-754 float bit patterns
+    # (e.g. 0.65f = 0x3f266666, 0.79f = 0x3f4a3d71, 0.9f = 0x3f666666,
+    # 0.95f = 0x3f733333, 2.6f = 0x40266666, 3.5f = 0x40600000, 11.9f = 0x413e6666)
+    # whose 4 bytes happen to fall in printable ASCII.
+    def looks_like_f32_word(b4):
+        w = struct.unpack(">I", b4)[0]
+        exp = (w >> 23) & 0xFF
+        # Printable ASCII first bytes 0x20..0x7E map to sign+exp in [0x40..0xFD].
+        # Real game f32 constants lie in ~[1e-6 .. 1e6] -> exp in [0x6B..0x93].
+        if not (0x6B <= exp <= 0x93):
+            return False
+        # Reject words starting with float exponent bytes (0x3D..0x43 = '=', '>', '?', '@', 'A', 'B', 'C')
+        # that contain non-identifier punctuation ('?', '=', '@', '`', '~', etc.) or repeating mantissa bytes.
+        if not any((0x41 <= c <= 0x5A) or (0x61 <= c <= 0x7A) for c in b4):
+            return True
+        if b4[0] in (0x3D, 0x3E, 0x3F, 0x40):
+            return True
+        if b4[0] in (0x41, 0x42, 0x43) and b4[2] == b4[3] and b4[2] in (0x33, 0x66, 0x4C, 0x55):
+            return True
+        return False
+
     for _, cva, csz, _, obj in chunks:
         if "/matching/" in obj:
             continue
@@ -612,12 +692,12 @@ def main():
         wm = wmap[sec]
         off0 = cva - base
         off1 = off0 + csz
-        k = off0
+        k = (off0 + 3) & ~3
         while k < off1:
             if wm[k] != 4:
-                k += 1
+                k += 4
                 continue
-            # Check for >=4 printable ASCII bytes ending in NUL (or continuing across words)
+            # Check for >=4 printable ASCII bytes ending in NUL, starting on a 4-byte boundary
             j = 0
             while k + j < off1 and 0x20 <= raw[k + j] < 0x7f:
                 j += 1
@@ -625,12 +705,23 @@ def main():
                 end = j + 1
                 while k + end < off1 and raw[k + end] == 0 and ((k + end) % 4) != 0:
                     end += 1
+                # Reject 4-byte IEEE-754 float words (and pairs of floats followed by 0.0f)
+                first_w = raw[k:k + 4]
+                if looks_like_f32_word(first_w) or (j >= 8 and looks_like_f32_word(raw[k + 4:k + 8])):
+                    k += 4
+                    continue
+                # Require at least 2 ASCII letters or path/format chars so random floats never match
+                run = raw[k:k + j]
+                n_alpha = sum(1 for c in run if (0x41 <= c <= 0x5A) or (0x61 <= c <= 0x7A))
+                if n_alpha < 2:
+                    k += 4
+                    continue
                 # Ensure all covered bytes were default width 4 (don't clobber typed structs!)
                 if all(wm[k + t] == 4 for t in range(end)):
                     stamp_const(base + k, end, 1)
-                k += end
+                k = (k + end + 3) & ~3
             else:
-                k += 1
+                k += 4
 
     # 8. Explicit RSP microcode data blobs (must stay BE32-swapped width=4 for RT64 GBI hash)
     stamp_const(0x40047610, 0x40047930 - 0x40047610, 4)

@@ -279,6 +279,13 @@ void sithCogFunctionAI_AISetMoveThing(SithCogWaitRecord *waitRec, u8 notifyFlagB
         pAiMoveOwnerRec = F5_PTR_LOAD(&pLinkedThing->pAIControl, SithAIControlBlock);
         if (pAiMoveOwnerRec != NULL) {
             pAiMoveOwnerRec->pGoalThing = (u32)pTargetThing;
+#ifdef PC_PORT
+            /* COG VM returns 0 for invalid thing ID (-1); on N64 reading &pTargetThing->pos (0x18)
+             * reads RDRAM physical 0x18, whereas on x86-64 dereferencing 0x18 SIGSEGVs. */
+            if (pTargetThing == NULL) {
+                return;
+            }
+#endif
             sithAIMove_AISetMovePos((s32)pAiMoveOwnerRec, (s32)&pTargetThing->pos, pAiMoveOwnerRec->moveSpeed);
             if (notifyFlagByte & 0xFF) {
                 waitRec->wait_mode = 7;
@@ -304,7 +311,13 @@ void sithCogFunctionAI_AISetLookFrame(u32 unusedSender, u32 table_entry_idx, Sit
 
 void sithCogFunctionAI_AISetLookThingEyeLevel(u32 unusedSender, SithThing *actor, SithThing *holder)
 {
+#ifdef PC_PORT
+  /* COG VM returns 0 for invalid thing ID (-1); on N64 &actor->pos reads RDRAM 0x18,
+   * whereas on x86-64 dereferencing NULL actor SIGSEGVs. */
+  if ((actor != NULL) && (holder != NULL) && (holder->pAIControl != 0)) {
+#else
   if ((holder != NULL) && (holder->pAIControl != 0)) {
+#endif
     sithAIMove_AISetLookPosEyeLevel(holder->pAIControl, &actor->pos);
   }
 }

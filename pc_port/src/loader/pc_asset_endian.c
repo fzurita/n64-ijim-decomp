@@ -377,7 +377,7 @@ static void swap_backdrop(uint8_t *buf, size_t sz)
     swap32_at(buf, sz, 0x04); /* unk / pad */
     swap16_at(buf, sz, 0x08); /* w */
     swap16_at(buf, sz, 0x0A); /* h */
-    swap32_at(buf, sz, 0x0C); /* pal / pad */
+    /* +0x0C..+0x0F: Rs3dTexRes color-key RGB bytes (c, d, e, f) — leave raw */
 }
 
 /* sound/sdir: SDIR_DATA[n] (28 B each) terminated by id == 0xFFFF */
@@ -1244,8 +1244,22 @@ static void swap_level_cogp(uint8_t *buf, size_t sz)
         swap16_at(buf, sz, off + 0x1A); /* key_1a */
         /* +0x60..+0x60+n_vars-1: variable type tag bytes raw */
         size_t val_off = 0x60 + (((size_t)n_vars + 3u) & ~3u);
-        swap32_span(buf, sz, off + val_off, n_vars);
-        off += val_off + (size_t)n_vars * 4;
+        size_t i = 0;
+        while (i < n_vars) {
+            uint8_t vtype = buf[off + 0x60 + i];
+            if (vtype == 5u) {
+                /* COG_TYPE_STRING: inline ASCII bytes spanning this slot plus
+                 * any immediately following type-0 continuation slots — leave raw. */
+                i++;
+                while (i < n_vars && buf[off + 0x60 + i] == 0u) {
+                    i++;
+                }
+            } else {
+                swap32_at(buf, sz, off + val_off + i * 4u);
+                i++;
+            }
+        }
+        off += val_off + (size_t)n_vars * 4u;
     }
 }
 

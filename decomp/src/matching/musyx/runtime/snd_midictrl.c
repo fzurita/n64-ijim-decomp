@@ -382,92 +382,166 @@ void inpInit(SYNTH_VOICE *svoice) {
 /* --- member 11: inpGetVolume --- */
 /* musyx: snd_midictrl.c (inpGetVolume) */
 
+#ifdef PC_PORT
+/* Retail MIPS code relied on $v0 from _GetInputValue surviving a void return (callers in
+ * synth.c / synthmacros.c declare these returning s32/u32); on x86-64 a void epilogue is
+ * UB and lets -O2 clobber %eax, so return the s32 value explicitly. */
+s32 inpGetVolume(SYNTH_VOICE *svoice)
+{
+  return _GetInputValue(svoice, &svoice->inpVolume);
+}
+#else
 void inpGetVolume(SYNTH_VOICE *svoice)
 
 {
   _GetInputValue(svoice, &svoice->inpVolume);
   return;
 }
+#endif
 
 /* --- member 12: inpGetPanning --- */
 /* musyx: snd_midictrl.c (inpGetPanning) */
 
+#ifdef PC_PORT
+/* Return _GetInputValue explicitly on x86-64 (see inpGetVolume comment). */
+s32 inpGetPanning(SYNTH_VOICE *svoice)
+{
+  return _GetInputValue(svoice, &svoice->inpPanning);
+}
+#else
 void inpGetPanning(SYNTH_VOICE *svoice)
 
 {
   _GetInputValue(svoice, &svoice->inpPanning);
   return;
 }
+#endif
 
 /* --- member 13: inpGetSurPanning --- */
 /* musyx: snd_midictrl.c (inpGetSurPanning) */
 
+#ifdef PC_PORT
+/* Return _GetInputValue explicitly on x86-64 (see inpGetVolume comment). */
+s32 inpGetSurPanning(SYNTH_VOICE *svoice)
+{
+  return _GetInputValue(svoice, &svoice->inpSurroundPanning);
+}
+#else
 void inpGetSurPanning(SYNTH_VOICE *svoice)
 
 {
   _GetInputValue(svoice, &svoice->inpSurroundPanning);
   return;
 }
+#endif
 
 /* --- member 14: inpGetPitchBend --- */
 /* musyx: snd_midictrl.c (inpGetPitchBend) */
 
+#ifdef PC_PORT
+/* Return _GetInputValue explicitly on x86-64 (see inpGetVolume comment). */
+s32 inpGetPitchBend(SYNTH_VOICE *svoice)
+{
+  return _GetInputValue(svoice, &svoice->inpPitchBend);
+}
+#else
 void inpGetPitchBend(SYNTH_VOICE *svoice)
 
 {
   _GetInputValue(svoice, &svoice->inpPitchBend);
   return;
 }
+#endif
 
 /* --- member 15: inpGetDoppler --- */
 /* musyx: snd_midictrl.c (inpGetDoppler) */
 
+#ifdef PC_PORT
+/* Return _GetInputValue explicitly on x86-64 (see inpGetVolume comment). */
+s32 inpGetDoppler(SYNTH_VOICE *svoice)
+{
+  return _GetInputValue(svoice, &svoice->inpDoppler);
+}
+#else
 void inpGetDoppler(SYNTH_VOICE *svoice)
 
 {
   _GetInputValue(svoice, &svoice->inpDoppler);
   return;
 }
+#endif
 
 /* --- member 16: inpGetModulation --- */
 /* musyx: snd_midictrl.c (inpGetModulation) */
 
+#ifdef PC_PORT
+/* Return _GetInputValue explicitly on x86-64 (see inpGetVolume comment). */
+s32 inpGetModulation(SYNTH_VOICE *svoice)
+{
+  return _GetInputValue(svoice, &svoice->inpModulation);
+}
+#else
 void inpGetModulation(SYNTH_VOICE *svoice)
 
 {
   _GetInputValue(svoice, &svoice->inpModulation);
   return;
 }
+#endif
 
 /* --- member 17: inpGetPedal --- */
 /* musyx: snd_midictrl.c (inpGetPedal) */
 
+#ifdef PC_PORT
+/* Return _GetInputValue explicitly on x86-64 (see inpGetVolume comment). */
+s32 inpGetPedal(SYNTH_VOICE *svoice)
+{
+  return _GetInputValue(svoice, &svoice->inpPedal);
+}
+#else
 void inpGetPedal(SYNTH_VOICE *svoice)
 
 {
   _GetInputValue(svoice, &svoice->inpPedal);
   return;
 }
+#endif
 
 /* --- member 18: inpGetPortamento --- */
 /* musyx: snd_midictrl.c (inpGetPortamento) */
 
+#ifdef PC_PORT
+/* Return _GetInputValue explicitly on x86-64 (see inpGetVolume comment). */
+s32 inpGetPortamento(SYNTH_VOICE *svoice)
+{
+  return _GetInputValue(svoice, &svoice->inpPortamento);
+}
+#else
 void inpGetPortamento(SYNTH_VOICE *svoice)
 
 {
   _GetInputValue(svoice, &svoice->inpPortamento);
   return;
 }
+#endif
 
 /* --- member 19: inpGetPreAuxA --- */
 /* musyx: snd_midictrl.c (inpGetPreAuxA) */
 
+#ifdef PC_PORT
+/* Return _GetInputValue explicitly on x86-64 (see inpGetVolume comment). */
+s32 inpGetPreAuxA(SYNTH_VOICE *svoice)
+{
+  return _GetInputValue(svoice, &svoice->inpReverb);
+}
+#else
 void inpGetPreAuxA(SYNTH_VOICE *svoice)
 
 {
   _GetInputValue(svoice, &svoice->inpReverb);
   return;
 }
+#endif
 
 /* --- member 20: inpTranslateExCtrl --- */
 /* musyx: snd_midictrl.c (inpTranslateExCtrl) */

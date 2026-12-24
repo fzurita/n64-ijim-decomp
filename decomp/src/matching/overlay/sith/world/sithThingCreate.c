@@ -173,7 +173,13 @@ SithThing *sithThing_CreateFromTemplate(SithThing *pTemplateThing, s32 posWord, 
     void *mat;
     SithThingMeshHeader *sub;
 
+#ifdef PC_PORT
+    /* On N64 reading pTemplateThing->type when pTemplateThing == NULL reads RDRAM physical 0;
+     * on x86-64 it faults (line 196 below already handles pTemplateThing == NULL). */
+    thingType = (pTemplateThing != NULL) ? pTemplateThing->type : 0;
+#else
     thingType = pTemplateThing->type;
+#endif
     if ((g_sys_bLowMemSkipFx == 0) || (obj = NULL, ((thingType == 0xD) | (thingType == 0xB)) == 0)) {
         idx = sithThing_GetFreeThingIndex();
         if ((idx < 0) & (thingType != 0xB)) {
@@ -224,7 +230,15 @@ SithThing *sithThing_CreateFromTemplate(SithThing *pTemplateThing, s32 posWord, 
             obj->idx = obj - base;
         }
         sithThing_SetPosAndOrient(obj, posWord, orientWord);
+#ifdef PC_PORT
+        /* On N64 passing &pTemplateThing->orient when pTemplateThing == NULL reads RDRAM 0x40;
+         * on x86-64 it faults (only apply template orient when pTemplateThing != NULL). */
+        if (pTemplateThing != NULL) {
+            math_scalar_util_3(mat, ((u8 *)&pTemplateThing->orient), mat);
+        }
+#else
         math_scalar_util_3(mat, ((u8 *)&pTemplateThing->orient), mat);
+#endif
         sithThing_EnterSector(obj, pSector, 1, 0);
         if (parentThingWord != 0) {
             obj->pParentThing = parentThingWord;

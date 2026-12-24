@@ -80,6 +80,19 @@ void engine_task_roster_and_id_counter_zero(void)
 
 /* --- member 2: engine_task_alloc_thunk --- */
 
+#ifdef PC_PORT
+/* Retail MIPS code relied on $v0 from engine_task_alloc surviving a void return
+ * (10 callers consume the returned EngineTaskRec*); on x86-64 a void epilogue may
+ * clobber %rax, so return the allocated task pointer explicitly. Also accept the
+ * 4th arg as void * so 64-bit host function pointers are not truncated. */
+EngineTaskRec *engine_task_alloc_thunk
+               (u32 queue_count_arg,u32 data_size_arg,u8 alloc_flags,
+               void *entry_cb)
+
+{
+  return engine_task_alloc((u16)(queue_count_arg & 0xffffU), (s32)data_size_arg, alloc_flags, entry_cb);
+}
+#else
 void engine_task_alloc_thunk
                (u32 queue_count_arg,u32 data_size_arg,u8 alloc_flags,
                u32 entry_cb)
@@ -88,6 +101,7 @@ void engine_task_alloc_thunk
   engine_task_alloc(queue_count_arg & 0xffff,data_size_arg,alloc_flags,entry_cb);
   return;
 }
+#endif
 
 /* --- member 3: engine_task_start --- */
 

@@ -109,7 +109,7 @@ extern void sithCogFunctionThing_HealThing(uintptr_t, float, uintptr_t);
 extern uint32_t sithCogFunctionThing_GetThingLight(uintptr_t, uintptr_t);
 extern void sithCogFunctionThing_ThingLight(uintptr_t, float, float, uintptr_t, uintptr_t);
 extern uint32_t sithCogFunctionThing_ThingLightAnim(uintptr_t, float, float, uintptr_t, float, uintptr_t, uintptr_t);
-extern uint32_t sithCogFunctionThing_ThingFadeAnim(uintptr_t, uintptr_t, float, float, uintptr_t, uintptr_t);
+extern uint32_t sithCogFunctionThing_ThingFadeAnim(uintptr_t, uintptr_t, float, float, float, uintptr_t);
 extern uint32_t sithCogFunctionThing_CreateThing(uintptr_t, uintptr_t, uintptr_t);
 extern uint32_t sithCogFunctionThing_CreateThingAtPos(uintptr_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t);
 extern void sithCogFunctionThing_CaptureThing(uintptr_t, uintptr_t);
@@ -493,7 +493,7 @@ static void cog_dispatch_verb(uint32_t verb_id, uint32_t rec_va, const uint32_t 
     case 108: sithCogFunctionThing_ThingLight(rec_va, u32_to_f32(args[0]), u32_to_f32(args[1]), args[2], args[3]); break;
     case 109: sithCogFunctionThing_ThingLight(rec_va, u32_to_f32(args[0]), u32_to_f32(args[1]), args[2], args[3]); break;
     case 110: *out_u = sithCogFunctionThing_ThingLightAnim(rec_va, u32_to_f32(args[0]), u32_to_f32(args[1]), args[2], u32_to_f32(args[3]), args[4], args[5]); *out_f = u32_to_f32(*out_u); break;
-    case 111: *out_u = sithCogFunctionThing_ThingFadeAnim(rec_va, args[0], u32_to_f32(args[1]), u32_to_f32(args[2]), args[3], args[4]); *out_f = u32_to_f32(*out_u); break;
+    case 111: *out_u = sithCogFunctionThing_ThingFadeAnim(rec_va, args[0], u32_to_f32(args[1]), u32_to_f32(args[2]), u32_to_f32(args[3]), args[4]); *out_f = u32_to_f32(*out_u); break;
     case 112: *out_u = sithCogFunctionThing_CreateThing(rec_va, args[0], args[1]); *out_f = u32_to_f32(*out_u); break;
     case 113: *out_u = sithCogFunctionThing_CreateThingAtPos(rec_va, args[0], args[1], args[2], args[3]); *out_f = u32_to_f32(*out_u); break;
     case 114: sithCogFunctionThing_CaptureThing(rec_va, args[0]); break;

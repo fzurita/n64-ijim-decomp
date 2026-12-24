@@ -389,7 +389,7 @@ static inline s32 sithCog_SendMessageExInline(
 
         if (msg == SITHCOG_MSG_CROSSED) {
             SithWpCtxView *wp = (SithWpCtxView *)F5_PTR_GET(wp_ctx_ptr, WpCtx);
-            u32 off = F5_PTR(SithCogWpEdgePair, wp->portal_lists)[source_id].linkOffset << 1;
+            u32 off = F5_U32_LO16(&F5_PTR(SithCogWpEdgePair, wp->portal_lists)[source_id]) << 1;
             if (F5_PTR(u8, wp->u8_array)[off] & 0x80) {
                 u32 k;
                 SithCogWpEdgePair *p = F5_PTR(SithCogWpEdgePair, ((WorldCtx *)world_ptr)->cog_remap);

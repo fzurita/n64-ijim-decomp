@@ -23,7 +23,13 @@ extern void *res_load_by_name(void *);
 extern s32 osRecvMesg();
 extern s32 drive_ring_post_open(s32, s32, void *, s32);
 extern void sndAddStudioInput(s32, void *);
+#ifdef PC_PORT
+/* sndPushGroup in musyx/runtime/s_data.c returns bool (u8) and takes pointer args;
+ * match its exact prototype on x86-64 so narrow-return and 64-bit pointer ABIs agree. */
+extern u8 sndPushGroup(void *, u16, void *, void *, void *);
+#else
 extern s32 sndPushGroup(s32, s32, s32, void *, void *);
+#endif
 extern void audio_master_volumes_apply();
 extern void sndVolume(u8, u16, u8);
 extern void sndFXAssignVolGroup2FXId(u16, u8);
@@ -89,7 +95,12 @@ Rs3dAttractCtx *audio_music_ctx_init(void)
   {
     sndAddStudioInput(0, &ctx->snd_active_u16);
   }
+#ifdef PC_PORT
+  /* Pass 64-bit pointer args via F5_PTR to match sndPushGroup prototype on x86-64. */
+  sndPushGroup(F5_PTR(void, ctx->sound_proj), 0, F5_PTR(void, ctx->table_walker_s32), F5_PTR(void, ctx->sound_sdir), F5_PTR(void, ctx->sound_pool));
+#else
   sndPushGroup(F5_PTR(void, ctx->sound_proj), 0, ctx->table_walker_s32, F5_PTR(void, ctx->sound_sdir), F5_PTR(void, ctx->sound_pool));
+#endif
   audio_master_volumes_apply();
   sndVolume(0x69, 0, 0xFD);
   sndVolume(0x7F, 0, 0xFE);
@@ -296,7 +307,12 @@ void audio_seq_group_push(AudioSeqGroupCtx *ctx, s32 key) {
             break;
         }
     }
+#ifdef PC_PORT
+    /* Pass 64-bit pointer args via F5_PTR to match sndPushGroup prototype on x86-64. */
+    sndPushGroup(F5_PTR(void, ctx->table_walker_s32_b), (u16)found, F5_PTR(void, ctx->table_walker_s32_d), F5_PTR(void, ctx->table_walker_s32_c), F5_PTR(void, ctx->table_walker_s32_a));
+#else
     sndPushGroup(ctx->table_walker_s32_b, (u16)found, ctx->table_walker_s32_d, F5_PTR(void, ctx->table_walker_s32_c), F5_PTR(void, ctx->table_walker_s32_a));
+#endif
     osSendMesg(F5_PTR(void, ctx->msgq), 0, 0);
 }
 /* --- member 12: audio_seq_group_pop --- */

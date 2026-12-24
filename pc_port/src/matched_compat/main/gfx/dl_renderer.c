@@ -105,6 +105,25 @@ extern u32 mtx_slot_cache_b_w;
 extern DlSegSpan dl_seg_record_table[];
 extern DlSegRec g_dl_seg_records[];
 extern u32 dl_renderer_table[];
+/* [pc_port widescreen] Expanded per-frame CPU-side render buffers so wide FOV
+ * (16:9 / 21:9 / 32:9) never overflows retail 4:3 fixed BSS limits:
+ *  - s_pc_dl_seg_records[2048] (4x retail 512)
+ *  - s_pc_dl_renderer_table[512] (~2.6x retail 192)
+ *  - PC_CHILD_LINK_WALK_ENTRIES @ 0x42010000 (512 LinkNodes, 4x retail 128,
+ *    in 32-bit KUSEG scratch so 32-bit F5Ptr32 head->p links stay valid and
+ *    0 bytes are consumed from the N64 guest heap)
+ *  - PC_XLU_SPRITE_DRAW_NODES @ 0x42014000 (256 DrawNodes, 8x retail 32,
+ *    also 32-bit KUSEG scratch for g_dl_seg_buckets[].xlu[idx] 32-bit links) */
+#define PC_DL_SEG_RECORDS_CAP       2048
+#define PC_DL_RENDERER_TABLE_CAP    512
+#define PC_CHILD_LINK_WALK_CAP      512
+#define PC_CHILD_LINK_WALK_ENTRIES  F5_PTR(LinkNode, 0x42010000U)
+#define PC_XLU_SPRITE_DRAW_CAP      256
+#define PC_XLU_SPRITE_DRAW_NODES    F5_PTR(DrawNode, 0x42014000U)
+#define PC_CHILD_LINK_RING_CAP      256
+#define PC_DL_SEG_STACK_CAP         256
+static DlSegRec s_pc_dl_seg_records[PC_DL_SEG_RECORDS_CAP];
+static u32 s_pc_dl_renderer_table[PC_DL_RENDERER_TABLE_CAP];
 extern s16 rsp_current_matrix_coeff_words[3];
 extern u32 g_dl_default_scissor_rect;
 extern void dl_record_subwalk();
@@ -1135,7 +1154,7 @@ void dl_frame_consume(void) {
             {
                 Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
                 p->words.dl_cmd_word = F5_G_DL_CALL;
-                p->words.dl_arg_word = g_dl_seg_records[rec_idx].dl_start_addr - 8;
+                p->words.dl_arg_word = s_pc_dl_seg_records[rec_idx].dl_start_addr - 8;
             }
 
             inner_idx = dl_seg_record_table[seg_idx].a_start;
@@ -1146,7 +1165,7 @@ void dl_frame_consume(void) {
                     {
                         Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
                         p->words.dl_cmd_word = F5_G_DL_CALL;
-                        p->words.dl_arg_word = dl_renderer_table[inner_idx] - 8;
+                        p->words.dl_arg_word = s_pc_dl_renderer_table[inner_idx] - 8;
                     }
                     inner_idx++;
                 } while ((s32)inner_idx < (s32)dl_seg_record_table[seg_idx].a_end);
@@ -1156,7 +1175,7 @@ void dl_frame_consume(void) {
             state_a = 0;
             if (rec_idx < dl_seg_record_table[seg_idx].rec_end) {
                 do {
-                    if (!(F5_PTR(SegDesc, g_dl_seg_records[rec_idx].desc)->render_flags & 0x10)) {
+                    if (!(F5_PTR(SegDesc, s_pc_dl_seg_records[rec_idx].desc)->render_flags & 0x10)) {
                         dl_record_subwalk(rec_idx, &state_a, &state_b, &state_c);
                     }
                     bound = dl_seg_record_table[seg_idx].rec_end;
@@ -1237,19 +1256,23 @@ clear_a:
                          * the left/right edges at certain camera angles) and lag 120 FPS interpolation.
                          * Signal Naboo DMEM 0x120=1 so opaque sector draws enable Z_CMP=1 (since Factor 5
                          * relies on portal scissors + Z_CMP=0 on N64) to prevent behind-wall/under-floor
-                         * sectors from painting over foreground geometry. */
+                         * sectors from painting over foreground geometry.
+                         * When bypass is active and state_b is already 1, skip redundant re-emits so
+                         * dl_segment_addr_stack (256 entries) never overflows on deep sector lists. */
                         int bypass = (pc_physics_fps_mode() >= 60 || pc_max_fps_cap() > pc_physics_fps_mode() || pc_widescreen_enabled());
-                        u32 sr = bypass ? (u32)&g_dl_default_scissor_rect : desc->scissor_rect;
-                        F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), sr));
-                        if (bypass) {
-                            DL_CHECK_N(0);
-                            {
-                                Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
-                                p->words.dl_cmd_word = 0xBC000120U;
-                                p->words.dl_arg_word = 1;
+                        if (!bypass || state_b == 0) {
+                            u32 sr = bypass ? (u32)&g_dl_default_scissor_rect : desc->scissor_rect;
+                            F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), sr));
+                            if (bypass) {
+                                DL_CHECK_N(0);
+                                {
+                                    Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                                    p->words.dl_cmd_word = 0xBC000120U;
+                                    p->words.dl_arg_word = 1;
+                                }
                             }
+                            state_b = 1;
                         }
-                        state_b = 1;
                     } else if (state_b != 0) {
                         F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), (u32)&g_dl_default_scissor_rect));
                         DL_CHECK_N(0);
@@ -1328,7 +1351,7 @@ clear_a:
             rec_idx = dl_seg_record_table[seg_idx].rec_start + 1;
             if (rec_idx < dl_seg_record_table[seg_idx].rec_end) {
                 do {
-                    if (F5_PTR(SegDesc, g_dl_seg_records[rec_idx].desc)->render_flags & 0x10) {
+                    if (F5_PTR(SegDesc, s_pc_dl_seg_records[rec_idx].desc)->render_flags & 0x10) {
                         dl_record_subwalk(rec_idx, &state_a, &state_b, &state_c);
                     }
                     rec_idx++;
@@ -1360,7 +1383,7 @@ clear_a:
                     {
                         Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
                         p->words.dl_cmd_word = F5_G_DL_CALL;
-                        p->words.dl_arg_word = dl_renderer_table[inner_idx] - 8;
+                        p->words.dl_arg_word = s_pc_dl_renderer_table[inner_idx] - 8;
                     }
                     inner_idx++;
                 } while ((s32)inner_idx < (s32)dl_seg_record_table[seg_idx].b_end);
@@ -1399,27 +1422,27 @@ clear_a:
 void dl_record_subwalk(s32 rec_idx, u8 *state_a, u8 *state_b, u8 *state_c) {
     SegDesc *desc;
 
-    if (g_dl_seg_records[rec_idx].mtx_a != 0 && mtx_slot_cache_a_w != g_dl_seg_records[rec_idx].mtx_a) {
+    if (s_pc_dl_seg_records[rec_idx].mtx_a != 0 && mtx_slot_cache_a_w != s_pc_dl_seg_records[rec_idx].mtx_a) {
         DL_CHECK_N(0);
         {
             Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
             p->words.dl_cmd_word = F5_G_MOVEMEM_MTX_MAIN;
-            mtx_slot_cache_a_w = g_dl_seg_records[rec_idx].mtx_a;
+            mtx_slot_cache_a_w = s_pc_dl_seg_records[rec_idx].mtx_a;
             p->words.dl_arg_word = mtx_slot_cache_a_w & 0xFFFFFF;
         }
     }
 
-    if (g_dl_seg_records[rec_idx].mtx_b != 0 && mtx_slot_cache_b_w != g_dl_seg_records[rec_idx].mtx_b) {
+    if (s_pc_dl_seg_records[rec_idx].mtx_b != 0 && mtx_slot_cache_b_w != s_pc_dl_seg_records[rec_idx].mtx_b) {
         DL_CHECK_N(0);
         {
             Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
             p->words.dl_cmd_word = F5_G_MOVEMEM_MTX_SEC;
-            mtx_slot_cache_b_w = g_dl_seg_records[rec_idx].mtx_b;
+            mtx_slot_cache_b_w = s_pc_dl_seg_records[rec_idx].mtx_b;
             p->words.dl_arg_word = mtx_slot_cache_b_w & 0xFFFFFF;
         }
     }
 
-    desc = F5_PTR(SegDesc, g_dl_seg_records[rec_idx].desc);
+    desc = F5_PTR(SegDesc, s_pc_dl_seg_records[rec_idx].desc);
     if ((desc->render_flags & 0x1000) && *state_a == 0) {
         DL_CHECK_N(0);
         {
@@ -1453,17 +1476,19 @@ void dl_record_subwalk(s32 rec_idx, u8 *state_a, u8 *state_b, u8 *state_c) {
 
     if (desc->scissor_rect != 0) {
         int bypass = (pc_physics_fps_mode() >= 60 || pc_max_fps_cap() > pc_physics_fps_mode() || pc_widescreen_enabled());
-        u32 sr = bypass ? (u32)&g_dl_default_scissor_rect : desc->scissor_rect;
-        F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), sr));
-        if (bypass) {
-            DL_CHECK_N(0);
-            {
-                Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
-                p->words.dl_cmd_word = 0xBC000120U;
-                p->words.dl_arg_word = 1;
+        if (!bypass || *state_b == 0) {
+            u32 sr = bypass ? (u32)&g_dl_default_scissor_rect : desc->scissor_rect;
+            F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), sr));
+            if (bypass) {
+                DL_CHECK_N(0);
+                {
+                    Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
+                    p->words.dl_cmd_word = 0xBC000120U;
+                    p->words.dl_arg_word = 1;
+                }
             }
+            *state_b = 1;
         }
-        *state_b = 1;
     } else if (*state_b != 0) {
         F5_PTR_SET(dl_write_cursor_ptr, Gfx, dl_scissor_state_cmd_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), (u32)&g_dl_default_scissor_rect));
         DL_CHECK_N(0);
@@ -1547,7 +1572,7 @@ void dl_record_subwalk(s32 rec_idx, u8 *state_a, u8 *state_b, u8 *state_c) {
     {
         Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
         p->words.dl_cmd_word = F5_G_DL_CALL;
-        p->words.dl_arg_word = g_dl_seg_records[rec_idx].dl_start_addr - 8;
+        p->words.dl_arg_word = s_pc_dl_seg_records[rec_idx].dl_start_addr - 8;
     }
 }
 /* --- member 16: dl_frame_seal --- */
@@ -1796,12 +1821,15 @@ void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void
                     u32 flags_c;
                     F5_BE_U32_HI16_AND_EQ(F5_PTR_GET(te4_cursor, MeshPart)->packed_xform, 0xF000U);
                     if (first != 0) {
-                        s32 cnt;
-                        c_memcpy(F5_PTR_GET(xform_rec_array_base_pp, u8) + g_dl_xform_rec_counter.w * 0x30, local_rsp, 0x30);
-                        cnt = g_dl_xform_rec_counter.w;
+                        s32 cnt = g_dl_xform_rec_counter.w;
+                        if (cnt < (s32)coldtbl_ptr.xform_count) {
+                            c_memcpy(F5_PTR_GET(xform_rec_array_base_pp, u8) + cnt * 0x30, local_rsp, 0x30);
+                            g_dl_xform_rec_counter.w = cnt + 1;
+                        } else if (cnt > 0) {
+                            cnt = cnt - 1;
+                        }
                         first = 0;
                         F5_BE_U32_HI16_OR_EQ(F5_PTR_GET(te4_cursor, MeshPart)->packed_xform, cnt);
-                        g_dl_xform_rec_counter.w = cnt + 1;
                     } else {
                         F5_BE_U32_HI16_OR_EQ(F5_PTR_GET(te4_cursor, MeshPart)->packed_xform, g_dl_xform_rec_counter.w - 1);
                     }
@@ -1813,8 +1841,10 @@ void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void
                 F5_PTR_SET(te4_cursor, MeshPart, F5_PTR(struct MeshPart, F5_PTR_GET(te4_cursor, MeshPart)->next));
             }
         } else {
-            c_memcpy(F5_PTR_GET(xform_rec_array_base_pp, u8) + g_dl_xform_rec_counter.w * 0x30, local_rsp, 0x30);
-            g_dl_xform_rec_counter.w++;
+            if (g_dl_xform_rec_counter.w < (s32)coldtbl_ptr.xform_count) {
+                c_memcpy(F5_PTR_GET(xform_rec_array_base_pp, u8) + g_dl_xform_rec_counter.w * 0x30, local_rsp, 0x30);
+                g_dl_xform_rec_counter.w++;
+            }
         }
         g_dl_cur_rsp_mtx_ptr = (u32)F5_PTR_FIELD_POSTINC(ring_write_cursor, Mtx64);
         te4_state_cell_p = g_dl_xform_rec_counter.h.lo - 1;
@@ -1945,7 +1975,7 @@ Gfx *dl_scissor_state_cmd_emit(Gfx *cur, f32 *rect) {
         F5_PTR_STORE(g_dl_lane_tail_ptr_slots[lane], DisplayListChunk, chunk);
         cur = chunk->cmds;
     }
-    if (coldtbl_ptr.dup_fb_flag != 0) {
+    if (coldtbl_ptr.dup_fb_flag != 0 && g_dl_segment_stack_count < PC_DL_SEG_STACK_CAP) {
         dl_segment_addr_stack[g_dl_segment_stack_count++] = (u32)cur;
     }
     {
@@ -2047,12 +2077,17 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
         u16 (*tbl)[6] = (u16 (*)[6])dl_seg_record_table;
         u16 *rec = tbl[dl_segment_count];
         u16 seg_idx = frame_seg_counter;
+        if (seg_idx >= PC_DL_SEG_RECORDS_CAP) {
+            seg_idx = PC_DL_SEG_RECORDS_CAP - 1;
+        }
         rec[0] = seg_idx;
-        g_dl_seg_records[(s16)seg_idx].dl_start_addr = (u32)F5_PTR_GET(dl_write_cursor_ptr, Gfx);
-        g_dl_seg_records[(s16)seg_idx].mtx_a = 0;
-        g_dl_seg_records[(s16)seg_idx].mtx_b = 0;
-        frame_seg_counter = seg_idx + 1;
-        g_dl_seg_records[(s16)seg_idx].desc = (u32)(0);
+        s_pc_dl_seg_records[(s16)seg_idx].dl_start_addr = (u32)F5_PTR_GET(dl_write_cursor_ptr, Gfx);
+        s_pc_dl_seg_records[(s16)seg_idx].mtx_a = 0;
+        s_pc_dl_seg_records[(s16)seg_idx].mtx_b = 0;
+        if (frame_seg_counter < PC_DL_SEG_RECORDS_CAP) {
+            frame_seg_counter = seg_idx + 1;
+        }
+        s_pc_dl_seg_records[(s16)seg_idx].desc = (u32)(0);
     }
 
     DL_EMIT_GLOBAL(G_RDPPIPESYNC, 0);
@@ -2228,7 +2263,7 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
     DL_EMIT_GLOBAL(((coldtbl_ptr.w - 1) & 0xFFF) | F5_G_SETCIMG_RGBA16, 0);
 
     DL_CHECK_CUR0();
-    if (coldtbl_ptr.dup_fb_flag != 0) {
+    if (coldtbl_ptr.dup_fb_flag != 0 && g_dl_segment_stack_count < PC_DL_SEG_STACK_CAP) {
         dl_segment_addr_stack[g_dl_segment_stack_count++] = (u32)F5_PTR_GET(dl_write_cursor_ptr, Gfx);
     }
 
@@ -3643,6 +3678,12 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
         {
           max_mat = mat;
         }
+        if (g_dl_emit_stat_count != 0 &&
+            (u32)cursor >= emit_base_statics_ptr_w + (u32)g_dl_emit_stat_count * 8U)
+        {
+          idx++;
+          continue;
+        }
         node = cursor++;
         node->u.pos.x = (u32) col;
         node->u.pos.y = (u32) row;
@@ -3837,7 +3878,10 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
       p->words.dl_cmd_word = F5_MW_OTHERMODE_COND;
       p->words.dl_arg_word = 1;
     }
-    dl_renderer_table[(s16) (g_dl_renderer_table_cursor++)] = (u32)dl_start;
+    if (g_dl_renderer_table_cursor < PC_DL_RENDERER_TABLE_CAP)
+    {
+      s_pc_dl_renderer_table[(s16) (g_dl_renderer_table_cursor++)] = (u32)dl_start;
+    }
     /* [pc_port widescreen] Corner-anchored HUD layers override to left/right
      * viewport edges; fullscreen pause/inventory sepia snapshot tiles stretch
      * edge-to-edge 1:1 instead of squishing into the 4:3 center. */
@@ -3988,7 +4032,10 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
   {
     if (pLayer->flags & 0x1000)
     {
-      dl_renderer_table[(s16) (g_dl_renderer_table_cursor++)] = (u32)dl_start;
+      if (g_dl_renderer_table_cursor < PC_DL_RENDERER_TABLE_CAP)
+      {
+        s_pc_dl_renderer_table[(s16) (g_dl_renderer_table_cursor++)] = (u32)dl_start;
+      }
     }
     else
     {
@@ -3998,12 +4045,13 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
         idx = (s32) ((pLayer->depth * 256.0f) * F5_INV_FX10_F);
         idx = (idx < 0) ? (0) : ((idx >= 32) ? (31) : (idx));
       }
+      if (stamp_index < PC_XLU_SPRITE_DRAW_CAP)
       {
-        DrawNode *base = g_dl_xlu_sprite_draw_nodes;
+        DrawNode *base = PC_XLU_SPRITE_DRAW_NODES;
         DrawNode *dn = &base[stamp_index];
         DrawNode *prev = F5_PTR(DrawNode, g_dl_seg_buckets[dl_segment_count].xlu[idx]);
         g_dl_seg_buckets[dl_segment_count].xlu[idx] = (u32)dn;
-        g_dl_xlu_sprite_draw_nodes[stamp_index++].dl = (u32)dl_start;
+        base[stamp_index++].dl = (u32)dl_start;
         dn->next = (u32)prev;
       }
     }
@@ -4882,7 +4930,7 @@ void child_link_walk(HobNode *pChildObj, Gfx *linkValuePtr, void *pTransform_v, 
         cond = (((s32)pChildObj->render_flags) & 0x2000) ? 0 : cond;
     }
     if (cond != 0) {
-        if (child_link_frame_count < 0x80) {
+        if (child_link_frame_count < PC_CHILD_LINK_WALK_CAP) {
             pChildObj->dl_xlu = linkValueWord;
             if (((s32)pChildObj->flags) & 0x1000) {
                 val = (f32)(s32)pChildObj->xlu_sort_bucket;
@@ -4892,8 +4940,7 @@ void child_link_walk(HobNode *pChildObj, Gfx *linkValuePtr, void *pTransform_v, 
             i = (s32)val;
             idx = (i < 0) ? 0 : ((i >= 0x40) ? 0x3F : i);
             {
-                LinkNode *base = child_link_walk_entries;
-                s32 off = child_link_frame_count * 0x14;
+                LinkNode *base = PC_CHILD_LINK_WALK_ENTRIES;
                 u16 next_cnt = child_link_frame_count + 1;
                 u8 *latch_base = (u8 *)g_dl_seg_buckets;
                 s32 idx_off = idx * 4;
@@ -4905,7 +4952,7 @@ void child_link_walk(HobNode *pChildObj, Gfx *linkValuePtr, void *pTransform_v, 
                 *head = (void *)(latch_base + (idx_off + dl_segment_count * 0x180));
                 LinkNode *prev = F5_PTR(LinkNode, head->p);
                 LinkNode *node = &base[child_link_frame_count];
-                entry = (DlSegRec *)&child_link_walk_entries[child_link_frame_count].entry;
+                entry = (DlSegRec *)&base[child_link_frame_count].entry;
                 head->p = (F5Ptr32)(u32)node;
                 child_link_frame_count = next_cnt;
                 entry->dl_start_addr = linkValueWord;
@@ -4926,10 +4973,10 @@ void child_link_walk(HobNode *pChildObj, Gfx *linkValuePtr, void *pTransform_v, 
         } else {
             return;
         }
-    } else if (frame_seg_counter < 0x200) {
+    } else if (frame_seg_counter < PC_DL_SEG_RECORDS_CAP) {
         s32 cur;
         s32 flags2;
-        entry = &g_dl_seg_records[frame_seg_counter];
+        entry = &s_pc_dl_seg_records[frame_seg_counter];
         cur = ring_write_cursor;
         flags2 = ((s32)pChildObj->render_flags);
         pChildObj->dl_opaque = linkValueWord;
@@ -4951,7 +4998,7 @@ void child_link_walk(HobNode *pChildObj, Gfx *linkValuePtr, void *pTransform_v, 
         return;
     }
 
-    if (((s32)pChildObj->flags) & 0x2000) {
+    if ((((s32)pChildObj->flags) & 0x2000) && child_link_ring_count < PC_CHILD_LINK_RING_CAP) {
         s32 cur_c;
         s32 cnt;
         for (i = 0; i < 3; i++) {
@@ -5731,6 +5778,11 @@ void walk_sprite_rec_chain(HobNode *obj, Rs3dMtxF *mtx, u8 *pOutFlag2Byte, u8 *p
             if ((s32)*pOutMaxIdxWord < idx) {
                 *pOutMaxIdxWord = (u16)idx;
             }
+            if (g_dl_emit_stat_count != 0 &&
+                (u32)cursor >= emit_base_statics_ptr_w + (u32)g_dl_emit_stat_count * 8U) {
+                rec = F5_PTR(SpriteRec, rec->next);
+                continue;
+            }
             link = cursor++;
             link->rec = (u32)rec;
             sb_tags_a = F5_PTR(u8, stamp_table_heads[1]);
@@ -5752,6 +5804,11 @@ void walk_sprite_rec_chain(HobNode *obj, Rs3dMtxF *mtx, u8 *pOutFlag2Byte, u8 *p
                 idx = ((StampTexMatEntry *)texmat_table)[idx].mat_id + 1;
             } else {
                 idx = 0;
+            }
+            if (g_dl_emit_stat_count != 0 &&
+                (u32)cursor >= emit_base_statics_ptr_w + (u32)g_dl_emit_stat_count * 8U) {
+                rec = F5_PTR(SpriteRec, rec->next);
+                continue;
             }
             link = cursor++;
             link->rec = (u32)rec;
@@ -6766,6 +6823,17 @@ s32 coldtbl_init_caller(s16 widthWord, s16 heightWord, s16 heightExtraAWord, s16
   F5_PTR_IDX_STORE(stamp_table_heads_ptr, 1, u8, (u8 *)heap_alloc(coldtbl_ptr.stamp_count, 0));
   stamp_table_heads[0] = (u32)heap_alloc(coldtbl_ptr.stamp_count * 4, 0);
   stamp_table_heads[1] = (u32)heap_alloc(coldtbl_ptr.stamp_count, 0);
+  /* [pc_port widescreen] Expand xform / InstNode / emit-stat / child-link pools
+   * so wide FOV views never hit retail 4:3 capacities. */
+  if (xformCountWord < 1024) {
+    xformCountWord = 1024;
+  }
+  if (initArgWord < 1536) {
+    initArgWord = 1536;
+  }
+  if (emitStatCountWord < 2048) {
+    emitStatCountWord = 2048;
+  }
   xform_tmp = heap_alloc(xformCountWord * 0x30, 0);
   coldtbl_ptr.dl_parity = 0;
   defaultF38Float = 400.0f;
@@ -6834,8 +6902,8 @@ s32 coldtbl_init_caller(s16 widthWord, s16 heightWord, s16 heightExtraAWord, s16
   emit_base_statics_ptr_w = (u32)heap_alloc(emitStatCountWord << 3, 0);
   g_dl_emit_stat_count = emitStatCountWord;
   tex_hash_tbl_pp = (u32)heap_alloc((unsigned long) texHashBytes, 0);
-  mem_zero_dcache((void *)tex_hash_tbl_pp, tex_hash_table_byte_size);
   tex_hash_table_byte_size = texHashBytes;
+  mem_zero_dcache((void *)tex_hash_tbl_pp, tex_hash_table_byte_size);
   for (sk = 31; sk >= 0; sk--)
   {
     dl_vertex_slot_hash_hash_entries[sk].gen = 0;
@@ -6847,8 +6915,8 @@ s32 coldtbl_init_caller(s16 widthWord, s16 heightWord, s16 heightExtraAWord, s16
   g_vi_prev_timestamp.delta = 0;
   coldtbl_ptr.dc0_retry_flag = 0;
   ushort_tbl_p = 0;
-  g_dl_child_link_bufs[0] = (u32)heap_alloc(0x800, 0);
-  g_dl_child_link_bufs[1] = (u32)heap_alloc(0x800, 0);
+  g_dl_child_link_bufs[0] = (u32)heap_alloc(PC_CHILD_LINK_RING_CAP * 0x40, 0);
+  g_dl_child_link_bufs[1] = (u32)heap_alloc(PC_CHILD_LINK_RING_CAP * 0x40, 0);
   return 1;
 }
 /* --- member 47: dl_chunk_new --- */
@@ -7442,8 +7510,8 @@ void tex_hash_table_alloc_and_reset(s32 size)
   s32 hashSlotIdx;
   void *hashTblPtr = heap_alloc(size, 0);
   tex_hash_tbl_pp = (u32)hashTblPtr;
-  mem_zero_dcache(hashTblPtr, tex_hash_table_byte_size);
   tex_hash_table_byte_size = size;
+  mem_zero_dcache(hashTblPtr, tex_hash_table_byte_size);
   for (hashSlotIdx = 31; hashSlotIdx >= 0; hashSlotIdx--)
   {
     dl_vertex_slot_hash_hash_entries[hashSlotIdx].gen = 0;

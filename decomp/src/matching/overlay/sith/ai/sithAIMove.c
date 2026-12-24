@@ -815,7 +815,13 @@ s32 sithAIMove_CheckFlyMove(SithAIControlBlock *pLocal) {
             sithAIMove_Unreachable(pLocal);
             return 1;
         }
+#ifdef PC_PORT
+        /* On N64 dereferencing NULL hit silently reads RDRAM physical 0; on x86-64 it faults
+         * (the very next check already guards hit != 0). */
+        if (hit != 0 && (*hit & 0x20)) {
+#else
         if (*hit & 0x20) {
+#endif
             sithAIMove_Unreachable(pLocal);
             return 1;
         }

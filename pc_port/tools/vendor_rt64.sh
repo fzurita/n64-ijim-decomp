@@ -226,6 +226,11 @@ fi
 if [ -f "$ROOT/patches/rt64_widescreen_hud_anchor.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_widescreen_hud_anchor.patch"
 fi
+# Apply the IJIM widescreen billboard guardband & rectAspect patch (aspect-scaled
+# horizontal guardband for 21:9/32:9 particles + G_EX_ASPECT_ADJUST rectAspect).
+if [ -f "$ROOT/patches/rt64_widescreen_guardband.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_widescreen_guardband.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 

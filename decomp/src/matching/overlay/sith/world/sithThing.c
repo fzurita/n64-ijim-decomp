@@ -471,6 +471,13 @@ void sithThing_AttachThingToSurface(SithThing *actor, Surface *surf, u8 bNoImpac
 
     is_new = 1;
     sithPuppet_bPlayerLeapForward = 0;
+#ifdef PC_PORT
+    /* sithSurface_GetSurfaceByPackedID can return NULL on miss; on N64 reading surf->flags
+     * silently reads RDRAM physical 0, whereas on x86-64 it SIGSEGVs. */
+    if (surf == NULL) {
+        return;
+    }
+#endif
 
     if (actor->attachFlags != 0) {
         if ((actor->attachFlags & SITH_ATTACH_SURFACE) && (&((Surface *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces), void))[actor->surfIdxU.surfIdx_s] == surf)) {
@@ -1271,6 +1278,12 @@ void sithThing_EnterSector(void *pThingEnter, u16 *pNewSectorPtr, s32 bNoWaterSp
     u16 thingFlagsWordVal;
     void *prevThingInSectorPtr;
 
+#ifdef PC_PORT
+    /* On N64 entering a NULL sector silently hits RDRAM physical 0; on x86-64 it SIGSEGVs. */
+    if (pThingEnter == NULL || pNewSectorPtr == NULL) {
+        return;
+    }
+#endif
     prevThingInSectorPtr = F5_PTR(void, ((SithSectorRec *)pNewSectorPtr)->pFirstThingInSector);
     noWaterSplashByteVal = bNoWaterSplashArg & 0xFF;
     noNotifyByteVal = bNoNotifyArg & 0xFF;
@@ -1320,6 +1333,13 @@ void sithThing_DestroyThing(u32 *arg_base_1)
 
 void sithThing_ExitSector(SithThing *pThing) {
     f32 vec[16];
+#ifdef PC_PORT
+    /* Several callers invoke sithThing_ExitSector without checking pInSector != 0; on N64
+     * reading/writing NULL sector hits RDRAM physical 0, whereas on x86-64 it SIGSEGVs. */
+    if (pThing == NULL || pThing->inSector.pInSector == 0) {
+        return;
+    }
+#endif
     if (F5_PTR(NodeHdr, pThing->inSector.pInSector)->flags & 4) {
         vec[0] = pThing->pos.x;
         vec[1] = pThing->pos.y;

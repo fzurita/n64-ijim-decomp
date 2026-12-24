@@ -44,7 +44,14 @@ extern void sithThing_DestroyThing();
 extern s32 is_rec_one_of_two_strided_bases();
 extern void sithThing_DetachThing();
 extern s32 anim_slot_timed_progress_advance(s32 arg0, s32 arg1, f32 arg2);
+#ifdef PC_PORT
+/* On MIPS O32, the 2nd parameter (f32 startFadeValue) is passed in integer GPR $a1
+ * because arg 1 is integer $a0, so declaring it as s32 matched retail ABI; on x86-64
+ * SysV/Win64 floats pass in XMM registers, so the prototype must match sithAnimate.c. */
+extern s32 *sithAnimate_StartThingFadeAnim(s32, f32, f32, f32, s32);
+#else
 extern s32 *sithAnimate_StartThingFadeAnim(s32, s32, f32, f32, s32);
+#endif
 extern F5Vec3f def_plane_org_x;
 extern f32 global_vec3_scratch[3];
 extern void get_node_world_matrix_via_link_chain_to_dst(s32 a0, s32 a1, void *a2);
@@ -98,7 +105,12 @@ extern s32 sithPuppet_GetModeTrack(void *arg0, s32 arg1);
 
 s32 sithCogFunctionThing_IsModePlaying(s32 unusedArg0, s32 cellIndex, SithThing *actorPtr)
 {
+#ifdef PC_PORT
+  /* On N64 reading NULL pSubE0 silently reads RDRAM physical 0; on x86-64 it SIGSEGVs. */
+  if ((((actorPtr == 0) || (actorPtr->pAnimTable == 0) || (actorPtr->pSubE0 == 0)) || (cellIndex < 0)) || (cellIndex >= 0x54))
+#else
   if ((((actorPtr == 0) || (actorPtr->pAnimTable == 0)) || (cellIndex < 0)) || (cellIndex >= 0x54))
+#endif
   {
     return -1;
   }
@@ -666,7 +678,15 @@ void sithCogFunctionThing_FadeInTrack(s32 unusedSender, f32 deltaFloatArg, s32 p
 
 /* --- member 29: sithCogFunctionThing_ThingFadeAnim --- */
 
+#ifdef PC_PORT
+/* On MIPS O32, arg 5 (fadeAnimArg4Value) is passed on the stack as 32-bit float bits
+ * matching s32; on x86-64 SysV/Win64 it must be typed as f32 so the COG VM passes it
+ * in XMM and sithAnimate_StartThingFadeAnim receives it in XMM without int-to-float
+ * conversion. */
+s32 sithCogFunctionThing_ThingFadeAnim(s32 unusedSender, u8 flagArg1, f32 durationSec, f32 fadeValueFloat, f32 fadeAnimArg4Value, s32 pThingAddr) {
+#else
 s32 sithCogFunctionThing_ThingFadeAnim(s32 unusedSender, u8 flagArg1, f32 durationSec, f32 fadeValueFloat, s32 fadeAnimArg4Value, s32 pThingAddr) {
+#endif
     s32 *pFadeAnimResult;
     if ((pThingAddr != 0) & (durationSec > 0.0f)) {
         pFadeAnimResult = sithAnimate_StartThingFadeAnim(pThingAddr, fadeAnimArg4Value, fadeValueFloat, durationSec * 0.5f, flagArg1 != 0);

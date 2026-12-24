@@ -561,9 +561,23 @@ void sithSoundMixer_UpdateSectorAmbient(void) {
 
             cur = ((SithSectorMusicSlice *)(F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing))->inSector.pInSector);
             sithSound_pCurSectorMusicDesc = (u32)cur;
+#ifdef PC_PORT
+            /* During transitions/vehicle swaps the player can briefly have pInSector == NULL;
+             * on N64 reading cur silently reads RDRAM physical 0, whereas on x86-64 it SIGSEGVs. */
+            if (cur != NULL) {
+                b = cur->ambient_snd_vol;
+                new_gain = (f32)b * 0.004f;
+                new_id = cur->ambient_snd_id;
+            } else {
+                b = 0;
+                new_gain = 0.0f;
+                new_id = 0;
+            }
+#else
             b = cur->ambient_snd_vol;
             new_gain = (f32)b * 0.004f;
             new_id = cur->ambient_snd_id;
+#endif
             if (b == 0) {
                 new_id = 0;
             }

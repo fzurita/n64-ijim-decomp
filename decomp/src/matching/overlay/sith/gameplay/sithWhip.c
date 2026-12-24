@@ -603,6 +603,13 @@ void sithWhip_WhipClimbPuppetCallback(SithThing *actorPtr, s32 trackArg, s32 mar
         case RDKEYMARKER_CLIMB:
             sithThing_RemoveSwapEntry(actorPtr, actorPtr->weaponSwapRefNum);
             whipThing = (SithThing *)whip_target_thing_ptr;
+#ifdef PC_PORT
+            /* On N64 a cleared/missing whip_target_thing_ptr silently reads RDRAM physical 0;
+             * on x86-64 dereferencing NULL whipThing SIGSEGVs. */
+            if (whipThing == NULL) {
+                break;
+            }
+#endif
             whipPosBuf.x = whipThing->pos.x;
             whipPosBuf.y = whipThing->pos.y;
             whipPosBuf.z = whipThing->pos.z;

@@ -325,7 +325,12 @@ clear_800000:
         if ((f32)(pLocal->msecAttackStart + ((u32)pInstinct->attackDelayMsec)) < gate_thresh_f) {
             sithAIUtil_AISetMode(pLocal, 4);
             if (pLocal->modeU.mode & SITHAI_MODE_INSTINCTUSEWPNTS) {
+#ifdef PC_PORT
+                /* On N64 reading NULL pTargetThing silently reads RDRAM physical 0; on x86-64 it faults. */
+                if (!((F5_PTR_LOAD(&pLocal->pOwner, SithThing))->flags2U.flags2 & SITH_AF_HUMAN) && pLocal->pTargetThing != 0 && (F5_PTR(SithThing, pLocal->pTargetThing)->flags3U.flags3 & (SITH_PF_VEHICLE_MASK | SITH_PF_NEAR_WATER_SURFACE))) {
+#else
                 if (!((F5_PTR_LOAD(&pLocal->pOwner, SithThing))->flags2U.flags2 & SITH_AF_HUMAN) && (F5_PTR(SithThing, pLocal->pTargetThing)->flags3U.flags3 & (SITH_PF_VEHICLE_MASK | SITH_PF_NEAR_WATER_SURFACE))) {
+#endif
                     return 0;
                 }
                 sithAIUtil_AISetMode(pLocal, 0x800000);
@@ -1296,7 +1301,14 @@ s32 sithAIInstinct_Dodge(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sit
     {
       return 0;
     }
+#ifdef PC_PORT
+    /* On N64 dodging near an untargeted AI (pTargetThing == 0) reads RDRAM physical 0;
+     * on x86-64 dereferencing NULL pTargetThing SIGSEGVs. */
+    if ((tgt->controlType == SITH_CT_AI) && (F5_PTR(SithAIControlBlock, tgt->pAIControl) != 0) &&
+        (F5_PTR(SithAIControlBlock, tgt->pAIControl)->pTargetThing != 0))
+#else
     if ((tgt->controlType == SITH_CT_AI) && (F5_PTR(SithAIControlBlock, tgt->pAIControl) != 0))
+#endif
     {
       dodgeMoveFlags = 0x9001;
       distToTargetVecU.v.x = ((SithThing *)F5_PTR(SithAIControlBlock, tgt->pAIControl)->pTargetThing)->pos.x - tgt->pos.x;

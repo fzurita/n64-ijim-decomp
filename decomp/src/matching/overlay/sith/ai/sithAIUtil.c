@@ -33,7 +33,13 @@ extern void sithAIUtil_RandomRotate(float *jitter_vec,float jitter_scale);
 extern void sithCog_SendMessageEx(void *, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
 extern void sithCog_ThingSendMessageEx(SithThing *, s32, s32, s32, u32, s32, s32);
 extern void sithPuppet_PlayForceMoveMode(SithThing *, s32, s32, f32);
+#ifdef PC_PORT
+/* On MIPS O32, arg 9 (f32 secDeltaTime) passes on the stack as 0x00000000 matching s32;
+ * on Linux x86-64 SysV it passes in XMM1, so declaring s32 leaves XMM1 uninitialized. */
+extern s32 sithWeapon_AIFireProjectile(SithThing *, SithAiWeaponInfo *, SithVec3Padded *, u8 *, s32, s32, f32, s32, f32);
+#else
 extern s32 sithWeapon_AIFireProjectile(SithThing *, SithAiWeaponInfo *, SithVec3Padded *, u8 *, s32, s32, f32, s32, s32);
+#endif
 extern s32 sithWeapon_IsAiming(SithThing *);
 extern s32 sithWeapon_IsMountingWeapon(SithThing *);
 extern s32 sithSoundClass_PlayModeRandom();
@@ -206,7 +212,14 @@ void sithAIUtil_UpdateTargetSight(u8 *pLocal, u32 sightFlagsWord) {
     } else {
         if ((u16)((SithThing *)obj)->slotId != 0) {
             SithThing *ent = (SithThing *)sithTemplate_CacheLoadByIndex((u16)((SithThing *)obj)->slotId - 1);
+#ifdef PC_PORT
+            /* On N64 a NULL template pointer silently reads RDRAM physical 0; on x86-64 it faults. */
+            if (ent != NULL) {
+                valF = (f32)ent->movesizeU.movesize * (1.0f / 4096.0f);
+            }
+#else
             valF = (f32)ent->movesizeU.movesize * (1.0f / 4096.0f);
+#endif
         }
     }
     math_scalar_util_5(obj + 0x40, obj + 0x140, pLocal + 0x220);
@@ -675,7 +688,12 @@ s32 sithAIUtil_AIFire(SithAIControlBlock *pLocal, f32 minDist, f32 maxDist, f32 
             thing->weaponVecX = targetDir.x;
             thing->weaponVecY = targetDir.y;
             thing->weaponVecZ = targetDir.z;
+#ifdef PC_PORT
+            /* Matches f32 arg 9 in sithWeapon_AIFireProjectile (XMM1 on Linux x86-64). */
+            res = sithWeapon_AIFireProjectile(thing, itemInfo, &targetDir, pLocal->weaponFirePos, 0, val, valF2, lobFactor, 0.0f);
+#else
             res = sithWeapon_AIFireProjectile(thing, itemInfo, &targetDir, pLocal->weaponFirePos, 0, val, valF2, lobFactor, 0);
+#endif
             if (res == 0) {
                 return 0;
             }
@@ -1503,7 +1521,13 @@ s32 sithAIUtil_CanSeeTarget(SithAIControlBlock *pLocal, SithThing *pTarget, f32 
         }
         prob *= (1.0f - clamp_t);
         pAmbientLight = pTarget->inSector.pInSector;
+#ifdef PC_PORT
+        /* On N64 a target outside any sector (pInSector == 0) reads RDRAM physical 0;
+         * on x86-64 dereferencing NULL faults. */
+        rgb = (pAmbientLight != NULL) ? ((f32)(pAmbientLight->r + pAmbientLight->g + pAmbientLight->b) * 0.0013071893f) : 0.0f;
+#else
         rgb = (f32)(pAmbientLight->r + pAmbientLight->g + pAmbientLight->b) * 0.0013071893f;
+#endif
         flags = inner->flags2U.flags2;
         if (!(flags & 0x02000000) && rgb < 0.5f) {
             prob *= (rgb + 0.2f);
