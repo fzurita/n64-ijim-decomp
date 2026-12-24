@@ -152,7 +152,10 @@ Rs3dDlInst *dl_instance_create(DlInstMaskArg *pInstanceMask, Rs3dDlCtx *ctx, u16
         osRecvMesg(F5_PTR(void, F5_PTR(WpAsyncTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->mesg), NULL, 1);
         if ((coldtbl_record_bytes_total() > 0x14000U) &&
             (mesh_omod_record_build(ctx, inst, (Rs3dDlInstModelHdr *)(F5_PTR(u8, ctx->data_base) + F5_PTR(u16, ctx->offsets)[id])) != 0)) {
-            { F5_PTR_CELL(Rs3dDlInst) *fi2 = (F5_PTR_CELL(Rs3dDlInst) *)ctx->first_insts; F5_PTR_SET(fi2[id], Rs3dDlInst, inst); }
+            {
+                F5_PTR_CELL(Rs3dDlInst) *fi2 = (F5_PTR_CELL(Rs3dDlInst) *)ctx->first_insts;
+                F5_PTR_SET(fi2[id], Rs3dDlInst, inst);
+            }
             ctx->omod_bits[id >> 5] |= 1 << (id & 0x1F);
             built = 1;
         }
@@ -165,7 +168,10 @@ Rs3dDlInst *dl_instance_create(DlInstMaskArg *pInstanceMask, Rs3dDlCtx *ctx, u16
 do_pending:
         osRecvMesg((F5_PTR_LOAD(&ctx->mq, void)), NULL, 1);
         pidx = ctx->pending_count++;
-        { F5_PTR_CELL(Rs3dDlInst) *fi2 = (F5_PTR_CELL(Rs3dDlInst) *)ctx->first_insts; F5_PTR_SET(fi2[id], Rs3dDlInst, inst); }
+        {
+            F5_PTR_CELL(Rs3dDlInst) *fi2 = (F5_PTR_CELL(Rs3dDlInst) *)ctx->first_insts;
+            F5_PTR_SET(fi2[id], Rs3dDlInst, inst);
+        }
         ctx->pending_insts[pidx] = (u32)inst;
         ctx->pend_bits[id >> 5] |= 1 << (id & 0x1F);
         osSendMesg((F5_PTR_LOAD(&ctx->mq, void)), NULL, 0);

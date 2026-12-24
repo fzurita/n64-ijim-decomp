@@ -22,9 +22,13 @@
 static int pc_setenv(const char *name_, const char *value_)
 {
     char buf_[1024];
-    if (!name_ || !value_) return -1;
+    if (!name_ || !value_) {
+        return -1;
+    }
     size_t ln_ = strlen(name_), lv_ = strlen(value_);
-    if (ln_ + lv_ + 2u > sizeof buf_) return -1;
+    if (ln_ + lv_ + 2u > sizeof buf_) {
+        return -1;
+    }
     memcpy(buf_, name_, ln_);
     buf_[ln_] = '=';
     memcpy(buf_ + ln_ + 1u, value_, lv_ + 1u);
@@ -52,6 +56,7 @@ static void cfg_defaults(pc_config_t *c)
     c->ram_mb = 8;
     c->volume = 100;
     c->show_stats = 1;
+    c->widescreen = 1;
     c->physics_fps = 60;
     c->max_fps = 120;
     c->bind[PC_BIND_A] = 44;             /* SPACE (alt J=13) */
@@ -90,19 +95,29 @@ void pc_config_exe_dir(char *out, unsigned out_sz)
 #ifdef _WIN32
     char p[1024];
     DWORD n = GetModuleFileNameA(NULL, p, sizeof(p));
-    if (!n || n >= sizeof(p)) return;
+    if (!n || n >= sizeof(p)) {
+        return;
+    }
     char *s = strrchr(p, '\\');
-    if (!s) s = strrchr(p, '/');
-    if (!s) return;
+    if (!s) {
+        s = strrchr(p, '/');
+    }
+    if (!s) {
+        return;
+    }
     *s = 0;
     snprintf(out, out_sz, "%s", p);
 #else
     char p[1024];
     ssize_t n = readlink("/proc/self/exe", p, sizeof(p) - 1);
-    if (n <= 0) return;
+    if (n <= 0) {
+        return;
+    }
     p[n] = 0;
     char *s = strrchr(p, '/');
-    if (!s) return;
+    if (!s) {
+        return;
+    }
     *s = 0;
     snprintf(out, out_sz, "%s", p);
 #endif
@@ -135,7 +150,8 @@ static void user_config_path(char *out, unsigned sz)
 
 static char *trim(char *s)
 {
-    while (*s == ' ' || *s == '\t' || *s == '\r' || *s == '\n') s++;
+    while (*s == ' ' || *s == '\t' || *s == '\r' || *s == '\n')
+        s++;
     char *e = s + strlen(s);
     while (e > s && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\r' ||
                     e[-1] == '\n'))
@@ -152,7 +168,9 @@ static const char *const kBindNames[PC_BIND_COUNT] = {
 static void cfg_apply_kv(pc_config_t *c, const char *k, const char *v)
 {
     int iv = atoi(v);
-    if (!strcmp(k, "window_width")) c->width = iv < 0 ? 0 : iv;
+    if (!strcmp(k, "window_width")) {
+        c->width = iv < 0 ? 0 : iv;
+    }
     else if (!strcmp(k, "window_height")) c->height = iv < 0 ? 0 : iv;
     else if (!strcmp(k, "fullscreen")) c->fullscreen = iv != 0;
     else if (!strcmp(k, "widescreen"))
@@ -179,10 +197,14 @@ static void cfg_apply_kv(pc_config_t *c, const char *k, const char *v)
         snprintf(c->rom_path, sizeof(c->rom_path), "%s", v);
     else if (!strncmp(k, "key_", 4)) {
         for (int i = 0; i < PC_BIND_COUNT; i++)
-            if (!strcmp(k + 4, kBindNames[i])) c->bind[i] = iv;
+            if (!strcmp(k + 4, kBindNames[i])) {
+                c->bind[i] = iv;
+            }
     } else if (!strncmp(k, "pad_", 4)) {
         for (int i = 0; i < PC_BIND_COUNT; i++)
-            if (!strcmp(k + 4, kBindNames[i])) c->pad_bind[i] = iv;
+            if (!strcmp(k + 4, kBindNames[i])) {
+                c->pad_bind[i] = iv;
+            }
     }
     /* unknown keys ignored (forward/backward compatible) */
 }
@@ -190,14 +212,20 @@ static void cfg_apply_kv(pc_config_t *c, const char *k, const char *v)
 static void cfg_load_file(pc_config_t *c, const char *path)
 {
     FILE *f = fopen(path, "r");
-    if (!f) return;
+    if (!f) {
+        return;
+    }
     int saw_pad_dpad = 0;
     char line[1024];
     while (fgets(line, sizeof(line), f)) {
         char *s = trim(line);
-        if (!s[0] || s[0] == '#' || s[0] == ';') continue;
+        if (!s[0] || s[0] == '#' || s[0] == ';') {
+            continue;
+        }
         char *eq = strchr(s, '=');
-        if (!eq) continue;
+        if (!eq) {
+            continue;
+        }
         *eq = 0;
         char *k = trim(s);
         if (!strcmp(k, "pad_dup") || !strcmp(k, "pad_ddown") ||
@@ -227,7 +255,9 @@ static void cfg_init(void)
     if (env && (!strcmp(env, "off") || !strcmp(env, "none") ||
                 !strcmp(env, "0"))) {
         g_cfg.disabled = 1;
-        if (g_verbose) fprintf(stderr, "[pc_config] disabled via IJIM_PC_CONFIG=%s\n", env);
+        if (g_verbose) {
+            fprintf(stderr, "[pc_config] disabled via IJIM_PC_CONFIG=%s\n", env);
+        }
         return;
     }
     char exe_dir[1024];
@@ -256,7 +286,9 @@ static void cfg_init(void)
     if (!g_cfg.path[0] && exe_dir[0])
         snprintf(g_cfg.path, sizeof(g_cfg.path), "%s/ijim_pc.cfg", exe_dir);
     const char *ve = getenv("IJIM_VERBOSE");
-    if ((ve && ve[0] == '1') || g_cfg.verbose) g_verbose = 1;
+    if ((ve && ve[0] == '1') || g_cfg.verbose) {
+        g_verbose = 1;
+    }
     /* one summary line always (error+summary class) */
     fprintf(stderr,
             "[pc_config] %s%s win=%dx%d fs=%d wide=%d ram=%d vol=%d mute=%d "
@@ -272,7 +304,9 @@ static void cfg_init(void)
 void pc_config_init_once(void)
 {
 #ifdef _WIN32
-    if (g_once_done) return;
+    if (g_once_done) {
+        return;
+    }
     g_once_done = 1;
     cfg_init();
 #else
@@ -295,7 +329,9 @@ pc_config_t *pc_config_mut(void)
 int pc_verbose(void)
 {
     const char *ve = getenv("IJIM_VERBOSE");
-    if (ve && ve[0] == '1') return 1;
+    if (ve && ve[0] == '1') {
+        return 1;
+    }
     return g_verbose;
 }
 
@@ -318,7 +354,9 @@ void pc_config_reset_bindings(void)
 int pc_physics_fps_mode(void)
 {
     int v = g_physics_fps_live;
-    if (v != 0) return v;
+    if (v != 0) {
+        return v;
+    }
     pc_config_init_once();
     const char *e = getenv("IJIM_PHYSICS_FPS");
     if (e && e[0]) {
@@ -341,7 +379,9 @@ void pc_set_physics_fps_mode(int fps)
 int pc_max_fps_cap(void)
 {
     int v = g_max_fps_live;
-    if (v != 0) return v;
+    if (v != 0) {
+        return v;
+    }
     pc_config_init_once();
     const char *e = getenv("IJIM_MAX_FPS");
     if (e && e[0]) {
@@ -349,8 +389,12 @@ int pc_max_fps_cap(void)
     } else {
         v = g_cfg.max_fps;
     }
-    if (v < 30) v = 30;
-    if (v > 120) v = 120;
+    if (v < 30) {
+        v = 30;
+    }
+    if (v > 120) {
+        v = 120;
+    }
     g_max_fps_live = v;
     return v;
 }
@@ -372,7 +416,9 @@ const char *pc_config_path(void)
 int pc_config_save(void)
 {
     pc_config_init_once();
-    if (g_cfg.disabled || !g_cfg.path[0]) return -1;
+    if (g_cfg.disabled || !g_cfg.path[0]) {
+        return -1;
+    }
     char tmp[1088];
     snprintf(tmp, sizeof(tmp), "%s.tmp", g_cfg.path);
     FILE *f = fopen(tmp, "w");

@@ -39,11 +39,17 @@ int pc_guestmem_init(void);
 
 /* Identity translation guest VA -> host pointer (valid after init).
  * KSEG0/KSEG1/KUSEG VAs are used verbatim as host pointers via the mirror. */
-static inline void *pc_guest_ptr(uint32_t va) { return (void *)(uintptr_t)va; }
-static inline const void *pc_guest_cptr(uint32_t va) { return (const void *)(uintptr_t)va; }
+static inline void *pc_guest_ptr(uint32_t va) {
+    return (void *)(uintptr_t)va;
+}
+static inline const void *pc_guest_cptr(uint32_t va) {
+    return (const void *)(uintptr_t)va;
+}
 
 /* Physical address (VA & 0x1FFFFFFF) for a guest VA in any segment. */
-static inline uint32_t pc_phys_of(uint32_t va) { return va & 0x1FFFFFFFu; }
+static inline uint32_t pc_phys_of(uint32_t va) {
+    return va & 0x1FFFFFFFu;
+}
 
 /* Load `size` bytes from `rom_path` at `rom_offset` into the mirror at
  * `guest_va`, applying `swap` word/half swaps (the PC-format conversion:

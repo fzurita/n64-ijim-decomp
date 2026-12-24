@@ -245,10 +245,10 @@ void text_grad_textures_build(f32 fadeClampMaxFloat) {
         }
     }
 
-    req2.pixels =(u32)( buf0);
-    req2.palette =(u32)( buf1);
-    req1.pixels =(u32)( buf0);
-    req1.palette =(u32)( buf2);
+    req2.pixels = (u32)(buf0);
+    req2.palette = (u32)(buf1);
+    req1.pixels = (u32)(buf0);
+    req1.palette = (u32)(buf2);
     tex_desc_res_a = tex_desc_relay(name1, &req1);
     tex_desc_res_b = tex_desc_relay(name2, &req2);
 }

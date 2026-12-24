@@ -65,7 +65,7 @@ extern void heap_free();
 extern int drive_ring_post_close();
 extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern u8 *texture_upload_mip_levels_swizzled();
-extern u8 drive_ring_post_read();
+extern u8 drive_ring_post_read(void *async_reply, s32 fd, s32 offset, s32 size, void *buf);
 extern void codec_backref_decompress(void *, void *);
 extern u8 g_hud_tex_decomp_scratch_buf;
 extern ModeGfxCfg canvas_display_mode_cfg_block;
@@ -724,7 +724,11 @@ do_call:
                     } else {
                         u8 idx = texRec->anim_idx;
                         { u8 b = texRec->anim_frame; if ((pTexAtlas->cur_frame[idx] == b) && (pTexAtlas->anim_bits[idx >> 5] & (1 << (idx & 0x1F)))) {
-                            { InstRec *rec = &((InstRec *)inst_rec_tbl)[pTexAtlas->anim_inst[idx]]; call_a0 = ((s32)rec->dl_ptr); if (call_a0 != 0) { goto do_call; } }
+                            {
+                                InstRec *rec = &((InstRec *)inst_rec_tbl)[pTexAtlas->anim_inst[idx]]; call_a0 = ((s32)rec->dl_ptr); if (call_a0 != 0) {
+                                    goto do_call;
+                                }
+                            }
                         }
                         }
                     }
@@ -1161,7 +1165,8 @@ void atlas_run_record_slot_insert(Rs3dAtlasCtx *ctx, s32 id_a, s32 id_b) {
             return;
         }
     }
-    for (;;) {}
+    for (;;) {
+    }
 }
 
 /* --- member 20: free_extent_first_fit_alloc --- */

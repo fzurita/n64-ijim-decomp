@@ -76,7 +76,8 @@ CacheSlot *sithTemplate_CacheLoadByIndex(s32 cacheIdWord) {
     if (key != 0) {
         key--;
         switch (rec->load_kind_low3 & 7) {
-            case RD_THING_MODEL3: {
+            case RD_THING_MODEL3:
+                {
                 WorldMeshMgr *sub = F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr);
                 for (i = 0; i < ((WorldCtx *)world_ptr)->mesh_idx_count; i++) {
                     if ((((SithThingMeshHeader *)(F5_PTR(u8, sub->base) + F5_PTR(u16, sub->indices)[i]))->masked_id_or_flag_word & 0xFFF) == key) {

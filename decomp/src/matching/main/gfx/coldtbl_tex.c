@@ -446,8 +446,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           s32 _t = get_shift_s(rec, shift);
           s32 _s = _t;
           s32 _s2 = _s;
-          u32 _fl = rec->flags; s8 _sh = shift; TexSubdlGfx *_g2;
-          do { if (_fl & 0x1000) { _t = (_sh - 1) & 0xF; _s2 = _s; } else { _t = _sh; } _g2 = _g; } while (0);
+          u32 _fl = rec->flags;
+          s8 _sh = shift;
+          TexSubdlGfx *_g2;
+          do {
+              if (_fl & 0x1000) {
+                  _t = (_sh - 1) & 0xF;
+                  _s2 = _s;
+              } else {
+                  _t = _sh;
+              }
+              _g2 = _g;
+          } while (0);
           _g2->words.w1 = make_tile_w1(lvl, (clamp_t << 18) | 0xF00000U, mask_t, _s2, clamp_s << 8, mask_s, _t);
         }
         if (cur >= (TexSubdlGfx *)(*wm))
@@ -562,8 +572,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
             s32 _t = get_shift_s(rec, shift);
           s32 _s = _t;
           s32 _s2 = _s;
-          u32 _fl = rec->flags; s8 _sh = shift; TexSubdlGfx *_g2;
-          do { if (_fl & 0x1000) { _t = (_sh - 1) & 0xF; _s2 = _s; } else { _t = _sh; } _g2 = _g; } while (0);
+          u32 _fl = rec->flags;
+          s8 _sh = shift;
+          TexSubdlGfx *_g2;
+          do {
+              if (_fl & 0x1000) {
+                  _t = (_sh - 1) & 0xF;
+                  _s2 = _s;
+              } else {
+                  _t = _sh;
+              }
+              _g2 = _g;
+          } while (0);
           _g2->words.w1 = make_tile_w1(lvl, clamp_t << 18, mask_t, _s2, clamp_s << 8, mask_s, _t);
           }
           if (cur >= (TexSubdlGfx *)(*wm))
@@ -700,8 +720,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
             s32 _t = get_shift_s(rec, shift);
           s32 _s = _t;
           s32 _s2 = _s;
-          u32 _fl = rec->flags; s8 _sh = shift; TexSubdlGfx *_g2;
-          do { if (_fl & 0x1000) { _t = (_sh - 1) & 0xF; _s2 = _s; } else { _t = _sh; } _g2 = _g; } while (0);
+          u32 _fl = rec->flags;
+          s8 _sh = shift;
+          TexSubdlGfx *_g2;
+          do {
+              if (_fl & 0x1000) {
+                  _t = (_sh - 1) & 0xF;
+                  _s2 = _s;
+              } else {
+                  _t = _sh;
+              }
+              _g2 = _g;
+          } while (0);
           _g2->words.w1 = make_tile_w1(lvl, clamp_t << 18, mask_t, _s2, clamp_s << 8, mask_s, _t);
           }
           if (cur >= (TexSubdlGfx *)(*wm))
@@ -907,8 +937,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
           s32 _t = get_shift_s(rec, shift);
           s32 _s = _t;
           s32 _s2 = _s;
-          u32 _fl = rec->flags; s8 _sh = shift; TexSubdlGfx *_g2;
-          do { if (_fl & 0x1000) { _t = (_sh - 1) & 0xF; _s2 = _s; } else { _t = _sh; } _g2 = _g; } while (0);
+          u32 _fl = rec->flags;
+          s8 _sh = shift;
+          TexSubdlGfx *_g2;
+          do {
+              if (_fl & 0x1000) {
+                  _t = (_sh - 1) & 0xF;
+                  _s2 = _s;
+              } else {
+                  _t = _sh;
+              }
+              _g2 = _g;
+          } while (0);
           _g2->words.w1 = make_tile_w1(lvl, clamp_t << 18, mask_t, _s2, clamp_s << 8, mask_s, _t);
         }
         if (cur >= (TexSubdlGfx *)(*wm))
@@ -1130,8 +1170,18 @@ TexSubdlGfx *tex_subdl_emitter(TexSubdlGfx *cur, TexSubdlInstRec *rec, s32 shift
             s32 _t = get_shift_s(rec, shift);
           s32 _s = _t;
           s32 _s2 = _s;
-          u32 _fl = rec->flags; s8 _sh = shift; TexSubdlGfx *_g2;
-          do { if (_fl & 0x1000) { _t = (_sh - 1) & 0xF; _s2 = _s; } else { _t = _sh; } _g2 = _g; } while (0);
+          u32 _fl = rec->flags;
+          s8 _sh = shift;
+          TexSubdlGfx *_g2;
+          do {
+              if (_fl & 0x1000) {
+                  _t = (_sh - 1) & 0xF;
+                  _s2 = _s;
+              } else {
+                  _t = _sh;
+              }
+              _g2 = _g;
+          } while (0);
           _g2->words.w1 = make_tile_w1(lvl, clamp_t << 18, mask_t, _s2, clamp_s << 8, mask_s, _t);
           }
           if (cur >= (TexSubdlGfx *)(*wm))
@@ -1759,14 +1809,14 @@ u32 dl_timg_texture_load_commands_emit(u32 dl, InstRec *rec, s32 mip, u32 start_
 void free_list_pair_push(u32 count) {
     u32 i;
     inst_node_pool_pp = (u32)heap_alloc(count * sizeof(InstNode), 0);
-    mem_zero_dcache( (InstNode * *)inst_entry_ptrs, inst_rec_count * 4);
+    mem_zero_dcache((InstNode **)inst_entry_ptrs, inst_rec_count * 4);
     inst_node_freelist_pp = (u32)inst_node_pool_pp;
-    ((InstNode *)inst_node_pool_pp)[0].prev =(u32)( 0);
+    ((InstNode *)inst_node_pool_pp)[0].prev = (u32)(0);
     for (i = 1; i < count; i++) {
         ((InstNode *)inst_node_pool_pp)[i].prev = (u32)&((InstNode *)inst_node_pool_pp)[i - 1];
         ((InstNode *)inst_node_pool_pp)[i - 1].next = (u32)&((InstNode *)inst_node_pool_pp)[i];
     }
-    ((InstNode *)inst_node_pool_pp)[i - 1].next =(u32)( 0);
+    ((InstNode *)inst_node_pool_pp)[i - 1].next = (u32)(0);
     inst_rec_pool_free_list_build();
 }
 
@@ -1816,7 +1866,9 @@ void coldtbl_reclaim_one(void) {
         InstNode *cur = (InstNode *)((F5Ptr32 *)inst_entry_ptrs)[i];
         while (cur != 0) {
 #ifdef PC_PORT
-            if (cur->age != 0 && cur->pinned == 0 && cur->block_ptr != 0 && (best == 0 || cur->age >= best->age)) { /* [pc_port H8] */
+            /* On N64 RDRAM physical address 0 is readable RAM so evicting an unbacked node
+             * (block_ptr == 0) is benign; on PC x86-64 dereferencing NULL faults. */
+            if (cur->age != 0 && cur->pinned == 0 && cur->block_ptr != 0 && (best == 0 || cur->age >= best->age)) {
 #else
             if (cur->age != 0 && cur->pinned == 0 && (best == 0 || cur->age >= best->age)) {
 #endif
@@ -1843,7 +1895,7 @@ void coldtbl_reclaim_one(void) {
         if (inst_node_freelist_pp != 0) {
             ((InstNode *)inst_node_freelist_pp)->prev = (u32)best;
         }
-        best->prev =(u32)( 0);
+        best->prev = (u32)(0);
         inst_node_freelist_pp = (u32)(best);
     }
     coldtbl_sync_release_gate();
@@ -1858,7 +1910,7 @@ static __inline__ InstNode *alloc_node(u16 rec_idx) {
         InstNode *head;
         inst_node_freelist_pp = (u32)F5_PTR(struct InstNode, n->next);
         if (inst_node_freelist_pp != 0) {
-            ((InstNode *)inst_node_freelist_pp)->prev =(u32)( 0);
+            ((InstNode *)inst_node_freelist_pp)->prev = (u32)(0);
         }
         head = (InstNode *)((F5Ptr32 *)inst_entry_ptrs)[rec_idx];
         n->next = (u32)head;
@@ -2352,7 +2404,10 @@ u8 *texture_upload_mip_levels_swizzled(u8 *dst, u32 flags, u32 w, u32 h, u32 lev
                         *p = F5_BE16(last16 | (last16 != key16));
                     }
                     {
-                        { u32 nz = (last16 != key16); last16 = (u16)F5_BE16(last16 | nz); }
+                        {
+                            u32 nz = (last16 != key16);
+                            last16 = (u16)F5_BE16(last16 | nz);
+                        }
                         for (; (s32)x < stride; x++) {
                             u16 *p = &((u16 *)dst)[x ^ swiz];
                             *p = last16;
@@ -2481,8 +2536,8 @@ void coldtbl_init(u16 n_recs, u16 n_pals, u32 n_nodes) {
     inst_rec_tbl = (u32)heap_alloc(inst_rec_count * sizeof(InstRec), 0);
     palette_table = (F5Ptr32)(u32)heap_alloc(palette_entry_count_h * 4, 0);
     inst_entry_ptrs = (u32)heap_alloc(inst_rec_count * 4, 0);
-    mem_zero_dcache( (InstRec *)inst_rec_tbl, inst_rec_count * sizeof(InstRec));
-    mem_zero_dcache( (u32 *)palette_table, palette_entry_count_h * 4);
+    mem_zero_dcache((InstRec *)inst_rec_tbl, inst_rec_count * sizeof(InstRec));
+    mem_zero_dcache((u32 *)palette_table, palette_entry_count_h * 4);
     for (i = 0; i < (s32)inst_rec_count; i++) {
         ((InstRec *)inst_rec_tbl)[i].flags = 0xFFFFFFFFU;
     }
@@ -3006,6 +3061,6 @@ void coldtbl_evict_unlink(InstNode *node) {
     if (inst_node_freelist_pp != 0) {
         ((InstNode *)inst_node_freelist_pp)->prev = (u32)node;
     }
-    node->prev =(u32)( 0);
+    node->prev = (u32)(0);
     inst_node_freelist_pp = (u32)(node);
 }

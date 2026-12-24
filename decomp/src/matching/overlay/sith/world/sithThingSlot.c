@@ -156,7 +156,10 @@ void sithRender_BuildSectorThingList(SithVisSweepCtx *pSectorCtx) {
             lit = 1;
 
             if (idx != 0xFFFF) {
-                { u32 tmp = F5_PTR(sSithSectorLightItem, pSectorCtx->s_sub68_item_array)[idx].lit_flag_u32 & 8; lit = (tmp == 0); }
+                {
+                    u32 tmp = F5_PTR(sSithSectorLightItem, pSectorCtx->s_sub68_item_array)[idx].lit_flag_u32 & 8;
+                    lit = (tmp == 0);
+                }
             }
 
             sec = &F5_PTR(SithVisSweepSector, pSectorCtx->sectors)[i];
@@ -177,7 +180,8 @@ void sithRender_BuildSectorThingList(SithVisSweepCtx *pSectorCtx) {
                         case RD_THING_POLYLINE:
                             radius = *F5_PTR(f32, dref->u.radius_ptr);
                             break;
-                        case RD_THING_SPRITE3: {
+                        case RD_THING_SPRITE3:
+                            {
                             SithActorCombatState *sub = ((SithActorCombatState *)&act->flags2U.flags2);
                             radius = sqrtf((sub->pos.x * sub->pos.x + sub->pos.y * sub->pos.y) * 0.25f);
                             break;

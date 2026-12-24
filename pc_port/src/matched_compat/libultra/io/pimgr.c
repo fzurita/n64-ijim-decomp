@@ -595,18 +595,26 @@ int pc_state_pimgr_rw(int save, void *buf, unsigned int *io_len)
 {
     unsigned int need = (unsigned int)(sizeof(piEventBuf) + sizeof(piThread) + sizeof(piThreadStack));
     if (!buf) {
-        if (io_len) *io_len = need;
+        if (io_len) {
+            *io_len = need;
+        }
         return 0;
     }
-    if (!io_len || *io_len < need) return -1;
+    if (!io_len || *io_len < need) {
+        return -1;
+    }
     unsigned char *p = (unsigned char *)buf;
     if (save) {
-        __builtin_memcpy(p, piEventBuf, sizeof(piEventBuf)); p += sizeof(piEventBuf);
-        __builtin_memcpy(p, &piThread, sizeof(piThread)); p += sizeof(piThread);
+        __builtin_memcpy(p, piEventBuf, sizeof(piEventBuf));
+        p += sizeof(piEventBuf);
+        __builtin_memcpy(p, &piThread, sizeof(piThread));
+        p += sizeof(piThread);
         __builtin_memcpy(p, piThreadStack, sizeof(piThreadStack));
     } else {
-        __builtin_memcpy(piEventBuf, p, sizeof(piEventBuf)); p += sizeof(piEventBuf);
-        __builtin_memcpy(&piThread, p, sizeof(piThread)); p += sizeof(piThread);
+        __builtin_memcpy(piEventBuf, p, sizeof(piEventBuf));
+        p += sizeof(piEventBuf);
+        __builtin_memcpy(&piThread, p, sizeof(piThread));
+        p += sizeof(piThread);
         __builtin_memcpy(piThreadStack, p, sizeof(piThreadStack));
     }
     *io_len = need;

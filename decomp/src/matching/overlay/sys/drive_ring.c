@@ -39,7 +39,10 @@ extern u8 g_sithCamera_bUseRigCamera;
 
 void drive_register_movement(Rs3dDriveRingVec3Triad *pDriveObj) {
     F5Vec3fPadded vecBuf;
-    struct { F5Vec3f v; u8 pad[0x34]; } v50;
+    struct {
+        F5Vec3f v;
+        u8 pad[0x34];
+    } v50;
     u8 mat[0x40];
     f32 dt;
     f32 sx;

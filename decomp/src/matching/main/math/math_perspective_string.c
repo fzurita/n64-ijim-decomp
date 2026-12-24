@@ -8,9 +8,15 @@ extern s32 get_string_length(u8 *);
 
 static __inline__ s32 cmp_max(u8 *a, u8 *b, s32 n) {
     while (n > 0) {
-        if (*a == 0 && *b == 0) return 0;
-        if (*a > *b) return 1;
-        if (*a < *b) return -1;
+        if (*a == 0 && *b == 0) {
+            return 0;
+        }
+        if (*a > *b) {
+            return 1;
+        }
+        if (*a < *b) {
+            return -1;
+        }
         a++;
         b++;
         n--;
@@ -97,9 +103,15 @@ u8 *append_string_to_end_of_dst(u8 *dstStrPtr, u8 *srcStrPtr, s32 copyLimitWord)
 /* --- member 5: string_compare_max_len_bound --- */
 s32 string_compare_max_len_bound(u8 *a, u8 *b, s32 n) {
     while (n > 0) {
-        if (*a == 0 && *b == 0) return 0;
-        if (*a > *b) return 1;
-        if (*a < *b) return -1;
+        if (*a == 0 && *b == 0) {
+            return 0;
+        }
+        if (*a > *b) {
+            return 1;
+        }
+        if (*a < *b) {
+            return -1;
+        }
         a++;
         b++;
         n--;

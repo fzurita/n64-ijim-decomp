@@ -676,8 +676,8 @@ int ix, xpt;
   xsq = dx*dx;
   poly = ((P[4].d*xsq + P[3].d)*xsq + P[2].d)*xsq + P[1].d;
   result = dx + (dx*xsq)*poly;
-  if ( (n & 1) == 0 )
-   return ( (float)result );
+  if ((n & 1) == 0 )
+   return ((float)result );
   return ( -(float)result );
  }
  if ( x != x )

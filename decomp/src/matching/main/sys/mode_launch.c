@@ -147,7 +147,7 @@ void mode_starter_boot_thread_entry(void)
   if (level_load_inverted_mode_bit11_flag != 0)
   {
     exception_vector_install_entry();
-    level_load_buffers_zero_init( (ModeCfg *)mode_starter_fptr_pp);
+    level_load_buffers_zero_init((ModeCfg *)mode_starter_fptr_pp);
   }
   else
   {
@@ -225,7 +225,8 @@ void level_load_core_dispatch(ModeCfg *pModeCfg) {
     p24 = (u8 *)pModeCfg + 0x24;
     p10 = (u8 *)pModeCfg + 0x10;
     while (task != 0) {
-        while (queue_sync_acquire_gate(task) != 0) {}
+        while (queue_sync_acquire_gate(task) != 0) {
+        }
         task = F5_PTR(EngineTaskRec, task)->next;
     }
     present_barrier_and_frame_record_drain();
@@ -234,7 +235,7 @@ void level_load_core_dispatch(ModeCfg *pModeCfg) {
         dslot_dev_base_w = (((ModeCfg *)mode_starter_fptr_pp)->mode_flags & 0x400) ? (s32)(K0BASE | 0x400000) : (boot_type_flag_w | (s32)K0BASE);
         ie = os_disable_interrupts();
         entry_point_init_pass();
-        level_load_buffers_zero_init( (ModeCfg *)mode_starter_fptr_pp);
+        level_load_buffers_zero_init((ModeCfg *)mode_starter_fptr_pp);
         os_enable_interrupts(ie);
     }
     w = ((ModeCfg *)mode_starter_fptr_pp)->w;
@@ -420,7 +421,8 @@ void vi_retrace_boot_gate_release_thread_entry(void) {
     }
     osViBlack(1);
     osSpTaskYield();
-    for (;;) {}
+    for (;;) {
+    }
 }
 
 /* --- member 4: boot_devinit_latches_and_vi_period_seed --- */
@@ -439,8 +441,10 @@ void boot_devinit_latches_and_vi_period_seed(void) {
     g_boot_os_finalrom_flag = 1;
     __osSetSR(__osGetSR() | 0x20000000);
     __osSetFpcCsr(0x01000800);
-    while (__osSiRawReadIo(PIF_RAM_END - 3, &siIoWord) != 0) {}
-    while (__osSiRawWriteIo(PIF_RAM_END - 3, siIoWord | 8) != 0) {}
+    while (__osSiRawReadIo(PIF_RAM_END - 3, &siIoWord) != 0) {
+    }
+    while (__osSiRawWriteIo(PIF_RAM_END - 3, siIoWord | 8) != 0) {
+    }
     ptr = (s32 *)(K0BASE | 128);
     ptr[0] = __osExceptionPreamble[0];
     ptr[1] = __osExceptionPreamble[1];
@@ -520,7 +524,10 @@ void mode_starter_task_entry_sndinit_dispatch(s32 starterArg) {
                 (s32)sndCfg->flags);
         g_boot_snd_initialized = 1;
     }
-    { typedef void (*_f5_fn_t)(s32); F5_FPTR_LOAD(mode_starter_fptr_pp, _f5_fn_t)(starterArg); }
+    {
+        typedef void (*_f5_fn_t)(s32);
+        F5_FPTR_LOAD(mode_starter_fptr_pp, _f5_fn_t)(starterArg);
+    }
 }
 
 /* --- member 8: level_load_buffers_zero_init --- */

@@ -1020,7 +1020,10 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
     }
     if (slot_id != pCamCtx->prev_preview_slot_id)
     {
-      struct { TintRgbS8 rgb; u8 pad[0x3D]; } tint_buf;
+      struct {
+          TintRgbS8 rgb;
+          u8 pad[0x3D];
+      } tint_buf;
       Rs3dCamSceneMgrInst *old = F5_PTR(Rs3dCamSceneMgrInst, pCamCtx->preview_inst_ptr);
       WorldMeshMgr *mgr;
       tint_buf.rgb = g_options_menu_dim_tint;
@@ -1259,7 +1262,8 @@ void inv_menu_item_label_render(HudCtx *ctx, GfxMatrixListNode *q, s32 msg_id) {
     val = sithInventory_GetInventory(slot_id);
     if (sithInventory_IsInventoryAvailable(slot_id) != 0 || msg_id == 0x27 || msg_id >= 0x7C) {
         switch (msg_id) {
-        case JONESHUD_MENU_TREASURE_CHEST: {
+        case JONESHUD_MENU_TREASURE_CHEST:
+            {
             s32 cnt = level_treasures_found_count(mode_cell_ptr);
             sprintf(buf, "%s %s", str_table_get(cnt + 0x75), str_table_get(cnt == 1 ? 0x1B : 0x1C));
             break;
@@ -1635,7 +1639,8 @@ s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
         }
         break;
 
-    case OPTIONS_MENU_STATE_FADE_OUT: {
+    case OPTIONS_MENU_STATE_FADE_OUT:
+        {
         f32 rate;
         if (ctx->exit_action == 11 && ctx->exit_confirm_lock != 0) {
             f32 f;
@@ -1791,7 +1796,8 @@ s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
                 }
                 break;
 
-            case OPT_ROW_TOGGLE_OPTION: {
+            case OPT_ROW_TOGGLE_OPTION:
+                {
                 u8 bit = (((u8)ctx->row_sub[ctx->cur_row]))[rs3d_lo_opt_entry_entries].bit;
                 g_engine_game_state.opt_flags.flags[bit >> 5] ^= 1 << (bit & 0x1F);
                 audio_master_volumes_apply();

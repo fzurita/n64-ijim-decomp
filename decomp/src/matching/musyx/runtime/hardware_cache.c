@@ -55,7 +55,8 @@ extern s32 osYieldThread();
 extern s32 msx_hw_hooks_dmaCb;
 extern u32 msx_hw_studio_bases[4];
 #ifdef PC_PORT
-extern u32 msx_hw_studio_lens[4]; /* [pc_port H6] */
+/* Tracked studio buffer capacities used below to clamp host-side zeroing to the allocated span. */
+extern u32 msx_hw_studio_lens[4];
 #endif
 extern f32 hwPitchLookup(s32);
 extern u32 msx_hw_studio_sample_pos[4];
@@ -72,7 +73,7 @@ void hwDaemonThread(void) {
     if (msx_daem_frq < 0x5623) {
         audio_voice_count_h >>= 1;
     }
-    audio_voice_dma_buffer_ptrs[0] = (u32)((void *(*)(u32, u32))(u32)global_alloc_fptr_w)(audio_voice_count_h * 0x300, 0x80);
+    audio_voice_dma_buffer_ptrs[0] = F5_PTR_ADDR(SAL_GLOBAL_MALLOC(global_alloc_fptr_w, audio_voice_count_h * 0x300, 0x80));
     for (i = 1; i < audio_voice_count_h; ++i) {
         audio_voice_dma_buffer_ptrs[i] = audio_voice_dma_buffer_ptrs[i - 1] + 0x300;
     }
@@ -135,7 +136,7 @@ void hwInitCaches(u16 unit_scale, u32 norm_input, u8 table_idx) {
     } else {
         msx_hw_sample_cache_num = unit_scale * ((u16)(u32)(((f32)norm_input / 25.0f) / 192.0f) + 1);
     }
-    voice_rt_tbl_pp = (u32)(((void *(*)(u32, u32))(u32)global_alloc_fptr_w)(msx_hw_sample_cache_num * 0x18, 0));
+    voice_rt_tbl_pp = F5_PTR_ADDR(SAL_GLOBAL_MALLOC(global_alloc_fptr_w, msx_hw_sample_cache_num * 0x18, 0));
     osCreateMesgQueue(msx_hw_rsp_done_msgq, msx_hw_rsp_done_msgq_buf, 1);
     msx_hw_rsp_busy = 0;
     hwInitSampleCache(msx_hw_sample_cache_num);
@@ -150,7 +151,7 @@ void hwInitSampleCache(s32 count) {
   s32 i;
   audio_blk_tbl_pp = (u32)SAL_MALLOC(msx_hw_hooks, count * sizeof(SAMPLE_BLK_N64), 0);
   audio_blk_buf_pp = (u32)SAL_MALLOC(msx_hw_hooks, count * 0x100, 0);
-  os_inval_dcache( (u8 *)audio_blk_buf_pp, count * 0x100);
+  os_inval_dcache((u8 *)audio_blk_buf_pp, count * 0x100);
   audio_node_list_head_pp = 0;
   audio_node_alloc_cursor_pp = (u32)(audio_blk_tbl_pp);
   ((SAMPLE_BLK_N64 *)audio_blk_tbl_pp)[0].buf = (u8 *)audio_blk_buf_pp;
@@ -188,14 +189,14 @@ void *hwAllocSampleBlock(u32 key) {
         blk = (SAMPLE_BLK_N64 *)audio_node_alloc_cursor_pp;
         audio_node_alloc_cursor_pp = blk->next;
         if (audio_node_alloc_cursor_pp != 0) {
-            ((SAMPLE_BLK_N64 *)audio_node_alloc_cursor_pp)->prev =(u32)( 0);
+            ((SAMPLE_BLK_N64 *)audio_node_alloc_cursor_pp)->prev = (u32)(0);
         }
         if (audio_node_list_head_pp != 0) {
-            ((SAMPLE_BLK_N64 *)audio_node_list_head_pp)->prev =(u32)( blk);
+            ((SAMPLE_BLK_N64 *)audio_node_list_head_pp)->prev = (u32)(blk);
         }
         head = (SAMPLE_BLK_N64 *)audio_node_list_head_pp;
         audio_node_list_head_pp = (u32)blk;
-        blk->next =(u32)( head);
+        blk->next = (u32)(head);
     } else {
         for (blk = (SAMPLE_BLK_N64 *)audio_node_list_head_pp; blk != 0 && blk->alloc_state != 0; blk = F5_PTR(struct SAMPLE_BLK_N64, blk->next))
             ;
@@ -217,19 +218,19 @@ void *hwAllocSampleBlock(u32 key) {
 void hwInitStreamCache(u16 count) {
   s32 i;
   msx_strm_blk_buf = (u32)SAL_MALLOC(msx_hw_hooks, count * 0x600, 0);
-  os_inval_dcache( (u8 *)msx_strm_blk_buf, count * 0x600);
+  os_inval_dcache((u8 *)msx_strm_blk_buf, count * 0x600);
   msx_strm_blk_tbl = (u32)SAL_MALLOC(msx_hw_hooks, count * sizeof(STREAM_BLK_N64), 0);
   ctrl_blk_free_head_pp = 0;
   ctrl_blk_free_tail_pp = 0;
   ctrl_blk_alloc_cursor_pp = (u32)(msx_strm_blk_tbl);
-  ((STREAM_BLK_N64 *)msx_strm_blk_tbl)[0].prev_u.prev_h =(u32)( NULL);
+  ((STREAM_BLK_N64 *)msx_strm_blk_tbl)[0].prev_u.prev_h = (u32)(NULL);
   ((STREAM_BLK_N64 *)msx_strm_blk_tbl)[0].buf = (F5Ptr32)msx_strm_blk_buf;
   for (i = 1; i < count; ++i) {
-    ((STREAM_BLK_N64 *)msx_strm_blk_tbl)[i - 1].next_u.next_h =(u32)( &((STREAM_BLK_N64 *)msx_strm_blk_tbl)[i]);
-    ((STREAM_BLK_N64 *)msx_strm_blk_tbl)[i].prev_u.prev_h =(u32)( &((STREAM_BLK_N64 *)msx_strm_blk_tbl)[i - 1]);
+    ((STREAM_BLK_N64 *)msx_strm_blk_tbl)[i - 1].next_u.next_h = (u32)(&((STREAM_BLK_N64 *)msx_strm_blk_tbl)[i]);
+    ((STREAM_BLK_N64 *)msx_strm_blk_tbl)[i].prev_u.prev_h = (u32)(&((STREAM_BLK_N64 *)msx_strm_blk_tbl)[i - 1]);
     ((STREAM_BLK_N64 *)msx_strm_blk_tbl)[i].buf = (F5Ptr32)(msx_strm_blk_buf + i * 0x600);
   }
-  ((STREAM_BLK_N64 *)msx_strm_blk_tbl)[i - 1].next_u.next_h =(u32)( NULL);
+  ((STREAM_BLK_N64 *)msx_strm_blk_tbl)[i - 1].next_u.next_h = (u32)(NULL);
 }
 
 
@@ -398,17 +399,17 @@ void hwFetchStreamSegments(STREAM_SPLIT_OUT *out, u32 req_start, u32 req_len, u3
     }
     if (cnt == 1) {
         out->lens[1] = 0;
-        out->ptrs[0] =(u32)( (u8 *)ptrs[0]);
+        out->ptrs[0] = (u32)((u8 *)ptrs[0]);
         out->lens[0] = lens[0];
     } else {
         if (starts[0] < starts[1]) {
-            out->ptrs[0] =(u32)( (u8 *)ptrs[0]);
-            out->ptrs[1] =(u32)( (u8 *)ptrs[1]);
+            out->ptrs[0] = (u32)((u8 *)ptrs[0]);
+            out->ptrs[1] = (u32)((u8 *)ptrs[1]);
             out->lens[0] = lens[0];
             out->lens[1] = lens[1];
         } else {
-            out->ptrs[0] =(u32)( (u8 *)ptrs[1]);
-            out->ptrs[1] =(u32)( (u8 *)ptrs[0]);
+            out->ptrs[0] = (u32)((u8 *)ptrs[1]);
+            out->ptrs[1] = (u32)((u8 *)ptrs[0]);
             out->lens[0] = lens[1];
             out->lens[1] = lens[0];
         }
@@ -458,7 +459,8 @@ void hwFreeStreamCache(void) {
 
 
 void hwFreeVoiceTable(void) {
-  while (msx_hw_rsp_busy) {}
+  while (msx_hw_rsp_busy) {
+  }
   SAL_FREE(msx_hw_hooks, (void *)voice_rt_tbl_pp);
 }
 
@@ -480,7 +482,7 @@ void hwWaitRspDone(void) {
 void hwStartSampleDma(void) {
     if (voice_rec_count_h != 0) {
         msx_hw_rsp_busy = 1;
-        ((s32 (*)(s32, u16, s32 *)) ((u32)msx_hw_hooks_dmaCb))(voice_rt_tbl_pp, voice_rec_count_h, ((s32 *)msx_hw_rsp_done_msgq));
+        SAL_DMA_CB(msx_hw_hooks_dmaCb, voice_rt_tbl_pp, voice_rec_count_h, ((s32 *)msx_hw_rsp_done_msgq));
     }
 }
 
@@ -506,16 +508,19 @@ void hwAllocStudioBuf(u8 idx, STUDIO_IN_N64 *in) {
         STUDIO_OBJ_N64 *obj;
         u32 i;
         n = (n / 192) * 192 + 192;
-        obj = (STUDIO_OBJ_N64 *)((void *(*)(u32, u32))(u32)global_alloc_fptr_w)(0x48, 0);
-        obj->buf_base =(u32)( (void *)msx_hw_studio_bases[idx]);
+        obj = (STUDIO_OBJ_N64 *)SAL_GLOBAL_MALLOC(global_alloc_fptr_w, 0x48, 0);
+        obj->buf_base = (u32)((void *)msx_hw_studio_bases[idx]);
+        {
 #ifdef PC_PORT
-        { u32 _nz = (msx_hw_studio_lens[idx] != 0 && n > msx_hw_studio_lens[idx]) ? msx_hw_studio_lens[idx] * 2 : n * 2; /* [pc_port H6] */
-        mem_zero_dcache(F5_PTR(void, obj->buf_base), _nz);
-        os_writeback_dcache(F5_PTR(void, obj->buf_base), _nz); }
+            /* N64 RDRAM tolerates over-clearing past the allocated studio buffer into adjacent
+             * scratch RAM; on PC clamp zero/writeback to msx_hw_studio_lens[idx] to stay in bounds. */
+            u32 clearBytes = (msx_hw_studio_lens[idx] != 0 && n > msx_hw_studio_lens[idx]) ? msx_hw_studio_lens[idx] * 2 : n * 2;
 #else
-        mem_zero_dcache(F5_PTR(void, obj->buf_base), n * 2);
-        os_writeback_dcache(F5_PTR(void, obj->buf_base), n * 2);
+            u32 clearBytes = n * 2;
 #endif
+            mem_zero_dcache(F5_PTR(void, obj->buf_base), clearBytes);
+            os_writeback_dcache(F5_PTR(void, obj->buf_base), clearBytes);
+        }
         obj->num_samples = n;
         obj->mix_level_q8 = in->mix_level << 8;
         obj->count = in->count;

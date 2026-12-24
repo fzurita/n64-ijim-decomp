@@ -185,9 +185,15 @@ void pc_savestate_register_hooks(const pc_savestate_hooks_t *hooks)
 
 void pc_state_slot_path(const char *data_dir, int slot, char *out, unsigned out_sz)
 {
-    if (!out || !out_sz) return;
-    if (slot < 0) slot = 0;
-    if (slot > 9) slot = 9;
+    if (!out || !out_sz) {
+        return;
+    }
+    if (slot < 0) {
+        slot = 0;
+    }
+    if (slot > 9) {
+        slot = 9;
+    }
     char dir[512];
     if (data_dir && data_dir[0])
         snprintf(dir, sizeof(dir), "%s", data_dir);
@@ -225,9 +231,13 @@ const char *pc_worldsnap_level_name(uint32_t level_id)
 
 int pc_worldsnap_peek_header(const char *path, pc_worldsnap_hdr_t *out_hdr)
 {
-    if (!path || !path[0]) return 0;
+    if (!path || !path[0]) {
+        return 0;
+    }
     FILE *f = fopen(path, "rb");
-    if (!f) return 0;
+    if (!f) {
+        return 0;
+    }
     pc_worldsnap_hdr_t hdr;
     size_t got = fread(&hdr, 1, sizeof(hdr), f);
     fclose(f);
@@ -235,46 +245,66 @@ int pc_worldsnap_peek_header(const char *path, pc_worldsnap_hdr_t *out_hdr)
         hdr.version != PC_WORLDSNAP_VERSION || hdr.level_id >= 17u)
         return 0;
     hdr.level_name[sizeof(hdr.level_name) - 1] = '\0';
-    if (out_hdr) *out_hdr = hdr;
+    if (out_hdr) {
+        *out_hdr = hdr;
+    }
     return 1;
 }
 
 int pc_state_peek_header(const char *path, uint32_t *vi_out, uint32_t *ram_out)
 {
-    if (!path || !path[0]) return 0;
+    if (!path || !path[0]) {
+        return 0;
+    }
     pc_worldsnap_hdr_t whdr;
     if (pc_worldsnap_peek_header(path, &whdr)) {
-        if (vi_out) *vi_out = whdr.cur_frame;
-        if (ram_out) *ram_out = 0u;
+        if (vi_out) {
+            *vi_out = whdr.cur_frame;
+        }
+        if (ram_out) {
+            *ram_out = 0u;
+        }
         return 2; /* 2 = cross-version Semantic World Snapshot (IJWORLD1) */
     }
     FILE *f = fopen(path, "rb");
-    if (!f) return 0;
+    if (!f) {
+        return 0;
+    }
     pc_state_file_hdr_t hdr;
     size_t got = fread(&hdr, 1, sizeof(hdr), f);
     fclose(f);
     if (got != sizeof(hdr) || memcmp(hdr.magic, PC_STATE_MAGIC, 8) != 0 ||
         hdr.version != PC_STATE_VERSION)
         return 0;
-    if (vi_out) *vi_out = hdr.vi_ticks;
-    if (ram_out) *ram_out = hdr.ram_bytes;
+    if (vi_out) {
+        *vi_out = hdr.vi_ticks;
+    }
+    if (ram_out) {
+        *ram_out = hdr.ram_bytes;
+    }
     return 1; /* 1 = legacy VM snapshot (IJPCSTAT) */
 }
 
 int pc_savestate_save_file(const char *path, char *err_buf, size_t err_sz)
 {
     if (!path || !path[0]) {
-        if (err_buf) snprintf(err_buf, err_sz, "empty path");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "empty path");
+        }
         return -1;
     }
     if (!g_hooks.boot_state_save || !g_hooks.get_ram_bytes) {
-        if (err_buf) snprintf(err_buf, err_sz, "save state hooks not registered");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "save state hooks not registered");
+        }
         return -1;
     }
 
     uint32_t ram_bytes = g_hooks.get_ram_bytes();
     if (ram_bytes != 0x400000u && ram_bytes != 0x800000u) {
-        if (err_buf) snprintf(err_buf, err_sz, "unexpected RAM size 0x%x", ram_bytes);
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "unexpected RAM size 0x%x", ram_bytes);
+        }
         return -1;
     }
 
@@ -284,20 +314,28 @@ int pc_savestate_save_file(const char *path, char *err_buf, size_t err_sz)
     int rc = -1;
 
     if (g_hooks.boot_state_save(&boot_buf, &boot_len) != 0) {
-        if (err_buf) snprintf(err_buf, err_sz, "boot state capture failed");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "boot state capture failed");
+        }
         goto cleanup;
     }
     if (pc_spdma_state_rw(1, NULL, &spdma_len) != 0 || spdma_len == 0) {
-        if (err_buf) snprintf(err_buf, err_sz, "spdma size query failed");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "spdma size query failed");
+        }
         goto cleanup;
     }
     spdma_buf = (uint8_t *)malloc(spdma_len);
     if (!spdma_buf || pc_spdma_state_rw(1, spdma_buf, &spdma_len) != 0) {
-        if (err_buf) snprintf(err_buf, err_sz, "spdma state capture failed");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "spdma state capture failed");
+        }
         goto cleanup;
     }
     if (pc_hle_thread_state_save(&thr_buf, &thr_len) != 0) {
-        if (err_buf) snprintf(err_buf, err_sz, "fiber scheduler capture failed");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "fiber scheduler capture failed");
+        }
         goto cleanup;
     }
 
@@ -314,7 +352,9 @@ int pc_savestate_save_file(const char *path, char *err_buf, size_t err_sz)
     size_t file_len = sizeof(pc_state_file_hdr_t) + payload_len;
     uint8_t *file_buf = (uint8_t *)malloc(file_len);
     if (!file_buf) {
-        if (err_buf) snprintf(err_buf, err_sz, "out of memory (%zu B)", file_len);
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "out of memory (%zu B)", file_len);
+        }
         goto cleanup;
     }
 
@@ -331,16 +371,22 @@ int pc_savestate_save_file(const char *path, char *err_buf, size_t err_sz)
     ph.cop0_fcr31 = pc_hle_fcr31_peek();
     ph.cop0_gp = pc_hle_get_gp();
     ph.cop0_status = pc_hle_status_get();
-    memcpy(p, &ph, sizeof(ph)); p += sizeof(ph);
+    memcpy(p, &ph, sizeof(ph));
+    p += sizeof(ph);
 
-    memcpy(p, boot_buf, boot_len); p += boot_len;
-    memcpy(p, spdma_buf, spdma_len); p += spdma_len;
-    memcpy(p, thr_buf, thr_len); p += thr_len;
+    memcpy(p, boot_buf, boot_len);
+    p += boot_len;
+    memcpy(p, spdma_buf, spdma_len);
+    p += spdma_len;
+    memcpy(p, thr_buf, thr_len);
+    p += thr_len;
 
     /* Region 0: RDRAM */
     pc_mem_region_t r0 = { 0x80000000u, ram_bytes };
-    memcpy(p, &r0, sizeof(r0)); p += sizeof(r0);
-    memcpy(p, (const void *)(uintptr_t)r0.va, r0.len); p += r0.len;
+    memcpy(p, &r0, sizeof(r0));
+    p += sizeof(r0);
+    memcpy(p, (const void *)(uintptr_t)r0.va, r0.len);
+    p += r0.len;
 
     /* Regions 1..N: KUSEG data/BSS + RCP DMEM/IMEM + MMIO */
     for (uint32_t i = 0; i < nfixed; i++) {
@@ -370,7 +416,9 @@ int pc_savestate_save_file(const char *path, char *err_buf, size_t err_sz)
     memcpy(file_buf, &fh, sizeof(fh));
 
     if (atomic_write_file(path, file_buf, file_len) != 0) {
-        if (err_buf) snprintf(err_buf, err_sz, "write failed: %s", path);
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "write failed: %s", path);
+        }
         free(file_buf);
         goto cleanup;
     }
@@ -390,38 +438,52 @@ cleanup:
 int pc_savestate_load_file(const char *path, char *err_buf, size_t err_sz)
 {
     if (!path || !path[0]) {
-        if (err_buf) snprintf(err_buf, err_sz, "empty path");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "empty path");
+        }
         return -1;
     }
     if (!g_hooks.boot_state_load || !g_hooks.get_ram_bytes) {
-        if (err_buf) snprintf(err_buf, err_sz, "save state hooks not registered");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "save state hooks not registered");
+        }
         return -1;
     }
 
     FILE *f = fopen(path, "rb");
     if (!f) {
-        if (err_buf) snprintf(err_buf, err_sz, "not found");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "not found");
+        }
         return -1;
     }
     pc_state_file_hdr_t fh;
     if (fread(&fh, 1, sizeof(fh), f) != sizeof(fh)) {
         fclose(f);
-        if (err_buf) snprintf(err_buf, err_sz, "truncated header");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "truncated header");
+        }
         return -1;
     }
     if (memcmp(fh.magic, PC_STATE_MAGIC, 8) != 0) {
         fclose(f);
-        if (err_buf) snprintf(err_buf, err_sz, "not a pc_port save state");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "not a pc_port save state");
+        }
         return -1;
     }
     if (fh.version != PC_STATE_VERSION) {
         fclose(f);
-        if (err_buf) snprintf(err_buf, err_sz, "unsupported state version %u", fh.version);
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "unsupported state version %u", fh.version);
+        }
         return -1;
     }
     if (fh.platform != PC_STATE_PLATFORM) {
         fclose(f);
-        if (err_buf) snprintf(err_buf, err_sz, "wrong OS/ABI platform");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "wrong OS/ABI platform");
+        }
         return -1;
     }
     uint32_t cur_ram = g_hooks.get_ram_bytes();
@@ -433,7 +495,9 @@ int pc_savestate_load_file(const char *path, char *err_buf, size_t err_sz)
     }
     if (fh.code_anchor != pc_hle_fiber_code_anchor()) {
         fclose(f);
-        if (err_buf) snprintf(err_buf, err_sz, "incompatible build (code address changed)");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "incompatible build (code address changed)");
+        }
         return -1;
     }
     if (g_hooks.get_elf_sha256) {
@@ -443,33 +507,43 @@ int pc_savestate_load_file(const char *path, char *err_buf, size_t err_sz)
         if (cur_hex[0] && fh.elf_sha256[0] &&
             memcmp(fh.elf_sha256, cur_hex, 64) != 0) {
             fclose(f);
-            if (err_buf) snprintf(err_buf, err_sz, "incompatible game ELF digest");
+            if (err_buf) {
+                snprintf(err_buf, err_sz, "incompatible game ELF digest");
+            }
             return -1;
         }
     }
     if (fh.payload_len < sizeof(pc_state_payload_hdr_t) || fh.payload_len > 64u * 1024u * 1024u) {
         fclose(f);
-        if (err_buf) snprintf(err_buf, err_sz, "bad payload size %u", fh.payload_len);
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "bad payload size %u", fh.payload_len);
+        }
         return -1;
     }
 
     uint8_t *payload = (uint8_t *)malloc(fh.payload_len);
     if (!payload) {
         fclose(f);
-        if (err_buf) snprintf(err_buf, err_sz, "out of memory");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "out of memory");
+        }
         return -1;
     }
     if (fread(payload, 1, fh.payload_len, f) != fh.payload_len) {
         fclose(f);
         free(payload);
-        if (err_buf) snprintf(err_buf, err_sz, "truncated payload");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "truncated payload");
+        }
         return -1;
     }
     fclose(f);
 
     if (crc32_calc(payload, fh.payload_len) != fh.payload_crc32) {
         free(payload);
-        if (err_buf) snprintf(err_buf, err_sz, "CRC-32 mismatch (corrupted file)");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "CRC-32 mismatch (corrupted file)");
+        }
         return -1;
     }
 
@@ -477,22 +551,39 @@ int pc_savestate_load_file(const char *path, char *err_buf, size_t err_sz)
     pc_state_payload_hdr_t ph;
     memcpy(&ph, payload, sizeof(ph));
     size_t off = sizeof(ph);
-    if (off + ph.boot_len > fh.payload_len) { free(payload); return -1; }
-    const uint8_t *boot_ptr = payload + off; off += ph.boot_len;
-    if (off + ph.spdma_len > fh.payload_len) { free(payload); return -1; }
-    const uint8_t *spdma_ptr = payload + off; off += ph.spdma_len;
-    if (off + ph.thread_len > fh.payload_len) { free(payload); return -1; }
-    const uint8_t *thr_ptr = payload + off; off += ph.thread_len;
+    if (off + ph.boot_len > fh.payload_len) {
+        free(payload);
+        return -1;
+    }
+    const uint8_t *boot_ptr = payload + off;
+    off += ph.boot_len;
+    if (off + ph.spdma_len > fh.payload_len) {
+        free(payload);
+        return -1;
+    }
+    const uint8_t *spdma_ptr = payload + off;
+    off += ph.spdma_len;
+    if (off + ph.thread_len > fh.payload_len) {
+        free(payload);
+        return -1;
+    }
+    const uint8_t *thr_ptr = payload + off;
+    off += ph.thread_len;
 
     const uint32_t nfixed = (uint32_t)(sizeof(kFixedRegions) / sizeof(kFixedRegions[0]));
     if (ph.mem_region_count != 1u + nfixed) {
         free(payload);
-        if (err_buf) snprintf(err_buf, err_sz, "region table mismatch");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "region table mismatch");
+        }
         return -1;
     }
     size_t mem_off = off;
     for (uint32_t i = 0; i < ph.mem_region_count; i++) {
-        if (mem_off + sizeof(pc_mem_region_t) > fh.payload_len) { free(payload); return -1; }
+        if (mem_off + sizeof(pc_mem_region_t) > fh.payload_len) {
+            free(payload);
+            return -1;
+        }
         pc_mem_region_t mr;
         memcpy(&mr, payload + mem_off, sizeof(mr));
         mem_off += sizeof(mr);
@@ -500,7 +591,9 @@ int pc_savestate_load_file(const char *path, char *err_buf, size_t err_sz)
         uint32_t exp_len = (i == 0) ? cur_ram     : kFixedRegions[i - 1].len;
         if (mr.va != exp_va || mr.len != exp_len || mem_off + mr.len > fh.payload_len) {
             free(payload);
-            if (err_buf) snprintf(err_buf, err_sz, "region #%u mismatch", i);
+            if (err_buf) {
+                snprintf(err_buf, err_sz, "region #%u mismatch", i);
+            }
             return -1;
         }
         mem_off += mr.len;
@@ -510,7 +603,9 @@ int pc_savestate_load_file(const char *path, char *err_buf, size_t err_sz)
      * if a fixed stack slot cannot be mapped, before touching guest RAM). */
     if (pc_hle_thread_state_load(thr_ptr, ph.thread_len) != 0) {
         free(payload);
-        if (err_buf) snprintf(err_buf, err_sz, "fiber stack restore failed");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "fiber stack restore failed");
+        }
         return -1;
     }
 
@@ -545,7 +640,9 @@ int pc_savestate_load_file(const char *path, char *err_buf, size_t err_sz)
 
 static void post_req(int kind, const char *path, int slot)
 {
-    if (!path || !path[0]) return;
+    if (!path || !path[0]) {
+        return;
+    }
     pthread_mutex_lock(&g_req_mu);
     g_req_kind = kind;
     g_req_slot = slot;
@@ -574,7 +671,9 @@ void pc_savestate_notify_post_load(void)
 
 void pc_state_request_save(const char *path, int slot)
 {
-    if (!path || !path[0]) return;
+    if (!path || !path[0]) {
+        return;
+    }
     /* Default to cross-version Semantic World Snapshots (IJWORLD1). */
     char err[192] = "";
     if (pc_worldsnap_request_save(path, slot, err, sizeof(err)) != 0) {
@@ -589,7 +688,9 @@ void pc_state_request_save(const char *path, int slot)
 
 void pc_state_request_load(const char *path, int slot)
 {
-    if (!path || !path[0]) return;
+    if (!path || !path[0]) {
+        return;
+    }
     /* Inspect magic so IJWORLD1 loads via Semantic World Snapshot while
      * legacy IJPCSTAT files still route to the VM snapshot loader. */
     char magic[8] = {0};
@@ -649,7 +750,9 @@ void pc_state_service_pending(void)
         g_req_pending_flag = 0;
     }
     pthread_mutex_unlock(&g_req_mu);
-    if (!kind) return;
+    if (!kind) {
+        return;
+    }
 
     char err[160] = {0};
     int rc = (kind == 1)

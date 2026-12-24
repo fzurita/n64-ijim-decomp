@@ -74,7 +74,10 @@ void sithExplosion_Update(SithExplosionObj *pThing)
   }
 }
 /* --- member 1: sithExplosion_CreateSpriteThing --- */
-typedef union SithThingU_expl { SithThing t; u32 raw[sizeof(SithThing)/4]; } SithThingU_expl;
+typedef union SithThingU_expl {
+    SithThing t;
+    u32 raw[sizeof(SithThing)/4];
+} SithThingU_expl;
 
 
 void sithExplosion_CreateSpriteThing(SithThing *pThing) {

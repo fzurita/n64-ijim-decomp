@@ -40,13 +40,13 @@ void hwStartRSPTask(void) {
   if (cnt != 0) {
     msx_hw_ostask.type = 2;
     msx_hw_ostask.flags = 0;
-    msx_hw_ostask.ucode_boot =(u32)( msx_hw_ucode_boot_start);
+    msx_hw_ostask.ucode_boot = (u32)(msx_hw_ucode_boot_start);
     msx_hw_ostask.ucode_boot_size = (u32)(heap_tertiary_region_lazy_build - msx_hw_ucode_boot_start);
-    msx_hw_ostask.ucode =(u32)( msx_hw_ucode);
+    msx_hw_ostask.ucode = (u32)(msx_hw_ucode);
     msx_hw_ostask.ucode_size = 0x1000;
-    msx_hw_ostask.ucode_data =(u32)( msx_hw_ucode_data);
+    msx_hw_ostask.ucode_data = (u32)(msx_hw_ucode_data);
     msx_hw_ostask.ucode_data_size = 0x800;
-    msx_hw_ostask.data_ptr =(u32)( tbl);
+    msx_hw_ostask.data_ptr = (u32)(tbl);
     msx_hw_ostask.data_size = cnt;
     os_writeback_dcache(tbl, cnt * 2600);
     SAL_START_TASK(msx_hw_hooks, &msx_hw_ostask);
@@ -60,7 +60,7 @@ void hwStartRSPTask(void) {
 
 #define CUR (((VOICE_REC *)voice_rec_tbl_pp)[*((u16 *)active_ctr_ptr_pp)])
 
-void hwSealStudioRec(u32 outBuf, PAIR *srcPairs, void *studioMask, u8 studio, u16 sealFlags, u32 mixerCmd, u8 cbMask, u32 auxBuf, u8 cbRemMask) {
+void hwSealStudioRec(u32 outBuf, PAIR *srcPairs, u32 studioMask, u8 studio, u16 sealFlags, void *mixerCmd, u8 cbMask, void *auxBuf, u8 cbRemMask) {
     if (CUR.cnt == 0) {
         CUR.sub[0].src0_len = 0;
         CUR.sub[0].studio_buf = srcPairs[(studio * 2) + salAuxFrame].dl_cmd_word_or_studio_voice_word;
@@ -75,12 +75,12 @@ void hwSealStudioRec(u32 outBuf, PAIR *srcPairs, void *studioMask, u8 studio, u1
     } else {
         CUR.seal_flags = 0;
     }
-    CUR.mixer_cmd = mixerCmd;
+    CUR.mixer_cmd = F5_PTR_ADDR(mixerCmd);
     CUR.cb_mask = cbMask;
     CUR.cb_rem_mask = cbRemMask;
-    CUR.aux_buf = auxBuf;
+    CUR.aux_buf = F5_PTR_ADDR(auxBuf);
     CUR.mix_buf = (F5Ptr32)msx_hw_studio_mix_bufs[studio];
-    CUR.studio_mask = (F5Ptr32)(u32)studioMask;
+    CUR.studio_mask = (F5Ptr32)studioMask;
     if ((CUR.studio_obj_u.studio_obj_h = msx_hw_studio_bufs[studio]) != 0) {
         s32 v = msx_hw_studio_sample_pos[studio];
         msx_hw_studio_sample_pos[studio] = v + 0xC0;
@@ -150,7 +150,7 @@ void hwFreeMixerBufs(void) {
 
 void hwYieldWait(void) {
     if (msx_hw_task_started != 0) {
-        ((void (*)(void))(u32)hw_yield_ptr_value)();
+        SAL_CALL_VOID_CB(hw_yield_ptr_value);
         osYieldThread();
         msx_hw_task_started = 0;
     }

@@ -85,14 +85,14 @@ s32 hwStreamAlloc(u8 prio, s16 *buf, u32 len, u32 frq, u8 vol, u8 pan, u8 span, 
   if (cast_walk_enable_latch) {
     hwDisableIrq();
     if ((v = voiceBlock(prio)) != -1) {
-      msx_strm_voices[v].buf =(u32)( buf);
+      msx_strm_voices[v].buf = (u32)(buf);
       msx_strm_voices[v].len = len;
       msx_strm_voices[v].cb = (F5Ptr32)(u32)cb;
       msx_strm_voices[v].active = 1;
       msx_strm_voices[v].lastPos = 0;
       msx_strm_voices[v].user = user;
       smp.info = frq | 0x400000;
-      smp.addr =(u32)( buf);
+      smp.addr = (u32)(buf);
       smp.offset = 0;
       smp.length = len;
       smp.loop = 0;
@@ -122,14 +122,14 @@ s32 hwStreamAllocStudio(u8 prio, s16 *buf, u32 len, u32 frq, u8 vol, u8 pan, u8 
   if (cast_walk_enable_latch) {
     hwDisableIrq();
     if ((v = voiceBlock(prio)) != -1) {
-      msx_strm_voices[v].buf =(u32)( buf);
+      msx_strm_voices[v].buf = (u32)(buf);
       msx_strm_voices[v].len = len;
       msx_strm_voices[v].cb = (F5Ptr32)(u32)cb;
       msx_strm_voices[v].active = 1;
       msx_strm_voices[v].lastPos = 0;
       msx_strm_voices[v].user = user;
       smp.info = frq | 0x400000;
-      smp.addr =(u32)( buf);
+      smp.addr = (u32)(buf);
       smp.offset = 0;
       smp.length = len;
       smp.loop = 0;

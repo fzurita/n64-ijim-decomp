@@ -126,7 +126,11 @@ typedef struct sSithActorSub {
 /* ---- N64 physics block (embedded in SithThing at +0x184 in vehicle funcs;
  *      PC name SithPhysicsInfo, Libs/sith/types.h:2099) ---- */
 typedef struct sSithPhysicsInfo {
-    union { s32 flags; u32 flags_u; u8 flags_b; } flagsU; /* 0x00 */
+    union {
+        s32 flags;
+        u32 flags_u;
+        u8 flags_b;
+    } flagsU; /* 0x00 */
     rdVector3 velocity;          /* 0x04 */
     rdVector3 angularVelocity;   /* 0x10 (MineCar accesses only +0x14 channel) */
     rdVector3 thrust;            /* 0x1C (MineCar local_vel) */
@@ -206,16 +210,32 @@ typedef struct SithPuppetChannelSlot {
 typedef struct sSithThingOrient {
     rdVector3 rvec; /* 0x00 rel orient */
     rdVector3 lvec; /* 0x0C */
-    struct { f32 x; f32 y; SithPuppetChannelSlot puppetChansAt60[0]; f32 z; } uvec; /* 0x18, chans @0x20 */
-    struct { f32 x; u32 bitsAt68[0]; f32 y; f32 z; } dvec; /* 0x24, bits @0x28 */
+    struct {
+        f32 x;
+        f32 y;
+        SithPuppetChannelSlot puppetChansAt60[0];
+        f32 z;
+    } uvec; /* 0x18, chans @0x20 */
+    struct {
+        f32 x;
+        u32 bitsAt68[0];
+        f32 y;
+        f32 z;
+    } dvec; /* 0x24, bits @0x28 */
 } SithThingOrient; /* size 0x30, zero-size array views size-preserving */
 
 struct sSithThing {
-    union { u32 flags; s32 flags_s; } flagsU; /* 0x00 PC flags */
+    union {
+        u32 flags;
+        s32 flags_s;
+    } flagsU; /* 0x00 PC flags */
     u8 type;        /* 0x04 PC type (N64 byte; compare 9/10 observed) */
     u8 state_5;     /* 0x05 */
     u8 controlType; /* 0x06 */
-    union { u8 moveStatus; s8 moveStatus_s; } moveStatusU; /* 0x07 PC moveStatus */
+    union {
+        u8 moveStatus;
+        s8 moveStatus_s;
+    } moveStatusU; /* 0x07 PC moveStatus */
     u8 p_anim_byte;     /* 0x08 */
     u8 mode_code_u8_field_9;     /* 0x09 (==0xC test in sithAIMove_Update) */
     u16 idx;     /* 0x0A */
@@ -244,9 +264,21 @@ struct sSithThing {
     SithThingOrient orient; /* 0x40 (rdMatrix34-shaped) */
     rdVector3 pos;     /* 0x70 PC pos */
     rdVector3 forceMoveStartPos; /* 0x7C PC forceMoveStartPos */
-    union { s32 aux88; u32 aux88p; /* HANDLE of void* aux88p */ u8 aux88b; f32 aux88_f; } aux88U; /* 0x88 */
-    union { u32 puppetEntries; /* HANDLE of SithPuppetAnimTrack* puppetEntries */ s32 stop_key_s32; u32 pool7850_array; /* HANDLE of void* field_8Cp */ } puppetEntriesU; /* 0x8C */
-    union { u8 aux90; s8 aux90_s; } aux90U; /* 0x90 */
+    union {
+        s32 aux88;
+        u32 aux88p;
+        /* HANDLE of void* aux88p */ u8 aux88b;
+        f32 aux88_f;
+    } aux88U; /* 0x88 */
+    union {
+        u32 puppetEntries;
+        /* HANDLE of SithPuppetAnimTrack* puppetEntries */ s32 stop_key_s32;
+        u32 pool7850_array; /* HANDLE of void* field_8Cp */
+    } puppetEntriesU; /* 0x8C */
+    union {
+        u8 aux90;
+        s8 aux90_s;
+    } aux90U; /* 0x90 */
     s8 joint_cache_state;       /* 0x91 */
     u8 shadowAlpha;      /* 0x92 (thing_shadow f92) */
     u8 pad_93[0x9];   /* 0x93 */
@@ -260,17 +292,29 @@ struct sSithThing {
     u8 diff_y;      /* 0xAE (Ovl4dObj fAE) */
     u8 diff_z;      /* 0xAF (Ovl4dObj fAF) */
     f32 light_color_vec_flt;     /* 0xB0 (Ovl4dObj fB0) */
-    union { u16 movesize; s16 movesize_s; } movesizeU; /* 0xB4 */
+    union {
+        u16 movesize;
+        s16 movesize_s;
+    } movesizeU; /* 0xB4 */
     u16 collide_size_q12;      /* 0xB6 */
     u8 finished_anim;       /* 0xB8 */
     u8 pad_B9[0x3];    /* 0xB9 */
     u16 attachFlags;      /* 0xBC PC SithAttach.flags (SURFACE1/THINGFACE2/THING4/NOMOVE8/CLIMB0x10/TAIL0x40) */
     u16 surfDistScaled;      /* 0xBE */
+    union {
+        u32 surfIdx;
+        s32 surfIdx_s;
 #ifdef PC_PORT
-    union { u32 surfIdx; s32 surfIdx_s; struct { u16 _surfIdx_lo; u16 surfIdx_h; }; } surfIdxU; /* 0xC0 */
+        /* Big-endian N64 aliases surfIdx_h at the high 16 bits (+0);
+         * little-endian x86-64 places the high 16 bits at +2. */
+        struct {
+            u16 _surfIdx_lo;
+            u16 surfIdx_h;
+        };
 #else
-    union { u32 surfIdx; s32 surfIdx_s; u16 surfIdx_h; } surfIdxU; /* 0xC0 */
+        u16 surfIdx_h;
 #endif
+    } surfIdxU; /* 0xC0 */
     s16 attachOffX;      /* 0xC4 */
     s16 attachOffY;      /* 0xC6 */
     s16 attachOffZ;      /* 0xC8 */
@@ -287,7 +331,11 @@ struct sSithThing {
     u32 pUserBlock; /* HANDLE of void* pUserBlock */    /* 0xF8 */
     u32 swapEntries; /* HANDLE of void* swapEntries */    /* 0xFC */
     s32 pShadowNodes;    /* 0x100 (SithJeepWheelsArg count) */
-    union { u32 flags2; s32 flags2_s; u16 explosionFlags; } flags2U; /* 0x104 */
+    union {
+        u32 flags2;
+        s32 flags2_s;
+        u16 explosionFlags;
+    } flags2U; /* 0x104 */
     f32 health;     /* 0x108 */
     f32 maxHealth;     /* 0x10C */
     f32 endurance;     /* 0x110 */
@@ -305,7 +353,10 @@ struct sSithThing {
     s16 slotId;     /* 0x14E */
     u32 parent; /* HANDLE of SithThing* parent */ /* 0x150 (sithThing_UpdateMove parent_150) */
     u8 flags_u8;      /* 0x154 */
-    union { u8 mode_code_u8_field_155; s8 p_thing_sbyte; } puppet_mode_view; /* 0x155 */
+    union {
+        u8 mode_code_u8_field_155;
+        s8 p_thing_sbyte;
+    } puppet_mode_view; /* 0x155 */
     s16 aiArmedModeState;     /* 0x156 */
     s8 aiState;      /* 0x158 */
     u8 whipAttachIdx;  /* 0x159 */
@@ -324,7 +375,11 @@ struct sSithThing {
     f32 weaponVecY;     /* 0x178 */
     f32 weaponVecZ;     /* 0x17C */
     s32 voice_snd_chan;     /* 0x180 */
-    union { u32 flags3; s32 flags3_s; f32 flags3_f; } flags3U; /* 0x184 (vehicle physics alias: see report) */
+    union {
+        u32 flags3;
+        s32 flags3_s;
+        f32 flags3_f;
+    } flags3U; /* 0x184 (vehicle physics alias: see report) */
     f32 physVelX; /* 0x188 */
     f32 physVelY; /* 0x18C */
     f32 physVelZ; /* 0x190 */
@@ -356,7 +411,10 @@ struct sSithThing {
 
 /* ---- AI instinct state: PC Libs/sith/types.h struct sSithAIInstinctState ---- */
 typedef struct sSithAIInstinctState {
-    union { s32 flags; u32 flags_u; } flagsU; /* 0x00 */
+    union {
+        s32 flags;
+        u32 flags_u;
+    } flagsU; /* 0x00 */
     u32 msecNextUpdate; /* 0x04 (N64 gate word in BasicFallow) */
     f32 aParams[4];     /* 0x08 (N64 accesses [0]@0x08,[1]@0x0C) */
 } SithAIInstinctState; /* size 0x18 */
@@ -388,7 +446,9 @@ struct sSithAIClass {
     s32 intArg2;     /* 0x74 */
     s32 intArg3;     /* 0x78 */
 #ifdef PC_PORT
-    u8 allowBackApproach; /* 0x7C: low byte of swap32'd s32 at +0x7C */
+    /* Big-endian N64 reads the low byte of the 32-bit field at +0x7F;
+     * little-endian x86-64 stores the low byte at +0x7C after swap32. */
+    u8 allowBackApproach;
     u8 pad_7C[0x3];
 #else
     u8 pad_7C[0x3];   /* 0x7C */
@@ -407,12 +467,33 @@ struct sSithAIClass {
 
 /* View at SithThing+0x104 (sithAIMove_AISetLookPosEyeLevel SithThingFlags2Alias cast). */
 typedef struct sSithActorCombatState {
-    union { u32 flags; struct { u16 f0_lo; u16 f2; } h; } flags_view; /* 0x00 */
-    union { s32 flags_s32; struct { u8 b4; u8 b5; u8 b6; u8 b7; } b; } color_bytes_view; /* 0x04 */
-    union { f32 flags_f32; struct { u8 b8; u8 b9; u16 pad_a; } b; } timer_color_view; /* 0x08 */
+    union {
+        u32 flags; struct {
+            u16 f0_lo;
+            u16 f2;
+        } h;
+    } flags_view; /* 0x00 */
+    union {
+        s32 flags_s32; struct {
+            u8 b4;
+            u8 b5;
+            u8 b6;
+            u8 b7;
+        } b;
+    } color_bytes_view; /* 0x04 */
+    union {
+        f32 flags_f32; struct {
+            u8 b8;
+            u8 b9;
+            u16 pad_a;
+        } b;
+    } timer_color_view; /* 0x08 */
     rdVector3 pos;  /* 0x0C (fC, f10, f14) */
     f32 turnRate;   /* 0x18 */
-    union { f32 headPitch; u8 particleStyle; } headPitchU; /* 0x1C */
+    union {
+        f32 headPitch;
+        u8 particleStyle;
+    } headPitchU; /* 0x1C */
     u32 linked_thing_or_deadline_word; /* HANDLE of void* f20 */      /* 0x20 */
     f32 headRoll;        /* 0x24 */
     s32 eyeOffsetX;        /* 0x28 */
@@ -644,8 +725,14 @@ typedef struct sSithCogColorFlagEntry {
 struct sSithAIControlBlock {
     u32 pOwner; /* HANDLE of SithThing* pOwner */    /* 0x00 */
     u32 ai_class_or_instinct_recs_ptr; /* HANDLE of SithAIClass* pClass */  /* 0x04 */
-    union { u32 mode; s32 mode_s; } modeU;       /* 0x08 */
-    union { u32 submode; s32 submode_s; } submodeU; /* 0x0C */
+    union {
+        u32 mode;
+        s32 mode_s;
+    } modeU;       /* 0x08 */
+    union {
+        u32 submode;
+        s32 submode_s;
+    } submodeU; /* 0x0C */
     SithAIInstinctState aInstinctStates[16]; /* 0x10..0x18F */
     u32 pFrames;        /* 0x190 */
     u16 numFrames;      /* 0x194 */
@@ -707,17 +794,25 @@ typedef struct sSithAIClassN64 {
 /* N64 AI class byte view (0x06/0x07 overlap in sithAI_Create) */
 typedef struct sSithAIClassHeader {
 #ifdef PC_PORT
+    /* Big-endian N64 places baseSubIdx at +0x6 and its low byte puppetSubByte at +0x7
+     * within the 32-bit word at +0x4; little-endian x86-64 reverses the halfword/byte order. */
     u8 pad_00[4];
     union {
         u16 baseSubIdx;
-        struct { u8 puppetSubByte; u8 pad_05; } b;
+        struct {
+            u8 puppetSubByte;
+            u8 pad_05;
+        } b;
     } sub_u;
     u8 pad_06[2];
 #else
     u8 pad_00[6];
     union {
         u16 baseSubIdx;
-        struct { u8 pad_06; u8 puppetSubByte; } b;
+        struct {
+            u8 pad_06;
+            u8 puppetSubByte;
+        } b;
     } sub_u;
 #endif
     u8 pad_08[0x24];
@@ -1267,7 +1362,10 @@ struct SithFxAttachOwner {
 /* Weapon payload view at SithThing+0x104 (SITH_THING_WEAPON): overlaps ActorParams (flags2/health/maxHealth/head_pyr) */
 typedef struct sSithWeaponParams {
     /* 0x00 (0x104) */ u32 typeflags;
-    /* 0x04 (0x108) */ union { s32 damageClass; u32 damageClass_u; } damageClassU;
+    /* 0x04 (0x108) */ union {
+        s32 damageClass;
+        u32 damageClass_u;
+    } damageClassU;
     /* 0x08 (0x10C) */ f32 damage;
     /* 0x0C (0x110) */ u8 pad_0c[0x18];
     /* 0x24 (0x128) */ u16 explodeTemplateIdx;

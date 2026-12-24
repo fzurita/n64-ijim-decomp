@@ -133,7 +133,9 @@ u16 hwScaleSemitone(u16 val) {
 f32 hwPitchLookup(u32 x) {
   f32 t;
   u32 hi;
-  if (x > 0x7f0000) x = 0x7f0000;
+  if (x > 0x7f0000) {
+      x = 0x7f0000;
+  }
   hi = x >> 16;
   t = (f32)(u32)(x & 0xffff) * F5_INV_FX16_F;
   return (1.0f - t) * msx_hw_pitch_tab[hi] + t * msx_hw_pitch_tab[hi + 1];

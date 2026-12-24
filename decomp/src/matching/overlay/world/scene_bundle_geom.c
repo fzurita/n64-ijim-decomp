@@ -133,7 +133,7 @@ SceneBundle *scene_bundle_build(s32 pBundleNameStr, s32 gridArgWord, u16 totalWi
             node->color.b = 0xFF;
             node->color.a = 0xFF;
             matrix_identity_init(mtx->identity_mat);
-            mtx->node_ptr_u32 =(u32)( node);
+            mtx->node_ptr_u32 = (u32)(node);
             F5_PTR_STORE(&slot->mtx_ptr_u32, void, mtx);
         }
     }
@@ -388,14 +388,14 @@ void page_grid_transition_update(PageObj *pPage, DrawList *pDrawList, f32 blendF
     for (i = 0; i < 9; i++) {
         if (page_grid_transition_table[modeCode][i] < blendFloat) {
             pPage->nodes_b[i].next = F5_PTR(PageGridDrawNode, pDrawList->list_head);
-            pDrawList->list_head =(u32)( &pPage->nodes_b[i]);
+            pDrawList->list_head = (u32)(&pPage->nodes_b[i]);
         }
     }
 
     for (i = 0; i < 9; i++) {
         if (blendFloat < page_grid_transition_table_first[modeCode][i]) {
             pPage->nodes_a[i].next = F5_PTR(PageGridDrawNode, pDrawList->list_head);
-            pDrawList->list_head =(u32)( &pPage->nodes_a[i]);
+            pDrawList->list_head = (u32)(&pPage->nodes_a[i]);
         }
     }
 }
@@ -514,10 +514,30 @@ void geom_splice_curve_blend(GeomObj *pGeom, ListCtx *pList, f32 blendT, f32 alp
   f32 n4;
   f32 y;
   f32 ny;
-  if (blendT > 0.4f) { easeArr[0] = 1.0f; } else { easeArr[0] = blendT * 2.5f; }
-  if (blendT < 0.2f) { easeArr[1] = 0.0f; } else if (blendT > 0.6f) { easeArr[1] = 1.0f; } else { easeArr[1] = (blendT - 0.2f) * 2.5f; }
-  if (blendT < 0.5f) { easeArr[2] = 0.0f; } else if (blendT > 0.9f) { easeArr[2] = 1.0f; } else { easeArr[2] = (blendT - 0.5f) * 2.5f; }
-  if (blendT < 0.6f) { easeArr[3] = 0.0f; } else { easeArr[3] = (blendT - 0.6f) * 2.5f; }
+  if (blendT > 0.4f) {
+      easeArr[0] = 1.0f;
+  } else {
+      easeArr[0] = blendT * 2.5f;
+  }
+  if (blendT < 0.2f) {
+      easeArr[1] = 0.0f;
+  } else if (blendT > 0.6f) {
+      easeArr[1] = 1.0f;
+  } else {
+      easeArr[1] = (blendT - 0.2f) * 2.5f;
+  }
+  if (blendT < 0.5f) {
+      easeArr[2] = 0.0f;
+  } else if (blendT > 0.9f) {
+      easeArr[2] = 1.0f;
+  } else {
+      easeArr[2] = (blendT - 0.5f) * 2.5f;
+  }
+  if (blendT < 0.6f) {
+      easeArr[3] = 0.0f;
+  } else {
+      easeArr[3] = (blendT - 0.6f) * 2.5f;
+  }
   for (i = 0; i < 4; i++)
   {
     easeArr[i] = math_ease_in_out_quad(easeArr[i]);
@@ -823,18 +843,18 @@ SceneBundleGradQuadObj *scene_bundle_grad_quad_create(s32 texDescIdxWord) {
     obj->vtx2_y = 0x100;
     obj->vtx3_x = 0x100;
     obj->scale_d6_neg = -0x100;
-    obj->c_slot_ptr =(u32)( &obj->pair_head_ptr);
+    obj->c_slot_ptr = (u32)(&obj->pair_head_ptr);
     obj->bc_head_word = 0;
     obj->vtx0_z = 0;
     obj->vtx1_x = 0;
     obj->vtx1_z = 0;
     obj->vtx2_z = 0;
     obj->vtx3_z = 0;
-    obj->pair_head_ptr =(u32)( obj->pending_pair_ptr);
-    obj->bc_slot_ptr =(u32)( &obj->bc_head_word);
-    obj->render_owner_ptr =(u32)( obj->batch_hdr_bytes);
+    obj->pair_head_ptr = (u32)(obj->pending_pair_ptr);
+    obj->bc_slot_ptr = (u32)(&obj->bc_head_word);
+    obj->render_owner_ptr = (u32)(obj->batch_hdr_bytes);
     obj->batch_quad_count = 1;
-    obj->slot_ptr_copy =(u32)( slot);
+    obj->slot_ptr_copy = (u32)(slot);
     obj->render_dl_cmd = 0x00168008;
     obj->render_flags = 1;
     obj->color_r = 0xFF;
@@ -927,8 +947,8 @@ s32 projection_zoom_interp_step(SceneBundleZoomCam *pCamObj, SceneBundleZoomObj 
     pObj->line_alpha = (u32) (v * 200.0f);
     {
       void *tmp = F5_PTR(void, pCamObj->next_obj_handle);
-      pCamObj->next_obj_handle =(u32)( pObj);
-      pObj->next_handle =(u32)( tmp);
+      pCamObj->next_obj_handle = (u32)(pObj);
+      pObj->next_handle = (u32)(tmp);
     }
     if (zoomFactorFloat > 1.0f)
     {
@@ -947,8 +967,8 @@ s32 projection_zoom_interp_step(SceneBundleZoomCam *pCamObj, SceneBundleZoomObj 
       n->proj_x += g_scene_bundle_zoom_offset_table[pObj->table_idx_u16].offset_x;
       n->proj_y -= g_scene_bundle_zoom_offset_table[pObj->table_idx_u16].offset_y;
       tmp2 = F5_PTR(void, pCamObj->head_obj_handle);
-      pCamObj->head_obj_handle =(u32)( n);
-      n->next_node_ptr_u32 =(u32)( tmp2);
+      pCamObj->head_obj_handle = (u32)(n);
+      n->next_node_ptr_u32 = (u32)(tmp2);
       return 1;
     }
   }

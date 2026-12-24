@@ -4,6 +4,7 @@
 #include "f5_main_ext_types.h"
 #include "types.h"
 #ifdef PC_PORT
+/* N64 shares unified RDRAM between CPU and VI; PC renders on GPU via RT64 and needs pc_gfx readback. */
 #include "pc_gfx.h"
 #endif
 
@@ -18,6 +19,7 @@ extern volatile u32 mix_tweak_word_b_w;
 extern volatile u32 mix_tweak_word_a_w;
 extern ColdTblState coldtbl_ptr;
 #ifdef PC_PORT
+/* N64 links 2 static VI mode slots in BSS; PC expands to 4 for widescreen/high-res VI modes. */
 extern FbModeBlock g_vi_configured_modes[4];
 #else
 extern FbModeBlock g_vi_configured_modes[2];
@@ -276,8 +278,8 @@ void vi_mode_record_setup(
     mem_zero_dcache(fb0, fbSize);
     os_writeback_dcache(fb0, fbSize);
 #ifdef PC_PORT
-    /* [pc_port] Zero all distinct FB slots on mode switch so un-scissored edge
-     * pixels (e.g. x=399 under 400x448 scissor 0..399) never retain stale RDRAM. */
+    /* N64 VI blanks/clips cleanly at hardware scanout; on PC RT64 host scanout can expose
+     * stale pixels in secondary FB slots on mode switch (e.g. x=399 under 400x448 scissor). */
     {
         u32 si;
         for (si = 0; si < vi_frame_record_table.count; si++) {
@@ -706,6 +708,8 @@ s32 vi_ready_slot_fetch(s32 *out_slot, u16 *out_w, u16 *out_h) {
             *out_w = coldtbl_ptr.w;
             *out_h = coldtbl_ptr.h;
 #ifdef PC_PORT
+            /* On N64 unified RDRAM already holds the rendered framebuffer for CPU pause/sepia
+             * snapshots; on PC the rendered frame lives in GPU VRAM so read it back via RT64. */
             pc_gfx_readback_fb_to_rdram((u32)vi_frame_record_table.addrs[i],
                                         (u32)vi_frame_record_table.addrs[1 - i],
                                         coldtbl_ptr.w, coldtbl_ptr.h);
@@ -821,8 +825,10 @@ void vi_mutex_static_init(void) {
 
 void msg_delivery_launch_poll_cycle(void) {
     osSpTaskLoad((TaskDesc *)g_rsp_active_gfx_task_ptr);
-    while (__osSpDeviceBusy() != 0) {}
-    while (__osSpRawStartDma(1, SP_DMEM_START, ((TaskDesc *)g_rsp_active_gfx_task_ptr)->dma_dram_addr_u32, ((TaskDesc *)g_rsp_active_gfx_task_ptr)->dma_xfer_len_u32) == -1) {}
+    while (__osSpDeviceBusy() != 0) {
+    }
+    while (__osSpRawStartDma(1, SP_DMEM_START, ((TaskDesc *)g_rsp_active_gfx_task_ptr)->dma_dram_addr_u32, ((TaskDesc *)g_rsp_active_gfx_task_ptr)->dma_xfer_len_u32) == -1) {
+    }
     osSpTaskStartGo((TaskDesc *)g_rsp_active_gfx_task_ptr);
 }
 /* --- member 23: rs3d_overlay_park_dispatch_daemon --- */
@@ -839,7 +845,7 @@ void rs3d_overlay_park_dispatch_daemon(void) {
         }
         coldtbl_ptr.park_msg_flag = 0;
         if (scene_bundle_arm_p != 0) {
-            ((void (*)(void))(u32)scene_bundle_arm_p)();
+            F5_CALL_VOID_FN(scene_bundle_arm_p);
         }
     }
 }

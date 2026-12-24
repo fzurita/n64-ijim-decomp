@@ -37,8 +37,14 @@ typedef struct
   u8 pad0[8];
   s32 dl_cmd;
   u8 padC[0x14];
-  union { s32 i; f32 f; } mesh_desc;
-  union { s32 i; f32 f; } verts;
+  union {
+      s32 i;
+      f32 f;
+  } mesh_desc;
+  union {
+      s32 i;
+      f32 f;
+  } verts;
   u8 pad28[0x1C];
 } ShadowQuadRenderNode;
 typedef struct 
@@ -117,7 +123,10 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
   mem_zero_dcache(ctx, 0xD8);
   if ((F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(ShadowWpCtxView)), ShadowWpCtxView))->static_shadow_count != 0)
   {
-    void *p = heap_alloc((F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(ShadowWpCtxView)), ShadowWpCtxView))->static_shadow_count * 0x44, 0U); s32 n = (F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(ShadowWpCtxView)), ShadowWpCtxView))->static_shadow_count * 0x44; ctx->sector_shadows = (s32)p; mem_zero_dcache(p, n);
+    void *p = heap_alloc((F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(ShadowWpCtxView)), ShadowWpCtxView))->static_shadow_count * 0x44, 0U);
+    s32 n = (F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(ShadowWpCtxView)), ShadowWpCtxView))->static_shadow_count * 0x44;
+    ctx->sector_shadows = (s32)p;
+    mem_zero_dcache(p, n);
     sprintf(buf, "level/l%02ld/sshw", levelNum);
     idx = 0;
     i = 0;
@@ -126,11 +135,24 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
     if ((*F5_PTR(ShadowWorldView, world_ptr)).count != 0)
     {
       off = 0;
- do { do { if (node->shadow_idx != 0) { mesh_poly_stream_emit(ctx, node, ctx->sector_shadows + off); off += 0x44; node->shadow_idx = idx; idx++; } i++; node++; } while (i < (*F5_PTR(ShadowWorldView, world_ptr)).count); } while (0);
+ do {
+     do {
+         if (node->shadow_idx != 0) {
+             mesh_poly_stream_emit(ctx, node, ctx->sector_shadows + off);
+             off += 0x44;
+             node->shadow_idx = idx;
+             idx++;
+         }
+         i++;
+         node++;
+     } while (i < (*F5_PTR(ShadowWorldView, world_ptr)).count);
+ } while (0);
     }
     heap_free(F5_PTR(void, ctx->sshw_buf));
   }
-  do { mem_zero_dcache(&meshDesc, 0x10); } while (0);
+  do {
+      mem_zero_dcache(&meshDesc, 0x10);
+  } while (0);
   mem_zero_dcache(&primDesc, 0x28);
   meshDesc.prims = (F5Ptr32)(u32)&primDesc;
   meshDesc.prim_count = 1;
@@ -639,7 +661,8 @@ void obj_group_nodes_init(Rs3dShadowThingObj *obj) {
     if ((obj->render_flags & 7) == 1) {
         u16 w = F5_PTR(Rs3dShadowObjAxisSub, obj->aux_sub)->axis_w;
         switch ((u32)(w & 0x3000) >> 12) {
-        case THING_SHADOW_BLOB: {
+        case THING_SHADOW_BLOB:
+            {
             u32 flg = 1;
             if (w & 0x8000) {
                 flg = 2;

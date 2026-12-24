@@ -48,7 +48,10 @@ extern int pc_hle_token_park(void *queue_head) __attribute__((weak));
 extern void pc_hle_token_on_mesg_posted(void *mq, int is_send) __attribute__((weak));
 extern void pc_hle_token_on_noblock_miss(void) __attribute__((weak));
 extern int pc_hle_fiber_mode_active(void) __attribute__((weak));
-void __attribute__((weak)) pc_hle_idle_forever(void) { for (;;) usleep(50000); }
+void __attribute__((weak)) pc_hle_idle_forever(void) {
+    for (;;)
+        usleep(50000);
+}
 /* Per-thread pc_queue_lock depth: the token quantum may only yield
  * at depth 0 (never while holding the queue lock — a woken guest
  * would block on the lock while owning the token). */
@@ -192,16 +195,27 @@ void pc_park_sample_maybe(const char *where)
         const char *e = getenv("PC_PARKTRACE");
         enabled = (e && e[0] && e[0] != '0') ? 1 : 0;
         const char *n = getenv("PC_PARKTRACE_N");
-        if (n) { unsigned v = (unsigned)atoi(n); if (v) mod = v; }
+        if (n) {
+            unsigned v = (unsigned)atoi(n);
+            if (v) {
+                mod = v;
+            }
+        }
     }
-    if (!enabled) return;
+    if (!enabled) {
+        return;
+    }
     /* separate counters: yield spins are ~100x more frequent than parks */
     static unsigned long ctr_yield;
     unsigned long c = (where[0] == 'y')
         ? __sync_add_and_fetch(&ctr_yield, 1)
         : __sync_add_and_fetch(&g_park_sample_ctr, 1);
-    if (where[0] == 'y' && mod < 100000) mod = 500000;
-    if (c % mod) return;
+    if (where[0] == 'y' && mod < 100000) {
+        mod = 500000;
+    }
+    if (c % mod) {
+        return;
+    }
     void *bt[16];
     int nf = backtrace(bt, 16);
     fprintf(stderr, "[parktrace %s #%lu tid_guest=%p]\n", where, c,
@@ -304,16 +318,32 @@ void boot_bss_clear(void *dst, int32_t len)
 /* Phase 2b boot-path HLE queue (ASM bodies in
  * rom_match/rom_build/asm/nonmatchings/main/<name>.s; surfaced by the
  * boot-exe link census once guest-text binds left data_symbols.S): */
-uint32_t __osGetSR(void) { return pc_hle_status_get(); }        /* mfc0 $2,$12 */
-void __osSetSR(uint32_t status) { pc_hle_status_set(status); }  /* mtc0 $4,$12 */
-void osInvalDCache(void *addr, int32_t len) { (void)addr; (void)len; } /* cache ops: host coherent */
-void osInvalICache(void *addr, int32_t len) { (void)addr; (void)len; }
+uint32_t __osGetSR(void) {
+    return pc_hle_status_get();
+} /* mfc0 $2,$12 */
+void __osSetSR(uint32_t status) {
+    pc_hle_status_set(status);
+} /* mtc0 $4,$12 */
+void osInvalDCache(void *addr, int32_t len) {
+    (void)addr;
+    (void)len;
+} /* cache ops: host coherent */
+void osInvalICache(void *addr, int32_t len) {
+    (void)addr;
+    (void)len;
+}
 #ifndef PC_PORT_LUS
 void osMapTLB(void *index, void *pm, void *vaddr, void *evenpaddr, void *oddpaddr, void *asid) {
-    (void)index; (void)pm; (void)vaddr; (void)evenpaddr; (void)oddpaddr; (void)asid;
+    (void)index;
+    (void)pm;
+    (void)vaddr;
+    (void)evenpaddr;
+    (void)oddpaddr;
+    (void)asid;
 } /* host VM owns TLB; mirror is identity */
 #endif
-void osMapTLBRdb(void) {}
+void osMapTLBRdb(void) {
+}
 int32_t __osProbeTLB(uint32_t vaddr)
 {
     /* pcPortPhase2k (T64): the main/overlay segment lives in the
@@ -333,7 +363,9 @@ int32_t __osProbeTLB(uint32_t vaddr)
         return (int32_t)vaddr;
     return -1;
 }
-int32_t exception_vector_install_entry(void) { return 0; }     /* 1-insn island; host owns vectors */
+int32_t exception_vector_install_entry(void) {
+    return 0;
+} /* 1-insn island; host owns vectors */
 void mem_fill_byte_fast(void *dst, int32_t byte, int32_t len)   /* memset16/32/64 ladder */
 {
     if (len > 0)
@@ -552,8 +584,12 @@ uint32_t __osCleanupThread(void) __attribute__((alias("os_thread_cleanup")));
  * Set by pc_hle_thread.c thread_main; NULL on the main thread and in
  * non-HLE-thread builds (fallback to the guest cell there). */
 static __thread void *pc_tls_cur_thread;
-void pc_hle_set_current_thread(void *thread) { pc_tls_cur_thread = thread; }
-void *pc_hle_current_thread_va(void) { return pc_tls_cur_thread; }
+void pc_hle_set_current_thread(void *thread) {
+    pc_tls_cur_thread = thread;
+}
+void *pc_hle_current_thread_va(void) {
+    return pc_tls_cur_thread;
+}
 
 /* Per-thread os_running_thread value for guest reads (phase2m T83):
  * the guest cell keeps the last starter's VA on host threads, so
@@ -570,5 +606,9 @@ uint32_t pc_hle_running_thread(void) {
  * PC_PORT_HLE_THREADS=OFF; pc_hle_thread.c updates them when ON). */
 unsigned pc_hle_thread_created_count;
 unsigned pc_hle_thread_started_count;
-unsigned pc_hle_threads_created(void) { return pc_hle_thread_created_count; }
-unsigned pc_hle_threads_started(void) { return pc_hle_thread_started_count; }
+unsigned pc_hle_threads_created(void) {
+    return pc_hle_thread_created_count;
+}
+unsigned pc_hle_threads_started(void) {
+    return pc_hle_thread_started_count;
+}

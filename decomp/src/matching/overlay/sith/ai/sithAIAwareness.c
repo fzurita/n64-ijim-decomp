@@ -19,7 +19,7 @@ extern s32 sithAIAwareness_Update();
 extern void gate_tick_clamp_calc();
 extern s32 sithCollision_CanMoveToPos(s32, f32 *, f32 *, f32);
 
-s32 sithAIAwareness_CreateEvent(s32 keyIdWord0, F5Vec3f *keyVecPtr, s32 keyWord14, f32 threshWord18, s32 keyFlagsWord4)
+s32 sithAIAwareness_CreateEvent(s32 keyIdWord0, F5Vec3f *keyVecPtr, s32 keyWord14, f32 threshWord18, void *pSourceThing)
 {
   u32 idx;
   u32 i;
@@ -42,7 +42,7 @@ s32 sithAIAwareness_CreateEvent(s32 keyIdWord0, F5Vec3f *keyVecPtr, s32 keyWord1
   key_record_table_cell[idx].transmitting_range_s32 = keyIdWord0;
   key_record_table_cell[idx].event_type = keyWord14;
   key_record_table_cell[idx].transmitting_range_rd_vector3.y = keyVecPtr->y;
-  key_record_table_cell[idx].thing = keyFlagsWord4;
+  key_record_table_cell[idx].thing = F5_PTR_ADDR(pSourceThing);
   key_record_table_cell[idx].transmitting_range_rd_vector3.z = keyVecPtr->z;
   key_record_table_cell[idx].levelAtTransmittingPos = threshWord18;
   return 1;
@@ -80,7 +80,10 @@ s32 sithAIAwareness_Update(void) {
                             actor->awareness.key_record_table_cell_rd_vector3[bit_slot_idx].x = key_record_table_cell[eventIdx].transmitting_range_rd_vector3.x;
                             actor->awareness.key_record_table_cell_rd_vector3[bit_slot_idx].y = key_record_table_cell[eventIdx].transmitting_range_rd_vector3.y;
                             actor->awareness.key_record_table_cell_rd_vector3[bit_slot_idx].z = key_record_table_cell[eventIdx].transmitting_range_rd_vector3.z;
-                            { F5_PTR_CELL(void) *slot_pp = (F5_PTR_CELL(void) *)actor->awareness.transmittingThings; F5_PTR_SET(slot_pp[bit_slot_idx], void, F5_PTR(void, key_record_table_cell[eventIdx].thing)); }
+                            {
+                                F5_PTR_CELL(void) *slot_pp = (F5_PTR_CELL(void) *)actor->awareness.transmittingThings;
+                                F5_PTR_SET(slot_pp[bit_slot_idx], void, F5_PTR(void, key_record_table_cell[eventIdx].thing));
+                            }
                             actor->awareness.eventMask = slot_mask | slot_bit;
                         }
                     }

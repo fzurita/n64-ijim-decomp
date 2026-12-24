@@ -67,7 +67,10 @@ extern char g_title_medal_shadow_tex_name[];
 
 void title_sequence_run(s32 sceneIdxWord) {
     char map_name[0x40];
-    struct { RgbS8Triplet rgb; u8 pad[0x3D]; } pal;
+    struct {
+        RgbS8Triplet rgb;
+        u8 pad[0x3D];
+    } pal;
     CanvasCtx canvas;
     SceneNode node;
     SceneSub sub;
@@ -101,11 +104,11 @@ void title_sequence_run(s32 sceneIdxWord) {
     bundle = scene_bundle_build(map_name, g_title_map_back_path, 0x1E0, 0x144, 0x28, 0x24, 1, 0x08400000);
     model = rs3d_name_hash_lookup(g_title_chapter_model_name);
     tex_desc = scene_bundle_grad_quad_create(sceneIdxWord);
-    audio_seq_preload( (void *)ctx_queue_slot_ptr, 2);
-    audio_seq_play( (void *)ctx_queue_slot_ptr, 2, 0x46);
+    audio_seq_preload((void *)ctx_queue_slot_ptr, 2);
+    audio_seq_play((void *)ctx_queue_slot_ptr, 2, 0x46);
     mem_zero_dcache(&node, 0xC);
     mem_zero_dcache(&sub, 0x34);
-    node.sub =(u32)( &sub);
+    node.sub = (u32)(&sub);
     matrix_identity_init(&sub.mtx);
     medal = texture_loader_main(g_title_medal_shadow_tex_name, 0x40, 0x40, 1)->layer;
     intro_t = 1.0f;
@@ -146,7 +149,7 @@ void title_sequence_run(s32 sceneIdxWord) {
                 alpha = 1.0f;
                 state = 2;
                 hold_t = 0.0f;
-                audio_seq_fade_volume( (void *)ctx_queue_slot_ptr, 2, 0, 1.5f);
+                audio_seq_fade_volume((void *)ctx_queue_slot_ptr, 2, 0, 1.5f);
             }
             break;
         case CHAPTER_MAP_IRIS_OUTRO:
@@ -172,7 +175,7 @@ void title_sequence_run(s32 sceneIdxWord) {
         }
 
         if (pad_ok != 0 && (input_pressed_buttons(0) & (A_BUTTON | START_BUTTON)) && ((state != 2) & (state != 0))) {
-            audio_seq_fade_volume( (void *)ctx_queue_slot_ptr, 2, 0, 1.5f);
+            audio_seq_fade_volume((void *)ctx_queue_slot_ptr, 2, 0, 1.5f);
             state = 2;
             sndFXStartEx(0x2F6, 0x32, 0x40, 0);
         }
@@ -205,7 +208,7 @@ void title_sequence_run(s32 sceneIdxWord) {
             cast_walk_rec_init_triple(&canvas.mtx, 0.0f, 0.0f, math_ease_in_out_quad(ease_in) * 10.0f);
         }
         geom_splice_curve_blend(bundle, &node, intro_t, math_ease_in_out_quad(alpha) * 0.7f + 0.3f, 0);
-        node.next =(u32)F5_PTR(void, canvas.draw_list_head);
+        node.next = (u32)F5_PTR(void, canvas.draw_list_head);
         canvas.draw_list_head = (u32)&node;
         dl_segment_begin(&canvas);
         frame_counter_reset();

@@ -73,7 +73,8 @@ void sithFX_UpdateSpriteTintPulse(SithThing *pActor) {
         case SITH_SPRITE_TINT_RAINBOW_GLOW_3E:
         case SITH_SPRITE_TINT_RAINBOW_GLOW_3F:
         case SITH_SPRITE_TINT_RAINBOW_GLOW_40:
-        case SITH_SPRITE_TINT_RAINBOW_GLOW_41: {
+        case SITH_SPRITE_TINT_RAINBOW_GLOW_41:
+            {
             f32 s = math_sin(time_accum_f * 1.6f) * 0.15f + 0.8f;
             f32 angle;
             actorState->pos.x = spriteTintPulseSub->pos_x * s;
@@ -83,7 +84,8 @@ void sithFX_UpdateSpriteTintPulse(SithThing *pActor) {
             rgb_selector_blend_calc(&actorState->color_bytes_view.b.b4 + 2, float_fmod_wrap(time_accum_f * 25.0f, 360.0f), 0.6f, 1.0f);
             break;
         }
-        case SITH_SPRITE_TINT_FLAME_FLICKER: {
+        case SITH_SPRITE_TINT_FLAME_FLICKER:
+            {
             f32 r1 = ((f32)rand_next() * 3.051e-05f) * 0.1f + 0.7f;
             f32 v = spriteTintPulseSub->pos_x * r1;
             f32 r2;

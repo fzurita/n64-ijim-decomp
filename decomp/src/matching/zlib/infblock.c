@@ -122,7 +122,8 @@ typedef enum {
       CODES,
       DRY,
       DONE,
-      BAD}
+      BAD
+  }
 inflate_block_mode;
 struct inflate_blocks_state {
   inflate_block_mode mode;
@@ -153,13 +154,18 @@ struct inflate_blocks_state {
 };
 extern uInt inflate_mask[17];
 extern int inflate_flush ( inflate_blocks_statef *, z_streamp , int);
-struct internal_state {int dummy;};
-struct inflate_codes_state {int dummy;};
+struct internal_state {
+    int dummy;
+};
+struct inflate_codes_state {
+    int dummy;
+};
 extern uInt border[19];
 void inflate_blocks_reset(s, z, c)
 inflate_blocks_statef *s;
 z_streamp z;
-uLongf *c; {
+uLongf *c;
+{
   if (s->checkfn != 0)
     *c = s->check;
   if (s->mode == BTREE || s->mode == DTREE)
@@ -186,7 +192,8 @@ static __inline__ void inflate_blocks_reset_local ( inflate_blocks_statef *, z_s
 static __inline__ void inflate_blocks_reset_local(s, z, c)
 inflate_blocks_statef *s;
 z_streamp z;
-uLongf *c; {
+uLongf *c;
+{
   if (s->checkfn != 0)
     *c = s->check;
   if (s->mode == BTREE || s->mode == DTREE)
@@ -208,7 +215,8 @@ uLongf *c; {
 inflate_blocks_statef *inflate_blocks_new(z, c, w)
 z_streamp z;
 check_func c;
-uInt w; {
+uInt w;
+{
   inflate_blocks_statef *s;
   if ((s = (inflate_blocks_statef *)(*F5_FPTR_GET((z)->zalloc, alloc_func))((voidpf)(unsigned long)(z)->opaque, (1), (sizeof(struct inflate_blocks_state)))) == 0)
     return s;
@@ -231,7 +239,8 @@ uInt w; {
 int inflate_blocks(s, z, r)
 inflate_blocks_statef *s;
 z_streamp z;
-int r; {
+int r;
+{
   uInt t;
   uLong b;
   uInt k;
@@ -239,61 +248,189 @@ int r; {
   uInt n;
   Bytef *q;
   uInt m;
-  {{p=(Bytef *)z->next_in;n=z->avail_in;b=s->bitb;k=s->bitk;} {q=F5_PTR_LOAD(&s->write, Bytef);m=(uInt)(uInt)(q<F5_PTR_LOAD(&s->read, Bytef)?F5_PTR_LOAD(&s->read, Bytef)-q-1:F5_PTR_LOAD(&s->end, Bytef)-q);}}
-  while (1) switch (s->mode)
+  {
+      {
+          p=(Bytef *)z->next_in;
+          n=z->avail_in;
+          b=s->bitb;
+          k=s->bitk;
+      }
+      {
+          q=F5_PTR_LOAD(&s->write, Bytef);
+          m=(uInt)(uInt)(q<F5_PTR_LOAD(&s->read, Bytef)?F5_PTR_LOAD(&s->read, Bytef)-q-1:F5_PTR_LOAD(&s->end, Bytef)-q);
+      }
+  }
+  while (1)
+      switch (s->mode)
   {
     case TYPE:
-      {while(k<(3)){{if(n)r=0;else {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}};b|=((uLong)(n--,*p++))<<k;k+=8;}}
+      {
+          while(k<(3)) {
+              {
+                  if(n) {
+                      r=0;
+                  } else {
+                      {
+                          {
+                              s->bitb=b;
+                              s->bitk=k;
+                          }
+                          {
+                              z->avail_in=n;
+                              z->total_in+=p-(Bytef *)z->next_in;
+                              z->next_in=(unsigned int)(unsigned long)p;
+                          }
+                          {
+                              F5_PTR_STORE(&s->write, Bytef, q);
+                          }
+                      }
+                      return inflate_flush(s,z,r);
+                  }
+              };
+              b|=((uLong)(n--,*p++))<<k;
+              k+=8;
+          }
+      }
       t = (uInt)b & 7;
       s->last = t & 1;
       switch (t >> 1)
       {
         case STORED_BLOCK:
           ;
-          {b>>=(3);k-=(3);}
+          {
+              b>>=(3);
+              k-=(3);
+          }
           t = k & 7;
-          {b>>=(t);k-=(t);}
+          {
+              b>>=(t);
+              k-=(t);
+          }
           s->mode = LENS;
           break;
         case STATIC_TREES:
           ;
           {
             uInt bl, bd;
-            F5_PTR_CELL(inflate_huft) tl; F5_PTR_CELL(inflate_huft) td;
+            F5_PTR_CELL(inflate_huft) tl;
+            F5_PTR_CELL(inflate_huft) td;
             inflate_trees_fixed(&bl, &bd, &tl, &td);
             F5_PTR_STORE(&s->sub.decode.codes, inflate_codes_statef, inflate_codes_new(bl, bd, F5_PTR_GET(tl, inflate_huft), F5_PTR_GET(td, inflate_huft), z));
             if (F5_PTR_LOAD(&s->sub.decode.codes, inflate_codes_statef) == 0)
             {
               r = (-4);
-              {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}
+              {
+                  {
+                      {
+                          s->bitb=b;
+                          s->bitk=k;
+                      }
+                      {
+                          z->avail_in=n;
+                          z->total_in+=p-(Bytef *)z->next_in;
+                          z->next_in=(unsigned int)(unsigned long)p;
+                      }
+                      {
+                          F5_PTR_STORE(&s->write, Bytef, q);
+                      }
+                  }
+                  return inflate_flush(s,z,r);
+              }
             }
             F5_PTR_STORE(&s->sub.decode.tl, inflate_huft, 0);
             F5_PTR_STORE(&s->sub.decode.td, inflate_huft, 0);
           }
-          {b>>=(3);k-=(3);}
+          {
+              b>>=(3);
+              k-=(3);
+          }
           s->mode = CODES;
           break;
         case DYN_TREES:
           ;
-          {b>>=(3);k-=(3);}
+          {
+              b>>=(3);
+              k-=(3);
+          }
           s->mode = TABLE;
           break;
         case INVALID_BLOCK:
-          {b>>=(3);k-=(3);}
+          {
+              b>>=(3);
+              k-=(3);
+          }
           s->mode = BAD;
           ;
           r = (-3);
-          {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}
+          {
+              {
+                  {
+                      s->bitb=b;
+                      s->bitk=k;
+                  }
+                  {
+                      z->avail_in=n;
+                      z->total_in+=p-(Bytef *)z->next_in;
+                      z->next_in=(unsigned int)(unsigned long)p;
+                  }
+                  {
+                      F5_PTR_STORE(&s->write, Bytef, q);
+                  }
+              }
+              return inflate_flush(s,z,r);
+          }
       }
       break;
     case LENS:
-      {while(k<(32)){{if(n)r=0;else {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}};b|=((uLong)(n--,*p++))<<k;k+=8;}}
+      {
+          while(k<(32)) {
+              {
+                  if(n) {
+                      r=0;
+                  } else {
+                      {
+                          {
+                              s->bitb=b;
+                              s->bitk=k;
+                          }
+                          {
+                              z->avail_in=n;
+                              z->total_in+=p-(Bytef *)z->next_in;
+                              z->next_in=(unsigned int)(unsigned long)p;
+                          }
+                          {
+                              F5_PTR_STORE(&s->write, Bytef, q);
+                          }
+                      }
+                      return inflate_flush(s,z,r);
+                  }
+              };
+              b|=((uLong)(n--,*p++))<<k;
+              k+=8;
+          }
+      }
       if ((((~b) >> 16) & 0xffff) != (b & 0xffff))
       {
         s->mode = BAD;
         ;
         r = (-3);
-        {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}
+        {
+            {
+                {
+                    s->bitb=b;
+                    s->bitk=k;
+                }
+                {
+                    z->avail_in=n;
+                    z->total_in+=p-(Bytef *)z->next_in;
+                    z->next_in=(unsigned int)(unsigned long)p;
+                }
+                {
+                    F5_PTR_STORE(&s->write, Bytef, q);
+                }
+            }
+            return inflate_flush(s,z,r);
+        }
       }
       s->sub.left = (uInt)b & 0xffff;
       b = k = 0;
@@ -302,28 +439,137 @@ int r; {
       break;
     case STORED:
       if (n == 0)
-        {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}
-      {if(m==0){{if(q==F5_PTR_LOAD(&s->end, Bytef)&&F5_PTR_LOAD(&s->read, Bytef)!=F5_PTR_LOAD(&s->window, Bytef)){q=F5_PTR_LOAD(&s->window, Bytef);m=(uInt)(uInt)(q<F5_PTR_LOAD(&s->read, Bytef)?F5_PTR_LOAD(&s->read, Bytef)-q-1:F5_PTR_LOAD(&s->end, Bytef)-q);}} if(m==0){{{F5_PTR_STORE(&s->write, Bytef, q);} r=inflate_flush(s,z,r); {q=F5_PTR_LOAD(&s->write, Bytef);m=(uInt)(uInt)(q<F5_PTR_LOAD(&s->read, Bytef)?F5_PTR_LOAD(&s->read, Bytef)-q-1:F5_PTR_LOAD(&s->end, Bytef)-q);}} {if(q==F5_PTR_LOAD(&s->end, Bytef)&&F5_PTR_LOAD(&s->read, Bytef)!=F5_PTR_LOAD(&s->window, Bytef)){q=F5_PTR_LOAD(&s->window, Bytef);m=(uInt)(uInt)(q<F5_PTR_LOAD(&s->read, Bytef)?F5_PTR_LOAD(&s->read, Bytef)-q-1:F5_PTR_LOAD(&s->end, Bytef)-q);}} if(m==0) {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}}}r=0;}
+        {
+            {
+                {
+                    s->bitb=b;
+                    s->bitk=k;
+                }
+                {
+                    z->avail_in=n;
+                    z->total_in+=p-(Bytef *)z->next_in;
+                    z->next_in=(unsigned int)(unsigned long)p;
+                }
+                {
+                    F5_PTR_STORE(&s->write, Bytef, q);
+                }
+            }
+            return inflate_flush(s,z,r);
+        }
+      {
+          if(m==0) {
+              {
+                  if(q==F5_PTR_LOAD(&s->end, Bytef)&&F5_PTR_LOAD(&s->read, Bytef)!=F5_PTR_LOAD(&s->window, Bytef)) {
+                      q=F5_PTR_LOAD(&s->window, Bytef);
+                      m=(uInt)(uInt)(q<F5_PTR_LOAD(&s->read, Bytef)?F5_PTR_LOAD(&s->read, Bytef)-q-1:F5_PTR_LOAD(&s->end, Bytef)-q);
+                  }
+              }
+              if(m==0) {
+                  {
+                      {
+                          F5_PTR_STORE(&s->write, Bytef, q);
+                      }
+                      r=inflate_flush(s,z,r);
+                      {
+                          q=F5_PTR_LOAD(&s->write, Bytef);
+                          m=(uInt)(uInt)(q<F5_PTR_LOAD(&s->read, Bytef)?F5_PTR_LOAD(&s->read, Bytef)-q-1:F5_PTR_LOAD(&s->end, Bytef)-q);
+                      }
+                  }
+                  {
+                      if(q==F5_PTR_LOAD(&s->end, Bytef)&&F5_PTR_LOAD(&s->read, Bytef)!=F5_PTR_LOAD(&s->window, Bytef)) {
+                          q=F5_PTR_LOAD(&s->window, Bytef);
+                          m=(uInt)(uInt)(q<F5_PTR_LOAD(&s->read, Bytef)?F5_PTR_LOAD(&s->read, Bytef)-q-1:F5_PTR_LOAD(&s->end, Bytef)-q);
+                      }
+                  }
+                  if(m==0) {
+                      {
+                          {
+                              s->bitb=b;
+                              s->bitk=k;
+                          }
+                          {
+                              z->avail_in=n;
+                              z->total_in+=p-(Bytef *)z->next_in;
+                              z->next_in=(unsigned int)(unsigned long)p;
+                          }
+                          {
+                              F5_PTR_STORE(&s->write, Bytef, q);
+                          }
+                      }
+                      return inflate_flush(s,z,r);
+                  }
+              }
+          }
+          r=0;
+      }
       t = s->sub.left;
-      if (t > n) t = n;
-      if (t > m) t = m;
+      if (t > n) {
+          t = n;
+      }
+      if (t > m) {
+          t = m;
+      }
       c_memcpy(q, p, t);
-      p += t; n -= t;
-      q += t; m -= t;
+      p += t;
+      n -= t;
+      q += t;
+      m -= t;
       if ((s->sub.left -= t) != 0)
         break;
       ;
       s->mode = s->last ? DRY : TYPE;
       break;
     case TABLE:
-      {while(k<(14)){{if(n)r=0;else {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}};b|=((uLong)(n--,*p++))<<k;k+=8;}}
+      {
+          while(k<(14)) {
+              {
+                  if(n) {
+                      r=0;
+                  } else {
+                      {
+                          {
+                              s->bitb=b;
+                              s->bitk=k;
+                          }
+                          {
+                              z->avail_in=n;
+                              z->total_in+=p-(Bytef *)z->next_in;
+                              z->next_in=(unsigned int)(unsigned long)p;
+                          }
+                          {
+                              F5_PTR_STORE(&s->write, Bytef, q);
+                          }
+                      }
+                      return inflate_flush(s,z,r);
+                  }
+              };
+              b|=((uLong)(n--,*p++))<<k;
+              k+=8;
+          }
+      }
       s->sub.trees.table = t = (uInt)b & 0x3fff;
       if ((t & 0x1f) > 29 || ((t >> 5) & 0x1f) > 29)
       {
         s->mode = BAD;
         ;
         r = (-3);
-        {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}
+        {
+            {
+                {
+                    s->bitb=b;
+                    s->bitk=k;
+                }
+                {
+                    z->avail_in=n;
+                    z->total_in+=p-(Bytef *)z->next_in;
+                    z->next_in=(unsigned int)(unsigned long)p;
+                }
+                {
+                    F5_PTR_STORE(&s->write, Bytef, q);
+                }
+            }
+            return inflate_flush(s,z,r);
+        }
       }
       t = 258 + (t & 0x1f) + ((t >> 5) & 0x1f);
       if (t < 19)
@@ -331,18 +577,66 @@ int r; {
       if (F5_PTR_STORE(&s->sub.trees.blens, uIntf, (uIntf*)(*F5_FPTR_GET((z)->zalloc, alloc_func))((voidpf)(unsigned long)(z)->opaque, (t), (sizeof(uInt)))) == 0)
       {
         r = (-4);
-        {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}
+        {
+            {
+                {
+                    s->bitb=b;
+                    s->bitk=k;
+                }
+                {
+                    z->avail_in=n;
+                    z->total_in+=p-(Bytef *)z->next_in;
+                    z->next_in=(unsigned int)(unsigned long)p;
+                }
+                {
+                    F5_PTR_STORE(&s->write, Bytef, q);
+                }
+            }
+            return inflate_flush(s,z,r);
+        }
       }
-      {b>>=(14);k-=(14);}
+      {
+          b>>=(14);
+          k-=(14);
+      }
       s->sub.trees.index = 0;
       ;
       s->mode = BTREE;
     case BTREE:
       while (s->sub.trees.index < 4 + (s->sub.trees.table >> 10))
       {
-        {while(k<(3)){{if(n)r=0;else {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}};b|=((uLong)(n--,*p++))<<k;k+=8;}}
+        {
+            while(k<(3)) {
+                {
+                    if(n) {
+                        r=0;
+                    } else {
+                        {
+                            {
+                                s->bitb=b;
+                                s->bitk=k;
+                            }
+                            {
+                                z->avail_in=n;
+                                z->total_in+=p-(Bytef *)z->next_in;
+                                z->next_in=(unsigned int)(unsigned long)p;
+                            }
+                            {
+                                F5_PTR_STORE(&s->write, Bytef, q);
+                            }
+                        }
+                        return inflate_flush(s,z,r);
+                    }
+                };
+                b|=((uLong)(n--,*p++))<<k;
+                k+=8;
+            }
+        }
         (F5_PTR_LOAD(&s->sub.trees.blens, uIntf))[border[s->sub.trees.index++]] = (uInt)b & 7;
-        {b>>=(3);k-=(3);}
+        {
+            b>>=(3);
+            k-=(3);
+        }
       }
       while (s->sub.trees.index < 19)
         (F5_PTR_LOAD(&s->sub.trees.blens, uIntf))[border[s->sub.trees.index++]] = 0;
@@ -354,7 +648,23 @@ int r; {
         r = t;
         if (r == (-3))
           s->mode = BAD;
-        {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}
+        {
+            {
+                {
+                    s->bitb=b;
+                    s->bitk=k;
+                }
+                {
+                    z->avail_in=n;
+                    z->total_in+=p-(Bytef *)z->next_in;
+                    z->next_in=(unsigned int)(unsigned long)p;
+                }
+                {
+                    F5_PTR_STORE(&s->write, Bytef, q);
+                }
+            }
+            return inflate_flush(s,z,r);
+        }
       }
       s->sub.trees.index = 0;
       ;
@@ -366,23 +676,84 @@ int r; {
         inflate_huft *h;
         uInt i, j, c;
         t = s->sub.trees.bb;
-        {while(k<(t)){{if(n)r=0;else {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}};b|=((uLong)(n--,*p++))<<k;k+=8;}}
+        {
+            while(k<(t)) {
+                {
+                    if(n) {
+                        r=0;
+                    } else {
+                        {
+                            {
+                                s->bitb=b;
+                                s->bitk=k;
+                            }
+                            {
+                                z->avail_in=n;
+                                z->total_in+=p-(Bytef *)z->next_in;
+                                z->next_in=(unsigned int)(unsigned long)p;
+                            }
+                            {
+                                F5_PTR_STORE(&s->write, Bytef, q);
+                            }
+                        }
+                        return inflate_flush(s,z,r);
+                    }
+                };
+                b|=((uLong)(n--,*p++))<<k;
+                k+=8;
+            }
+        }
         h = F5_PTR_LOAD(&s->sub.trees.tb, inflate_huft) + ((uInt)b & inflate_mask[t]);
         t = h->word.what.Bits;
         c = h->more.Base;
         if (c < 16)
         {
-          {b>>=(t);k-=(t);}
+          {
+              b>>=(t);
+              k-=(t);
+          }
           (F5_PTR_LOAD(&s->sub.trees.blens, uIntf))[s->sub.trees.index++] = c;
         }
         else
         {
           i = c == 18 ? 7 : c - 14;
           j = c == 18 ? 11 : 3;
-          {while(k<(t + i)){{if(n)r=0;else {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}};b|=((uLong)(n--,*p++))<<k;k+=8;}}
-          {b>>=(t);k-=(t);}
+          {
+              while(k<(t + i)) {
+                  {
+                      if(n) {
+                          r=0;
+                      } else {
+                          {
+                              {
+                                  s->bitb=b;
+                                  s->bitk=k;
+                              }
+                              {
+                                  z->avail_in=n;
+                                  z->total_in+=p-(Bytef *)z->next_in;
+                                  z->next_in=(unsigned int)(unsigned long)p;
+                              }
+                              {
+                                  F5_PTR_STORE(&s->write, Bytef, q);
+                              }
+                          }
+                          return inflate_flush(s,z,r);
+                      }
+                  };
+                  b|=((uLong)(n--,*p++))<<k;
+                  k+=8;
+              }
+          }
+          {
+              b>>=(t);
+              k-=(t);
+          }
           j += (uInt)b & inflate_mask[i];
-          {b>>=(i);k-=(i);}
+          {
+              b>>=(i);
+              k-=(i);
+          }
           i = s->sub.trees.index;
           t = s->sub.trees.table;
           if (i + j > 258 + (t & 0x1f) + ((t >> 5) & 0x1f) ||
@@ -391,7 +762,23 @@ int r; {
             s->mode = BAD;
             ;
             r = (-3);
-            {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}
+            {
+                {
+                    {
+                        s->bitb=b;
+                        s->bitk=k;
+                    }
+                    {
+                        z->avail_in=n;
+                        z->total_in+=p-(Bytef *)z->next_in;
+                        z->next_in=(unsigned int)(unsigned long)p;
+                    }
+                    {
+                        F5_PTR_STORE(&s->write, Bytef, q);
+                    }
+                }
+                return inflate_flush(s,z,r);
+            }
           }
           c = c == 16 ? (F5_PTR_LOAD(&s->sub.trees.blens, uIntf))[i - 1] : 0;
           do {
@@ -404,7 +791,8 @@ int r; {
       s->sub.trees.tb = 0;
       {
         uInt bl, bd;
-        F5_PTR_CELL(inflate_huft) tl; F5_PTR_CELL(inflate_huft) td;
+        F5_PTR_CELL(inflate_huft) tl;
+        F5_PTR_CELL(inflate_huft) td;
         inflate_codes_statef *c;
         bl = 9;
         bd = 6;
@@ -416,7 +804,23 @@ int r; {
           if (t == (uInt)(-3))
             s->mode = BAD;
           r = t;
-          {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}
+          {
+              {
+                  {
+                      s->bitb=b;
+                      s->bitk=k;
+                  }
+                  {
+                      z->avail_in=n;
+                      z->total_in+=p-(Bytef *)z->next_in;
+                      z->next_in=(unsigned int)(unsigned long)p;
+                  }
+                  {
+                      F5_PTR_STORE(&s->write, Bytef, q);
+                  }
+              }
+              return inflate_flush(s,z,r);
+          }
         }
         ;
         if ((c = inflate_codes_new(bl, bd, F5_PTR_GET(tl, inflate_huft), F5_PTR_GET(td, inflate_huft), z)) == 0)
@@ -424,7 +828,23 @@ int r; {
           inflate_trees_free(F5_PTR_GET(td, inflate_huft), z);
           inflate_trees_free(F5_PTR_GET(tl, inflate_huft), z);
           r = (-4);
-          {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}
+          {
+              {
+                  {
+                      s->bitb=b;
+                      s->bitk=k;
+                  }
+                  {
+                      z->avail_in=n;
+                      z->total_in+=p-(Bytef *)z->next_in;
+                      z->next_in=(unsigned int)(unsigned long)p;
+                  }
+                  {
+                      F5_PTR_STORE(&s->write, Bytef, q);
+                  }
+              }
+              return inflate_flush(s,z,r);
+          }
         }
         (*F5_FPTR_GET((z)->zfree, free_func))((voidpf)(unsigned long)(z)->opaque, (voidpf)(F5_PTR_LOAD(&s->sub.trees.blens, uIntf)));
         F5_PTR_SET(s->sub.decode.codes, inflate_codes_statef, c);
@@ -433,14 +853,38 @@ int r; {
       }
       s->mode = CODES;
     case CODES:
-      {{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}}
+      {
+          {
+              s->bitb=b;
+              s->bitk=k;
+          }
+          {
+              z->avail_in=n;
+              z->total_in+=p-(Bytef *)z->next_in;
+              z->next_in=(unsigned int)(unsigned long)p;
+          }
+          {
+              F5_PTR_STORE(&s->write, Bytef, q);
+          }
+      }
       if ((r = inflate_codes(s, z, r)) != 1)
         return inflate_flush(s, z, r);
       r = 0;
       inflate_codes_free(F5_PTR_LOAD(&s->sub.decode.codes, inflate_codes_statef), z);
       inflate_trees_free(F5_PTR_LOAD(&s->sub.decode.td, inflate_huft), z);
       inflate_trees_free(F5_PTR_LOAD(&s->sub.decode.tl, inflate_huft), z);
-      {{p=(Bytef *)z->next_in;n=z->avail_in;b=s->bitb;k=s->bitk;} {q=F5_PTR_LOAD(&s->write, Bytef);m=(uInt)(uInt)(q<F5_PTR_LOAD(&s->read, Bytef)?F5_PTR_LOAD(&s->read, Bytef)-q-1:F5_PTR_LOAD(&s->end, Bytef)-q);}}
+      {
+          {
+              p=(Bytef *)z->next_in;
+              n=z->avail_in;
+              b=s->bitb;
+              k=s->bitk;
+          }
+          {
+              q=F5_PTR_LOAD(&s->write, Bytef);
+              m=(uInt)(uInt)(q<F5_PTR_LOAD(&s->read, Bytef)?F5_PTR_LOAD(&s->read, Bytef)-q-1:F5_PTR_LOAD(&s->end, Bytef)-q);
+          }
+      }
       ;
       if (!s->last)
       {
@@ -456,19 +900,92 @@ int r; {
       }
       s->mode = DRY;
     case DRY:
-      {{F5_PTR_STORE(&s->write, Bytef, q);} r=inflate_flush(s,z,r); {q=F5_PTR_LOAD(&s->write, Bytef);m=(uInt)(uInt)(q<F5_PTR_LOAD(&s->read, Bytef)?F5_PTR_LOAD(&s->read, Bytef)-q-1:F5_PTR_LOAD(&s->end, Bytef)-q);}}
+      {
+          {
+              F5_PTR_STORE(&s->write, Bytef, q);
+          }
+          r=inflate_flush(s,z,r);
+          {
+              q=F5_PTR_LOAD(&s->write, Bytef);
+              m=(uInt)(uInt)(q<F5_PTR_LOAD(&s->read, Bytef)?F5_PTR_LOAD(&s->read, Bytef)-q-1:F5_PTR_LOAD(&s->end, Bytef)-q);
+          }
+      }
       if (F5_PTR_LOAD(&s->read, Bytef) != F5_PTR_LOAD(&s->write, Bytef))
-        {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}
+        {
+            {
+                {
+                    s->bitb=b;
+                    s->bitk=k;
+                }
+                {
+                    z->avail_in=n;
+                    z->total_in+=p-(Bytef *)z->next_in;
+                    z->next_in=(unsigned int)(unsigned long)p;
+                }
+                {
+                    F5_PTR_STORE(&s->write, Bytef, q);
+                }
+            }
+            return inflate_flush(s,z,r);
+        }
       s->mode = DONE;
     case DONE:
       r = 1;
-      {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}
+      {
+          {
+              {
+                  s->bitb=b;
+                  s->bitk=k;
+              }
+              {
+                  z->avail_in=n;
+                  z->total_in+=p-(Bytef *)z->next_in;
+                  z->next_in=(unsigned int)(unsigned long)p;
+              }
+              {
+                  F5_PTR_STORE(&s->write, Bytef, q);
+              }
+          }
+          return inflate_flush(s,z,r);
+      }
     case BAD:
       r = (-3);
-      {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}
+      {
+          {
+              {
+                  s->bitb=b;
+                  s->bitk=k;
+              }
+              {
+                  z->avail_in=n;
+                  z->total_in+=p-(Bytef *)z->next_in;
+                  z->next_in=(unsigned int)(unsigned long)p;
+              }
+              {
+                  F5_PTR_STORE(&s->write, Bytef, q);
+              }
+          }
+          return inflate_flush(s,z,r);
+      }
     default:
       r = (-2);
-      {{{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}} return inflate_flush(s,z,r);}
+      {
+          {
+              {
+                  s->bitb=b;
+                  s->bitk=k;
+              }
+              {
+                  z->avail_in=n;
+                  z->total_in+=p-(Bytef *)z->next_in;
+                  z->next_in=(unsigned int)(unsigned long)p;
+              }
+              {
+                  F5_PTR_STORE(&s->write, Bytef, q);
+              }
+          }
+          return inflate_flush(s,z,r);
+      }
   }
 }
 
@@ -478,7 +995,8 @@ int r; {
 int inflate_blocks_free(s, z, c)
 inflate_blocks_statef *s;
 z_streamp z;
-uLongf *c; {
+uLongf *c;
+{
   inflate_blocks_reset(s, z, c);
   (*F5_FPTR_GET((z)->zfree, free_func))((voidpf)(unsigned long)(z)->opaque, (voidpf)(F5_PTR_LOAD(&s->window, Bytef)));
   (*F5_FPTR_GET((z)->zfree, free_func))((voidpf)(unsigned long)(z)->opaque, (voidpf)(s));

@@ -21,11 +21,11 @@ typedef float f32;
 typedef double f64;
 typedef unsigned int size_t;
 s32 __osSpSetPc(u32 pc) {
-    register u32 status = (*(vu32*)((u32)(SP_STATUS_REG)|K1BASE));
+    register u32 status = IO_READ(SP_STATUS_REG);
     if (!(status & (1 << 0))) {
         return -1;
     }
-    (*(vu32*)((u32)(SP_PC_REG)|K1BASE)=(u32)(pc));
+    IO_WRITE(SP_PC_REG, pc);
     return 0;
 }
 

@@ -558,9 +558,12 @@ u32 __osViIntrCount;
 u32 __osTimerCounter;
 OSTimer __osBaseTimer;
 #ifdef PC_PORT
-u32 __osTimerList; /* [pc_port H4] ctor-initialized on LP64 */
+/* N64 MIPS ILP32 allows static 32-bit pointer-to-u32 initialization;
+ * on 64-bit PC hosts a 64-bit symbol address is not a constant u32 initializer,
+ * so populate __osTimerList via a startup constructor. */
+u32 __osTimerList;
 __attribute__((constructor)) static void pc_init_timer_list(void) {
-    __osTimerList = (u32)(unsigned long)&__osBaseTimer;
+    __osTimerList = (u32)(unsigned long long)&__osBaseTimer;
 }
 #else
 u32 __osTimerList = (u32)&__osBaseTimer;

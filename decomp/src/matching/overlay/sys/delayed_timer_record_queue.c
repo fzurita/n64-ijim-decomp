@@ -28,7 +28,7 @@ void dispatch_expired_timer_callbacks(void) {
     for (i = 1; i < 5; i++) {
         if (delayed_timer_callback_entries[i].enabled == 1) {
             if ((gate_thresh_f - (f32)delayed_timer_callback_entries[i].last_t) > (f32)delayed_timer_callback_entries[i].period) {
-                if (((s32 (*)(u32, s32))delayed_timer_callback_entries[i].cb)((u32)(gate_thresh_f - (f32)delayed_timer_callback_entries[i].last_t), 0) != 0) {
+                if (F5_CALL_TIMER_POLL(delayed_timer_callback_entries[i].cb, (u32)(gate_thresh_f - (f32)delayed_timer_callback_entries[i].last_t), 0) != 0) {
                     delayed_timer_callback_entries[i].last_t = (u32)gate_thresh_f;
                 }
             }
@@ -39,7 +39,7 @@ void dispatch_expired_timer_callbacks(void) {
         TimerRecord *next = F5_PTR(struct TimerRecord, node->next);
         i = node->last_t;
         sithEvent_pFirstQueuedEvent = (F5Ptr32)(u32)next;
-        ((s32 (*)(u32, s32, s32))(u32)delayed_timer_callback_entries[i].cb)(0, (s32)node->c_memcpy_u8, (s32)next);
+        F5_CALL_TIMER_EVENT(delayed_timer_callback_entries[i].cb, 0, (s32)node->c_memcpy_u8, (s32)next);
         slot = node - g_delayed_timer_record_pool;
         mem_zero_dcache(node, 0x1C);
         delayed_record_free_stack_indexes[g_delayed_timer_free_top++] = slot;

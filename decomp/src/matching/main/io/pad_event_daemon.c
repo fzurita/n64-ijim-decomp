@@ -139,7 +139,7 @@ s32 pad_press_record_author(u8 padIndexArg, s32 pressValueArg) {
         osRecvMesg(((s32 *)(&pad_press_record_author_msgq)), 0, 1);
         pad_record_entries[padIndexArg].motor_active = 1;
         pad_record_entries[padIndexArg].state_flags = 1;
-        pad_record_entries[padIndexArg].ramp =(u32)( pressValueArg);
+        pad_record_entries[padIndexArg].ramp = (u32)(pressValueArg);
         pad_record_entries[padIndexArg].phase_timer = 0;
         pad_record_entries[padIndexArg].ramp_elapsed = 0;
         pad_record_entries[padIndexArg].sync_latch_id = (*(s32 *)(&g_pad_motor_seq_id_counter))++;

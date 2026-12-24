@@ -94,7 +94,7 @@ extern s32 slot_scale_stage_cell;
 extern s32 sithPlayerActions_jewelFlyPuppetTrack;
 extern void *sithAnimate_StartThingMoveToPos(SithThing *, SithVec3Padded *, f32);
 extern s32 puppet_track_record_ptr_by_key(s32);
-extern s32 sithPuppet_PlayKey(void *, s32, s32, s32, s32, s32);
+extern s32 sithPuppet_PlayKey(void *, void *, s32, s32, s32, void *);
 extern void sithPuppet_ClearMode(SithThing *, s32, f32);
 extern s32 sithSoundClass_PlayModeRandom(void *arg0, u32 arg1);
 extern s32 sithPlayerActions_pCurCollidedModel;
@@ -990,7 +990,9 @@ done_probe:
 /* --- member 9: sithPlayerActions_CanClimbOn1m --- */
 
 
-static inline s32 sithPlayerActions_GetModelID(SithThing *o) { return F5_PTR(ObjSub, o->aux88U.aux88p)->model_id & 0xFFF; }
+static inline s32 sithPlayerActions_GetModelID(SithThing *o) {
+    return F5_PTR(ObjSub, o->aux88U.aux88p)->model_id & 0xFFF;
+}
 s32 sithPlayerActions_CanClimbOn1m(SithThing *pThing) {
     SithVec3Padded probePosVec;
     SithVec3Padded orientVec;
@@ -1943,7 +1945,7 @@ s32 sithPlayerActions_StartJewelFlying(void) {
     sithInventory_SetSwimmingInventory(p, 0);
     t = puppet_track_record_ptr_by_key(0x31D);
     slot_scale_stage_cell = 0;
-    sithPlayerActions_jewelFlyPuppetTrack = sithPuppet_PlayKey(F5_PTR(void, p->puppetEntriesU.pool7850_array), t, 3, 4, 0, 0);
+    sithPlayerActions_jewelFlyPuppetTrack = sithPuppet_PlayKey(F5_PTR(void, p->puppetEntriesU.pool7850_array), F5_PTR(void, t), 3, 4, 0, (void *)0);
     sithPuppet_ClearMode(p, SITHPUPPETSUBMODE_STAND, 0.14f);
     return 1;
 }

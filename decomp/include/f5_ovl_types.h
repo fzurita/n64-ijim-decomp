@@ -129,7 +129,12 @@ typedef struct CaptionCtx {
     /* 0x06 */ s8 font_desc_arg_b;
     /* 0x07 */ u8 pad_07[0x1];
     /* 0x08 */ u32 slot_mask;
-    /* 0x0c */ union { u32 coords_pool; u32 inner_ctx; u32 arr_nodes; u32 node_head; } pool_u;
+    /* 0x0c */ union {
+        u32 coords_pool;
+        u32 inner_ctx;
+        u32 arr_nodes;
+        u32 node_head;
+    } pool_u;
     /* 0x10 */ u32 anchors;
     /* 0x14 */ u32 recs;
     /* 0x18 */ s32 layer_hdr;
@@ -503,11 +508,19 @@ typedef struct ParticleSub {
 
 /* ParticleSlot (0x10c B): particle slot (Slot10C, particle_slot_pool TU) */
 typedef struct ParticleSlot {
-    /* 0x00 */ union { u32 flags; f32 scale_x; } flags_u;
+    /* 0x00 */ union {
+        u32 flags;
+        f32 scale_x;
+    } flags_u;
     /* 0x04 */ f32 scale_y;
     /* 0x08 */ u8 color_r;
     /* 0x09 */ u8 color_g;
-    /* 0x0a */ union { u16 fA; struct { u8 bA; u8 fB; } b; } color_ba_u;
+    /* 0x0a */ union {
+        u16 fA; struct {
+            u8 bA;
+            u8 fB;
+        } b;
+    } color_ba_u;
     /* 0x0c */ u16 slot_word;
     /* 0x0e */ u16 flags_u16;
     /* 0x10 */ s16 pos_x256;
@@ -1635,13 +1648,32 @@ typedef struct AudioChanSlot {
     /* 0x2C */ f32 fade_vol;
     /* 0x30 */ f32 fade_dur;
     /* 0x34 */ f32 pitch;
+    /* 0x38 */ union {
+        s16 w;
+        struct {
 #ifdef PC_PORT
-    /* 0x38 */ union { s16 w; struct { u8 lo; u8 hi; } b; } pan_l;
-    /* 0x3A */ union { s16 w; struct { u8 lo; u8 hi; } b; } pan_r;
+            /* Big-endian N64 stores s16 high byte first; little-endian x86-64 stores low byte first. */
+            u8 lo;
+            u8 hi;
 #else
-    /* 0x38 */ union { s16 w; struct { u8 hi; u8 lo; } b; } pan_l;
-    /* 0x3A */ union { s16 w; struct { u8 hi; u8 lo; } b; } pan_r;
+            u8 hi;
+            u8 lo;
 #endif
+        } b;
+    } pan_l;
+    /* 0x3A */ union {
+        s16 w;
+        struct {
+#ifdef PC_PORT
+            /* Big-endian N64 stores s16 high byte first; little-endian x86-64 stores low byte first. */
+            u8 lo;
+            u8 hi;
+#else
+            u8 hi;
+            u8 lo;
+#endif
+        } b;
+    } pan_r;
     /* 0x3C */ u32 actor;
     /* 0x40 */ F5Vec3f pos;
     /* 0x4C */ u16 sound_id;
@@ -1684,7 +1716,11 @@ typedef struct WpInner {
 
 /* SithWpNode (0x24 B): waypoint node table at ai_frame60_table_zero_array[] */
 typedef struct SithWpNode {
-    /* 0x00 */ union { u8 hdr[8]; u32 flags_u32; u8 raw0[4]; } node_hdr_view;
+    /* 0x00 */ union {
+        u8 hdr[8];
+        u32 flags_u32;
+        u8 raw0[4];
+    } node_hdr_view;
     /* 0x08 */ u32 flags;
     /* 0x0C */ s32 rot_delta_x;
     /* 0x10 */ F5Vec3f pos;
@@ -1698,11 +1734,20 @@ typedef struct SithWpNode {
 typedef struct SithActiveAnimEntry {
     /* 0x00 */ s32 id;
     /* 0x04 */ s32 flags;
+    /* 0x08 */ union {
+        u32 sith_player_control_block_ptr;
+        struct {
 #ifdef PC_PORT
-    /* 0x08 */ union { u32 sith_player_control_block_ptr; struct { u16 task_register_u16; u16 pad_8; } h; } control_ptr_view;
+            /* Big-endian N64 aliases task_register_u16 at the low halfword (+2);
+             * little-endian x86-64 places the low halfword at +0. */
+            u16 task_register_u16;
+            u16 pad_8;
 #else
-    /* 0x08 */ union { u32 sith_player_control_block_ptr; struct { u16 pad_8; u16 task_register_u16; } h; } control_ptr_view;
+            u16 pad_8;
+            u16 task_register_u16;
 #endif
+        } h;
+    } control_ptr_view;
     /* 0x0C */ u32 sub;
     /* 0x10 */ u32 thing;
     /* 0x14 */ s32 prev_surf;
@@ -1820,19 +1865,44 @@ typedef struct PanelCtxRec {
 
 /* Rs3dDrawSlot (0x34 B, ZERO pad): collision hit slot returned by sithCollision_PopStack() */
 typedef struct Rs3dDrawSlot {
-    /* 0x00 */ union { u8 kind; u32 flags_w; } hit_kind_view;
+    /* 0x00 */ union {
+        u8 kind;
+        u32 flags_w;
+    } hit_kind_view;
 #if defined(__mips__) || defined(_MIPS_SZPTR)
-    /* 0x04 */ union { u32 flags_u32; struct { u16 flags_u16; u16 surface_items_14_word; } h; } sector_id_view;
+    /* 0x04 */ union {
+        u32 flags_u32; struct {
+            u16 flags_u16;
+            u16 surface_items_14_word;
+        } h;
+    } sector_id_view;
 #else
-    /* 0x04 */ union { u32 flags_u32; struct { u16 surface_items_14_word; u16 flags_u16; } h; } sector_id_view;
+    /* 0x04 */ union {
+        u32 flags_u32; struct {
+            u16 surface_items_14_word;
+            u16 flags_u16;
+        } h;
+    } sector_id_view;
 #endif
-    /* 0x08 */ union { u32 actor; s32 actor_s; } hit_actor_view; /* actor: HANDLE of void *actor */
-    /* 0x0C */ union { s32 id_0c; u32 id_0c_u; } hit_id_view;
-    /* 0x10 */ union { u32 surf; s32 surf_s; } hit_surf_view; /* surf: HANDLE of void *surf */
+    /* 0x08 */ union {
+        u32 actor;
+        s32 actor_s;
+    } hit_actor_view; /* actor: HANDLE of void *actor */
+    /* 0x0C */ union {
+        s32 id_0c;
+        u32 id_0c_u;
+    } hit_id_view;
+    /* 0x10 */ union {
+        u32 surf;
+        s32 surf_s;
+    } hit_surf_view; /* surf: HANDLE of void *surf */
     /* 0x14 */ f32 dist;
     /* 0x18 */ F5Vec3f hit_pos;
     /* 0x24 */ F5Vec3f normal;
-    /* 0x30 */ union { u32 surf_flags; s32 surf_flags_s; } face_flags_view;
+    /* 0x30 */ union {
+        u32 surf_flags;
+        s32 surf_flags_s;
+    } face_flags_view;
 } Rs3dDrawSlot; /* sizeof == 0x34 */
 
 /* WorldMeshMgr (0x14c8 B): mesh/instance manager at world_ptr->mesh_mgr (+0x68) */
@@ -1867,7 +1937,13 @@ typedef struct RenderNode {
     /* 0x10 */ u32 draw_enable;
     /* 0x14 */ F5ColorRGBA color;
     /* 0x18 */ u32 sector_recs_end;
-    /* 0x1C */ union { u32 f1C; struct { u8 b1C; u8 system_alloc_byte_unk1_d; u16 pad_1E; } b; } alloc_byte_view;
+    /* 0x1C */ union {
+        u32 f1C; struct {
+            u8 b1C;
+            u8 system_alloc_byte_unk1_d;
+            u16 pad_1E;
+        } b;
+    } alloc_byte_view;
     /* 0x20 */ u32 owner;
     /* 0x24 */ u32 verts;
     /* 0x28 */ u8 pad_28[0x1C];
@@ -1899,7 +1975,10 @@ typedef struct SithThingMeshHeader {
     /* 0x02 */ u16 masked_id_or_flag_word;
     /* 0x04 */ u8 pad_04[2];
     /* 0x06 */ s16 insert_x_q8;
-    /* 0x08 */ union { u8 flags_u8_f8_b; s16 f8_h; } vec_y_flags_view;
+    /* 0x08 */ union {
+        u8 flags_u8_f8_b;
+        s16 f8_h;
+    } vec_y_flags_view;
     /* 0x0A */ s16 insert_z_q8;
     /* 0x0C */ u8 pad_0c[4];
     /* 0x10 */ f32 v_x;
@@ -1941,8 +2020,14 @@ typedef struct WorldAnimTable {
     /* 0x1CE4 */ u32 bits1CE4[2];
     /* 0x1CEC */ u32 bits1CEC[2];
     /* 0x1CF4 */ f32 anim_values[64];
-    /* 0x1DF4 */ union { u32 ptrs[64]; f32 arr1DF4[64]; } task_ptrs_view;
-    /* 0x1EF4 */ union { u8 vals[64]; s8 arr1EF4[64]; } task_vals_view;
+    /* 0x1DF4 */ union {
+        u32 ptrs[64];
+        f32 arr1DF4[64];
+    } task_ptrs_view;
+    /* 0x1EF4 */ union {
+        u8 vals[64];
+        s8 arr1EF4[64];
+    } task_vals_view;
     /* 0x1F34 */ u32 anim_tasks[64];
 } WorldAnimTable; /* sizeof == 0x2034 */
 
@@ -2081,8 +2166,16 @@ struct Rs3dHudEnduranceNode;
 /* InGameHudCtx (0x4378 B): in-game HUD status/bars context (overlay/ui/hud_value_health_render); tail f378 tex buffers from Rs3dLoHud_7bf74d36 slice */
 typedef struct InGameHudCtx {
     /* 0x000 */ f32 fade_alpha; /* dual view: fade-alpha float (hud_frame/health) vs node-list head ptr (pickup fns cast); union form rejected by exact-object regalloc diff in hud_frame_update */
-    /* 0x004 */ union { s32 slot_words[5]; struct { s32 w4; u32 node_head; } s; } hud_slots_view;
-    /* 0x018 */ union { u8 bytes[8]; f32 bar_val_f32; } flags18_u;
+    /* 0x004 */ union {
+        s32 slot_words[5]; struct {
+            s32 w4;
+            u32 node_head;
+        } s;
+    } hud_slots_view;
+    /* 0x018 */ union {
+        u8 bytes[8];
+        f32 bar_val_f32;
+    } flags18_u;
     /* 0x020 */ f32 float_a;
     /* 0x024 */ f32 float_b;
     /* 0x028 */ u8 pad_28[12];
@@ -2146,7 +2239,16 @@ typedef struct F5ColorRGB {
 typedef struct WorldGlowEntry {
     /* 0x00 */ f32 rad;
     /* 0x04 */ F5Vec3f pos;
-    /* 0x10 */ union { struct { s8 r; s8 g; s8 b; } rgb; F5ColorRGB rgb_u8; u8 bytes[3]; } col;
+    /* 0x10 */ union {
+        struct {
+            s8 r;
+            s8 g;
+            s8 b;
+        }
+        rgb;
+        F5ColorRGB rgb_u8;
+        u8 bytes[3];
+    } col;
     /* 0x13 */ u8 pad_13;
 } WorldGlowEntry; /* sizeof == 0x14 */
 
@@ -2191,8 +2293,17 @@ typedef struct TitleCharGrid {
 
 /* TitleAnimCtx (0x110 B): title/menu animation & fade context (overlay/ui/title_caption_frontend) */
 typedef struct TitleAnimCtx {
-    /* 0x00 */ union { u32 ptrs[3]; struct { u32 w0; s32 p_chan4_sword32; u32 w8; } s; } chan4_ptrs_view;
-    /* 0x0C */ union { s32 menu_strs[8]; u8 mtx_scratch[0x20]; } menu_scratch_view;
+    /* 0x00 */ union {
+        u32 ptrs[3]; struct {
+            u32 w0;
+            s32 p_chan4_sword32;
+            u32 w8;
+        } s;
+    } chan4_ptrs_view;
+    /* 0x0C */ union {
+        s32 menu_strs[8];
+        u8 mtx_scratch[0x20];
+    } menu_scratch_view;
     /* 0x2C */ s32 tags[8];
     /* 0x4C */ u8 fade_ctx_ptr_byte;
     /* 0x4D */ u8 alpha_slot0;
@@ -2206,10 +2317,16 @@ typedef struct TitleAnimCtx {
     /* 0x58 */ s32 sel_slot;
     /* 0x5C */ f32 fade_t;
     /* 0x60 */ f32 angle;
-    /* 0x64 */ union { f32 slot_dir; u32 holder; } dir_or_holder;
+    /* 0x64 */ union {
+        f32 slot_dir;
+        u32 holder;
+    } dir_or_holder;
     /* 0x68 */ f32 anim_t;
     /* 0x6C */ f32 exit_t;
-    /* 0x70 */ union { u8 pend_flag; f32 phase_t; } pend_or_phase;
+    /* 0x70 */ union {
+        u8 pend_flag;
+        f32 phase_t;
+    } pend_or_phase;
     /* 0x74 */ f32 sub_t;
     /* 0x78 */ f32 anim_rate[0];
     /* 0x78 */ u8 sub_cmd;

@@ -225,8 +225,8 @@ void present_lucasarts_logo(void)
   g_attract_f5_logo_tex = 0;
   w5_factor5_asset_global_b = 0;
   vec3_normalize(&g_attract_f5_logo_dir_light_vec);
-  audio_seq_preload( (void *)ctx_queue_slot_ptr, 1);
-  audio_seq_preload( (void *)ctx_queue_slot_ptr, 0);
+  audio_seq_preload((void *)ctx_queue_slot_ptr, 1);
+  audio_seq_preload((void *)ctx_queue_slot_ptr, 0);
   glowStateActive = 0;
   skipRequested = 0;
   preloadStarted = 0;
@@ -275,8 +275,8 @@ void present_lucasarts_logo(void)
     pad_edge_filter_per_channel();
     if ((musicStarted == 0) && (time_accum_f > (-3.85f)))
     {
-      audio_seq_play( (void *)ctx_queue_slot_ptr, 0, 0x46);
-      audio_seq_play( (void *)ctx_queue_slot_ptr, 1, 0x46);
+      audio_seq_play((void *)ctx_queue_slot_ptr, 0, 0x46);
+      audio_seq_play((void *)ctx_queue_slot_ptr, 1, 0x46);
       musicStarted = 1;
     }
     if (((input_pressed_buttons(0) & (A_BUTTON | START_BUTTON)) && (canSkipFlag != 0)) && (time_accum_f > (-0.7f)))
@@ -545,7 +545,7 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
             node = F5_PTR_LOAD(F5_PTR_LOAD(&(F5_PTR_LOAD(&entry->desc, MeshSubDesc))->nodes, F5_PTR_CELL(HobSubmeshNode)), HobSubmeshNode);
             attr = F5_PTR(MeshAttr, node->attr);
 
-            node->mat_ptr =(u32)( &hob_submesh_caller_a_ptr_value);
+            node->mat_ptr = (u32)(&hob_submesh_caller_a_ptr_value);
             cast_walk_rec_init_triple(mat, -(F5_PTR_GET(piv, HobPivotInfo))->pos.x, -(F5_PTR_GET(piv, HobPivotInfo))->pos.y, -(F5_PTR_GET(piv, HobPivotInfo))->pos.z);
             switch (i) {
             case F5_GEAR_PART_RAD_G:
@@ -554,27 +554,27 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
             case F5_GEAR_PART_REF:
                 attr->flags |= 0x60000;
                 rot_matrix_angle_scaled_call(mat, osc_ch1_pos_bdc * -18.0f);
-                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 =(u32)( F5_PTR(GearObj, pGearSlots[0].obj)->data14);
+                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(F5_PTR(GearObj, pGearSlots[0].obj)->data14);
                 break;
             case F5_GEAR_PART_RAD_1:
                 rot_matrix_angle_scaled_call(mat, osc_ch1_pos_bdc * -30.0f);
-                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 =(u32)( F5_PTR(GearObj, pGearSlots[1].obj)->data14);
+                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(F5_PTR(GearObj, pGearSlots[1].obj)->data14);
                 break;
             case F5_GEAR_PART_RAD_2:
                 rot_matrix_angle_scaled_call(mat, osc_ch1_pos_bdc * 30.0f);
-                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 =(u32)( F5_PTR(GearObj, pGearSlots[2].obj)->data14);
+                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(F5_PTR(GearObj, pGearSlots[2].obj)->data14);
                 break;
             case F5_GEAR_PART_RAD_3:
                 rot_matrix_angle_scaled_call(mat, osc_ch1_pos_bdc * -46.875f);
-                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 =(u32)( F5_PTR(GearObj, pGearSlots[3].obj)->data14);
+                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(F5_PTR(GearObj, pGearSlots[3].obj)->data14);
                 break;
             case F5_GEAR_PART_SPEICHE:
                 rot_matrix_angle_scaled_call(mat, osc_ch1_pos_bdc * 75.0f);
-                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 =(u32)( F5_PTR(GearObj, pGearSlots[4].obj)->data14);
+                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(F5_PTR(GearObj, pGearSlots[4].obj)->data14);
                 break;
             case F5_GEAR_PART_RAD_4:
                 rot_matrix_angle_scaled_call(mat, osc_ch1_pos_bdc * 20.0f);
-                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 =(u32)( F5_PTR(GearObj, pGearSlots[6].obj)->data14);
+                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(F5_PTR(GearObj, pGearSlots[6].obj)->data14);
                 break;
             case F5_GEAR_PART_ARM:
                 if (ease == 0.0f) {
@@ -612,7 +612,7 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
             node->a = 0xFF;
             prev = F5_PTR_LOAD(head_ptr, HobSubmeshEntry);
             F5_PTR_STORE(head_ptr, HobSubmeshEntry, entry);
-            entry->next =(u32)( prev);
+            entry->next = (u32)(prev);
         }
     }
 
@@ -629,7 +629,7 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
         attr->flags |= 8;
         tmp_ptr = F5_PTR_LOAD(F5_PTR_LOAD(&(F5_PTR_LOAD(&entry->desc, MeshSubDesc))->nodes, F5_PTR_CELL(HobSubmeshNode)), HobSubmeshNode);
         n2 = (HobSubmeshNode *)tmp_ptr;
-        n2->mat_ptr =(u32)( &hob_submesh_caller_a_ptr_value);
+        n2->mat_ptr = (u32)(&hob_submesh_caller_a_ptr_value);
         n2->flags |= 1;
         n2->r = (u8)g_attract_logo_fade_master;
         n2->g = (u8)g_attract_logo_fade_master;
@@ -740,12 +740,12 @@ void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 m
     if (F5_PTR(MatWrapU, entry->mat) || mw->g.m)
     {
       attr = F5_PTR(MeshAttr, node->attr);
-      node->mat_ptr =(u32)( &hob_submesh_caller_b_ptr_value);
+      node->mat_ptr = (u32)(&hob_submesh_caller_b_ptr_value);
     }
     else
     {
       attr = F5_PTR(MeshAttr, node->attr);
-      node->mat_ptr =(u32)( &hob_submesh_caller_b_ptr_value);
+      node->mat_ptr = (u32)(&hob_submesh_caller_b_ptr_value);
     }
 
     if (fadeScale == one)
@@ -859,7 +859,7 @@ void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 m
       node->b = (u8)g_attract_logo_fade_master;
       prev = F5_PTR_LOAD(head_ptr, HobSubmeshEntry);
       F5_PTR_STORE(head_ptr, HobSubmeshEntry, entry);
-      entry->next =(u32)( prev);
+      entry->next = (u32)(prev);
     }
   }
 
@@ -978,7 +978,7 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
         {
             AttractLetterSubNode *prev = F5_PTR_LOAD(ppSubNodeList, AttractLetterSubNode);
             F5_PTR_STORE(ppSubNodeList, AttractLetterSubNode, letterNode);
-            letterNode->prev_ptr =(u32)( prev);
+            letterNode->prev_ptr = (u32)(prev);
         }
     }
 
@@ -1056,7 +1056,7 @@ void attract_backdrop_flares_update(F5_PTR_CELL(SpliceNode) *head, SpliceNode *n
         part->a = (u8)(u32)(sin_v * 200.0f + 15.0f);
         prev = F5_PTR_LOAD(head, SpliceNode);
         F5_PTR_STORE(head, SpliceNode, &node_a->next);
-        node_a->next =(u32)( prev);
+        node_a->next = (u32)(prev);
     }
     t = (time_accum_f - 20.0f) * 1.1f;
     if (t > 0.0f && t < 1.0f) {
@@ -1075,7 +1075,7 @@ void attract_backdrop_flares_update(F5_PTR_CELL(SpliceNode) *head, SpliceNode *n
         part->a = (u8)(u32)(sin_v * 240.0f + 15.0f);
         prev = F5_PTR_LOAD(head, SpliceNode);
         F5_PTR_STORE(head, SpliceNode, &node_b->next);
-        node_b->next =(u32)( prev);
+        node_b->next = (u32)(prev);
     }
 }
 /* --- member 8: attract_logo_particles_init --- */
@@ -1086,10 +1086,10 @@ void attract_logo_particles_init(s32 logoPartIdxWord)
     PartDesc d;
 
     mem_zero_dcache(&d, 0x98);
-    d.name =(u32)( "spark");
+    d.name = (u32)("spark");
     d.flags = 0x09060000;
     d.desc_flags = 0x1B4;
-    d.color_table_ptr =(u32)( &g_attract_spark_primary_rgba_ramp);
+    d.color_table_ptr = (u32)(&g_attract_spark_primary_rgba_ramp);
     d.color_count = 8;
     d.vel_base_y = 0.0f;
     d.vel_base_z = 0.0f;
@@ -1119,7 +1119,7 @@ void attract_logo_particles_init(s32 logoPartIdxWord)
 
     d.desc_flags = 0x1B4;
     d.lifetime_range = 0.4f;
-    d.color_table_ptr =(u32)( &g_attract_spark_gold_rgba_ramp);
+    d.color_table_ptr = (u32)(&g_attract_spark_gold_rgba_ramp);
     d.color_count = 3;
     d.emit_rate_min = 0.0045f;
     d.emit_rate_max = 0.018f;
@@ -1147,7 +1147,7 @@ void attract_logo_particles_init(s32 logoPartIdxWord)
 
     d.lifetime_base = 0.65f;
     d.desc_flags = 0x1B4;
-    d.color_table_ptr =(u32)( &g_attract_spark_ember_rgba_ramp);
+    d.color_table_ptr = (u32)(&g_attract_spark_ember_rgba_ramp);
     d.color_count = 6;
     d.spin_rate_lo = 400.0f;
     d.spin_rate_hi = 180.0f;
@@ -1175,11 +1175,11 @@ void attract_logo_particles_init(s32 logoPartIdxWord)
 
     mem_zero_dcache(&d, 0x98);
     d.lifetime_range = 0.4f;
-    d.name =(u32)( "gear");
-    d.size_table_ptr =(u32)( &g_attract_gear_smoke_size_ramp);
+    d.name = (u32)("gear");
+    d.size_table_ptr = (u32)(&g_attract_gear_smoke_size_ramp);
     d.flags = 0x460000;
     d.desc_flags = 0x3B6;
-    d.color_table_ptr =(u32)( &g_attract_gear_smoke_rgba_ramp);
+    d.color_table_ptr = (u32)(&g_attract_gear_smoke_rgba_ramp);
     d.color_count = 8;
     d.scale_lo = 0.65f;
     d.scale_hi = 0.6f;

@@ -706,6 +706,7 @@ void __osPackRamWriteData(int channel, u16 address, u8 *buffer) {
         ramreadformat.data[i] = *buffer++;
     }
     if (channel != 0) {
+        /* IDO 5.3 matching requires this loop body to stay on a single line. */
         for (i = 0; i < channel; i++) { *ptr++ = 0; }
     }
     *(__OSContRamReadFormat *)ptr = ramreadformat;

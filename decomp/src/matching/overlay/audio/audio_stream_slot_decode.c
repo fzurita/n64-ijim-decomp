@@ -51,20 +51,10 @@ void audio_stream_decode_pump(AudStreamU *pAudStream) {
     if (pAudStream->a.msg_pending_u8 != 0) {
         if (osRecvMesg(pAudStream->a.mesg_queue_id_u8, 0, 0) >= 0) {
             if (pAudStream->a.recv_pos_u32 == 0) {
-#ifdef PC_PORT
-                u32 pos_packed = F5_BE32(pAudStream->a.stream_pos_packed_u32);
-                u32 len_packed = F5_BE32(pAudStream->a.stream_len_packed_u32);
-#endif
                 pAudStream->a.bits_total_u32 = 0x60;
-#ifdef PC_PORT
-                pAudStream->a.stream_frames_hi_u16 = pos_packed >> 16;
-                pAudStream->a.stream_bytes_lo_u16 = pos_packed;
-                pAudStream->a.bytes_left_u32 = len_packed & 0x00FFFFFFU;
-#else
-                pAudStream->a.stream_frames_hi_u16 = pAudStream->a.stream_pos_packed_u32 >> 16;
-                pAudStream->a.stream_bytes_lo_u16 = pAudStream->a.stream_pos_packed_u32;
-                pAudStream->a.bytes_left_u32 = pAudStream->a.stream_len_packed_u32 & 0x00FFFFFFU;
-#endif
+                pAudStream->a.stream_frames_hi_u16 = F5_BE32(pAudStream->a.stream_pos_packed_u32) >> 16;
+                pAudStream->a.stream_bytes_lo_u16 = F5_BE32(pAudStream->a.stream_pos_packed_u32);
+                pAudStream->a.bytes_left_u32 = F5_BE32(pAudStream->a.stream_len_packed_u32) & 0x00FFFFFFU;
             }
             pAudStream->a.recv_pos_u32 += 0x400;
             if (pAudStream->a.bytes_left_u32 > 0x100U) {
@@ -88,7 +78,7 @@ void audio_stream_decode_pump(AudStreamU *pAudStream) {
                 }
                 if (n > 0) {
                     pAudStream->a.msg_pending_u8 = 1;
-                    ((void (*)(s32, u32, s32, void *))(u32)pAudStream->a.decode_submit_fn)(pAudStream->a.src_buf_ptr_s32 + pAudStream->a.recv_pos_u32, (u32)pAudStream->a.dst_buf_ptr_u8 + (pAudStream->a.recv_pos_u32 & 0xFF8), n, pAudStream->a.mesg_queue_id_u8);
+                    F5_CALL_DECODE_SUBMIT(pAudStream->a.decode_submit_fn, pAudStream->a.src_buf_ptr_s32 + pAudStream->a.recv_pos_u32, (u32)pAudStream->a.dst_buf_ptr_u8 + (pAudStream->a.recv_pos_u32 & 0xFF8), n, pAudStream->a.mesg_queue_id_u8);
                 }
             }
         }

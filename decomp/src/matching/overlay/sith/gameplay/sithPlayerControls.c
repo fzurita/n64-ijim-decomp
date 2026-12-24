@@ -207,7 +207,7 @@ extern u32 actor_state7_w;
 extern s32 slot_scale_stage_cell;
 extern u8 *sithCollision_FindActivatedThing(u8 *, s32 *);
 extern s32 puppet_track_record_ptr_by_key(s32);
-extern s32 sithPuppet_PlayKey(u32, s32, s32, s32, s32, u8 *);
+extern s32 sithPuppet_PlayKey(u32, s32, s32, s32, s32, void *);
 extern s32 sithPlayerActions_Activate(u8 *, s32);
 extern s32 sithPlayerControls_GetPushPullMoveNorm(SithVec3Padded *outAxisVec, SithVec3Padded *stickVec, f32 dotThresh);
 extern f32 sithPhysics_GetThingHeight(u8 *);
@@ -240,6 +240,8 @@ void sithPlayerControls_StartJumpVelocity(SithThing *pThing) {
     SithVec3Padded srcVecIn;
     SithVec3Padded velocityOutVec;
 #ifdef PC_PORT
+    /* On N64 MIPS O32 these uninitialized locals read the prior stack/rodata floats at
+     * 0x410B881C/0x410B8820; on PC x86-64 uninitialized reads are UB, so load them explicitly. */
     f32 y = *F5_PTR(const f32, 0x410B881Cu);
     f32 z = *F5_PTR(const f32, 0x410B8820u);
 #else
@@ -382,7 +384,9 @@ void sithPlayerActions_DisableJewelFlying(void) {
         ((SithThing *)p)->movesizeU.movesize_s = 0xA3;
         break;
     }
-    if (jewel_fly_target_thing_ptr != 0) *((u32 *)jewel_fly_target_thing_ptr) |= 0x80000;
+    if (jewel_fly_target_thing_ptr != 0) {
+        *((u32 *)jewel_fly_target_thing_ptr) |= 0x80000;
+    }
     jewel_fly_target_thing_ptr = 0;
     sithPlayerActions_bJewelFlying = 0;
 }
@@ -1711,8 +1715,12 @@ s32 sithPlayerControls_CheckWaterLedge(SithThing *pThing) {
     orientXFloat = pThing->orient.rvec.y;
     orientZFloat = pThing->orient.uvec.y;
     orientYFloat = pThing->orient.lvec.y;
-    thingOrientVec.x = orientXFloat; thingOrientVec.y = orientYFloat; thingOrientVec.z = orientZFloat;
-    negOrientVec.x = -orientXFloat; negOrientVec.y = -orientYFloat; negOrientVec.z = -orientZFloat;
+    thingOrientVec.x = orientXFloat;
+    thingOrientVec.y = orientYFloat;
+    thingOrientVec.z = orientZFloat;
+    negOrientVec.x = -orientXFloat;
+    negOrientVec.y = -orientYFloat;
+    negOrientVec.z = -orientZFloat;
     if (orientZFloat != 0.0f) {
         return 0;
     }
@@ -2178,7 +2186,7 @@ s32 sithPlayerControls_TryBoardVehicle(SithThing *pThing, u8 bBoardFlag, u8 extr
         s32 diff_room;
         sithPlayerControls_bActionHeld = 1;
         g_sithPlayerControls_pBoardedVehicleThing = (F5Ptr32)(u32)found;
-        aux88_attach_table_lazy_alloc(((ActorDef * *)&picked->aux88U.aux88p));
+        aux88_attach_table_lazy_alloc(((ActorDef **)&picked->aux88U.aux88p));
         sithCamera_RestoreExtCamera();
         r0 = pThing->inSector.sectorIndex;
         pThing->alpha = 0xFF;
@@ -2291,7 +2299,7 @@ s32 sithPlayerControls_TryBoardVehicle(SithThing *pThing, u8 bBoardFlag, u8 extr
         s32 diff_room;
         sithPlayerControls_bActionHeld = 1;
         g_sithPlayerControls_pBoardedVehicleThing = (F5Ptr32)(u32)found;
-        aux88_attach_table_lazy_alloc(((ActorDef * *)&picked->aux88U.aux88p));
+        aux88_attach_table_lazy_alloc(((ActorDef **)&picked->aux88U.aux88p));
         sithCamera_RestoreExtCamera();
         r0 = pThing->inSector.sectorIndex;
         pThing->alpha = 0xFF;
@@ -2670,7 +2678,10 @@ void sithPlayerControls_ProcessWeaponAim(SithThing *pThing) {
                     aimZ *= 0.25f;
                 }
                 v3D0.z += aimZ;
-                { f32 z0 = 0.0f; matrix_build_from_origin_target(&mtx390, &origin, &v3D0, z0); }
+                {
+                    f32 z0 = 0.0f;
+                    matrix_build_from_origin_target(&mtx390, &origin, &v3D0, z0);
+                }
                 rot_matrix_to_euler_extract(&pThing->orient.rvec.x, &vecBuf1);
                 rot_matrix_to_euler_extract(&mtx390, &vecBuf0);
                 vecBuf0.x = wrap_angle_deg_to_signed_180(vecBuf1.x - vecBuf0.x);
@@ -2729,7 +2740,10 @@ void sithPlayerControls_ProcessSwimMove(SithThing *pThing, f32 dt) {
         if (!(pThing->flags3U.flags3_s & SITH_PF_ONWATERSURFACE)) {
             sithPuppet_SetArmedMode(pThing, 0);
             pThing->moveStatusU.moveStatus = SITHPLAYERMOVE_FALLING;
-            { f32 z0 = 0.0f; sithPuppet_PlayMode(pThing, SITHPUPPETSUBMODE_FALL, 0, z0); }
+            {
+                f32 z0 = 0.0f;
+                sithPuppet_PlayMode(pThing, SITHPUPPETSUBMODE_FALL, 0, z0);
+            }
             sithPhysics_ResetThingMovement(pThing);
             pThing->physThrustY = (f32)((f64)frame_dt * 30.0);
             sithPhysics_FindFloor(pThing, 0);
@@ -2751,9 +2765,15 @@ try_water_ledge:
                 sithSoundClass_PlayModeFirst(pThing, SITHSOUNDCLASS_EXITWATER);
                 sithFX_CreateWaterRipple(pThing);
                 if (waterSnapStateWord == 1) {
-                    { f32 z0 = 0.0f; sithPuppet_PlayMode(pThing, SITHPUPPETSUBMODE_MOUNTFROMWATER, 0, z0); }
+                    {
+                        f32 z0 = 0.0f;
+                        sithPuppet_PlayMode(pThing, SITHPUPPETSUBMODE_MOUNTFROMWATER, 0, z0);
+                    }
                 } else {
-                    { f32 z0 = 0.0f; sithPuppet_PlayMode(pThing, SITHPUPPETSUBMODE_MOUNT1MSTEP, 0, z0); }
+                    {
+                        f32 z0 = 0.0f;
+                        sithPuppet_PlayMode(pThing, SITHPUPPETSUBMODE_MOUNT1MSTEP, 0, z0);
+                    }
                 }
                 return;
             }
@@ -3633,7 +3653,9 @@ void sithPlayerControls_ProcessClimbMove(void)
             {
               sithSoundClass_PlayModeRandomEx(cur, SITHSOUNDCLASS_ALERT);
             }
- do { actor_button_state_timer_seconds = 3.0f; } while (0);
+ do {
+     actor_button_state_timer_seconds = 3.0f;
+ } while (0);
           }
           sithPuppet_PlayMode(cur, SITHPUPPETSUBMODE_STAND, 0, 0.25f);
           cur->moveStatusU.moveStatus_s = SITHPLAYERMOVE_STILL;
@@ -3698,7 +3720,7 @@ s32 sithPlayerControls_CheckClimbForwardClearance(SithVec3Padded *pForwardDirVec
   {
     valF = 0.05f;
   }
-  if (sithPlayerControls_CheckForwardPathClear( (SithThing *)claimed_actor_pp, pForwardDirVec, valF) == 0)
+  if (sithPlayerControls_CheckForwardPathClear((SithThing *)claimed_actor_pp, pForwardDirVec, valF) == 0)
   {
     return 0;
   }
@@ -3711,14 +3733,14 @@ s32 sithPlayerControls_CheckClimbForwardClearance(SithVec3Padded *pForwardDirVec
   }
   if (g_sithPlayerControls_bPullingObject == 0)
   {
-    if (sithPlayerControls_CheckDownwardFloorClearance( (SithThing *)claimed_actor_pp, pForwardDirVec, ((f32) F5_PTR(SithThingMeshHeader, ((SithThing *)claimed_actor_pp)->aux88U.aux88p)->insert_z_q8) * F5_INV_FX8_F, 0.005f, 0) == 0)
+    if (sithPlayerControls_CheckDownwardFloorClearance((SithThing *)claimed_actor_pp, pForwardDirVec, ((f32) F5_PTR(SithThingMeshHeader, ((SithThing *)claimed_actor_pp)->aux88U.aux88p)->insert_z_q8) * F5_INV_FX8_F, 0.005f, 0) == 0)
     {
       return 0;
     }
   }
   else
   {
-    if (sithPlayerControls_CheckDownwardFloorClearance( (SithThing *)claimed_actor_pp, pForwardDirVec, 0.17f, 0.04f, 0) == 0)
+    if (sithPlayerControls_CheckDownwardFloorClearance((SithThing *)claimed_actor_pp, pForwardDirVec, 0.17f, 0.04f, 0) == 0)
     {
       return 0;
     }
@@ -3780,8 +3802,12 @@ s32 sithPlayerControls_CheckDownwardFloorClearance(SithThing *pThing, rdVector3 
             if (((SithThing *)slot->hit_actor_view.actor) == pThing) {
                 continue;
             }
-            if (checkBandFlagByte && ((slot->dist + probeRadFloat) < 0.06f || (slot->dist + probeRadFloat) > 0.11f)) { ret = 0; break; }
-            ret = 1; break;
+            if (checkBandFlagByte && ((slot->dist + probeRadFloat) < 0.06f || (slot->dist + probeRadFloat) > 0.11f)) {
+                ret = 0;
+                break;
+            }
+            ret = 1;
+            break;
         } else if (slot->hit_kind_view.kind & 2) {
             SithWpNorm *surf = ((SithWpNorm *)slot->hit_surf_view.surf);
             if (surf != NULL) {
@@ -3986,7 +4012,15 @@ s32 sithPlayerControls_UpdateClimbShimmy(s32 itemIndex)
     orientVec.z = act->orient.uvec.z;
     offsetPos.x = act->pos.x;
     offsetPos.y = act->pos.y;
- do { offsetPos.z = act->pos.z; scale = -0.1f; if (dir == 1) { scale = 0.1f; } act->pos.x = act->forceMoveStartPos.x + (orientVec.x * scale); offsetPosYHolder = act->forceMoveStartPos.y; act->pos.y = offsetPosYHolder + (orientVec.y * scale); act->pos.z = act->forceMoveStartPos.z + (orientVec.z * scale); } while (0);
+ do {
+     offsetPos.z = act->pos.z; scale = -0.1f; if (dir == 1) {
+         scale = 0.1f;
+     }
+     act->pos.x = act->forceMoveStartPos.x + (orientVec.x * scale);
+     offsetPosYHolder = act->forceMoveStartPos.y;
+     act->pos.y = offsetPosYHolder + (orientVec.y * scale);
+     act->pos.z = act->forceMoveStartPos.z + (orientVec.z * scale);
+ } while (0);
     actorMirror = act;
     if (sithPlayerControls_ProbeClimbSide(act, dir, &probeOutPair) != 0)
     {

@@ -57,10 +57,16 @@
 #ifdef _WIN32
 static inline int setenv(const char *name_, const char *value_, int overwrite_) {
     char buf_[1024];
-    if (!name_ || !value_) return -1;
-    if (!overwrite_ && std::getenv(name_)) return 0;
+    if (!name_ || !value_) {
+        return -1;
+    }
+    if (!overwrite_ && std::getenv(name_)) {
+        return 0;
+    }
     size_t ln_ = std::strlen(name_), lv_ = std::strlen(value_);
-    if (ln_ + lv_ + 2u > sizeof buf_) return -1;
+    if (ln_ + lv_ + 2u > sizeof buf_) {
+        return -1;
+    }
     memcpy(buf_, name_, ln_);
     buf_[ln_] = '=';
     memcpy(buf_ + ln_ + 1u, value_, lv_ + 1u);
@@ -69,7 +75,9 @@ static inline int setenv(const char *name_, const char *value_, int overwrite_) 
 static inline int unsetenv(const char *name_) {
     char buf_[512];
     size_t ln_ = std::strlen(name_);
-    if (!name_ || ln_ + 2u > sizeof buf_) return -1;
+    if (!name_ || ln_ + 2u > sizeof buf_) {
+        return -1;
+    }
     memcpy(buf_, name_, ln_);
     buf_[ln_] = '=';
     buf_[ln_ + 1u] = 0;
@@ -136,7 +144,9 @@ static void set_emulation_speed(int nxt) {
 }
 
 static void apply_widescreen_to_rt64(int mode, bool resize_window) {
-    if (resize_window) g_wide_resize_pending.store(1);
+    if (resize_window) {
+        g_wide_resize_pending.store(1);
+    }
     g_wide_cfg_pending.store(mode);
 }
 
@@ -205,8 +215,12 @@ constexpr int32_t  AUDIO_SAMPLE_CLAMP_MIN = -32768;
 
 double dz_axis(double val, double deadzone) {
     double mag = std::fabs(val);
-    if (mag <= deadzone) return 0.0;
-    if (mag > 1.0) mag = 1.0;
+    if (mag <= deadzone) {
+        return 0.0;
+    }
+    if (mag > 1.0) {
+        mag = 1.0;
+    }
     double scaled = (mag - deadzone) / (1.0 - deadzone);
     return (val < 0.0) ? -scaled : scaled;
 }
@@ -221,7 +235,8 @@ void stick_map(double hx, double hy, int8_t *xo, int8_t *yo) {
     double denom = STICK_DIAGONAL * hi + (STICK_CARDINAL - STICK_DIAGONAL) * lo;
     if (denom > STICK_DIAGONAL * STICK_CARDINAL) { // 5865
         double t = (STICK_DIAGONAL * STICK_CARDINAL) / denom;
-        X *= t; Y *= t;
+        X *= t;
+        Y *= t;
     }
     auto clamp85 = [](double v) {
         return v > STICK_CARDINAL ? STICK_CARDINAL
@@ -269,9 +284,13 @@ void request_fullscreen(bool on) {
 uint64_t g_test_t0_ns = 0;
 bool g_test_keys_done = false;
 bool g_test_space_held = false; // poll thread only
-uint32_t test_window_id() { return pc_gfx_window_id(); }
+uint32_t test_window_id() {
+    return pc_gfx_window_id();
+}
 void push_key(SDL_Scancode sc, bool down) {
-    if (sc == SDL_SCANCODE_SPACE) g_test_space_held = down;
+    if (sc == SDL_SCANCODE_SPACE) {
+        g_test_space_held = down;
+    }
     SDL_Event e{};
     e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
     e.key.scancode = sc;
@@ -287,13 +306,16 @@ void push_click(float x, float y, bool down) {
     uint32_t wid = test_window_id();
     SDL_Event m{};
     m.type = SDL_EVENT_MOUSE_MOTION;
-    m.motion.x = x; m.motion.y = y;
+    m.motion.x = x;
+    m.motion.y = y;
     m.motion.windowID = wid;
     SDL_PushEvent(&m);
     SDL_Event e{};
     e.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
     e.button.button = SDL_BUTTON_LEFT;
-    e.button.x = x; e.button.y = y; e.button.clicks = 1;
+    e.button.x = x;
+    e.button.y = y;
+    e.button.clicks = 1;
     e.button.windowID = wid;
     SDL_PushEvent(&e);
     std::fprintf(stderr, "[pc-interactive-test] pushed %s (%.0f,%.0f) +motion win=%u\n",
@@ -301,11 +323,15 @@ void push_click(float x, float y, bool down) {
 }
 unsigned long long test_delay_ms() {
     const char *d = std::getenv("IJIM_PCINTERACTIVE_TEST_DELAY_MS");
-    if (d && d[0]) return std::strtoull(d, nullptr, 10);
+    if (d && d[0]) {
+        return std::strtoull(d, nullptr, 10);
+    }
     return 150ull;
 }
 void test_hooks(uint64_t vi_fields) {
-    if (!g_test_t0_ns) g_test_t0_ns = SDL_GetTicksNS();
+    if (!g_test_t0_ns) {
+        g_test_t0_ns = SDL_GetTicksNS();
+    }
     uint64_t ms = (SDL_GetTicksNS() - g_test_t0_ns) / 1000000ull;
     const unsigned long long D = test_delay_ms();
     if (std::getenv("IJIM_PCINTERACTIVE_TEST_KEYS")) {
@@ -322,33 +348,75 @@ void test_hooks(uint64_t vi_fields) {
     if (std::getenv("IJIM_PCINTERACTIVE_TEST_MENU_QUIT")) {
         // Press/release must land in SEPARATE frames for ImGui menu hit logic.
         static int stage = 0;
-        if (stage == 0 && ms >= D) { push_click(24, 10, true); stage = 1; }
-        else if (stage == 1 && ms >= D + 170) { push_click(24, 10, false); stage = 2; }
-        else if (stage == 2 && ms >= D + 550) { push_click(24, 38, true); stage = 3; }
-        else if (stage == 3 && ms >= D + 750) { push_click(24, 38, false); stage = 4; unsetenv("IJIM_PCINTERACTIVE_TEST_MENU_QUIT"); }
+        if (stage == 0 && ms >= D) {
+            push_click(24, 10, true);
+            stage = 1;
+        }
+        else if (stage == 1 && ms >= D + 170) {
+            push_click(24, 10, false);
+            stage = 2;
+        }
+        else if (stage == 2 && ms >= D + 550) {
+            push_click(24, 38, true);
+            stage = 3;
+        }
+        else if (stage == 3 && ms >= D + 750) {
+            push_click(24, 38, false);
+            stage = 4;
+            unsetenv("IJIM_PCINTERACTIVE_TEST_MENU_QUIT");
+        }
     }
     if (std::getenv("IJIM_PCINTERACTIVE_TEST_SETTINGS_FS")) {
         static int stage = 0;
-        if (stage == 0 && ms >= D) { push_click(83, 10, true); stage = 1; }
-        else if (stage == 1 && ms >= D + 500) { push_click(83, 10, false); stage = 2; }
-        else if (stage == 2 && ms >= D + 1200) { push_click(110, 162, true); stage = 3; }
-        else if (stage == 3 && ms >= D + 1400) { push_click(110, 162, false); stage = 4; }
-        else if (stage == 4 && ms >= D + 2200) { push_key(SDL_SCANCODE_F11, true); stage = 5; }
+        if (stage == 0 && ms >= D) {
+            push_click(83, 10, true);
+            stage = 1;
+        }
+        else if (stage == 1 && ms >= D + 500) {
+            push_click(83, 10, false);
+            stage = 2;
+        }
+        else if (stage == 2 && ms >= D + 1200) {
+            push_click(110, 162, true);
+            stage = 3;
+        }
+        else if (stage == 3 && ms >= D + 1400) {
+            push_click(110, 162, false);
+            stage = 4;
+        }
+        else if (stage == 4 && ms >= D + 2200) {
+            push_key(SDL_SCANCODE_F11, true);
+            stage = 5;
+        }
         else if (stage == 5 && ms >= D + 2400) {
-            push_key(SDL_SCANCODE_F11, false); stage = 6;
+            push_key(SDL_SCANCODE_F11, false);
+            stage = 6;
             unsetenv("IJIM_PCINTERACTIVE_TEST_SETTINGS_FS");
         }
     }
     if (std::getenv("IJIM_PCINTERACTIVE_TEST_MENU_HOLD")) {
         static int stage = 0;
         if (stage == 0 && ms >= D) {
-            g_test_space_held = true; stage = 1;
+            g_test_space_held = true;
+            stage = 1;
             std::fprintf(stderr, "[pc-interactive-test] MENU_HOLD latch SPACE held (expect FREEZE once Settings opens)\n");
         }
-        else if (stage == 1 && ms >= D + 800) { push_click(83, 10, true); stage = 2; }
-        else if (stage == 2 && ms >= D + 1000) { push_click(83, 10, false); stage = 3; }
-        else if (stage == 3 && ms >= D + 4000) { push_key(SDL_SCANCODE_ESCAPE, true); stage = 4; }
-        else if (stage == 4 && ms >= D + 4200) { push_key(SDL_SCANCODE_ESCAPE, false); stage = 5; }
+        else if (stage == 1 && ms >= D + 800) {
+            push_click(83, 10, true);
+            stage = 2;
+        }
+        else if (stage == 2 && ms >= D + 1000) {
+            push_click(83, 10, false);
+            stage = 3;
+        }
+        else if (stage == 3 && ms >= D + 4000) {
+            push_key(SDL_SCANCODE_ESCAPE, true);
+            stage = 4;
+        }
+        else if (stage == 4 && ms >= D + 4200) {
+            push_key(SDL_SCANCODE_ESCAPE, false);
+            stage = 5;
+        }
         else if (stage == 5 && ms >= D + 4600) {
             // Move synthetic mouse off the menu bar, then click in
             // the game area: ImGui menus close on click-outside
@@ -356,16 +424,24 @@ void test_hooks(uint64_t vi_fields) {
             // evidence menuhold4). Thaw must follow within a frame.
             SDL_Event m{};
             m.type = SDL_EVENT_MOUSE_MOTION;
-            m.motion.x = 400; m.motion.y = 300;
+            m.motion.x = 400;
+            m.motion.y = 300;
             m.motion.windowID = test_window_id();
             SDL_PushEvent(&m);
             std::fprintf(stderr, "[pc-interactive-test] MENU_HOLD motion away to (400,300)\n");
             stage = 6;
         }
-        else if (stage == 6 && ms >= D + 4800) { push_click(400, 300, true); stage = 7; }
-        else if (stage == 7 && ms >= D + 5000) { push_click(400, 300, false); stage = 8; }
+        else if (stage == 6 && ms >= D + 4800) {
+            push_click(400, 300, true);
+            stage = 7;
+        }
+        else if (stage == 7 && ms >= D + 5000) {
+            push_click(400, 300, false);
+            stage = 8;
+        }
         else if (stage == 8 && ms >= D + 5800) {
-            g_test_space_held = false; stage = 9;
+            g_test_space_held = false;
+            stage = 9;
             unsetenv("IJIM_PCINTERACTIVE_TEST_MENU_HOLD");
             std::fprintf(stderr, "[pc-interactive-test] MENU_HOLD done (latch released)\n");
         }
@@ -395,18 +471,27 @@ void test_hooks(uint64_t vi_fields) {
 // test latch injection — and the transition is logged once.
 static const char *pc_pad_virtual_name(int code) {
     switch (code) {
-    case PC_PAD_LTRIGGER: return "LT";
-    case PC_PAD_RTRIGGER: return "RT";
-    case PC_PAD_RSTICK_U: return "R-Stick Up";
-    case PC_PAD_RSTICK_D: return "R-Stick Down";
-    case PC_PAD_RSTICK_L: return "R-Stick Left";
-    case PC_PAD_RSTICK_R: return "R-Stick Right";
-    default:              return nullptr;
+    case PC_PAD_LTRIGGER:
+        return "LT";
+    case PC_PAD_RTRIGGER:
+        return "RT";
+    case PC_PAD_RSTICK_U:
+        return "R-Stick Up";
+    case PC_PAD_RSTICK_D:
+        return "R-Stick Down";
+    case PC_PAD_RSTICK_L:
+        return "R-Stick Left";
+    case PC_PAD_RSTICK_R:
+        return "R-Stick Right";
+    default:
+        return nullptr;
     }
 }
 
 static bool pc_pad_input_held(SDL_Gamepad *pad, int code) {
-    if (!pad || code < 0) return false;
+    if (!pad || code < 0) {
+        return false;
+    }
     if (code < (int)SDL_GAMEPAD_BUTTON_COUNT)
         return SDL_GetGamepadButton(pad, (SDL_GamepadButton)code);
     switch (code) {
@@ -440,30 +525,69 @@ void latch_pad_state() {
             auto kd = [&](int sc) {
                 return sc >= 0 && sc < nk && kb[sc];
             };
-            if (kd(cfg->bind[PC_BIND_A]) || key_down(kb, nk, SDL_SCANCODE_J)) btn |= BIT_A;
-            if (kd(cfg->bind[PC_BIND_B]) || key_down(kb, nk, SDL_SCANCODE_LCTRL)) btn |= BIT_B;
-            if (kd(cfg->bind[PC_BIND_Z]) || key_down(kb, nk, SDL_SCANCODE_Z)) btn |= BIT_Z;
-            if (kd(cfg->bind[PC_BIND_START])) btn |= BIT_START;
-            if (kd(cfg->bind[PC_BIND_L])) btn |= BIT_L;
-            if (kd(cfg->bind[PC_BIND_R])) btn |= BIT_R;
+            if (kd(cfg->bind[PC_BIND_A]) || key_down(kb, nk, SDL_SCANCODE_J)) {
+                btn |= BIT_A;
+            }
+            if (kd(cfg->bind[PC_BIND_B]) || key_down(kb, nk, SDL_SCANCODE_LCTRL)) {
+                btn |= BIT_B;
+            }
+            if (kd(cfg->bind[PC_BIND_Z]) || key_down(kb, nk, SDL_SCANCODE_Z)) {
+                btn |= BIT_Z;
+            }
+            if (kd(cfg->bind[PC_BIND_START])) {
+                btn |= BIT_START;
+            }
+            if (kd(cfg->bind[PC_BIND_L])) {
+                btn |= BIT_L;
+            }
+            if (kd(cfg->bind[PC_BIND_R])) {
+                btn |= BIT_R;
+            }
             // D-pad (remappable, defaults to arrow keys).
-            if (kd(cfg->bind[PC_BIND_DUP])) btn |= BIT_DUP;
-            if (kd(cfg->bind[PC_BIND_DDOWN])) btn |= BIT_DDOWN;
-            if (kd(cfg->bind[PC_BIND_DLEFT])) btn |= BIT_DLEFT;
-            if (kd(cfg->bind[PC_BIND_DRIGHT])) btn |= BIT_DRIGHT;
+            if (kd(cfg->bind[PC_BIND_DUP])) {
+                btn |= BIT_DUP;
+            }
+            if (kd(cfg->bind[PC_BIND_DDOWN])) {
+                btn |= BIT_DDOWN;
+            }
+            if (kd(cfg->bind[PC_BIND_DLEFT])) {
+                btn |= BIT_DLEFT;
+            }
+            if (kd(cfg->bind[PC_BIND_DRIGHT])) {
+                btn |= BIT_DRIGHT;
+            }
             // C-buttons: ; . , / defaults, remappable via config key_c*.
-            if (kd(cfg->bind[PC_BIND_CU])) btn |= BIT_CU;
-            if (kd(cfg->bind[PC_BIND_CD])) btn |= BIT_CD;
-            if (kd(cfg->bind[PC_BIND_CL])) btn |= BIT_CL;
-            if (kd(cfg->bind[PC_BIND_CR])) btn |= BIT_CR;
+            if (kd(cfg->bind[PC_BIND_CU])) {
+                btn |= BIT_CU;
+            }
+            if (kd(cfg->bind[PC_BIND_CD])) {
+                btn |= BIT_CD;
+            }
+            if (kd(cfg->bind[PC_BIND_CL])) {
+                btn |= BIT_CL;
+            }
+            if (kd(cfg->bind[PC_BIND_CR])) {
+                btn |= BIT_CR;
+            }
             // Analog stick: WASD + Numpad (2/4/6/8), mag 85 (recomp parity).
             int sx = 0, sy = 0;
-            if (key_down(kb, nk, SDL_SCANCODE_D) || key_down(kb, nk, SDL_SCANCODE_KP_6)) sx += KBD_MAG;
-            if (key_down(kb, nk, SDL_SCANCODE_A) || key_down(kb, nk, SDL_SCANCODE_KP_4)) sx -= KBD_MAG;
-            if (key_down(kb, nk, SDL_SCANCODE_W) || key_down(kb, nk, SDL_SCANCODE_KP_8)) sy += KBD_MAG;
-            if (key_down(kb, nk, SDL_SCANCODE_S) || key_down(kb, nk, SDL_SCANCODE_KP_2)) sy -= KBD_MAG;
-            ksx = (int8_t)sx; ksy = (int8_t)sy;
-            if (g_test_space_held) btn |= BIT_A; // test-hook injection (see above)
+            if (key_down(kb, nk, SDL_SCANCODE_D) || key_down(kb, nk, SDL_SCANCODE_KP_6)) {
+                sx += KBD_MAG;
+            }
+            if (key_down(kb, nk, SDL_SCANCODE_A) || key_down(kb, nk, SDL_SCANCODE_KP_4)) {
+                sx -= KBD_MAG;
+            }
+            if (key_down(kb, nk, SDL_SCANCODE_W) || key_down(kb, nk, SDL_SCANCODE_KP_8)) {
+                sy += KBD_MAG;
+            }
+            if (key_down(kb, nk, SDL_SCANCODE_S) || key_down(kb, nk, SDL_SCANCODE_KP_2)) {
+                sy -= KBD_MAG;
+            }
+            ksx = (int8_t)sx;
+            ksy = (int8_t)sy;
+            if (g_test_space_held) {
+                btn |= BIT_A; // test-hook injection (see above)
+            }
         }
     }
     uint16_t pbtn = 0;
@@ -477,20 +601,48 @@ void latch_pad_state() {
         auto pbc = [&](int idx) {
             return pc_pad_input_held(g_pad, cfg->pad_bind[idx]);
         };
-        if (pbc(PC_BIND_A)) pbtn |= BIT_A;
-        if (pbc(PC_BIND_B) || SDL_GetGamepadButton(g_pad, SDL_GAMEPAD_BUTTON_WEST)) pbtn |= BIT_B; // +WEST alias law
-        if (pbc(PC_BIND_Z)) pbtn |= BIT_Z;
-        if (pbc(PC_BIND_START)) pbtn |= BIT_START;
-        if (pbc(PC_BIND_L)) pbtn |= BIT_L;
-        if (pbc(PC_BIND_R)) pbtn |= BIT_R;
-        if (pbc(PC_BIND_DUP)) pbtn |= BIT_DUP;
-        if (pbc(PC_BIND_DDOWN)) pbtn |= BIT_DDOWN;
-        if (pbc(PC_BIND_DLEFT)) pbtn |= BIT_DLEFT;
-        if (pbc(PC_BIND_DRIGHT)) pbtn |= BIT_DRIGHT;
-        if (pbc(PC_BIND_CU)) pbtn |= BIT_CU;
-        if (pbc(PC_BIND_CD)) pbtn |= BIT_CD;
-        if (pbc(PC_BIND_CL)) pbtn |= BIT_CL;
-        if (pbc(PC_BIND_CR)) pbtn |= BIT_CR;
+        if (pbc(PC_BIND_A)) {
+            pbtn |= BIT_A;
+        }
+        if (pbc(PC_BIND_B) || SDL_GetGamepadButton(g_pad, SDL_GAMEPAD_BUTTON_WEST)) {
+            pbtn |= BIT_B; // +WEST alias law
+        }
+        if (pbc(PC_BIND_Z)) {
+            pbtn |= BIT_Z;
+        }
+        if (pbc(PC_BIND_START)) {
+            pbtn |= BIT_START;
+        }
+        if (pbc(PC_BIND_L)) {
+            pbtn |= BIT_L;
+        }
+        if (pbc(PC_BIND_R)) {
+            pbtn |= BIT_R;
+        }
+        if (pbc(PC_BIND_DUP)) {
+            pbtn |= BIT_DUP;
+        }
+        if (pbc(PC_BIND_DDOWN)) {
+            pbtn |= BIT_DDOWN;
+        }
+        if (pbc(PC_BIND_DLEFT)) {
+            pbtn |= BIT_DLEFT;
+        }
+        if (pbc(PC_BIND_DRIGHT)) {
+            pbtn |= BIT_DRIGHT;
+        }
+        if (pbc(PC_BIND_CU)) {
+            pbtn |= BIT_CU;
+        }
+        if (pbc(PC_BIND_CD)) {
+            pbtn |= BIT_CD;
+        }
+        if (pbc(PC_BIND_CL)) {
+            pbtn |= BIT_CL;
+        }
+        if (pbc(PC_BIND_CR)) {
+            pbtn |= BIT_CR;
+        }
         phx = (double)SDL_GetGamepadAxis(g_pad, SDL_GAMEPAD_AXIS_LEFTX) / 32768.0;
         phy = (double)SDL_GetGamepadAxis(g_pad, SDL_GAMEPAD_AXIS_LEFTY) / 32768.0;
     }
@@ -501,7 +653,10 @@ void latch_pad_state() {
     if (have_pad) {
         int8_t psx = 0, psy = 0;
         stick_map(phx, phy, &psx, &psy);
-        if (psx != 0 || psy != 0) { sx = psx; sy = psy; }
+        if (psx != 0 || psy != 0) {
+            sx = psx;
+            sy = psy;
+        }
     }
     uint16_t nb2 = (uint16_t)(btn | pbtn);
     // [ws2Window] input isolation: UI capture freezes guest pad input.
@@ -512,7 +667,11 @@ void latch_pad_state() {
         std::fprintf(stderr, "[pc-interactive] pad %s (ui_capture=%d raw_btn=0x%04x)\n",
                      capture ? "FREEZE" : "THAW", capture ? 1 : 0, nb2);
     }
-    if (capture) { nb2 = 0; sx = 0; sy = 0; }
+    if (capture) {
+        nb2 = 0;
+        sx = 0;
+        sy = 0;
+    }
     {
         static uint16_t last_logged = 0xFFFFu;
         if (nb2 != last_logged) {
@@ -523,12 +682,16 @@ void latch_pad_state() {
     }
     std::lock_guard<std::mutex> lk(g_pad_mu);
     g_snap_btn = nb2;
-    g_snap_sx = sx; g_snap_sy = sy; g_snap_have = 1;
+    g_snap_sx = sx;
+    g_snap_sy = sy;
+    g_snap_have = 1;
     g_snap_seq++;
 }
 
 void open_first_gamepad() {
-    if (g_pad) return;
+    if (g_pad) {
+        return;
+    }
     int n = 0;
     SDL_JoystickID *ids = SDL_GetGamepads(&n);
     for (int i = 0; ids && i < n; i++) {
@@ -538,13 +701,17 @@ void open_first_gamepad() {
                      SDL_GetGamepadStringForType(SDL_GetGamepadType(g_pad))
                          ? SDL_GetGamepadStringForType(SDL_GetGamepadType(g_pad)) : "(gamepad)");
             const char *nm = SDL_GetGamepadName(g_pad);
-            if (nm && nm[0]) snprintf(g_pad_name, sizeof g_pad_name, "%s", nm);
+            if (nm && nm[0]) {
+                snprintf(g_pad_name, sizeof g_pad_name, "%s", nm);
+            }
             std::fprintf(stderr, "[pc-interactive] gamepad opened: %s (id=%u)\n",
                          g_pad_name, (unsigned)ids[i]);
             break;
         }
     }
-    if (ids) SDL_free(ids);
+    if (ids) {
+        SDL_free(ids);
+    }
 }
 
 // [ws2Window] Hotplug reconcile WITHOUT consuming SDL events: at most
@@ -557,7 +724,9 @@ void open_first_gamepad() {
 void reconcile_gamepad() {
     static uint64_t last_ns = 0; // poll thread only
     uint64_t now = SDL_GetTicksNS();
-    if (last_ns && now - last_ns < 250000000ull) return;
+    if (last_ns && now - last_ns < 250000000ull) {
+        return;
+    }
     last_ns = now;
     if (g_pad) {
         SDL_JoystickID my = SDL_GetGamepadID(g_pad); // instance ID (SDL3)
@@ -565,8 +734,13 @@ void reconcile_gamepad() {
         SDL_JoystickID *ids = SDL_GetGamepads(&n);
         bool present = false;
         for (int i = 0; ids && i < n; i++)
-            if (ids[i] == my) { present = true; break; }
-        if (ids) SDL_free(ids);
+            if (ids[i] == my) {
+                present = true;
+                break;
+            }
+        if (ids) {
+            SDL_free(ids);
+        }
         if (!present) {
             std::fprintf(stderr, "[pc-interactive] gamepad removed (id=%u); closing\n",
                          (unsigned)my);
@@ -575,7 +749,9 @@ void reconcile_gamepad() {
             g_pad_name[0] = 0;
         }
     }
-    if (!g_pad) open_first_gamepad();
+    if (!g_pad) {
+        open_first_gamepad();
+    }
 }
 
 // ---------- audio sink (observe-only; play566_audio law) ----------
@@ -588,7 +764,9 @@ uint64_t g_open_ns = 0;
 unsigned long long g_feeds = 0, g_bytes = 0, g_qdrop = 0;
 
 bool audio_try_open(uint32_t rate_hz) {
-    if (!rate_hz) rate_hz = 32006;
+    if (!rate_hz) {
+        rate_hz = 32006;
+    }
     SDL_AudioSpec spec{};
     spec.freq = (int)rate_hz;
     spec.format = SDL_AUDIO_S16;
@@ -616,11 +794,17 @@ static float ui_s() {
 }
 
 static float compute_ui_scale_for_win(SDL_Window *win) {
-    if (!win) return 1.0f;
+    if (!win) {
+        return 1.0f;
+    }
     float ds = SDL_GetWindowDisplayScale(win);
     float pd = SDL_GetWindowPixelDensity(win);
-    if (ds <= 0.0f) ds = 1.0f;
-    if (pd <= 0.0f) pd = 1.0f;
+    if (ds <= 0.0f) {
+        ds = 1.0f;
+    }
+    if (pd <= 0.0f) {
+        pd = 1.0f;
+    }
     float s = ds / pd;
     return (s < 0.5f) ? 1.0f : s;
 }
@@ -629,9 +813,13 @@ void apply_clean_style(float scale) {
     ImGuiStyle &st = ImGui::GetStyle();
     st = ImGuiStyle();
     ImGui::StyleColorsDark();
-    st.WindowRounding = 4.0f; st.FrameRounding = 3.0f; st.PopupRounding = 4.0f;
-    st.ScrollbarRounding = 4.0f; st.WindowBorderSize = 1.0f;
-    st.FramePadding = ImVec2(6.0f, 3.0f); st.ItemSpacing = ImVec2(8.0f, 4.0f);
+    st.WindowRounding = 4.0f;
+    st.FrameRounding = 3.0f;
+    st.PopupRounding = 4.0f;
+    st.ScrollbarRounding = 4.0f;
+    st.WindowBorderSize = 1.0f;
+    st.FramePadding = ImVec2(6.0f, 3.0f);
+    st.ItemSpacing = ImVec2(8.0f, 4.0f);
     st.Colors[ImGuiCol_MenuBarBg] = ImVec4(0.11f, 0.12f, 0.15f, 0.98f);
     st.Colors[ImGuiCol_WindowBg] = ImVec4(0.09f, 0.10f, 0.13f, 0.96f);
     st.ScaleAllSizes(scale);
@@ -650,10 +838,16 @@ void pc_data_dir_resolved(char *buf, unsigned len)
         char *s = strrchr(buf, '/');
 #ifdef _WIN32
         char *s2 = strrchr(buf, '\\');
-        if (s2 && (!s || s2 > s)) s = s2;
+        if (s2 && (!s || s2 > s)) {
+            s = s2;
+        }
 #endif
-        if (s) *s = 0;
-        if (buf[0]) return;
+        if (s) {
+            *s = 0;
+        }
+        if (buf[0]) {
+            return;
+        }
     }
     char def[512];
     pc_persist_default_data_dir(def, sizeof(def));
@@ -669,7 +863,9 @@ void pc_toast(const char *msg, int is_error)
 }
 static void SDLCALL pc_folder_dialog_cb(void *, const char *const *filelist, int)
 {
-    if (!filelist || !filelist[0]) return;
+    if (!filelist || !filelist[0]) {
+        return;
+    }
     snprintf(g_storage_edit, sizeof(g_storage_edit), "%s", filelist[0]);
     g_storage_edit_loaded = true;
 }
@@ -681,20 +877,26 @@ static const char *base_name_of(const char *path)
 {
     const char *base = path;
     for (const char *cur = path; *cur; cur++)
-        if (*cur == '/' || *cur == '\\') base = cur + 1;
+        if (*cur == '/' || *cur == '\\') {
+            base = cur + 1;
+        }
     return base;
 }
 static void append_ck_if_missing(char *buf, size_t cap)
 {
     const char *b = base_name_of(buf);
     size_t n = std::strlen(b);
-    if (n >= 3 && std::strcmp(b + n - 3, ".ck") == 0) return;
+    if (n >= 3 && std::strcmp(b + n - 3, ".ck") == 0) {
+        return;
+    }
     if (std::strlen(buf) + 4 <= cap)
         std::strncat(buf, ".ck", cap - std::strlen(buf) - 1);
 }
 static void SDLCALL pc_save_state_dialog_cb(void *, const char *const *filelist, int)
 {
-    if (!filelist || !filelist[0] || !filelist[0][0]) return;
+    if (!filelist || !filelist[0] || !filelist[0][0]) {
+        return;
+    }
     char path[640];
     snprintf(path, sizeof(path), "%s", filelist[0]);
     append_ck_if_missing(path, sizeof(path));
@@ -702,7 +904,9 @@ static void SDLCALL pc_save_state_dialog_cb(void *, const char *const *filelist,
 }
 static void SDLCALL pc_load_state_dialog_cb(void *, const char *const *filelist, int)
 {
-    if (!filelist || !filelist[0] || !filelist[0][0]) return;
+    if (!filelist || !filelist[0] || !filelist[0][0]) {
+        return;
+    }
     pc_state_request_load(filelist[0], -1);
 }
 static SDL_Window *pc_ui_window(void)
@@ -718,7 +922,9 @@ static void ensure_states_dir_live(char *sdir_out, size_t cap)
     char sdir[600];
     snprintf(sdir, sizeof(sdir), "%s/states", dir);
     SDL_CreateDirectory(sdir);
-    if (sdir_out && cap) snprintf(sdir_out, cap, "%s", sdir);
+    if (sdir_out && cap) {
+        snprintf(sdir_out, cap, "%s", sdir);
+    }
 }
 static void open_states_dialog(bool save)
 {
@@ -753,19 +959,35 @@ static bool slot_file_info(int slot, char *path_out, size_t cap,
     char dir[512], spath[640];
     pc_data_dir_resolved(dir, sizeof(dir));
     pc_state_slot_path(dir, slot, spath, sizeof(spath));
-    if (path_out && cap) snprintf(path_out, cap, "%s", spath);
-    if (kind_out) *kind_out = 0;
+    if (path_out && cap) {
+        snprintf(path_out, cap, "%s", spath);
+    }
+    if (kind_out) {
+        *kind_out = 0;
+    }
     SDL_PathInfo info{};
-    if (!SDL_GetPathInfo(spath, &info)) return false;
+    if (!SDL_GetPathInfo(spath, &info)) {
+        return false;
+    }
     uint32_t svi = 0, sram = 0;
     int kind = pc_state_peek_header(spath, &svi, &sram);
-    if (kind == 0) return false;
+    if (kind == 0) {
+        return false;
+    }
     if (kind == 2 && ws_out)
         pc_worldsnap_peek_header(spath, ws_out);
-    if (kind_out) *kind_out = kind;
-    if (size_out) *size_out = (long long)info.size;
-    if (vi_out) *vi_out = svi;
-    if (ram_out) *ram_out = sram;
+    if (kind_out) {
+        *kind_out = kind;
+    }
+    if (size_out) {
+        *size_out = (long long)info.size;
+    }
+    if (vi_out) {
+        *vi_out = svi;
+    }
+    if (ram_out) {
+        *ram_out = sram;
+    }
     if (when_out && wcap) {
         std::time_t t = (std::time_t)SDL_NS_TO_SECONDS(info.modify_time);
         std::tm tmv{};
@@ -780,8 +1002,12 @@ static bool slot_file_info(int slot, char *path_out, size_t cap,
 }
 static void select_state_slot(int slot, bool show_toast)
 {
-    if (slot < 0) slot = 0;
-    if (slot > 9) slot = 9;
+    if (slot < 0) {
+        slot = 0;
+    }
+    if (slot > 9) {
+        slot = 9;
+    }
     g_state_slot = slot;
     pc_config_mut()->state_slot = slot;
     pc_config_save();
@@ -811,9 +1037,14 @@ static void trigger_slot_load(int slot)
 }
 static void draw_toast(bool is_fs)
 {
-    if (!g_toast_msg[0]) return;
+    if (!g_toast_msg[0]) {
+        return;
+    }
     uint64_t now = SDL_GetTicks();
-    if (now >= g_toast_until_ms) { g_toast_msg[0] = '\0'; return; }
+    if (now >= g_toast_until_ms) {
+        g_toast_msg[0] = '\0';
+        return;
+    }
     const float remain = (float)(g_toast_until_ms - now) / 3000.0f;
     ImVec4 col = g_toast_error ? ImVec4(0.95f, 0.45f, 0.35f, 1.0f)
                                : ImVec4(0.45f, 0.92f, 0.50f, 1.0f);
@@ -852,19 +1083,26 @@ void draw_controls_window() {
             const int fk = g_cap_pending_key.load();
             const int fp = g_cap_pending_pad.load();
             pc_config_t *mcfg = pc_config_mut();
-            if (fk >= 0) mcfg->bind[p_act] = fk;
-            if (fp >= 0) mcfg->pad_bind[p_act] = fp;
+            if (fk >= 0) {
+                mcfg->bind[p_act] = fk;
+            }
+            if (fp >= 0) {
+                mcfg->pad_bind[p_act] = fp;
+            }
             pc_config_save();
             snprintf(g_controls_status, sizeof(g_controls_status),
                      "Bound %s (saved)", kPcBindLabels[p_act]);
             g_capture_act.store(-1);
         }
     }
-    if (!g_show_controls) return;
+    if (!g_show_controls) {
+        return;
+    }
     const float s = ui_s();
     ImGui::SetNextWindowSize(ImVec2(540.0f * s, 540.0f * s), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("Controls & Gamepad", &g_show_controls, ImGuiWindowFlags_NoCollapse)) {
-        ImGui::End(); return;
+        ImGui::End();
+        return;
     }
     ImGui::Text("Connected Gamepad: %s", g_pad ? g_pad_name : "None (plug in anytime)");
     const pc_config_t *cfg = pc_config_get();
@@ -954,7 +1192,9 @@ void draw_controls_window() {
 }
 
 void draw_storage_window() {
-    if (!g_show_storage) return;
+    if (!g_show_storage) {
+        return;
+    }
     if (!g_storage_edit_loaded) {
         pc_data_dir_resolved(g_storage_edit, sizeof(g_storage_edit));
         g_storage_edit_loaded = true;
@@ -962,7 +1202,8 @@ void draw_storage_window() {
     const float s = ui_s();
     ImGui::SetNextWindowSize(ImVec2(560.0f * s, 260.0f * s), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("Storage Settings", &g_show_storage, ImGuiWindowFlags_NoCollapse)) {
-        ImGui::End(); return;
+        ImGui::End();
+        return;
     }
     ImGui::TextUnformatted("Game Data Directory (EEPROM saves):");
     ImGui::SetNextItemWidth(-96.0f * s);
@@ -970,8 +1211,12 @@ void draw_storage_window() {
     ImGui::SameLine();
     if (ImGui::Button("Browse...")) {
         SDL_Window *win = pc_ui_window();
-        if (win) SDL_ShowOpenFolderDialog(pc_folder_dialog_cb, nullptr, win, g_storage_edit, false);
-        else pc_toast("No window for folder dialog", 1);
+        if (win) {
+            SDL_ShowOpenFolderDialog(pc_folder_dialog_cb, nullptr, win, g_storage_edit, false);
+        }
+        else {
+            pc_toast("No window for folder dialog", 1);
+        }
     }
     char eep_path[640], pak_path[640], states_path[640];
     snprintf(eep_path, sizeof(eep_path), "%s/eeprom.bin", g_storage_edit);
@@ -1018,7 +1263,9 @@ void draw_storage_window() {
         pc_toast(g_storage_status, rc != 0);
     }
     ImGui::SameLine();
-    if (ImGui::Button("Close")) g_show_storage = false;
+    if (ImGui::Button("Close")) {
+        g_show_storage = false;
+    }
     if (g_storage_status[0]) {
         ImGui::SameLine();
         ImGui::TextColored(ImVec4(0.55f, 0.90f, 0.55f, 1.0f), "%s", g_storage_status);
@@ -1028,7 +1275,9 @@ void draw_storage_window() {
 
 
 void draw_states_window() {
-    if (!g_show_states) return;
+    if (!g_show_states) {
+        return;
+    }
     char dir[512];
     pc_data_dir_resolved(dir, sizeof(dir));
     if (!g_manual_state_loaded) {
@@ -1038,7 +1287,8 @@ void draw_states_window() {
     const float s = ui_s();
     ImGui::SetNextWindowSize(ImVec2(620.0f * s, 450.0f * s), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("Save States", &g_show_states, ImGuiWindowFlags_NoCollapse)) {
-        ImGui::End(); return;
+        ImGui::End();
+        return;
     }
     ImGui::Text("States folder: %s/states", dir);
     ImGui::TextDisabled("World Snapshots work across builds & OSes. Hotkeys: F5 save, F7/F9 load, F6 cycle slot, Ctrl+0-9 select.");
@@ -1090,16 +1340,22 @@ void draw_states_window() {
                 trigger_slot_save(s);
             }
             ImGui::SameLine();
-            if (!exists) ImGui::BeginDisabled();
+            if (!exists) {
+                ImGui::BeginDisabled();
+            }
             if (ImGui::Button("Load")) {
                 select_state_slot(s, false);
                 trigger_slot_load(s);
             }
             ImGui::SameLine();
             if (ImGui::Button("Delete")) {
-                if (exists) (void)SDL_RemovePath(spath);
+                if (exists) {
+                    (void)SDL_RemovePath(spath);
+                }
             }
-            if (!exists) ImGui::EndDisabled();
+            if (!exists) {
+                ImGui::EndDisabled();
+            }
             ImGui::PopID();
         }
         ImGui::EndTable();
@@ -1122,20 +1378,29 @@ void draw_states_window() {
             pc_state_request_load(g_manual_state_path, -1);
     }
     ImGui::SameLine();
-    if (ImGui::Button("Browse Save...")) open_states_dialog(true);
+    if (ImGui::Button("Browse Save...")) {
+        open_states_dialog(true);
+    }
     ImGui::SameLine();
-    if (ImGui::Button("Browse Load...")) open_states_dialog(false);
+    if (ImGui::Button("Browse Load...")) {
+        open_states_dialog(false);
+    }
     ImGui::SameLine();
-    if (ImGui::Button("Close")) g_show_states = false;
+    if (ImGui::Button("Close")) {
+        g_show_states = false;
+    }
     ImGui::End();
 }
 
 void draw_about_window() {
-    if (!g_show_about) return;
+    if (!g_show_about) {
+        return;
+    }
     const float s = ui_s();
     ImGui::SetNextWindowSize(ImVec2(460.0f * s, 250.0f * s), ImGuiCond_FirstUseEver);
     if (!ImGui::Begin("About", &g_show_about, ImGuiWindowFlags_NoCollapse)) {
-        ImGui::End(); return;
+        ImGui::End();
+        return;
     }
     ImGui::TextUnformatted("Ziggurat64 — Native PC Port");
     ImGui::TextWrapped("Unofficial open-source native PC port with RT64 graphics, "
@@ -1145,7 +1410,9 @@ void draw_about_window() {
     ImGui::Separator();
     ImGui::TextWrapped("Hotkeys: F5 quick save, F7/F9 quick load, F6 cycle slot, "
                        "Ctrl+0-9 select slot, Ctrl+S/L state files, F8 fast-forward (2x), F11 fullscreen, P pause.");
-    if (ImGui::Button("Close")) g_show_about = false;
+    if (ImGui::Button("Close")) {
+        g_show_about = false;
+    }
     ImGui::End();
 }
 
@@ -1235,8 +1502,10 @@ void draw_frame_overlay() {
             g_capture_act.store(-1);
             std::fprintf(stderr, "[pc-interactive] ESC cancelled key capture\n");
         } else if (g_show_controls || g_show_about || g_show_storage || g_show_states || g_show_rt64_editor) {
-            g_show_controls = false; g_show_about = false;
-            g_show_storage = false; g_show_states = false;
+            g_show_controls = false;
+            g_show_about = false;
+            g_show_storage = false;
+            g_show_states = false;
             g_show_rt64_editor = false;
             g_capture_act.store(-1);
             std::fprintf(stderr, "[pc-interactive] ESC closed dialog\n");
@@ -1262,10 +1531,18 @@ void draw_frame_overlay() {
             }
             if (ImGui::BeginMenu("Emulation Speed")) {
                 const int cur = g_speed_mult.load();
-                if (ImGui::MenuItem("1x (60 Hz)", nullptr, cur == 1)) set_emulation_speed(1);
-                if (ImGui::MenuItem("2x (120 Hz)", "F8", cur == 2)) set_emulation_speed(2);
-                if (ImGui::MenuItem("4x (240 Hz)", nullptr, cur == 4)) set_emulation_speed(4);
-                if (ImGui::MenuItem("Unlimited (Turbo)", nullptr, cur == 0)) set_emulation_speed(0);
+                if (ImGui::MenuItem("1x (60 Hz)", nullptr, cur == 1)) {
+                    set_emulation_speed(1);
+                }
+                if (ImGui::MenuItem("2x (120 Hz)", "F8", cur == 2)) {
+                    set_emulation_speed(2);
+                }
+                if (ImGui::MenuItem("4x (240 Hz)", nullptr, cur == 4)) {
+                    set_emulation_speed(4);
+                }
+                if (ImGui::MenuItem("Unlimited (Turbo)", nullptr, cur == 0)) {
+                    set_emulation_speed(0);
+                }
                 ImGui::EndMenu();
             }
             if (ImGui::BeginMenu("Frame Rate")) {
@@ -1327,8 +1604,12 @@ void draw_frame_overlay() {
                 int gain = g_gain_pct.load();
                 ImGui::Text("Volume: %d%%", gain);
                 ImGui::SetNextItemWidth(180.0f * s);
-                if (ImGui::SliderInt("##vol", &gain, 0, 150, "%d%%")) g_gain_pct.store(gain);
-                if (ImGui::IsItemDeactivatedAfterEdit()) config_save_from_settings();
+                if (ImGui::SliderInt("##vol", &gain, 0, 150, "%d%%")) {
+                    g_gain_pct.store(gain);
+                }
+                if (ImGui::IsItemDeactivatedAfterEdit()) {
+                    config_save_from_settings();
+                }
                 bool mute = g_mute.load();
                 if (ImGui::Checkbox("Mute", &mute)) {
                     g_mute.store(mute);
@@ -1392,9 +1673,13 @@ void draw_frame_overlay() {
         if (ImGui::BeginMenu("States")) {
             char lbl[64];
             snprintf(lbl, sizeof(lbl), "Quick Save (Slot %d)", g_state_slot);
-            if (ImGui::MenuItem(lbl, "F5")) trigger_slot_save(g_state_slot);
+            if (ImGui::MenuItem(lbl, "F5")) {
+                trigger_slot_save(g_state_slot);
+            }
             snprintf(lbl, sizeof(lbl), "Quick Load (Slot %d)", g_state_slot);
-            if (ImGui::MenuItem(lbl, "F7")) trigger_slot_load(g_state_slot);
+            if (ImGui::MenuItem(lbl, "F7")) {
+                trigger_slot_load(g_state_slot);
+            }
             if (ImGui::BeginMenu("Select Slot")) {
                 for (int s = 0; s < 10; s++) {
                     char when[64] = "";
@@ -1428,7 +1713,9 @@ void draw_frame_overlay() {
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Help")) {
-            if (ImGui::MenuItem("About...")) g_show_about = true;
+            if (ImGui::MenuItem("About...")) {
+                g_show_about = true;
+            }
             ImGui::Separator();
             ImGui::MenuItem("RT64 Game Editor", nullptr, &g_show_rt64_editor);
             ImGui::EndMenu();
@@ -1555,7 +1842,9 @@ extern "C" {
  * The ONLY entry point that touches ImGui widgets. Strong symbol;
  * non-interactive builds get the no-op stub in pc_gfx_rt64.cpp. */
 void pc_interactive_draw_overlay(void) {
-    if (!g_armed.load()) return;
+    if (!g_armed.load()) {
+        return;
+    }
     draw_frame_overlay();
 }
 
@@ -1563,19 +1852,33 @@ int pc_interactive_show_rt64_editor(void) {
     return g_show_rt64_editor ? 1 : 0;
 }
 
-int pc_interactive_armed(void) { return g_armed.load() ? 1 : 0; }
-int pc_interactive_paused(void) { return g_paused.load() ? 1 : 0; }
-int pc_interactive_fullscreen(void) { return g_fullscreen.load() ? 1 : 0; }
-int pc_interactive_ui_capture(void) { return g_ui_capture.load() ? 1 : 0; }
-unsigned pc_interactive_overlay_frames(void) { return g_overlay_frames.load(); }
+int pc_interactive_armed(void) {
+    return g_armed.load() ? 1 : 0;
+}
+int pc_interactive_paused(void) {
+    return g_paused.load() ? 1 : 0;
+}
+int pc_interactive_fullscreen(void) {
+    return g_fullscreen.load() ? 1 : 0;
+}
+int pc_interactive_ui_capture(void) {
+    return g_ui_capture.load() ? 1 : 0;
+}
+unsigned pc_interactive_overlay_frames(void) {
+    return g_overlay_frames.load();
+}
 
-int pc_interactive_speed(void) { return g_speed_mult.load(); }
+int pc_interactive_speed(void) {
+    return g_speed_mult.load();
+}
 
 
 
 
 int pc_interactive_init(void) {
-    if (g_armed.load()) return 1;
+    if (g_armed.load()) {
+        return 1;
+    }
     const char *off = std::getenv("IJIM_AUDIO");
     const bool audio_wanted = !(off && off[0] == '0');
     // Subsystems only: NO window, NO renderer, NO ImGui context.
@@ -1591,7 +1894,9 @@ int pc_interactive_init(void) {
 #ifdef _WIN32
     {
         float ds = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
-        if (ds >= 0.5f) g_ui_scale.store(ds, std::memory_order_relaxed);
+        if (ds >= 0.5f) {
+            g_ui_scale.store(ds, std::memory_order_relaxed);
+        }
     }
 #endif
     open_first_gamepad();
@@ -1601,7 +1906,9 @@ int pc_interactive_init(void) {
         int v = g ? std::atoi(g) : cfg->volume;
         g_gain_pct.store(v < 0 ? 0 : v > 150 ? 150 : v);
         const char *mu = std::getenv("IJIM_AUDIO_MUTE");
-        if (mu ? (mu[0] == '1') : (cfg->mute != 0)) g_mute.store(true);
+        if (mu ? (mu[0] == '1') : (cfg->mute != 0)) {
+            g_mute.store(true);
+        }
         /* [menuParity] persisted UI state */
         g_show_stats = cfg->show_stats != 0;
         g_device_mode.store(cfg->device_mode ? 1 : 0);
@@ -1609,8 +1916,12 @@ int pc_interactive_init(void) {
         const char *sp = std::getenv("IJIM_PCINTERACTIVE_SPEED");
         const char *tb = std::getenv("IJIM_PCINTERACTIVE_TURBO");
         int sm = sp ? std::atoi(sp) : 1;
-        if (tb && tb[0] == '1') sm = 0;
-        if (sm != 0 && sm != 2 && sm != 4) sm = 1;
+        if (tb && tb[0] == '1') {
+            sm = 0;
+        }
+        if (sm != 0 && sm != 2 && sm != 4) {
+            sm = 1;
+        }
         g_speed_mult.store(sm);
     }
     g_audio_on.store(audio_wanted);
@@ -1650,7 +1961,9 @@ int pc_interactive_init(void) {
 }
 
 int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
-    if (!g_armed.load()) return 0;
+    if (!g_armed.load()) {
+        return 0;
+    }
     g_vi.store(vi_fields);
     g_submits.store(gfx_submits);
     test_hooks(vi_fields);
@@ -1714,7 +2027,9 @@ int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
                 g_fullscreen.store(false);
             }
         }
-        if (q) g_quit.store(true);
+        if (q) {
+            g_quit.store(true);
+        }
         if (g_win_size_dirty && (SDL_GetTicks() - g_win_size_dirty_ms) >= 400u) {
             g_win_size_dirty = false;
             pc_config_save();
@@ -1804,13 +2119,17 @@ int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
                     break;
                 }
             }
-            for (int sc = 0; sc < lim; sc++) s_prev_key[sc] = kb[sc];
+            for (int sc = 0; sc < lim; sc++)
+                s_prev_key[sc] = kb[sc];
         }
         int found_pad = -1;
         if (g_pad) {
             for (int b = 0; b < (int)SDL_GAMEPAD_BUTTON_COUNT && b < 32; b++) {
                 const bool dn = SDL_GetGamepadButton(g_pad, (SDL_GamepadButton)b);
-                if (dn && !s_prev_padbtn[b]) { found_pad = b; break; }
+                if (dn && !s_prev_padbtn[b]) {
+                    found_pad = b;
+                    break;
+                }
             }
             for (int b = 0; b < (int)SDL_GAMEPAD_BUTTON_COUNT && b < 32; b++)
                 s_prev_padbtn[b] = SDL_GetGamepadButton(g_pad, (SDL_GamepadButton)b);
@@ -1830,10 +2149,14 @@ int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
             };
             if (found_pad < 0) {
                 for (int v = 0; v < 6; v++) {
-                    if (vnow[v] && !s_prev_vpad[v]) { found_pad = vcodes[v]; break; }
+                    if (vnow[v] && !s_prev_vpad[v]) {
+                        found_pad = vcodes[v];
+                        break;
+                    }
                 }
             }
-            for (int v = 0; v < 6; v++) s_prev_vpad[v] = vnow[v];
+            for (int v = 0; v < 6; v++)
+                s_prev_vpad[v] = vnow[v];
         }
         if (cap_act >= 0 && cap_act < PC_BIND_COUNT &&
             (found_key >= 0 || found_pad >= 0)) {
@@ -1849,7 +2172,10 @@ int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
         const uint64_t pres_now = pc_gfx_presented_count();
         if (vi_fields < s_rate_vi || gfx_submits < s_rate_sub || pres_now < s_rate_pres) {
             /* save-state rewind: re-baseline without unsigned underflow */
-            s_rate_ns = now_ns; s_rate_vi = vi_fields; s_rate_sub = gfx_submits; s_rate_pres = pres_now;
+            s_rate_ns = now_ns;
+            s_rate_vi = vi_fields;
+            s_rate_sub = gfx_submits;
+            s_rate_pres = pres_now;
         } else if (s_rate_ns && now_ns - s_rate_ns >= 500000000ull) {
             const double dt = (double)(now_ns - s_rate_ns) / 1e9;
             if (dt > 0) {
@@ -1859,14 +2185,23 @@ int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
                 g_sim_fps_x10.store(sim_x10);
                 g_fps_x10.store(dpres > 0 ? (int)(10.0 * (double)dpres / dt) : sim_x10);
             }
-            s_rate_ns = now_ns; s_rate_vi = vi_fields; s_rate_sub = gfx_submits; s_rate_pres = pres_now;
+            s_rate_ns = now_ns;
+            s_rate_vi = vi_fields;
+            s_rate_sub = gfx_submits;
+            s_rate_pres = pres_now;
         } else if (!s_rate_ns) {
-            s_rate_ns = now_ns; s_rate_vi = vi_fields; s_rate_sub = gfx_submits; s_rate_pres = pres_now;
+            s_rate_ns = now_ns;
+            s_rate_vi = vi_fields;
+            s_rate_sub = gfx_submits;
+            s_rate_pres = pres_now;
         }
         if (SDL_Window *win = pc_ui_window()) {
             int ww = 0, wh = 0;
             SDL_GetWindowSize(win, &ww, &wh);
-            if (ww > 0 && wh > 0) { g_res_w.store(ww); g_res_h.store(wh); }
+            if (ww > 0 && wh > 0) {
+                g_res_w.store(ww);
+                g_res_h.store(wh);
+            }
         }
     }
     latch_pad_state();
@@ -1885,46 +2220,65 @@ int pc_interactive_poll(uint64_t vi_fields, uint32_t gfx_submits) {
 
 void pc_interactive_pad_state(uint16_t *btn, int8_t *sx, int8_t *sy, int *have) {
     std::lock_guard<std::mutex> lk(g_pad_mu);
-    *btn = g_snap_btn; *sx = g_snap_sx; *sy = g_snap_sy; *have = g_snap_have;
+    *btn = g_snap_btn;
+    *sx = g_snap_sx;
+    *sy = g_snap_sy;
+    *have = g_snap_have;
 }
 
 void pc_interactive_audio_feed(uint32_t dram_phys, uint32_t len, uint32_t rate_hz) {
     if (!g_audio_on.load() || (dram_phys & PC_KSEG_PHYS_MASK) + len > PC_RDRAM_8MB_LIMIT) {
-        if (g_audio_on.load()) g_qdrop++;
+        if (g_audio_on.load()) {
+            g_qdrop++;
+        }
         return;
     }
     // Host-native word law (play566_audio.c correction): mirror cells
     // hold semantic AI words host-endian; emit L=(w>>16), R=(w&FFFF).
     const uint8_t *src = (const uint8_t *)pc_guest_ptr(PC_KSEG0_BASE_VA + (dram_phys & PC_KSEG_PHYS_MASK));
     unsigned nw = len / 4u;
-    if (!nw) return;
+    if (!nw) {
+        return;
+    }
     static thread_local int16_t stage[AUDIO_STAGE_MAX_BYTES / 4u * 2u];
     const int gain = g_mute.load() ? 0 : g_gain_pct.load();
     for (unsigned i = 0; i < nw; i++) {
-        uint32_t w; std::memcpy(&w, src + 4u * i, 4u);
+        uint32_t w;
+        std::memcpy(&w, src + 4u * i, 4u);
         long l = (long)(int16_t)(w >> 16) * gain / 100;
         long r = (long)(int16_t)(w & U16_LOW_MASK) * gain / 100;
         stage[2 * i] = (int16_t)(l > AUDIO_SAMPLE_CLAMP_MAX ? AUDIO_SAMPLE_CLAMP_MAX : l < AUDIO_SAMPLE_CLAMP_MIN ? AUDIO_SAMPLE_CLAMP_MIN : l);
         stage[2 * i + 1] = (int16_t)(r > AUDIO_SAMPLE_CLAMP_MAX ? AUDIO_SAMPLE_CLAMP_MAX : r < AUDIO_SAMPLE_CLAMP_MIN ? AUDIO_SAMPLE_CLAMP_MIN : r);
     }
     unsigned nb = nw * 4u;
-    g_feeds++; g_bytes += nb;
+    g_feeds++;
+    g_bytes += nb;
     if (!g_stream && !g_dev_failed) {
-        if (!audio_try_open(rate_hz)) return;
+        if (!audio_try_open(rate_hz)) {
+            return;
+        }
     } else if (g_stream && rate_hz && rate_hz != g_stream_rate) {
         SDL_AudioSpec ns{};
-        ns.freq = (int)rate_hz; ns.format = SDL_AUDIO_S16; ns.channels = 2;
+        ns.freq = (int)rate_hz;
+        ns.format = SDL_AUDIO_S16;
+        ns.channels = 2;
         if (SDL_SetAudioStreamFormat(g_stream, &ns, nullptr)) {
             if (g_feeds <= 64)
                 std::fprintf(stderr, "[pc-interactive-audio] RATE %u->%u Hz (queue preserved)\n",
                              g_stream_rate, rate_hz);
             g_stream_rate = rate_hz;
         } else {
-            SDL_DestroyAudioStream(g_stream); g_stream = nullptr; g_dev_failed = false;
-            if (!audio_try_open(rate_hz)) return;
+            SDL_DestroyAudioStream(g_stream);
+            g_stream = nullptr;
+            g_dev_failed = false;
+            if (!audio_try_open(rate_hz)) {
+                return;
+            }
         }
     }
-    if (!g_stream) return;
+    if (!g_stream) {
+        return;
+    }
     if (g_audio_flush_req.exchange(false)) {
         SDL_PauseAudioStreamDevice(g_stream);
         SDL_ClearAudioStream(g_stream);
@@ -1986,20 +2340,28 @@ void pc_interactive_audio_clear(void) {
 }
 
 void pc_interactive_shutdown(void) {
-    if (!g_armed.load()) return;
+    if (!g_armed.load()) {
+        return;
+    }
     if (g_win_size_dirty) {
         g_win_size_dirty = false;
         pc_config_save();
     }
     g_audio_on.store(false);
-    if (g_stream) { SDL_DestroyAudioStream(g_stream); g_stream = nullptr; }
+    if (g_stream) {
+        SDL_DestroyAudioStream(g_stream);
+        g_stream = nullptr;
+    }
     std::fprintf(stderr, "[pc-interactive-audio] SUMMARY feeds=%llu bytes=%llu drop_bytes=%llu dev_failed=%d\n",
                  g_feeds, g_bytes, g_qdrop, g_dev_failed ? 1 : 0);
     // [ws2Window] No ImGui calls here: the inspector context is owned
     // and destroyed by RT64 in pc_gfx_shutdown(), which boot_main
     // calls BEFORE us. Touching ImGui after that was the old
     // teardown-crash species; by construction we cannot recur it.
-    if (g_pad) { SDL_CloseGamepad(g_pad); g_pad = nullptr; }
+    if (g_pad) {
+        SDL_CloseGamepad(g_pad);
+        g_pad = nullptr;
+    }
     std::fprintf(stderr, "[pc-interactive] shutdown overlay_frames=%u latch_seq=%llu "
                          "fullscreen=%d ui_capture=%d\n",
                  g_overlay_frames.load(), g_snap_seq,

@@ -630,7 +630,10 @@ struct Rs3dShadowStreamArg {
     u32 dl_cmd;
     u32 dl_flags;
     u8 pad10[0x10];
-    union { u32 f20; u32 f20_h; } f20_u;
+    union {
+        u32 f20;
+        u32 f20_h;
+    } f20_u;
     u32 stream_end;
     u8 pad28[0xC];
     s32 saved_driver_out;
@@ -740,7 +743,9 @@ struct TexmatBlockSub {
 };
 
 struct Rs3dShadowMatrixBuf {
- f32 f[9]; f32 x, y, z; u8 pad[0x10]; 
+ f32 f[9];
+ f32 x, y, z;
+ u8 pad[0x10];
 };
 
 
@@ -755,7 +760,10 @@ struct Rs3dCamDissolveCtx {
     u8 pad399[0xF];
     Rs3dCamDissolveSlot slots[1];
     u8 pad3F8[0x2D0];
-    struct { f32 val; u8 pad[0x4C]; } slots2[1];
+    struct {
+        f32 val;
+        u8 pad[0x4C];
+    } slots2[1];
 };
 
 struct Rs3dCamArgs {
@@ -1093,7 +1101,10 @@ struct Rs3dLinkChainMatrixCtx {
 };
 
 struct OptionsRowSelectCtx {
- u8 pad[0x845]; s8 idx; u8 pad2[0x32]; u8 arr[8]; 
+ u8 pad[0x845];
+ s8 idx;
+ u8 pad2[0x32];
+ u8 arr[8];
 };
 
 struct Rs3dFrontendModeInitCtx {
@@ -1622,7 +1633,10 @@ struct Rs3dDlInstNode {
 
 
 struct Rs3dInstOwner {
-    union { u32 p; u8 b; } count_ptr;
+    union {
+        u32 p;
+        u8 b;
+    } count_ptr;
     u8 pad4[4];
     u8 render_flags;
     u8 rs3d_lo_inst_owner_byte;
@@ -1699,7 +1713,10 @@ struct AudioSeqTableCtx {
 
 
 struct Rs3dLayerSortRec {
- s32 id; u8 sort_key; u8 state; u8 pad[2]; 
+ s32 id;
+ u8 sort_key;
+ u8 state;
+ u8 pad[2];
 };
 
 struct Rs3dLayerTableHdr {
@@ -1780,15 +1797,21 @@ struct PolyStreamLocalCtx {
 
 
 struct Rs3dPadAnalogXSlot {
- u8 pad_0[0x2]; s8 analog_x_raw_s8; u8 pad_end[0x3]; 
+ u8 pad_0[0x2];
+ s8 analog_x_raw_s8;
+ u8 pad_end[0x3];
 };
 
 struct Rs3dPadAnalogYSlot {
- u8 pad_0[0x3]; s8 analog_y_raw_s8; u8 pad_end[0x2]; 
+ u8 pad_0[0x3];
+ s8 analog_y_raw_s8;
+ u8 pad_end[0x2];
 };
 
 struct Rs3dStageCaptionOverlayArg {
- u8 pad_0[0x4380]; s32 font_handle; s32 text_obj_handle; 
+ u8 pad_0[0x4380];
+ s32 font_handle;
+ s32 text_obj_handle;
 };
 
 struct Rs3dParticleSweepMask {
@@ -2391,7 +2414,9 @@ struct Rs3dPadSlot {
 } __attribute__((packed));
 
 struct Rs3dPadProbeStatusRec {
- u8 pad[4]; u8 status; u8 pad5; 
+ u8 pad[4];
+ u8 status;
+ u8 pad5;
 };
 
 struct Rs3dReadBuf {
@@ -2679,6 +2704,7 @@ struct Rs3dLightBlendRec {
 
 struct HudTimedBitsWord {
 #ifdef PC_PORT
+    /* Big-endian N64 allocates bitfields MSB-first; little-endian x86-64 allocates LSB-first. */
     u32 lo : 12;
     u32 mid : 12;
     u32 hi : 8;
@@ -2783,6 +2809,8 @@ struct Rs3dScenePool {
 struct Rs3dSceneStepCtx {
     u8 pad_0[0x84C];
 #ifdef PC_PORT
+    /* Big-endian N64 packs these 8-bit bitfields sequentially in memory order;
+     * on little-endian x86-64 u32 bitfields reverse byte order, so use plain u8 fields. */
     u8 menu_lock_flag;
     u8 quit_flag;
     u8 exit_flag;
@@ -2847,12 +2875,24 @@ struct Rs3dSector {
 };
 
 struct Rs3dShadowOutMat34 {
- f32 cross_vec_x; f32 dir_vec_x; f32 sp_d_x; f32 cross_vec_y; f32 dir_vec_y; f32 sp_d_y; f32 cross_vec_z; f32 dir_vec_z; f32 sp_d_z; f32 proj_pos_x; f32 proj_pos_y; f32 proj_pos_z_float; 
+ f32 cross_vec_x;
+ f32 dir_vec_x;
+ f32 sp_d_x;
+ f32 cross_vec_y;
+ f32 dir_vec_y;
+ f32 sp_d_y;
+ f32 cross_vec_z;
+ f32 dir_vec_z;
+ f32 sp_d_z;
+ f32 proj_pos_x;
+ f32 proj_pos_y;
+ f32 proj_pos_z_float;
 };
 
 
 struct Rs3dShadowSrcPosVec2 {
- f32 delta_dir_vec_x; f32 delta_dir_vec_y; 
+ f32 delta_dir_vec_x;
+ f32 delta_dir_vec_y;
 };
 
 struct Rs3dMuzzleQuadSlot {
@@ -2913,7 +2953,8 @@ struct InvModelSlotHandle {
 };
 
 struct HudMsgSlotPair {
- s16 dl_id; s16 slot_id; 
+ s16 dl_id;
+ s16 slot_id;
 };
 
 struct Rs3dAtlasPendingMaskSlot {
@@ -2953,7 +2994,8 @@ struct Rs3dInstRadiusView {
 
 
 struct Rs3dInstScaleView {
- u8 _pad[36]; f32 scale_z; 
+ u8 _pad[36];
+ f32 scale_z;
 };
 
 
@@ -2967,20 +3009,24 @@ struct Rs3dRectS16X0View {
 };
 
 struct Rs3dRectS16Y0View {
- u8 _pad[2]; s16 y0; 
+ u8 _pad[2];
+ s16 y0;
 };
 
 struct Rs3dRectS16X1View {
- u8 _pad[4]; s16 x1; 
+ u8 _pad[4];
+ s16 x1;
 };
 
 struct Rs3dRectS16Y1View {
- u8 _pad[6]; s16 y1; 
+ u8 _pad[6];
+ s16 y1;
 };
 
 
 struct Rs3dTaskFlagS16View {
- u8 _pad[12]; s16 kickoff_done; 
+ u8 _pad[12];
+ s16 kickoff_done;
 };
 
 struct Rs3dCtxDriveSlotView {
@@ -2988,39 +3034,47 @@ struct Rs3dCtxDriveSlotView {
 };
 
 struct Rs3dDriveTaskView {
- u8 _pad[5480]; s32 completion_release_s32; 
+ u8 _pad[5480];
+ s32 completion_release_s32;
 };
 
 struct Rs3dDriveSyncView {
- u8 _pad[5484]; s32 sync_acquire_s32; 
+ u8 _pad[5484];
+ s32 sync_acquire_s32;
 };
 
 struct DriveRingCloseAView {
- u8 _pad[5488]; s32 post_close_s32; 
+ u8 _pad[5488];
+ s32 post_close_s32;
 };
 
 struct DriveRingCloseBView {
- u8 _pad[5492]; s32 post_close_s32; 
+ u8 _pad[5492];
+ s32 post_close_s32;
 };
 
 
 struct Rs3dCtxMutexView {
- u8 _pad[4]; s32 mutex; 
+ u8 _pad[4];
+ s32 mutex;
 };
 
 
 struct Rs3dEmitRecordWordView {
- u8 _pad[8]; s32 flags_or_olst; 
+ u8 _pad[8];
+ s32 flags_or_olst;
 };
 
 
 struct Rs3dCtxResHandleView {
- u8 _pad[12]; s32 omod_res; 
+ u8 _pad[12];
+ s32 omod_res;
 };
 
 
 struct Rs3dHolderMeshCountView {
- u8 _pad[24]; u16 mesh_idx_count; 
+ u8 _pad[24];
+ u16 mesh_idx_count;
 };
 
 
@@ -3055,7 +3109,8 @@ struct Rs3dCtxHolderPtrView {
 };
 
 struct Rs3dWpDriveStateView {
- u8 _pad[4776]; u32 drive_state; 
+ u8 _pad[4776];
+ u32 drive_state;
 };
 
 struct LevelFogPreset {
@@ -3178,8 +3233,14 @@ struct Rs3dTrailHandleSub {
   u8 pad10[4];
   u8 color_rgba[4];
   u8 pad18[8];
-  union { u32 f20; u32 f20_h; } f20_u;
-  union { u32 f24; u32 f24_h; } f24_u;
+  union {
+      u32 f20;
+      u32 f20_h;
+  } f20_u;
+  union {
+      u32 f24;
+      u32 f24_h;
+  } f24_u;
   u8 pad28[0x2C];
 };
 
@@ -3660,39 +3721,110 @@ struct Rs3dWorldParamsCtx {
 
 struct Rs3dWorldParamsHdr {
 #ifdef PC_PORT
-    u8 pad_0[0x8]; u16 surface_count; u16 surface_count_hi;
+    /* Big-endian N64 aliases surface_count at the low halfword (+0xA) of the u32 at +0x8;
+     * little-endian x86-64 stores the low halfword at +0x8 after 32-bit swap. */
+    u8 pad_0[0x8];
+    u16 surface_count;
+    u16 surface_count_hi;
 #else
-    u8 pad_0[0xA]; u16 surface_count;
+    u8 pad_0[0xA];
+    u16 surface_count;
 #endif
-    u8 pad_1[0x4]; u16 wrld_count_10; u16 wrld_count_12; u16 sector_count;
-    u8 pad_2[0x2]; u16 model_count; u16 wrld_count_1a; u16 head_attach_count; u16 thing_count;
-    u16 wrld_count_20; u16 wrld_count_22; u16 thing_scan_start;
-    u8 pad_3[0x2]; u16 ai_class_count; u16 wrld_count_2a; u16 sound_class_count; u16 wrld_count_2e;
-    u8 pad_4[0x4]; u16 sprite_count;
-    u8 pad_5[0x2]; u16 wrld_count_38;
+    u8 pad_1[0x4];
+    u16 wrld_count_10;
+    u16 wrld_count_12;
+    u16 sector_count;
+    u8 pad_2[0x2];
+    u16 model_count;
+    u16 wrld_count_1a;
+    u16 head_attach_count;
+    u16 thing_count;
+    u16 wrld_count_20;
+    u16 wrld_count_22;
+    u16 thing_scan_start;
+    u8 pad_3[0x2];
+    u16 ai_class_count;
+    u16 wrld_count_2a;
+    u16 sound_class_count;
+    u16 wrld_count_2e;
+    u8 pad_4[0x4];
+    u16 sprite_count;
+    u8 pad_5[0x2];
+    u16 wrld_count_38;
 };
 
 struct MainWorldCtxBlock {
-    union { u32 p; u16 h[2]; } world_buf0_ptr;
-    union { u32 p; u16 h[2]; } world_buf1_ptr;
-    union { u32 p; u16 h[2]; } world_buf2_ptr;
-    union { u32 p; u16 h[2]; } world_buf3_ptr;
-    s32 ktrk_table; s32 things; s32 cog_nodes; s32 cog_offsets;
+    union {
+        u32 p;
+        u16 h[2];
+    } world_buf0_ptr;
+    union {
+        u32 p;
+        u16 h[2];
+    } world_buf1_ptr;
+    union {
+        u32 p;
+        u16 h[2];
+    } world_buf2_ptr;
+    union {
+        u32 p;
+        u16 h[2];
+    } world_buf3_ptr;
+    s32 ktrk_table;
+    s32 things;
+    s32 cog_nodes;
+    s32 cog_offsets;
     u8 pad_20[0x20];
-    u16 record_count; u16 cell_count; u16 wrld_count_a; u16 wrld_count_b;
-    u16 mesh_idx_count; u16 wrld_count_c; u16 thing_count; u16 wrld_count_d;
-    u16 wrld_count_e; u16 thing_scan_start; u16 wrld_count_h; u16 cog_count;
-    u16 aiclass_count; u16 wrld_count_f; u16 head_attach_count; u16 sndclass_count;
-    u16 wrld_count_g; u16 sprite_count;
+    u16 record_count;
+    u16 cell_count;
+    u16 wrld_count_a;
+    u16 wrld_count_b;
+    u16 mesh_idx_count;
+    u16 wrld_count_c;
+    u16 thing_count;
+    u16 wrld_count_d;
+    u16 wrld_count_e;
+    u16 thing_scan_start;
+    u16 wrld_count_h;
+    u16 cog_count;
+    u16 aiclass_count;
+    u16 wrld_count_f;
+    u16 head_attach_count;
+    u16 sndclass_count;
+    u16 wrld_count_g;
+    u16 sprite_count;
     u8 pad_64[0x8];
-    s32 paged_cache; s32 kmap_table; s32 entry_record_ctx; s32 atlas_ctx;
-    s32 audio_ctx; s32 lighting_pool; s32 sized_ctx; s32 sndc_table;
-    s32 inv_menu_ctx; s32 snde_table; s32 tile_ctx; s32 mesh_ctx;
-    s32 swap_entry_table; s32 template_master; s32 hud_ctx; s32 cog_remap;
-    s32 screen_tint_state; s32 alloc_and_zero_thing_slot_table_block_40c_sw; s32 color_ramp; s32 gate_table;
-    s32 vthg_table; s32 level_shadow_ctx; s32 scene_record_pool; s32 sticky_lock_ctx;
-    s32 weapon_muzzle_disc; s32 particle_pool; s32 pickup_desc; s32 table16_recs;
-    s32 alloc_world_dc_block124_when_mode_is_15_swor; s32 particle_lut; s32 stream_track_table;
+    s32 paged_cache;
+    s32 kmap_table;
+    s32 entry_record_ctx;
+    s32 atlas_ctx;
+    s32 audio_ctx;
+    s32 lighting_pool;
+    s32 sized_ctx;
+    s32 sndc_table;
+    s32 inv_menu_ctx;
+    s32 snde_table;
+    s32 tile_ctx;
+    s32 mesh_ctx;
+    s32 swap_entry_table;
+    s32 template_master;
+    s32 hud_ctx;
+    s32 cog_remap;
+    s32 screen_tint_state;
+    s32 alloc_and_zero_thing_slot_table_block_40c_sw;
+    s32 color_ramp;
+    s32 gate_table;
+    s32 vthg_table;
+    s32 level_shadow_ctx;
+    s32 scene_record_pool;
+    s32 sticky_lock_ctx;
+    s32 weapon_muzzle_disc;
+    s32 particle_pool;
+    s32 pickup_desc;
+    s32 table16_recs;
+    s32 alloc_world_dc_block124_when_mode_is_15_swor;
+    s32 particle_lut;
+    s32 stream_track_table;
 };
 
 
@@ -3714,7 +3846,9 @@ struct Rs3dTileWindowWorldCtx {
 };
 
 struct Rs3dWorldGlowTable {
- s16 count; u8 pad2[2]; WorldGlowEntry entries[1]; 
+ s16 count;
+ u8 pad2[2];
+ WorldGlowEntry entries[1];
 };
 
 
@@ -3764,7 +3898,10 @@ struct Rs3dWpBoundsS16 {
 
 
 struct Rs3dWpMaskClearCtx {
- u8 pad0[0x1274]; u32 mask_words[16]; u8 pad1[0x12BA - 0x1274 - 64]; u16 count; 
+ u8 pad0[0x1274];
+ u32 mask_words[16];
+ u8 pad1[0x12BA - 0x1274 - 64];
+ u16 count;
 };
 
 

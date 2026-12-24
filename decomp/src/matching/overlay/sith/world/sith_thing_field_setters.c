@@ -65,7 +65,7 @@ extern void * sithAnimate_StartThingMoveToPos(void *, void *, f32);
 extern void sithPathMove_MoveToFrame(s32 arg0, s32 arg1, f32 arg2);
 extern s32 sithCogFunctionThing_PlayKeyEx(s32 followerRec, u8 linkFlag, s32 trackArg2, s32 trackArg3, s32 trackArg4, s32 trackKey, s32 ownerThing);
 extern void sithPathMove_Finish();
-extern s32 sithPuppet_PlayKey();
+extern s32 sithPuppet_PlayKey(void *pPuppet, void *pTrack, s32 lowPriority, s32 highPriority, s32 keyFlags, void *pfCallback);
 extern f32 slot_scale_stage_cell;
 extern s32 sithPuppet_PlayForceMoveMode(OwnerRec *arg0, s32 arg1, s32 arg2, f32 arg3);
 extern void sithPhysics_ResetThingMovement();
@@ -216,7 +216,9 @@ s32 sithCogFunctionThing_MakeCamera2LikeCamera1(s32 unusedArg0, SithThing *pLook
     if (thing != NULL) {
         idx = thing->inSector.sectorIndex;
         if (idx != 0) {
-            if (pLookTargetObj == NULL || pCameraPosObj == NULL) return 0;
+            if (pLookTargetObj == NULL || pCameraPosObj == NULL) {
+                return 0;
+            }
             cameraPosVec.x = sithCamera_camSpot;
             cameraPosVec.y = *((f32 *)&sithCamera_camSpot + 1);
             cameraPosVec.z = *((f32 *)&sithCamera_camSpot + 2);
@@ -224,10 +226,14 @@ s32 sithCogFunctionThing_MakeCamera2LikeCamera1(s32 unusedArg0, SithThing *pLook
             lookTargetPosVec.y = *((f32 *)&sithCamera_camLookSpot + 1);
             lookTargetPosVec.z = *((f32 *)&sithCamera_camLookSpot + 2);
             idx2 = sithCollision_FindSectorAtThing(idx, (s32)&thing->pos, (s32)&cameraPosVec, 0.0f);
-            if (idx2 == 0) return 0;
+            if (idx2 == 0) {
+                return 0;
+            }
             thing2 = F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing);
             v0_2 = sithCollision_FindSectorAtThing(thing2->inSector.sectorIndex, (s32)&thing2->pos, (s32)&lookTargetPosVec, 0.0f);
-            if (v0_2 == 0) return 0;
+            if (v0_2 == 0) {
+                return 0;
+            }
             pCameraPosObj->pos.x = cameraPosVec.x;
             pCameraPosObj->pos.y = cameraPosVec.y;
             pCameraPosObj->pos.z = cameraPosVec.z;
@@ -247,8 +253,12 @@ s32 sithCogFunctionThing_MakeCamera2LikeCamera1(s32 unusedArg0, SithThing *pLook
 
 static inline u8 sithCogFunctionThing_ClampU8(f32 x) {
     f32 c = x * 255.0f;
-    if (c < 0.0f) return 0;
-    if (c > 255.0f) return 0xFF;
+    if (c < 0.0f) {
+        return 0;
+    }
+    if (c > 255.0f) {
+        return 0xFF;
+    }
     return (u32)c;
 }
 
@@ -261,15 +271,33 @@ s32 sithCogFunctionThing_ThingLightAnim(s32 unusedSender, f32 durationSec, f32 c
     if (pThing != 0 && durationSec > 0.0f) {
         f32 r, g, b;
         colorChannelFloat = pStartColorFloats[0] * 255.0f;
-        if (colorChannelFloat < 0.0f) r = 0.0f; else if (colorChannelFloat > 255.0f) r = 255.0f; else r = colorChannelFloat;
+        if (colorChannelFloat < 0.0f) {
+            r = 0.0f;
+        } else if (colorChannelFloat > 255.0f) {
+            r = 255.0f;
+        } else {
+            r = colorChannelFloat;
+        }
         arr.x = r;
 
         colorChannelFloat = pStartColorFloats[1] * 255.0f;
-        if (colorChannelFloat < 0.0f) g = 0.0f; else if (colorChannelFloat > 255.0f) g = 255.0f; else g = colorChannelFloat;
+        if (colorChannelFloat < 0.0f) {
+            g = 0.0f;
+        } else if (colorChannelFloat > 255.0f) {
+            g = 255.0f;
+        } else {
+            g = colorChannelFloat;
+        }
         arr.y = g;
 
         colorChannelFloat = pStartColorFloats[2] * 255.0f;
-        if (colorChannelFloat < 0.0f) b = 0.0f; else if (colorChannelFloat > 255.0f) b = 255.0f; else b = colorChannelFloat;
+        if (colorChannelFloat < 0.0f) {
+            b = 0.0f;
+        } else if (colorChannelFloat > 255.0f) {
+            b = 255.0f;
+        } else {
+            b = colorChannelFloat;
+        }
         arr.z = b;
         arr.w = colorVecW;
 
@@ -673,7 +701,9 @@ s32 sithCogFunctionThing_GetActorWeapon(s32 unusedArg0, void *actorPtr) {
         u8 t = ((SithThing *)actorPtr)->type;
         if ((t == 2) | (t == 0xA)) {
             actor14eWord = ((SithThing *)actorPtr)->slotId;
-            if (actor14eWord != 0) return actor14eWord - 1;
+            if (actor14eWord != 0) {
+                return actor14eWord - 1;
+            }
         }
     }
     return -1;
@@ -984,7 +1014,9 @@ f32 sithCogFunctionThing_GetThingMinHeadPitch(s32 unusedArg0, void *actorPtrWord
 s32 sithCogFunctionThing_GetThingModel(s32 unusedArg0, SithThing *thingPtr) {
     if (thingPtr != NULL) {
         if ((thingPtr->aux90U.aux90 & 7) == 1) {
-            if (F5_PTR(void, thingPtr->aux88U.aux88p) == NULL) return -1;
+            if (F5_PTR(void, thingPtr->aux88U.aux88p) == NULL) {
+                return -1;
+            }
             return F5_PTR(u16, thingPtr->aux88U.aux88p)[0xA] >> 7;
         }
     }
@@ -1061,8 +1093,12 @@ s32 sithCogFunctionThing_GetThingPos(s32 unusedArg0, s32 thing_ptr_value) {
     s32 check = thing_ptr_value;
     s32 zero = 0;
     if (check != zero) {
-        if (check) return thing_ptr_value + 0x70;
-        else return thing_ptr_value + 0x70;
+        if (check) {
+            return thing_ptr_value + 0x70;
+        }
+        else {
+            return thing_ptr_value + 0x70;
+        }
     }
     return (s32)(&def_plane_org_x);
 }
@@ -1453,7 +1489,7 @@ s32 sithCogFunctionThing_PlayKeyEx(s32 followerRec, u8 linkFlag, s32 trackArg2, 
         puppetSub = F5_PTR(void, F5_PTR(SithThing, ownerThing)->puppetEntriesU.puppetEntries);
         if ((puppetSub != NULL) && (trackKey != 0)) {
             slot_scale_stage_cell = 0.0f;
-            slotIndex = sithPuppet_PlayKey(puppetSub, F5_PTR(void, trackKey), trackArg4, trackArg3, trackArg2, 0);
+            slotIndex = sithPuppet_PlayKey(puppetSub, F5_PTR(void, trackKey), trackArg4, trackArg3, trackArg2, (void *)0);
             if (slotIndex >= 0) {
                 if (F5_PTR(SithThing, ownerThing)->state_5 == SITH_MT_PATH) {
                     if (F5_PTR(SithThing, ownerThing)->motionFlags != 0) {
@@ -1490,9 +1526,11 @@ s32 sithCogFunctionThing_PlayMode(FollowerRec *follower_rec, u8 follow_flag, s32
         }
 
         if (follow_flag != 0 && spawn_res >= 0) {
-            s32 slotByteOffset = spawn_res * 100; u8 *slotBase;
+            s32 slotByteOffset = spawn_res * 100;
+            u8 *slotBase;
             follower_rec->slot_kind_5 = 5;
-            slotBase = (u8 *)F5_PTR(SithPuppetAnimTrack, owner_rec_p->slots); F5_PTR_STORE(&follower_rec->slot_cell_ptr, void, &slotBase[slotByteOffset + 4]);
+            slotBase = (u8 *)F5_PTR(SithPuppetAnimTrack, owner_rec_p->slots);
+            F5_PTR_STORE(&follower_rec->slot_cell_ptr, void, &slotBase[slotByteOffset + 4]);
             follower_rec->track_data_ptr = *(u32 *)&(slotBase + slotByteOffset)[0x60];
         }
 
@@ -1565,7 +1603,9 @@ void sithCogFunctionThing_Rotate(s32 unusedArg0, f32 speedScale, u32 axisIndex, 
                 insertPos.y = (f32)((SithThingAuxPosS16 *)insertRecPtr)->insert_pos_y * F5_INV_FX8_F;
                 insertPos.z = (f32)((SithThingAuxPosS16 *)insertRecPtr)->insert_pos_z * F5_INV_FX8_F;
             } else {
-                insertPos.z = 0.0f; insertPos.y = 0.0f; insertPos.x = 0.0f;
+                insertPos.z = 0.0f;
+                insertPos.y = 0.0f;
+                insertPos.x = 0.0f;
             }
             math_scalar_util_5((void *)&((SithThing *)actorPtr)->orient, &insertPos, &insertPos);
             relPos.x = ((SithThing *)actorPtr)->pos.x - insertPos.x;
@@ -1573,13 +1613,19 @@ void sithCogFunctionThing_Rotate(s32 unusedArg0, f32 speedScale, u32 axisIndex, 
             relPos.z = ((SithThing *)actorPtr)->pos.z - insertPos.z;
             switch (axisIndex) {
                 case SITH_ROTATE_AXIS_PITCH:
-                    axisVec.y = 0.0f; axisVec.z = 0.0f; axisVec.x = -axisAmount;
+                    axisVec.y = 0.0f;
+                    axisVec.z = 0.0f;
+                    axisVec.x = -axisAmount;
                     break;
                 case SITH_ROTATE_AXIS_YAW:
-                    axisVec.x = 0.0f; axisVec.z = 0.0f; axisVec.y = -axisAmount;
+                    axisVec.x = 0.0f;
+                    axisVec.z = 0.0f;
+                    axisVec.y = -axisAmount;
                     break;
                 case SITH_ROTATE_AXIS_ROLL:
-                    axisVec.x = 0.0f; axisVec.y = 0.0f; axisVec.z = -axisAmount;
+                    axisVec.x = 0.0f;
+                    axisVec.y = 0.0f;
+                    axisVec.z = -axisAmount;
                     break;
             }
             sithPathMove_StartMoveToPos(actorPtr, &relPos, &axisVec, speedScale);

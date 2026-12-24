@@ -36,7 +36,9 @@ void heap_tertiary_region_lazy_build(void)
     base = vi_free_slot_wait_value();
     if (((((ModeCfg *)mode_starter_fptr_pp)->mode_flags & 0x200) != 0) || ((descs[0].size = fb0_base_w.pool_end - (descs[0].start = base + coldtbl_wh_frame_size_bytes())) == 0))
     {
-      do { heap_region_build_and_reserve_descs((F5Ptr32 *)&heap_region_tertiary_pp, 0, 0, base, base + coldtbl_wh_frame_size_bytes(), 1); } while (0);
+      do {
+          heap_region_build_and_reserve_descs((F5Ptr32 *)&heap_region_tertiary_pp, 0, 0, base, base + coldtbl_wh_frame_size_bytes(), 1);
+      } while (0);
     }
     else
     {
@@ -145,7 +147,7 @@ void heap_free(void *ptr) {
         if (!heap_free_region((HeapBlockHdr *)heap_head_cell_p, target)) {
             if (g_heap_region_secondary_head == 0 || !heap_free_region((HeapBlockHdr *)g_heap_region_secondary_head, target)) {
                 if (heap_region_tertiary_pp != 0) {
-                    heap_free_region( (HeapBlockHdr *)heap_region_tertiary_pp, target);
+                    heap_free_region((HeapBlockHdr *)heap_region_tertiary_pp, target);
                 }
             }
         }
@@ -218,10 +220,10 @@ static __inline__ void heap_inline_desc_init(F5Ptr32 *head_pp, u32 descCountWord
 void heap_region_init_reserve_desc_blocks(u32 descCountWord, HeapPinEntry *pPinEntries, HeapBlockHdr *pHeapRegionStart, HeapBlockHdr *pHeapRegionEnd) {
     u8 e_slot;
     (void)&e_slot;
-    heap_desc_array_p.entries =(u32)( pPinEntries);
+    heap_desc_array_p.entries = (u32)(pPinEntries);
     heap_desc_array_p.count = descCountWord;
-    heap_desc_array_p.start =(u32)( pHeapRegionStart);
-    heap_desc_array_p.end =(u32)( pHeapRegionEnd);
+    heap_desc_array_p.start = (u32)(pHeapRegionStart);
+    heap_desc_array_p.end = (u32)(pHeapRegionEnd);
     heap_inline_desc_init(&heap_head_cell_p, descCountWord, pPinEntries, pHeapRegionStart, pHeapRegionEnd, 1);
     g_heap_region_secondary_head = 0;
     heap_region_tertiary_pp = 0;
@@ -266,10 +268,10 @@ void heap_region_reinit_and_reserve_descs(u32 descCountWord, HeapPinEntry *pPinE
   u8 e_slot;
   F5Ptr32 *head_pp;
   (void)&e_slot;
-  heap_desc_array_p.entries =(u32)( pPinEntries);
+  heap_desc_array_p.entries = (u32)(pPinEntries);
   heap_desc_array_p.count = descCountWord;
-  heap_desc_array_p.start =(u32)( pHeapStart);
-  heap_desc_array_p.end =(u32)( pHeapEnd);
+  heap_desc_array_p.start = (u32)(pHeapStart);
+  heap_desc_array_p.end = (u32)(pHeapEnd);
   {
     HeapBlockHdr *c1 = (HeapBlockHdr *)heap_head_cell_p;
     while (!(c1->flags & 8))
@@ -539,5 +541,6 @@ void assert_fail_format_copy_and_halt(s32 fileStr, s32 exprStr, s32 lineNum) {
         copyLen = maxCopyLen;
     }
     record_name_field_copy(osAppNMIBuffer, msgBuf, copyLen);
-    while (1) {}
+    while (1) {
+    }
 }

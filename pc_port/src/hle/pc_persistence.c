@@ -299,7 +299,9 @@ const char *pc_persist_pak_path(void)
 
 void pc_persist_default_data_dir(char *buf, unsigned len)
 {
-    if (!buf || !len) return;
+    if (!buf || !len) {
+        return;
+    }
     default_data_dir(buf, len);
 }
 

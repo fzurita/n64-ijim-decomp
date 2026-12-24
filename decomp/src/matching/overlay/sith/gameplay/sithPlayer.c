@@ -80,7 +80,8 @@ void sithPlayer_Update(F5_PTR_CELL(SithThing) *ppPlayer) {
     if (sithPlayer_pendingActionState != -1) {
         switch (sithPlayer_pendingActionState) {
         case SITHWEAPON_IMP1:
-        case SITHWEAPON_IMP4: {
+        case SITHWEAPON_IMP4:
+            {
             f32 f = float_ramp_f + player_damage_ramp_floats[g_engine_game_state] * 160.0f;
             impAppliedFlag = 1;
             sithPlayer_pendingActionState = -1;
@@ -93,7 +94,8 @@ void sithPlayer_Update(F5_PTR_CELL(SithThing) *ppPlayer) {
         }
         case SITHWEAPON_IMP2:
         case SITHWEAPON_IMP3:
-        case SITHWEAPON_IMP5: {
+        case SITHWEAPON_IMP5:
+            {
             f32 f = float_ramp_f + frame_dt * player_damage_ramp_floats[g_engine_game_state] * 10.0f;
             impAppliedFlag = 1;
             float_ramp_f = f;

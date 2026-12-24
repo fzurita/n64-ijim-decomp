@@ -344,12 +344,20 @@ static void wb_free(ws_buf_t *b)
 
 static int wb_reserve(ws_buf_t *b, size_t extra)
 {
-    if (b->err) return 0;
-    if (b->len + extra <= b->cap) return 1;
+    if (b->err) {
+        return 0;
+    }
+    if (b->len + extra <= b->cap) {
+        return 1;
+    }
     size_t ncap = b->cap ? b->cap * 2 : 65536;
-    while (ncap < b->len + extra) ncap *= 2;
+    while (ncap < b->len + extra)
+        ncap *= 2;
     uint8_t *nd = (uint8_t *)realloc(b->data, ncap);
-    if (!nd) { b->err = 1; return 0; }
+    if (!nd) {
+        b->err = 1;
+        return 0;
+    }
     b->data = nd;
     b->cap = ncap;
     return 1;
@@ -357,18 +365,34 @@ static int wb_reserve(ws_buf_t *b, size_t extra)
 
 static void wb_bytes(ws_buf_t *b, const void *src, size_t n)
 {
-    if (n == 0 || !wb_reserve(b, n)) return;
+    if (n == 0 || !wb_reserve(b, n)) {
+        return;
+    }
     memcpy(b->data + b->len, src, n);
     b->len += n;
 }
 
-static void wb_u8(ws_buf_t *b, uint8_t v)   { wb_bytes(b, &v, 1); }
-static void wb_s8(ws_buf_t *b, int8_t v)    { wb_bytes(b, &v, 1); }
-static void wb_u16(ws_buf_t *b, uint16_t v) { wb_bytes(b, &v, 2); }
-static void wb_s16(ws_buf_t *b, int16_t v)  { wb_bytes(b, &v, 2); }
-static void wb_u32(ws_buf_t *b, uint32_t v) { wb_bytes(b, &v, 4); }
-static void wb_s32(ws_buf_t *b, int32_t v)  { wb_bytes(b, &v, 4); }
-static void wb_f32(ws_buf_t *b, float v)    { wb_bytes(b, &v, 4); }
+static void wb_u8(ws_buf_t *b, uint8_t v)   {
+    wb_bytes(b, &v, 1);
+}
+static void wb_s8(ws_buf_t *b, int8_t v)    {
+    wb_bytes(b, &v, 1);
+}
+static void wb_u16(ws_buf_t *b, uint16_t v) {
+    wb_bytes(b, &v, 2);
+}
+static void wb_s16(ws_buf_t *b, int16_t v)  {
+    wb_bytes(b, &v, 2);
+}
+static void wb_u32(ws_buf_t *b, uint32_t v) {
+    wb_bytes(b, &v, 4);
+}
+static void wb_s32(ws_buf_t *b, int32_t v)  {
+    wb_bytes(b, &v, 4);
+}
+static void wb_f32(ws_buf_t *b, float v)    {
+    wb_bytes(b, &v, 4);
+}
 
 static size_t wb_begin_chunk(ws_buf_t *b, const char tag[4], uint32_t ver)
 {
@@ -381,7 +405,9 @@ static size_t wb_begin_chunk(ws_buf_t *b, const char tag[4], uint32_t ver)
 
 static void wb_end_chunk(ws_buf_t *b, size_t len_off)
 {
-    if (b->err) return;
+    if (b->err) {
+        return;
+    }
     uint32_t chunk_len = (uint32_t)(b->len - (len_off + 4));
     memcpy(b->data + len_off, &chunk_len, 4);
 }
@@ -403,19 +429,52 @@ static void wr_init(ws_rd_t *r, const uint8_t *data, size_t len)
 
 static int wr_bytes(ws_rd_t *r, void *dst, size_t n)
 {
-    if (r->err || r->pos + n > r->len) { r->err = 1; return 0; }
-    if (n > 0) memcpy(dst, r->data + r->pos, n);
+    if (r->err || r->pos + n > r->len) {
+        r->err = 1;
+        return 0;
+    }
+    if (n > 0) {
+        memcpy(dst, r->data + r->pos, n);
+    }
     r->pos += n;
     return 1;
 }
 
-static uint8_t  wr_u8(ws_rd_t *r)  { uint8_t v = 0;  wr_bytes(r, &v, 1); return v; }
-static int8_t   wr_s8(ws_rd_t *r)  { int8_t v = 0;   wr_bytes(r, &v, 1); return v; }
-static uint16_t wr_u16(ws_rd_t *r) { uint16_t v = 0; wr_bytes(r, &v, 2); return v; }
-static int16_t  wr_s16(ws_rd_t *r) { int16_t v = 0;  wr_bytes(r, &v, 2); return v; }
-static uint32_t wr_u32(ws_rd_t *r) { uint32_t v = 0; wr_bytes(r, &v, 4); return v; }
-static int32_t  wr_s32(ws_rd_t *r) { int32_t v = 0;  wr_bytes(r, &v, 4); return v; }
-static float    wr_f32(ws_rd_t *r) { float v = 0.0f; wr_bytes(r, &v, 4); return v; }
+static uint8_t  wr_u8(ws_rd_t *r)  {
+    uint8_t v = 0;
+    wr_bytes(r, &v, 1);
+    return v;
+}
+static int8_t   wr_s8(ws_rd_t *r)  {
+    int8_t v = 0;
+    wr_bytes(r, &v, 1);
+    return v;
+}
+static uint16_t wr_u16(ws_rd_t *r) {
+    uint16_t v = 0;
+    wr_bytes(r, &v, 2);
+    return v;
+}
+static int16_t  wr_s16(ws_rd_t *r) {
+    int16_t v = 0;
+    wr_bytes(r, &v, 2);
+    return v;
+}
+static uint32_t wr_u32(ws_rd_t *r) {
+    uint32_t v = 0;
+    wr_bytes(r, &v, 4);
+    return v;
+}
+static int32_t  wr_s32(ws_rd_t *r) {
+    int32_t v = 0;
+    wr_bytes(r, &v, 4);
+    return v;
+}
+static float    wr_f32(ws_rd_t *r) {
+    float v = 0.0f;
+    wr_bytes(r, &v, 4);
+    return v;
+}
 
 /* =========================================================================
  * Semantic Guest-Pointer <-> Stable-ID Converters
@@ -424,10 +483,16 @@ static float    wr_f32(ws_rd_t *r) { float v = 0.0f; wr_bytes(r, &v, 4); return 
 static int32_t ptr_to_thing_idx(u32 p)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (!p || !w || !w->things) return -1;
-    if (p < w->things) return -1;
+    if (!p || !w || !w->things) {
+        return -1;
+    }
+    if (p < w->things) {
+        return -1;
+    }
     u32 diff = p - w->things;
-    if ((diff % sizeof(SithThing)) != 0) return -1;
+    if ((diff % sizeof(SithThing)) != 0) {
+        return -1;
+    }
     u32 idx = diff / sizeof(SithThing);
     return (idx < w->thing_count) ? (int32_t)idx : -1;
 }
@@ -435,16 +500,22 @@ static int32_t ptr_to_thing_idx(u32 p)
 static u32 thing_idx_to_ptr(int32_t idx)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (idx < 0 || !w || !w->things || (u32)idx >= w->thing_count) return 0;
+    if (idx < 0 || !w || !w->things || (u32)idx >= w->thing_count) {
+        return 0;
+    }
     return w->things + (u32)idx * (u32)sizeof(SithThing);
 }
 
 static int32_t ptr_to_sector_idx(u32 p)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (!p || !w || !w->cells || p < w->cells) return -1;
+    if (!p || !w || !w->cells || p < w->cells) {
+        return -1;
+    }
     u32 diff = p - w->cells;
-    if ((diff & 0x3Fu) != 0) return -1;
+    if ((diff & 0x3Fu) != 0) {
+        return -1;
+    }
     u32 idx = diff >> 6;
     return (idx < w->cell_count) ? (int32_t)idx : -1;
 }
@@ -452,16 +523,22 @@ static int32_t ptr_to_sector_idx(u32 p)
 static u32 sector_idx_to_ptr(int32_t idx)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (idx < 0 || !w || !w->cells || (u32)idx >= w->cell_count) return 0;
+    if (idx < 0 || !w || !w->cells || (u32)idx >= w->cell_count) {
+        return 0;
+    }
     return w->cells + ((u32)idx << 6);
 }
 
 static int32_t ptr_to_surface_idx(u32 p)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (!p || !w || !w->head_base || p < w->head_base) return -1;
+    if (!p || !w || !w->head_base || p < w->head_base) {
+        return -1;
+    }
     u32 diff = p - w->head_base;
-    if ((diff & 7u) != 0) return -1;
+    if ((diff & 7u) != 0) {
+        return -1;
+    }
     u32 idx = diff >> 3;
     return (idx < w->count_u16) ? (int32_t)idx : -1;
 }
@@ -469,14 +546,18 @@ static int32_t ptr_to_surface_idx(u32 p)
 static u32 surface_idx_to_ptr(int32_t idx)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (idx < 0 || !w || !w->head_base || (u32)idx >= w->count_u16) return 0;
+    if (idx < 0 || !w || !w->head_base || (u32)idx >= w->count_u16) {
+        return 0;
+    }
     return w->head_base + ((u32)idx << 3);
 }
 
 static int32_t ptr_to_cog_idx(u32 p)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (!p || !w || !w->cog_nodes || !w->cog_offsets) return -1;
+    if (!p || !w || !w->cog_nodes || !w->cog_offsets) {
+        return -1;
+    }
     const u16 *offs = (const u16 *)(uintptr_t)w->cog_offsets;
     for (u32 i = 0; i < w->cog_count; i++) {
         if (w->cog_nodes + (u32)offs[i] == p)
@@ -488,7 +569,9 @@ static int32_t ptr_to_cog_idx(u32 p)
 static u32 cog_idx_to_ptr(int32_t idx)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (idx < 0 || !w || !w->cog_nodes || !w->cog_offsets || (u32)idx >= w->cog_count) return 0;
+    if (idx < 0 || !w || !w->cog_nodes || !w->cog_offsets || (u32)idx >= w->cog_count) {
+        return 0;
+    }
     const u16 *offs = (const u16 *)(uintptr_t)w->cog_offsets;
     return w->cog_nodes + (u32)offs[idx];
 }
@@ -496,9 +579,13 @@ static u32 cog_idx_to_ptr(int32_t idx)
 static int32_t ptr_to_ktrk_idx(u32 p)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (!p || !w || !w->puppet_tracks || p < w->puppet_tracks) return -1;
+    if (!p || !w || !w->puppet_tracks || p < w->puppet_tracks) {
+        return -1;
+    }
     u32 diff = p - w->puppet_tracks;
-    if ((diff % 0x38u) != 0) return -1;
+    if ((diff % 0x38u) != 0) {
+        return -1;
+    }
     u32 idx = diff / 0x38u;
     return (idx < w->wrld_count_1a) ? (int32_t)idx : -1;
 }
@@ -506,16 +593,22 @@ static int32_t ptr_to_ktrk_idx(u32 p)
 static u32 ktrk_idx_to_ptr(int32_t idx)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (idx < 0 || !w || !w->puppet_tracks || (u32)idx >= w->wrld_count_1a) return 0;
+    if (idx < 0 || !w || !w->puppet_tracks || (u32)idx >= w->wrld_count_1a) {
+        return 0;
+    }
     return w->puppet_tracks + (u32)idx * 0x38u;
 }
 
 static int32_t ptr_to_model_idx(u32 p)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (!p || !w || !w->mesh_mgr) return -1;
+    if (!p || !w || !w->mesh_mgr) {
+        return -1;
+    }
     WorldMeshMgr *mgr = (WorldMeshMgr *)(uintptr_t)w->mesh_mgr;
-    if (!mgr->base || !mgr->indices) return -1;
+    if (!mgr->base || !mgr->indices) {
+        return -1;
+    }
     const u16 *idxs = (const u16 *)(uintptr_t)mgr->indices;
     for (u32 i = 0; i < w->mesh_idx_count; i++) {
         if (mgr->base + (u32)idxs[i] == p)
@@ -527,9 +620,13 @@ static int32_t ptr_to_model_idx(u32 p)
 static u32 model_idx_to_ptr(int32_t idx)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (idx < 0 || !w || !w->mesh_mgr || (u32)idx >= w->mesh_idx_count) return 0;
+    if (idx < 0 || !w || !w->mesh_mgr || (u32)idx >= w->mesh_idx_count) {
+        return 0;
+    }
     WorldMeshMgr *mgr = (WorldMeshMgr *)(uintptr_t)w->mesh_mgr;
-    if (!mgr->base || !mgr->indices) return 0;
+    if (!mgr->base || !mgr->indices) {
+        return 0;
+    }
     const u16 *idxs = (const u16 *)(uintptr_t)mgr->indices;
     return mgr->base + (u32)idxs[idx];
 }
@@ -537,9 +634,13 @@ static u32 model_idx_to_ptr(int32_t idx)
 static int32_t ptr_to_sprite_idx(u32 p)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (!p || !w || !w->rec1c_base || p < w->rec1c_base) return -1;
+    if (!p || !w || !w->rec1c_base || p < w->rec1c_base) {
+        return -1;
+    }
     u32 diff = p - w->rec1c_base;
-    if ((diff % 0x1Cu) != 0) return -1;
+    if ((diff % 0x1Cu) != 0) {
+        return -1;
+    }
     u32 idx = diff / 0x1Cu;
     return (idx < w->sprite_count) ? (int32_t)idx : -1;
 }
@@ -547,16 +648,22 @@ static int32_t ptr_to_sprite_idx(u32 p)
 static u32 sprite_idx_to_ptr(int32_t idx)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (idx < 0 || !w || !w->rec1c_base || (u32)idx >= w->sprite_count) return 0;
+    if (idx < 0 || !w || !w->rec1c_base || (u32)idx >= w->sprite_count) {
+        return 0;
+    }
     return w->rec1c_base + (u32)idx * 0x1Cu;
 }
 
 static int32_t ptr_to_aiclass_idx(u32 p)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (!p || !w || !w->subd30_recs || p < w->subd30_recs) return -1;
+    if (!p || !w || !w->subd30_recs || p < w->subd30_recs) {
+        return -1;
+    }
     u32 diff = p - w->subd30_recs;
-    if ((diff % 0xD30u) != 0) return -1;
+    if ((diff % 0xD30u) != 0) {
+        return -1;
+    }
     u32 idx = diff / 0xD30u;
     return (idx < w->subd30_count) ? (int32_t)idx : -1;
 }
@@ -564,16 +671,22 @@ static int32_t ptr_to_aiclass_idx(u32 p)
 static u32 aiclass_idx_to_ptr(int32_t idx)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (idx < 0 || !w || !w->subd30_recs || (u32)idx >= w->subd30_count) return 0;
+    if (idx < 0 || !w || !w->subd30_recs || (u32)idx >= w->subd30_count) {
+        return 0;
+    }
     return w->subd30_recs + (u32)idx * 0xD30u;
 }
 
 static int32_t ptr_to_animtable_idx(u32 p)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (!p || !w || !w->sub23_recs || p < w->sub23_recs) return -1;
+    if (!p || !w || !w->sub23_recs || p < w->sub23_recs) {
+        return -1;
+    }
     u32 diff = p - w->sub23_recs;
-    if ((diff % 0x23u) != 0) return -1;
+    if ((diff % 0x23u) != 0) {
+        return -1;
+    }
     u32 idx = diff / 0x23u;
     return (idx < w->sub23_count) ? (int32_t)idx : -1;
 }
@@ -581,16 +694,22 @@ static int32_t ptr_to_animtable_idx(u32 p)
 static u32 animtable_idx_to_ptr(int32_t idx)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (idx < 0 || !w || !w->sub23_recs || (u32)idx >= w->sub23_count) return 0;
+    if (idx < 0 || !w || !w->sub23_recs || (u32)idx >= w->sub23_count) {
+        return 0;
+    }
     return w->sub23_recs + (u32)idx * 0x23u;
 }
 
 static int32_t ptr_to_soundclass_idx(u32 p)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (!p || !w || !w->sub11c_recs || p < w->sub11c_recs) return -1;
+    if (!p || !w || !w->sub11c_recs || p < w->sub11c_recs) {
+        return -1;
+    }
     u32 diff = p - w->sub11c_recs;
-    if ((diff % 0x11Cu) != 0) return -1;
+    if ((diff % 0x11Cu) != 0) {
+        return -1;
+    }
     u32 idx = diff / 0x11Cu;
     return (idx < w->sub11c_count) ? (int32_t)idx : -1;
 }
@@ -598,32 +717,44 @@ static int32_t ptr_to_soundclass_idx(u32 p)
 static u32 soundclass_idx_to_ptr(int32_t idx)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (idx < 0 || !w || !w->sub11c_recs || (u32)idx >= w->sub11c_count) return 0;
+    if (idx < 0 || !w || !w->sub11c_recs || (u32)idx >= w->sub11c_count) {
+        return 0;
+    }
     return w->sub11c_recs + (u32)idx * 0x11Cu;
 }
 
 static int32_t ptr_to_path_rec_idx(u32 p)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (!p || !w || !w->path_recs || p < w->path_recs) return -1;
+    if (!p || !w || !w->path_recs || p < w->path_recs) {
+        return -1;
+    }
     u32 diff = p - w->path_recs;
-    if ((diff % 0x18u) != 0) return -1;
+    if ((diff % 0x18u) != 0) {
+        return -1;
+    }
     return (int32_t)(diff / 0x18u);
 }
 
 static u32 path_rec_idx_to_ptr(int32_t idx)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (idx < 0 || !w || !w->path_recs) return 0;
+    if (idx < 0 || !w || !w->path_recs) {
+        return 0;
+    }
     return w->path_recs + (u32)idx * 0x18u;
 }
 
 static int32_t ptr_to_aiframe_idx(u32 p)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (!p || !w || !w->flags_s32 || p < w->flags_s32) return -1;
+    if (!p || !w || !w->flags_s32 || p < w->flags_s32) {
+        return -1;
+    }
     u32 diff = p - w->flags_s32;
-    if ((diff % 0x0Cu) != 0) return -1;
+    if ((diff % 0x0Cu) != 0) {
+        return -1;
+    }
     u32 idx = diff / 0x0Cu;
     return (idx < w->aimf_count) ? (int32_t)idx : -1;
 }
@@ -631,39 +762,53 @@ static int32_t ptr_to_aiframe_idx(u32 p)
 static u32 aiframe_idx_to_ptr(int32_t idx)
 {
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (idx < 0 || !w || !w->flags_s32 || (u32)idx >= w->aimf_count) return 0;
+    if (idx < 0 || !w || !w->flags_s32 || (u32)idx >= w->aimf_count) {
+        return 0;
+    }
     return w->flags_s32 + (u32)idx * 0x0Cu;
 }
 
 static int32_t ptr_to_cam_slot_idx(u32 p)
 {
     u32 base = (u32)(uintptr_t)&camera_control_slot_table[0];
-    if (!p || p < base) return -1;
+    if (!p || p < base) {
+        return -1;
+    }
     u32 diff = p - base;
-    if ((diff % (u32)sizeof(SithCameraCtrlSlot)) != 0) return -1;
+    if ((diff % (u32)sizeof(SithCameraCtrlSlot)) != 0) {
+        return -1;
+    }
     u32 idx = diff / (u32)sizeof(SithCameraCtrlSlot);
     return (idx < 8u) ? (int32_t)idx : -1;
 }
 
 static u32 cam_slot_idx_to_ptr(int32_t idx)
 {
-    if (idx < 0 || idx >= 8) return 0;
+    if (idx < 0 || idx >= 8) {
+        return 0;
+    }
     return (u32)(uintptr_t)&camera_control_slot_table[idx];
 }
 
 static int32_t ptr_to_anim_slot_idx(u32 p)
 {
     u32 base = (u32)(uintptr_t)&sithAnimate_aAnims[0];
-    if (!p || p < base) return -1;
+    if (!p || p < base) {
+        return -1;
+    }
     u32 diff = p - base;
-    if ((diff % (u32)sizeof(SithActiveAnimEntry)) != 0) return -1;
+    if ((diff % (u32)sizeof(SithActiveAnimEntry)) != 0) {
+        return -1;
+    }
     u32 idx = diff / (u32)sizeof(SithActiveAnimEntry);
     return (idx < 48u) ? (int32_t)idx : -1;
 }
 
 static u32 anim_slot_idx_to_ptr(int32_t idx)
 {
-    if (idx < 0 || idx >= 48) return 0;
+    if (idx < 0 || idx >= 48) {
+        return 0;
+    }
     return (u32)(uintptr_t)&sithAnimate_aAnims[idx];
 }
 
@@ -672,7 +817,9 @@ static void ptr_to_puppet_track_id(u32 p, int32_t *out_thing_idx, int8_t *out_tr
     *out_thing_idx = -1;
     *out_track_idx = -1;
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
-    if (!p || !w || !w->things) return;
+    if (!p || !w || !w->things) {
+        return;
+    }
     SithThing *things = (SithThing *)(uintptr_t)w->things;
     for (u32 i = 0; i < w->thing_count; i++) {
         if (things[i].type == 0 || things[i].puppetEntriesU.puppetEntries == 0)
@@ -692,11 +839,17 @@ static void ptr_to_puppet_track_id(u32 p, int32_t *out_thing_idx, int8_t *out_tr
 
 static u32 puppet_track_id_to_ptr(int32_t thing_idx, int8_t track_idx)
 {
-    if (thing_idx < 0 || track_idx < 0 || track_idx >= 4) return 0;
+    if (thing_idx < 0 || track_idx < 0 || track_idx >= 4) {
+        return 0;
+    }
     u32 tp = thing_idx_to_ptr(thing_idx);
-    if (!tp) return 0;
+    if (!tp) {
+        return 0;
+    }
     SithThing *t = (SithThing *)(uintptr_t)tp;
-    if (!t->puppetEntriesU.puppetEntries) return 0;
+    if (!t->puppetEntriesU.puppetEntries) {
+        return 0;
+    }
     return t->puppetEntriesU.puppetEntries
          + (u32)offsetof(RdPuppet, tracks[0])
          + (u32)track_idx * (u32)sizeof(RdPuppetTrack);
@@ -733,14 +886,30 @@ typedef enum WsCogWaitStatus {
 
 static uint8_t puppet_cb_to_enum(u32 fn_va)
 {
-    if (fn_va == 0) return WS_PUPPET_CB_NONE;
-    if (fn_va == (u32)(uintptr_t)&sithPuppet_DefaultCallback)          return WS_PUPPET_CB_DEFAULT;
-    if (fn_va == (u32)(uintptr_t)&sithPuppet_PlayIdleMode)             return WS_PUPPET_CB_PLAY_IDLE;
-    if (fn_va == (u32)(uintptr_t)&sithPlayerControls_PuppetCallback)   return WS_PUPPET_CB_PLAYER_CTRL;
-    if (fn_va == (u32)(uintptr_t)&sithVehicleControls_PuppetCallback)  return WS_PUPPET_CB_VEHICLE_CTRL;
-    if (fn_va == (u32)(uintptr_t)&sithAIMove_PuppetCallback)           return WS_PUPPET_CB_AI_MOVE;
-    if (fn_va == (u32)(uintptr_t)&sithWhip_WhipClimbPuppetCallback)    return WS_PUPPET_CB_WHIP_CLIMB;
-    if (fn_va == (u32)(uintptr_t)&sithWhip_ClimbDismountPuppetCallback) return WS_PUPPET_CB_CLIMB_DISMOUNT;
+    if (fn_va == 0) {
+        return WS_PUPPET_CB_NONE;
+    }
+    if (fn_va == (u32)(uintptr_t)&sithPuppet_DefaultCallback) {
+        return WS_PUPPET_CB_DEFAULT;
+    }
+    if (fn_va == (u32)(uintptr_t)&sithPuppet_PlayIdleMode) {
+        return WS_PUPPET_CB_PLAY_IDLE;
+    }
+    if (fn_va == (u32)(uintptr_t)&sithPlayerControls_PuppetCallback) {
+        return WS_PUPPET_CB_PLAYER_CTRL;
+    }
+    if (fn_va == (u32)(uintptr_t)&sithVehicleControls_PuppetCallback) {
+        return WS_PUPPET_CB_VEHICLE_CTRL;
+    }
+    if (fn_va == (u32)(uintptr_t)&sithAIMove_PuppetCallback) {
+        return WS_PUPPET_CB_AI_MOVE;
+    }
+    if (fn_va == (u32)(uintptr_t)&sithWhip_WhipClimbPuppetCallback) {
+        return WS_PUPPET_CB_WHIP_CLIMB;
+    }
+    if (fn_va == (u32)(uintptr_t)&sithWhip_ClimbDismountPuppetCallback) {
+        return WS_PUPPET_CB_CLIMB_DISMOUNT;
+    }
     fprintf(stderr, "[pc_worldsnap] WARN: unknown puppet done_callback 0x%08x\n", fn_va);
     return WS_PUPPET_CB_NONE;
 }
@@ -748,14 +917,22 @@ static uint8_t puppet_cb_to_enum(u32 fn_va)
 static u32 puppet_enum_to_cb(uint8_t id)
 {
     switch ((WsPuppetCbId)id) {
-        case WS_PUPPET_CB_DEFAULT:        return (u32)(uintptr_t)&sithPuppet_DefaultCallback;
-        case WS_PUPPET_CB_PLAY_IDLE:      return (u32)(uintptr_t)&sithPuppet_PlayIdleMode;
-        case WS_PUPPET_CB_PLAYER_CTRL:    return (u32)(uintptr_t)&sithPlayerControls_PuppetCallback;
-        case WS_PUPPET_CB_VEHICLE_CTRL:   return (u32)(uintptr_t)&sithVehicleControls_PuppetCallback;
-        case WS_PUPPET_CB_AI_MOVE:        return (u32)(uintptr_t)&sithAIMove_PuppetCallback;
-        case WS_PUPPET_CB_WHIP_CLIMB:     return (u32)(uintptr_t)&sithWhip_WhipClimbPuppetCallback;
-        case WS_PUPPET_CB_CLIMB_DISMOUNT: return (u32)(uintptr_t)&sithWhip_ClimbDismountPuppetCallback;
-        default:                          return 0;
+        case WS_PUPPET_CB_DEFAULT:
+            return (u32)(uintptr_t)&sithPuppet_DefaultCallback;
+        case WS_PUPPET_CB_PLAY_IDLE:
+            return (u32)(uintptr_t)&sithPuppet_PlayIdleMode;
+        case WS_PUPPET_CB_PLAYER_CTRL:
+            return (u32)(uintptr_t)&sithPlayerControls_PuppetCallback;
+        case WS_PUPPET_CB_VEHICLE_CTRL:
+            return (u32)(uintptr_t)&sithVehicleControls_PuppetCallback;
+        case WS_PUPPET_CB_AI_MOVE:
+            return (u32)(uintptr_t)&sithAIMove_PuppetCallback;
+        case WS_PUPPET_CB_WHIP_CLIMB:
+            return (u32)(uintptr_t)&sithWhip_WhipClimbPuppetCallback;
+        case WS_PUPPET_CB_CLIMB_DISMOUNT:
+            return (u32)(uintptr_t)&sithWhip_ClimbDismountPuppetCallback;
+        default:
+            return 0;
     }
 }
 
@@ -771,7 +948,9 @@ static u32 puppet_enum_to_cb(uint8_t id)
 static uint8_t thing_userblock_kind(const SithThing *t, u32 *out_sz)
 {
     *out_sz = 0;
-    if (!t->pUserBlock) return WS_UB_NONE;
+    if (!t->pUserBlock) {
+        return WS_UB_NONE;
+    }
     if (t->type == SITH_THING_PLAYER) {
         *out_sz = 0x0Cu;
         return WS_UB_SWIM;
@@ -969,7 +1148,9 @@ static void write_chunk_WRLD(ws_buf_t *b)
     if (w->slot_table) {
         const SurfOverrideTable *ov = (const SurfOverrideTable *)(uintptr_t)w->slot_table;
         u32 cnt = ov->count;
-        if (cnt > 64u) cnt = 64u;
+        if (cnt > 64u) {
+            cnt = 64u;
+        }
         wb_u32(b, cnt);
         wb_bytes(b, ov->slots, cnt * sizeof(SurfOverrideSlot));
     } else {
@@ -986,7 +1167,9 @@ static void write_chunk_WRLD(ws_buf_t *b)
             const u8 *port = (const u8 *)(uintptr_t)wp->portals;
             for (u32 s = 0; s < w->cell_count; s++) {
                 u32 walk = secs[s].pairIdx;
-                if (walk == 0xFFFFu) continue;
+                if (walk == 0xFFFFu) {
+                    continue;
+                }
                 for (u32 guard = 0; guard < 256u; guard++) {
                     u32 cell_val = plst[walk];
                     u16 port_idx = (u16)(cell_val & 0xFFFFu);
@@ -997,11 +1180,15 @@ static void write_chunk_WRLD(ws_buf_t *b)
                     wb_u8(b, port_byte0);
                     n_entries++;
                     walk++;
-                    if (cell_val & 0x80000000u) break;
+                    if (cell_val & 0x80000000u) {
+                        break;
+                    }
                 }
             }
         }
-        if (!b->err) memcpy(b->data + cnt_off, &n_entries, 4);
+        if (!b->err) {
+            memcpy(b->data + cnt_off, &n_entries, 4);
+        }
     }
 
     /* 5. WpCtx tint bytes */
@@ -1046,9 +1233,13 @@ static void write_chunk_THNG(ws_buf_t *b, uint16_t *out_live_count)
 
     uint16_t live_cnt = 0;
     for (u32 i = 0; i < w->thing_count; i++) {
-        if (things[i].type != 0) live_cnt++;
+        if (things[i].type != 0) {
+            live_cnt++;
+        }
     }
-    if (out_live_count) *out_live_count = live_cnt;
+    if (out_live_count) {
+        *out_live_count = live_cnt;
+    }
 
     wb_u16(b, w->thing_count);
     wb_u16(b, w->thing_scan_start);
@@ -1057,7 +1248,9 @@ static void write_chunk_THNG(ws_buf_t *b, uint16_t *out_live_count)
 
     for (u32 i = 0; i < w->thing_count; i++) {
         const SithThing *src = &things[i];
-        if (src->type == 0) continue;
+        if (src->type == 0) {
+            continue;
+        }
 
         /* Normalize a copy with all raw guest pointers zeroed so the file
          * contains zero host/heap addresses. */
@@ -1068,7 +1261,9 @@ static void write_chunk_THNG(ws_buf_t *b, uint16_t *out_live_count)
         int32_t parent_idx = ptr_to_thing_idx(src->pParentThing);
         u8 aux_kind = (u8)(src->aux90U.aux90 & 7u);
         int32_t aux88_id = -1;
-        if (aux_kind == 1) aux88_id = ptr_to_model_idx(src->aux88U.aux88p);
+        if (aux_kind == 1) {
+            aux88_id = ptr_to_model_idx(src->aux88U.aux88p);
+        }
         else if (aux_kind == 4) aux88_id = ptr_to_sprite_idx(src->aux88U.aux88p);
 
         int32_t sndclass_idx = ptr_to_soundclass_idx((u32)src->count_s32);
@@ -1148,7 +1343,9 @@ static void write_chunk_THNG(ws_buf_t *b, uint16_t *out_live_count)
         norm.pUserBlock = 0;
         norm.swapEntries = 0;
         norm.pShadowNodes = 0;
-        if (src->controlType == 2) norm.id_s32 = 0;
+        if (src->controlType == 2) {
+            norm.id_s32 = 0;
+        }
         norm.pAIControl = 0;
         norm.mode_code_u8 = 0xFF; /* auto-aim chain rebuilt on load */
 
@@ -1178,7 +1375,9 @@ static void write_chunk_THNG(ws_buf_t *b, uint16_t *out_live_count)
         if (sub_mask & WS_TSUB_PUPPET) {
             uint8_t has_e0 = (src->pSubE0 != 0) ? 1u : 0u;
             wb_u8(b, has_e0);
-            if (has_e0) wb_bytes(b, (const void *)(uintptr_t)src->pSubE0, 0x0Cu);
+            if (has_e0) {
+                wb_bytes(b, (const void *)(uintptr_t)src->pSubE0, 0x0Cu);
+            }
             uint8_t has_pup = (src->puppetEntriesU.puppetEntries != 0) ? 1u : 0u;
             wb_u8(b, has_pup);
             if (has_pup) {
@@ -1228,13 +1427,17 @@ static void write_chunk_SIAI(ws_buf_t *b)
     size_t c = wb_begin_chunk(b, "SIAI", 1u);
     uint16_t active = 0;
     for (int i = 0; i < 150; i++) {
-        if (sithAI_apControlBlocks[i] != 0) active++;
+        if (sithAI_apControlBlocks[i] != 0) {
+            active++;
+        }
     }
     wb_s16(b, sithAI_lastUsedAIIndex);
     wb_u16(b, active);
 
     for (int i = 0; i < 150; i++) {
-        if (sithAI_apControlBlocks[i] == 0) continue;
+        if (sithAI_apControlBlocks[i] == 0) {
+            continue;
+        }
         const SithAIControlBlock *src = (const SithAIControlBlock *)(uintptr_t)sithAI_apControlBlocks[i];
         u8 raw[0x310];
         memcpy(raw, src, 0x310);
@@ -1279,7 +1482,8 @@ static void write_chunk_SIAI(ws_buf_t *b)
         wb_s32(b, flee_idx);
         wb_s32(b, target_idx);
         wb_s32(b, goal_idx);
-        for (int k = 0; k < 4; k++) wb_s32(b, tx_idx[k]);
+        for (int k = 0; k < 4; k++)
+            wb_s32(b, tx_idx[k]);
         wb_u8(b, has_wpnt);
         if (has_wpnt) {
             wb_bytes(b, &wpnt_pos, sizeof(rdVector3));
@@ -1317,13 +1521,17 @@ static void write_chunk_ANIM(ws_buf_t *b)
 
     uint16_t active = 0;
     for (int i = 0; i < 48; i++) {
-        if (sithAnimate_aAnims[i].flags != 0) active++;
+        if (sithAnimate_aAnims[i].flags != 0) {
+            active++;
+        }
     }
     wb_u16(b, active);
 
     for (int i = 0; i < 48; i++) {
         const SithActiveAnimEntry *src = &sithAnimate_aAnims[i];
-        if (src->flags == 0) continue;
+        if (src->flags == 0) {
+            continue;
+        }
         SithActiveAnimEntry norm = *src;
         u32 flg = (u32)src->flags;
         int32_t sub_id = -1, thing_id = -1, prev_surf_id = -1, ctrl_id = -1;
@@ -1420,7 +1628,8 @@ static void encode_cog_wait(u8 status, u32 target, s32 sig,
         case WS_COG_WAIT_THING_11:
             *out_a = ptr_to_thing_idx(target);
             break;
-        case WS_COG_WAIT_PUPPET_TRACK: {
+        case WS_COG_WAIT_PUPPET_TRACK:
+            {
             int32_t tidx = -1;
             int8_t tridx = -1;
             ptr_to_puppet_track_id(target, &tidx, &tridx);
@@ -1447,9 +1656,12 @@ static void decode_cog_wait(u8 *io_status, int32_t a, int32_t b,
         case WS_COG_WAIT_THING_9:
         case WS_COG_WAIT_THING_11:
             *out_target = thing_idx_to_ptr(a);
-            if (*out_target == 0) *io_status = WS_COG_STATUS_RUNNING;
+            if (*out_target == 0) {
+                *io_status = WS_COG_STATUS_RUNNING;
+            }
             break;
-        case WS_COG_WAIT_PUPPET_TRACK: {
+        case WS_COG_WAIT_PUPPET_TRACK:
+            {
             u32 tp = (a >= 0) ? puppet_track_id_to_ptr(a >> 4, (int8_t)(a & 0xF)) : 0;
             u32 kp = ktrk_idx_to_ptr(b);
             if (tp && kp) {
@@ -1497,7 +1709,8 @@ static void write_chunk_COGS(ws_buf_t *b)
 
         /* Convert top-level wait target (+0x08) and target_sig (+0x0C) */
         u8 status = rec[0x05];
-        u32 targ = 0; s32 sig = 0;
+        u32 targ = 0;
+        s32 sig = 0;
         memcpy(&targ, rec + 0x08, 4);
         memcpy(&sig,  rec + 0x0C, 4);
         int32_t wa = 0, wb_val = 0;
@@ -1525,7 +1738,9 @@ static void write_chunk_COGS(ws_buf_t *b)
 
         /* Convert active callstack[0..depth-1] wait targets at +0x40..+0x5F */
         u8 depth = rec[0x10];
-        if (depth > 4) depth = 4;
+        if (depth > 4) {
+            depth = 4;
+        }
         int32_t cs_a[4] = {0, 0, 0, 0};
         for (int f = 0; f < 4; f++) {
             u32 w0 = 0, w1 = 0;
@@ -1546,7 +1761,8 @@ static void write_chunk_COGS(ws_buf_t *b)
         wb_s32(b, wa);
         wb_s32(b, wb_val);
         wb_u8(b, (uint8_t)sval_mode);
-        for (int f = 0; f < 4; f++) wb_s32(b, cs_a[f]);
+        for (int f = 0; f < 4; f++)
+            wb_s32(b, cs_a[f]);
         if (sym_count > 0) {
             wb_bytes(b, rec + 0x60, sym_count);
             wb_bytes(b, (const void *)(uintptr_t)sym_vals_va, (size_t)sym_count * 4u);
@@ -1574,7 +1790,9 @@ static void write_chunk_TIMR(ws_buf_t *b)
         cnt++;
         node = (const TimerRecord *)(uintptr_t)node->next;
     }
-    if (!b->err) memcpy(b->data + cnt_off, &cnt, 2);
+    if (!b->err) {
+        memcpy(b->data + cnt_off, &cnt, 2);
+    }
 
     wb_end_chunk(b, c);
 }
@@ -1588,7 +1806,10 @@ static uint16_t count_treasures_bitmap(const u8 bm[0x16])
     uint16_t total = 0;
     for (int i = 0; i < 0x16; i++) {
         u8 v = bm[i];
-        while (v) { total += (v & 1u); v >>= 1; }
+        while (v) {
+            total += (v & 1u);
+            v >>= 1;
+        }
     }
     return total;
 }
@@ -1599,27 +1820,37 @@ static int worldsnap_capture_to_file(const char *path, char *err_buf, size_t err
     WorldCtx *w = (WorldCtx *)(uintptr_t)world_ptr;
     WpCtx *wp = F5_PTR_GET(wp_ctx_ptr, WpCtx);
     if (!w || !w->things || !wp || !cur_actor_ptr) {
-        if (err_buf) snprintf(err_buf, err_sz, "world not loaded");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "world not loaded");
+        }
         return -1;
     }
     u32 player_va = *F5_PTR_GET(cur_actor_ptr, u32);
     if (!player_va) {
-        if (err_buf) snprintf(err_buf, err_sz, "player not active");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "player not active");
+        }
         return -1;
     }
     if (title_timeout_flag != 0 || cog_level_reset_gate_flag == 0 ||
         sithCog_cutsceneSkipCountdown != -1 || rectsup_gate_f > 0.0f ||
         sithCamera_bCutsceneCamActive != 0 || g_engine_game_state.mode_advance_flag != 0 ||
         scene_entry_timer_f >= 0.0f) {
-        if (err_buf) snprintf(err_buf, err_sz, "cannot save during loading/transition/death");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "cannot save during loading/transition/death");
+        }
         return -1;
     }
     if (sithCamera_bCutsceneDisabled != 0 || sithCamera_bLetterboxActive != 0) {
-        if (err_buf) snprintf(err_buf, err_sz, "cannot save during cutscene");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "cannot save during cutscene");
+        }
         return -1;
     }
     if (scene_mode_progress_latch == SCENE_PAUSE_STATE_ENTERING_MENU) {
-        if (err_buf) snprintf(err_buf, err_sz, "wait for pause menu transition");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "wait for pause menu transition");
+        }
         return -1;
     }
 
@@ -1645,7 +1876,9 @@ static int worldsnap_capture_to_file(const char *path, char *err_buf, size_t err
 
     if (b.err) {
         wb_free(&b);
-        if (err_buf) snprintf(err_buf, err_sz, "out of memory serializing world");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "out of memory serializing world");
+        }
         return -1;
     }
 
@@ -1667,7 +1900,9 @@ static int worldsnap_capture_to_file(const char *path, char *err_buf, size_t err
 
     if (ws_atomic_write(path, b.data, b.len) != 0) {
         wb_free(&b);
-        if (err_buf) snprintf(err_buf, err_sz, "write failed: %s", path);
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "write failed: %s", path);
+        }
         return -1;
     }
 
@@ -1676,7 +1911,9 @@ static int worldsnap_capture_to_file(const char *path, char *err_buf, size_t err
             path, (double)b.len / 1024.0, hdr.level_id, hdr.level_name,
             (double)hdr.game_time_ms / 1000.0, hdr.player_hp, hdr.player_max_hp,
             hdr.active_things);
-    if (out_hdr) *out_hdr = hdr;
+    if (out_hdr) {
+        *out_hdr = hdr;
+    }
     wb_free(&b);
     return 0;
 }
@@ -1700,7 +1937,9 @@ static int read_chunk_TIME(ws_rd_t *r)
 static int read_chunk_GSTA(ws_rd_t *r)
 {
     EngineGameState saved;
-    if (!wr_bytes(r, &saved, sizeof(EngineGameState))) return 0;
+    if (!wr_bytes(r, &saved, sizeof(EngineGameState))) {
+        return 0;
+    }
     /* Preserve current host Expansion Pak flag & pad_ready_flag, restore gameplay fields */
     u8 cur_alt = g_engine_game_state.alt_mode_flag;
     u8 cur_pad_rdy = g_engine_game_state.pad_ready_flag;
@@ -1723,7 +1962,9 @@ static int read_chunk_INVT(ws_rd_t *r)
     uint8_t has_tbl = wr_u8(r);
     if (has_tbl) {
         SithInventorySlotTable tmp;
-        if (!wr_bytes(r, &tmp, sizeof(tmp))) return 0;
+        if (!wr_bytes(r, &tmp, sizeof(tmp))) {
+            return 0;
+        }
         if (slot_state_tbl_ptr)
             memcpy((void *)(uintptr_t)slot_state_tbl_ptr, &tmp, sizeof(tmp));
     }
@@ -1732,7 +1973,9 @@ static int read_chunk_INVT(ws_rd_t *r)
         u8 *base = (u8 *)(uintptr_t)slot_desc_res_ptr;
         for (int i = 0; i < 128; i++) {
             u16 flg = wr_u16(r);
-            if (base) memcpy(base + i * 0x10, &flg, 2);
+            if (base) {
+                memcpy(base + i * 0x10, &flg, 2);
+            }
         }
     }
     return !r->err;
@@ -1744,7 +1987,9 @@ static int read_chunk_PLAY(ws_rd_t *r)
         actor_rec_ptr_arr[i] = thing_idx_to_ptr(wr_s32(r));
     sithPlayer_numPlayers          = wr_u8(r);
     sithPlayer_curActorSlotIdx     = wr_u8(r);
-    if (sithPlayer_curActorSlotIdx >= 24) sithPlayer_curActorSlotIdx = 0;
+    if (sithPlayer_curActorSlotIdx >= 24) {
+        sithPlayer_curActorSlotIdx = 0;
+    }
     F5_PTR_SET(cur_actor_ptr, F5_PTR_CELL(u32), &actor_rec_ptr_arr[sithPlayer_curActorSlotIdx]);
     sithPlayer_bDyingResetPending  = wr_u8(r);
     sithPlayer_bSplashBubblePending = wr_s8(r);
@@ -1819,7 +2064,9 @@ static int read_chunk_WRLD(ws_rd_t *r)
     WpCtx *wp = F5_PTR_GET(wp_ctx_ptr, WpCtx);
 
     u16 n_secs = wr_u16(r);
-    if (n_secs != w->cell_count) return 0;
+    if (n_secs != w->cell_count) {
+        return 0;
+    }
     SithSectorRec *secs = (SithSectorRec *)(uintptr_t)w->cells;
     for (u32 i = 0; i < n_secs; i++) {
         u8 *raw = (u8 *)&secs[i];
@@ -1832,7 +2079,9 @@ static int read_chunk_WRLD(ws_rd_t *r)
     }
 
     u16 n_surfs = wr_u16(r);
-    if (n_surfs != w->count_u16) return 0;
+    if (n_surfs != w->count_u16) {
+        return 0;
+    }
     u8 *surfs = (u8 *)(uintptr_t)w->head_base;
     for (u32 i = 0; i < n_surfs; i++) {
         u32 flg = wr_u32(r);
@@ -1840,7 +2089,9 @@ static int read_chunk_WRLD(ws_rd_t *r)
     }
 
     u32 ov_cnt = wr_u32(r);
-    if (ov_cnt > 64u) return 0;
+    if (ov_cnt > 64u) {
+        return 0;
+    }
     if (w->slot_table) {
         SurfOverrideTable *ov = (SurfOverrideTable *)(uintptr_t)w->slot_table;
         ov->count = ov_cnt;
@@ -1858,27 +2109,41 @@ static int read_chunk_WRLD(ws_rd_t *r)
         u32 bit29 = wr_u32(r);
         u16 pidx = wr_u16(r);
         u8 pbyte = wr_u8(r);
-        if (plst) plst[walk] = (plst[walk] & ~0x20000000u) | (bit29 & 0x20000000u);
-        if (port) port[(u32)pidx * 2u] = pbyte;
+        if (plst) {
+            plst[walk] = (plst[walk] & ~0x20000000u) | (bit29 & 0x20000000u);
+        }
+        if (port) {
+            port[(u32)pidx * 2u] = pbyte;
+        }
     }
 
     u8 tb_r = wr_u8(r), tb_g = wr_u8(r), tb_b = wr_u8(r), tb_a = wr_u8(r);
     u8 t_r  = wr_u8(r), t_g  = wr_u8(r), t_b  = wr_u8(r), t_a  = wr_u8(r);
     if (wp) {
-        wp->tint_base_r = tb_r; wp->tint_base_g = tb_g;
-        wp->tint_base_b = tb_b; wp->tint_base_a = tb_a;
-        wp->tint_r = t_r; wp->tint_g = t_g;
-        wp->tint_b = t_b; wp->tint_a = t_a;
+        wp->tint_base_r = tb_r;
+        wp->tint_base_g = tb_g;
+        wp->tint_base_b = tb_b;
+        wp->tint_base_a = tb_a;
+        wp->tint_r = t_r;
+        wp->tint_g = t_g;
+        wp->tint_b = t_b;
+        wp->tint_a = t_a;
     }
 
     if (wr_u8(r)) {
         u8 tmp[0x34];
-        if (!wr_bytes(r, tmp, 0x34)) return 0;
-        if (w->color_ramp) memcpy((void *)(uintptr_t)w->color_ramp, tmp, 0x34);
+        if (!wr_bytes(r, tmp, 0x34)) {
+            return 0;
+        }
+        if (w->color_ramp) {
+            memcpy((void *)(uintptr_t)w->color_ramp, tmp, 0x34);
+        }
     }
     if (wr_u8(r)) {
         Rs3dScreenTintFlashObj tmp;
-        if (!wr_bytes(r, &tmp, sizeof(tmp))) return 0;
+        if (!wr_bytes(r, &tmp, sizeof(tmp))) {
+            return 0;
+        }
         if (w->screen_tint_state)
             memcpy((void *)(uintptr_t)w->screen_tint_state, &tmp, sizeof(tmp));
     }
@@ -1928,8 +2193,12 @@ static int read_chunk_THNG(ws_rd_t *r)
     for (u16 n = 0; n < live_cnt; n++) {
         u16 idx = wr_u16(r);
         SithThing tmp;
-        if (!wr_bytes(r, &tmp, sizeof(SithThing))) return 0;
-        if (idx >= w->thing_count) return 0;
+        if (!wr_bytes(r, &tmp, sizeof(SithThing))) {
+            return 0;
+        }
+        if (idx >= w->thing_count) {
+            return 0;
+        }
 
         int32_t sector_idx         = wr_s32(r);
         int32_t parent_idx         = wr_s32(r);
@@ -2027,7 +2296,10 @@ static int read_chunk_THNG(ws_rd_t *r)
                         wr_bytes(r, (void *)(uintptr_t)dst->quetz_v1_or_vec3_array_ptr, jbytes);
                     } else {
                         u8 *skip = (u8 *)malloc(jbytes);
-                        if (!skip || !wr_bytes(r, skip, jbytes)) { free(skip); return 0; }
+                        if (!skip || !wr_bytes(r, skip, jbytes)) {
+                            free(skip);
+                            return 0;
+                        }
                         free(skip);
                     }
                 } else {
@@ -2035,7 +2307,10 @@ static int read_chunk_THNG(ws_rd_t *r)
                 }
             } else if (jbytes > 0) {
                 u8 *skip = (u8 *)malloc(jbytes);
-                if (!skip || !wr_bytes(r, skip, jbytes)) { free(skip); return 0; }
+                if (!skip || !wr_bytes(r, skip, jbytes)) {
+                    free(skip);
+                    return 0;
+                }
                 free(skip);
             }
         }
@@ -2043,19 +2318,27 @@ static int read_chunk_THNG(ws_rd_t *r)
             uint8_t has_e0 = wr_u8(r);
             if (has_e0) {
                 void *blk = heap_alloc(0x0Cu, 0);
-                if (!blk) return 0;
+                if (!blk) {
+                    return 0;
+                }
                 dst->pSubE0 = (u32)(uintptr_t)blk;
-                if (!wr_bytes(r, blk, 0x0Cu)) return 0;
+                if (!wr_bytes(r, blk, 0x0Cu)) {
+                    return 0;
+                }
             }
             uint8_t has_pup = wr_u8(r);
             if (has_pup) {
                 sub88_child_block_alloc_link((s32)(u32)(uintptr_t)&dst->aux88U);
                 u8 *pup_raw = (u8 *)(uintptr_t)dst->puppetEntriesU.puppetEntries;
                 RdPuppet *pup = (RdPuppet *)pup_raw;
-                if (!pup) return 0;
+                if (!pup) {
+                    return 0;
+                }
                 pup_raw[0x194] = wr_u8(r);
                 for (int tr = 0; tr < 4; tr++) {
-                    if (!wr_bytes(r, &pup->tracks[tr], sizeof(RdPuppetTrack))) return 0;
+                    if (!wr_bytes(r, &pup->tracks[tr], sizeof(RdPuppetTrack))) {
+                        return 0;
+                    }
                     int32_t kf_idx = wr_s32(r);
                     uint8_t cb_id  = wr_u8(r);
                     u32 kptr = ktrk_idx_to_ptr(kf_idx);
@@ -2072,10 +2355,16 @@ static int read_chunk_THNG(ws_rd_t *r)
             uint8_t ub_kind = wr_u8(r);
             u32 ub_sz = wr_u32(r);
             (void)ub_kind;
-            if (ub_sz > 0x1000u) return 0;
+            if (ub_sz > 0x1000u) {
+                return 0;
+            }
             void *ub = heap_alloc(ub_sz, 0);
-            if (!ub) return 0;
-            if (!wr_bytes(r, ub, ub_sz)) return 0;
+            if (!ub) {
+                return 0;
+            }
+            if (!wr_bytes(r, ub, ub_sz)) {
+                return 0;
+            }
             dst->pUserBlock = (u32)(uintptr_t)ub;
         }
         if (sub_mask & WS_TSUB_SWAPS) {
@@ -2097,8 +2386,12 @@ static int read_chunk_THNG(ws_rd_t *r)
             size_t pbytes = (size_t)nf * 0x18u;
             if (nf > 0) {
                 void *pf = heap_alloc((u32)pbytes, 0);
-                if (!pf) return 0;
-                if (!wr_bytes(r, pf, pbytes)) return 0;
+                if (!pf) {
+                    return 0;
+                }
+                if (!wr_bytes(r, pf, pbytes)) {
+                    return 0;
+                }
                 dst->flags3U.flags3 = (u32)(uintptr_t)pf;
                 dst->p_obj_byte = 1;
             }
@@ -2112,7 +2405,9 @@ static int read_chunk_THNG(ws_rd_t *r)
     /* 4. Pass 2: rebuild sector linked lists, attachment lists, and auto-aim targets */
     for (u32 i = 0; i < w->thing_count; i++) {
         SithThing *t = &things[i];
-        if (t->type == 0) continue;
+        if (t->type == 0) {
+            continue;
+        }
 
         /* Insert into sector's doubly-linked list without triggering COG/water SFX */
         if (t->inSector.pInSector != 0) {
@@ -2157,7 +2452,9 @@ static int read_chunk_SIAI(ws_rd_t *r)
 
     s16 last_used = wr_s16(r);
     u16 active = wr_u16(r);
-    if (active > 150u) return 0;
+    if (active > 150u) {
+        return 0;
+    }
 
     uint8_t used_mask[150];
     memset(used_mask, 0, sizeof(used_mask));
@@ -2165,8 +2462,12 @@ static int read_chunk_SIAI(ws_rd_t *r)
     for (u16 n = 0; n < active; n++) {
         u8 slot = wr_u8(r);
         u8 raw[0x310];
-        if (!wr_bytes(r, raw, 0x310)) return 0;
-        if (slot >= 150u) return 0;
+        if (!wr_bytes(r, raw, 0x310)) {
+            return 0;
+        }
+        if (slot >= 150u) {
+            return 0;
+        }
 
         int32_t owner_idx   = wr_s32(r);
         int32_t aiclass_idx = wr_s32(r);
@@ -2175,17 +2476,22 @@ static int read_chunk_SIAI(ws_rd_t *r)
         int32_t target_idx  = wr_s32(r);
         int32_t goal_idx    = wr_s32(r);
         int32_t tx_idx[4];
-        for (int k = 0; k < 4; k++) tx_idx[k] = wr_s32(r);
+        for (int k = 0; k < 4; k++)
+            tx_idx[k] = wr_s32(r);
         uint8_t has_wpnt = wr_u8(r);
         rdVector3 wpnt_pos = {0, 0, 0};
         int32_t wpnt_sec = -1;
         if (has_wpnt) {
-            if (!wr_bytes(r, &wpnt_pos, sizeof(rdVector3))) return 0;
+            if (!wr_bytes(r, &wpnt_pos, sizeof(rdVector3))) {
+                return 0;
+            }
             wpnt_sec = wr_s32(r);
         }
 
         SithAIControlBlock *ai = (SithAIControlBlock *)heap_alloc(0x310u, 0);
-        if (!ai) return 0;
+        if (!ai) {
+            return 0;
+        }
         memcpy(ai, raw, 0x310u);
         ai->aiIdx = slot;
         ai->pOwner = thing_idx_to_ptr(owner_idx);
@@ -2200,7 +2506,9 @@ static int read_chunk_SIAI(ws_rd_t *r)
         }
         if (has_wpnt) {
             SithThing *wt = (SithThing *)heap_alloc(sizeof(SithThing), 0);
-            if (!wt) return 0;
+            if (!wt) {
+                return 0;
+            }
             mem_zero_dcache(wt, sizeof(SithThing));
             wt->pos = wpnt_pos;
             wt->inSector.pInSector = sector_idx_to_ptr(wpnt_sec);
@@ -2233,7 +2541,9 @@ static int read_chunk_SIAI(ws_rd_t *r)
     /* Awareness events */
     sithAIAwareness_numEvents = wr_f32(r);
     for (int i = 0; i < 32; i++) {
-        if (!wr_bytes(r, &key_record_table_cell[i], sizeof(SithKeyRecord))) return 0;
+        if (!wr_bytes(r, &key_record_table_cell[i], sizeof(SithKeyRecord))) {
+            return 0;
+        }
         int32_t sec_idx = wr_s32(r);
         int32_t thg_idx = wr_s32(r);
         key_record_table_cell[i].transmitting_range_s32 = (s32)sector_idx_to_ptr(sec_idx);
@@ -2256,7 +2566,9 @@ static int read_chunk_ANIM(ws_rd_t *r)
     u16 saved_next_id   = wr_u16(r);
     int32_t pp_slot     = wr_s32(r);
     u16 active          = wr_u16(r);
-    if (active > 48u) return 0;
+    if (active > 48u) {
+        return 0;
+    }
 
     uint8_t used[48];
     memset(used, 0, sizeof(used));
@@ -2264,12 +2576,16 @@ static int read_chunk_ANIM(ws_rd_t *r)
     for (u16 n = 0; n < active; n++) {
         u8 slot = wr_u8(r);
         SithActiveAnimEntry ent;
-        if (!wr_bytes(r, &ent, sizeof(ent))) return 0;
+        if (!wr_bytes(r, &ent, sizeof(ent))) {
+            return 0;
+        }
         int32_t sub_id       = wr_s32(r);
         int32_t thing_id     = wr_s32(r);
         int32_t prev_surf_id = wr_s32(r);
         int32_t ctrl_id      = wr_s32(r);
-        if (slot >= 48u) return 0;
+        if (slot >= 48u) {
+            return 0;
+        }
 
         u32 flg = (u32)ent.flags;
         if (flg & 0x04000000u) {
@@ -2320,7 +2636,9 @@ static int read_chunk_CAMS(ws_rd_t *r)
     int32_t active_cam = wr_s32(r);
     for (int i = 0; i < 8; i++) {
         u8 active_state[0x150];
-        if (!wr_bytes(r, active_state, 0x150)) return 0;
+        if (!wr_bytes(r, active_state, 0x150)) {
+            return 0;
+        }
         int32_t prim_idx    = wr_s32(r);
         int32_t sec_idx     = wr_s32(r);
         int32_t cam_sec_idx = wr_s32(r);
@@ -2372,7 +2690,9 @@ static int read_chunk_COGS(ws_rd_t *r)
     mode_adv_timer_f            = wr_f32(r);
 
     u16 n_cogs = wr_u16(r);
-    if (n_cogs != w->cog_count) return 0;
+    if (n_cogs != w->cog_count) {
+        return 0;
+    }
 
     const u16 *offs = (const u16 *)(uintptr_t)w->cog_offsets;
     for (u32 i = 0; i < n_cogs; i++) {
@@ -2383,12 +2703,15 @@ static int read_chunk_COGS(ws_rd_t *r)
         u16 tile_id   = wr_u16(r);
         u16 cog_id    = wr_u16(r);
         u8  hdr[0x60];
-        if (!wr_bytes(r, hdr, 0x60)) return 0;
+        if (!wr_bytes(r, hdr, 0x60)) {
+            return 0;
+        }
         int32_t wa     = wr_s32(r);
         int32_t wb_val = wr_s32(r);
         u8 sval_mode   = wr_u8(r);
         int32_t cs_a[4];
-        for (int f = 0; f < 4; f++) cs_a[f] = wr_s32(r);
+        for (int f = 0; f < 4; f++)
+            cs_a[f] = wr_s32(r);
 
         /* Sanity check against level's packed COG record */
         u16 live_tile = 0;
@@ -2399,7 +2722,8 @@ static int read_chunk_COGS(ws_rd_t *r)
 
         /* Decode top-level wait target */
         u8 st = hdr[0x05];
-        u32 targ = 0; s32 sig = 0;
+        u32 targ = 0;
+        s32 sig = 0;
         decode_cog_wait(&st, wa, wb_val, &targ, &sig);
         hdr[0x05] = st;
         memcpy(hdr + 0x08, &targ, 4);
@@ -2419,12 +2743,15 @@ static int read_chunk_COGS(ws_rd_t *r)
 
         /* Decode active callstack wait targets */
         u8 depth = hdr[0x10];
-        if (depth > 4) depth = 4;
+        if (depth > 4) {
+            depth = 4;
+        }
         for (int f = 0; f < depth; f++) {
             u32 w0 = 0;
             memcpy(&w0, hdr + 0x40 + f * 8, 4);
             u8 fst = (u8)((w0 >> 8) & 0xFFu);
-            u32 ftarg = 0; s32 fsig = 0;
+            u32 ftarg = 0;
+            s32 fsig = 0;
             decode_cog_wait(&fst, cs_a[f], 0, &ftarg, &fsig);
             w0 = (w0 & ~0x0000FF00u) | ((u32)fst << 8);
             memcpy(hdr + 0x40 + f * 8, &w0, 4);
@@ -2433,8 +2760,12 @@ static int read_chunk_COGS(ws_rd_t *r)
 
         memcpy(rec, hdr, 0x60);
         if (sym_count > 0) {
-            if (!wr_bytes(r, rec + 0x60, sym_count)) return 0;
-            if (!wr_bytes(r, (void *)(uintptr_t)sym_vals_va, (size_t)sym_count * 4u)) return 0;
+            if (!wr_bytes(r, rec + 0x60, sym_count)) {
+                return 0;
+            }
+            if (!wr_bytes(r, (void *)(uintptr_t)sym_vals_va, (size_t)sym_count * 4u)) {
+                return 0;
+            }
         }
     }
 
@@ -2451,12 +2782,16 @@ static int read_chunk_TIMR(ws_rd_t *r)
     sithEvent_pFirstQueuedEvent = 0;
 
     u16 cnt = wr_u16(r);
-    if (cnt > 64u) return 0;
+    if (cnt > 64u) {
+        return 0;
+    }
     for (u16 i = 0; i < cnt; i++) {
         u32 deadline = wr_u32(r);
         s32 ev_type  = wr_s32(r);
         u8 payload[0x10];
-        if (!wr_bytes(r, payload, 0x10)) return 0;
+        if (!wr_bytes(r, payload, 0x10)) {
+            return 0;
+        }
         TimerRecord *rec = alloc_delayed_record_from_pool();
         if (rec) {
             rec->period = deadline;
@@ -2477,7 +2812,10 @@ static int worldsnap_hydrate_payload(const pc_worldsnap_hdr_t *hdr,
                                      const uint8_t *payload, size_t payload_len)
 {
     /* Index all chunks by 4-char tag first so we can apply in dependency order */
-    typedef struct { const uint8_t *data; uint32_t len; } chunk_ref_t;
+    typedef struct {
+        const uint8_t *data;
+        uint32_t len;
+    } chunk_ref_t;
     chunk_ref_t c_time = {0}, c_gsta = {0}, c_invt = {0}, c_play = {0};
     chunk_ref_t c_wrld = {0}, c_thng = {0}, c_siai = {0}, c_anim = {0};
     chunk_ref_t c_cams = {0}, c_cogs = {0}, c_timr = {0};
@@ -2486,15 +2824,21 @@ static int worldsnap_hydrate_payload(const pc_worldsnap_hdr_t *hdr,
     wr_init(&scan, payload, payload_len);
     while (scan.pos < scan.len) {
         char tag[4];
-        if (!wr_bytes(&scan, tag, 4)) return -1;
+        if (!wr_bytes(&scan, tag, 4)) {
+            return -1;
+        }
         uint32_t ver = wr_u32(&scan);
         uint32_t clen = wr_u32(&scan);
         (void)ver;
-        if (scan.err || scan.pos + clen > scan.len) return -1;
+        if (scan.err || scan.pos + clen > scan.len) {
+            return -1;
+        }
         chunk_ref_t ref = { scan.data + scan.pos, clen };
         scan.pos += clen;
 
-        if      (memcmp(tag, "TIME", 4) == 0) c_time = ref;
+        if      (memcmp(tag, "TIME", 4) == 0) {
+            c_time = ref;
+        }
         else if (memcmp(tag, "GSTA", 4) == 0) c_gsta = ref;
         else if (memcmp(tag, "INVT", 4) == 0) c_invt = ref;
         else if (memcmp(tag, "PLAY", 4) == 0) c_play = ref;
@@ -2553,7 +2897,9 @@ static int worldsnap_hydrate_payload(const pc_worldsnap_hdr_t *hdr,
         SurfOverrideTable *ov = (SurfOverrideTable *)(uintptr_t)w->slot_table;
         for (u32 i = 0; i < ov->count && i < 64u; i++) {
             u32 sp = surface_idx_to_ptr((int32_t)ov->slots[i].surf_idx);
-            if (sp) sithThing_RefreshSlotBitmapState((void *)(uintptr_t)sp);
+            if (sp) {
+                sithThing_RefreshSlotBitmapState((void *)(uintptr_t)sp);
+            }
         }
     }
 
@@ -2574,7 +2920,9 @@ static int worldsnap_hydrate_payload(const pc_worldsnap_hdr_t *hdr,
         SithThing *player = NULL;
         if (cur_actor_ptr) {
             u32 pva = *(u32 *)(uintptr_t)cur_actor_ptr;
-            if (pva) player = (SithThing *)(uintptr_t)pva;
+            if (pva) {
+                player = (SithThing *)(uintptr_t)pva;
+            }
         }
         if (player && player->curWeaponID > 0) {
             hud_quick_slot_dim_by_item(hud, (s32)player->curWeaponID);
@@ -2655,11 +3003,15 @@ int pc_worldsnap_is_hydrating(void)
 int pc_worldsnap_request_save(const char *path, int slot, char *err_buf, size_t err_sz)
 {
     if (!path || !path[0]) {
-        if (err_buf) snprintf(err_buf, err_sz, "empty path");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "empty path");
+        }
         return -1;
     }
     if (!g_ws_in_gameplay) {
-        if (err_buf) snprintf(err_buf, err_sz, "Quick-save requires active gameplay (load a level first)");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "Quick-save requires active gameplay (load a level first)");
+        }
         return -1;
     }
     pthread_mutex_lock(&g_ws_mu);
@@ -2673,57 +3025,77 @@ int pc_worldsnap_request_save(const char *path, int slot, char *err_buf, size_t 
 int pc_worldsnap_request_load(const char *path, int slot, char *err_buf, size_t err_sz)
 {
     if (!path || !path[0]) {
-        if (err_buf) snprintf(err_buf, err_sz, "empty path");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "empty path");
+        }
         return -1;
     }
     FILE *f = fopen(path, "rb");
     if (!f) {
-        if (err_buf) snprintf(err_buf, err_sz, "not found");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "not found");
+        }
         return -1;
     }
     pc_worldsnap_hdr_t hdr;
     if (fread(&hdr, 1, sizeof(hdr), f) != sizeof(hdr)) {
         fclose(f);
-        if (err_buf) snprintf(err_buf, err_sz, "truncated header");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "truncated header");
+        }
         return -1;
     }
     if (memcmp(hdr.magic, PC_WORLDSNAP_MAGIC, 8) != 0) {
         fclose(f);
-        if (err_buf) snprintf(err_buf, err_sz, "not a world snapshot");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "not a world snapshot");
+        }
         return -1;
     }
     if (hdr.version != PC_WORLDSNAP_VERSION) {
         fclose(f);
-        if (err_buf) snprintf(err_buf, err_sz, "unsupported snapshot version %u", hdr.version);
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "unsupported snapshot version %u", hdr.version);
+        }
         return -1;
     }
     if (hdr.level_id >= 17u) {
         fclose(f);
-        if (err_buf) snprintf(err_buf, err_sz, "invalid level id %u", hdr.level_id);
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "invalid level id %u", hdr.level_id);
+        }
         return -1;
     }
     if (hdr.payload_len == 0 || hdr.payload_len > 16u * 1024u * 1024u) {
         fclose(f);
-        if (err_buf) snprintf(err_buf, err_sz, "invalid payload size %u", hdr.payload_len);
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "invalid payload size %u", hdr.payload_len);
+        }
         return -1;
     }
     uint8_t *payload = (uint8_t *)malloc(hdr.payload_len);
     if (!payload) {
         fclose(f);
-        if (err_buf) snprintf(err_buf, err_sz, "out of memory");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "out of memory");
+        }
         return -1;
     }
     if (fread(payload, 1, hdr.payload_len, f) != hdr.payload_len) {
         fclose(f);
         free(payload);
-        if (err_buf) snprintf(err_buf, err_sz, "truncated payload");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "truncated payload");
+        }
         return -1;
     }
     fclose(f);
 
     if (ws_crc32(payload, hdr.payload_len) != hdr.payload_crc32) {
         free(payload);
-        if (err_buf) snprintf(err_buf, err_sz, "CRC-32 mismatch (corrupted file)");
+        if (err_buf) {
+            snprintf(err_buf, err_sz, "CRC-32 mismatch (corrupted file)");
+        }
         return -1;
     }
     hdr.level_name[sizeof(hdr.level_name) - 1] = '\0';
@@ -2802,7 +3174,9 @@ int pc_worldsnap_prepare_boot_jump(int32_t *out_level_id)
         pthread_mutex_unlock(&g_ws_mu);
         return 0;
     }
-    if (out_level_id) *out_level_id = (int32_t)g_ws_load_hdr.level_id;
+    if (out_level_id) {
+        *out_level_id = (int32_t)g_ws_load_hdr.level_id;
+    }
     g_ws_load_state = WS_STATE_LOAD_HYDRATING;
     pthread_mutex_unlock(&g_ws_mu);
     return 1;

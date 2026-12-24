@@ -48,7 +48,9 @@ extern u32 seqStartPlay(PAGE *, PAGE *, MIDISETUP *, u32 *, SND_PLAYPARA *, u8);
 static __inline__ MEM_DATA *_GetPoolAddr_n64(u16 id, MEM_DATA *m);
 static __inline__ MEM_DATA *_GetPoolAddr_n64(u16 id, MEM_DATA *m) {
   while (m->nextOff != INVALID_HANDLE_U32) {
-    if (m->id == id) return m;
+    if (m->id == id) {
+        return m;
+    }
     m = (MEM_DATA *)&((u8 *)m)[m->nextOff];
   }
   return NULL;
@@ -243,7 +245,9 @@ u32 sndSeqPlayEx(u16 sgid, u16 sid, void *arrfile, SND_PLAYPARA *para, u8 studio
   void *prj;
   if (cast_walk_enable_latch != 0) {
     for (i = 0; i < cast_walk_depth_counter; ++i) {
-      if (F5_PTR(GROUP_DATA, cast_owner_record_ptr_tbl[i].gAddr)->id != sgid) continue;
+      if (F5_PTR(GROUP_DATA, cast_owner_record_ptr_tbl[i].gAddr)->id != sgid) {
+          continue;
+      }
       if (F5_PTR(GROUP_DATA, cast_owner_record_ptr_tbl[i].gAddr)->type == 0) {
         g = F5_PTR(GROUP_DATA, cast_owner_record_ptr_tbl[i].gAddr);
         prj = F5_PTR(void, cast_owner_record_ptr_tbl[i].prjAddr);
@@ -288,7 +292,9 @@ u32 seqPlaySong(u16 sgid, u16 sid, void *arrfile, SND_PLAYPARA *para, u8 irq_cal
   void *prj;
   if (cast_walk_enable_latch != 0) {
     for (i = 0; i < cast_walk_depth_counter; ++i) {
-      if (F5_PTR(GROUP_DATA, cast_owner_record_ptr_tbl[i].gAddr)->id != sgid) continue;
+      if (F5_PTR(GROUP_DATA, cast_owner_record_ptr_tbl[i].gAddr)->id != sgid) {
+          continue;
+      }
       if (F5_PTR(GROUP_DATA, cast_owner_record_ptr_tbl[i].gAddr)->type == 0) {
         g = F5_PTR(GROUP_DATA, cast_owner_record_ptr_tbl[i].gAddr);
         prj = F5_PTR(void, cast_owner_record_ptr_tbl[i].prjAddr);

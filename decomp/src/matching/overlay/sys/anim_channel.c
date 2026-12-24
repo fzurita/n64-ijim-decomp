@@ -857,7 +857,7 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dAnimChannelCtx *pCtx, s32 
             fade_entry(pCtx, entryIdxWord, 0.2f);
             e->flags |= 0x10;
             if (e->null != 0) {
-                ((void (*)(Rs3dPuppetTarget *, s32, u8))(u32)e->null)(F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, 0);
+                F5_CALL_ANIM_CB(e->null, F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, 0);
                 e->null = 0;
             }
         } else if (flags & 0x20) {
@@ -922,19 +922,19 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dAnimChannelCtx *pCtx, s32 
             if (val2 == 0) {
                 while (((e->marker_sub_ptr != 0) & (i < cnt)) && !(e->cur_time < (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->count_u8[i])) {
                     if (e->prev_time < (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->count_u8[i] || e->prev_time == 0.0f) {
-                        ((void (*)(Rs3dPuppetTarget *, s32, u8))(u32)e->null)(F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->f60_u8[i]);
+                        F5_CALL_ANIM_CB(e->null, F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->f60_u8[i]);
                     }
                     i++;
                 }
             } else if (val2 >= 2) {
                 while ((e->marker_sub_ptr != 0) & (i < cnt)) {
-                    ((void (*)(Rs3dPuppetTarget *, s32, u8))(u32)e->null)(F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->f60_u8[i]);
+                    F5_CALL_ANIM_CB(e->null, F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->f60_u8[i]);
                     i++;
                 }
             } else {
                 while ((e->marker_sub_ptr != 0) & (i < cnt)) {
                     if (e->prev_time < (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->count_u8[i] || (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->count_u8[i] <= e->cur_time) {
-                        ((void (*)(Rs3dPuppetTarget *, s32, u8))(u32)e->null)(F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->f60_u8[i]);
+                        F5_CALL_ANIM_CB(e->null, F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->f60_u8[i]);
                     }
                     i++;
                 }
@@ -1151,7 +1151,10 @@ void anim_channel_entry_done(F5_PTR_CELL(void) *channelArrayPtr, s32 channelInde
             }
         }
         anim_entry_tile_byte_decrement(F5_PTR(WorldCtx, world_ptr)->paged_cache, (s32)((RdPuppetTrack *)channelEntryPtr)->u16_array);
-        { typedef s32 (*_f5_fn_t)(void *, s32, s32); entryDoneCallback = F5_FPTR_LOAD(&((RdPuppetTrack *)channelEntryPtr)->done_callback, _f5_fn_t); }
+        {
+            typedef s32 (*_f5_fn_t)(void *, s32, s32);
+            entryDoneCallback = F5_FPTR_LOAD(&((RdPuppetTrack *)channelEntryPtr)->done_callback, _f5_fn_t);
+        }
         ((RdPuppetTrack *)channelEntryPtr)->flags = ((RdPuppetTrack *)channelEntryPtr)->flags | 0x8000;
         if (entryDoneCallback != NULL) {
             entryDoneCallback((F5_PTR_LOAD(((s8 *)(F5_PTR_LOAD(channelArrayPtr, void)) + 0x20), void)), channelIndexArg, 0);

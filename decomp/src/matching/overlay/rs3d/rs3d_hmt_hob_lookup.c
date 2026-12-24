@@ -399,7 +399,11 @@ void *hob_submesh_name_lookup(F5_PTR_CELL(void) *hobTablePtr, u8 *nameStrPtr, s3
             do {
                 if (*nameCharPtr == 0) {
                     if (outIdPtr != 0) {
-                        { s32 base = *(s32 *)(F5_PTR(s8, *(s32 *)hobTablePtr) + 0x14); s32 off = (*(u8 *)(entryPtr + 9)) * 8; *outIdPtr = *(s32 *)(F5_PTR(s8, base + off) + 8); }
+                        {
+                            s32 base = *(s32 *)(F5_PTR(s8, *(s32 *)hobTablePtr) + 0x14);
+                            s32 off = (*(u8 *)(entryPtr + 9)) * 8;
+                            *outIdPtr = *(s32 *)(F5_PTR(s8, base + off) + 8);
+                        }
                     }
                     return (void *)((u8 *)hobTablePtr + (((*(u8 *)(entryPtr + 9)) << 6) + 0xC));
                 }

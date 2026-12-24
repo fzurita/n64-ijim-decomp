@@ -33,11 +33,19 @@ static u32 s_pc_tertiary_fb_size = 0;
 void pc_state_heap_rw(int save, u32 *base, u32 *size)
 {
     if (save) {
-        if (base) *base = s_pc_tertiary_fb_base;
-        if (size) *size = s_pc_tertiary_fb_size;
+        if (base) {
+            *base = s_pc_tertiary_fb_base;
+        }
+        if (size) {
+            *size = s_pc_tertiary_fb_size;
+        }
     } else {
-        if (base) s_pc_tertiary_fb_base = *base;
-        if (size) s_pc_tertiary_fb_size = *size;
+        if (base) {
+            s_pc_tertiary_fb_base = *base;
+        }
+        if (size) {
+            s_pc_tertiary_fb_size = *size;
+        }
     }
 }
 void heap_tertiary_region_lazy_build(void)
@@ -52,7 +60,9 @@ void heap_tertiary_region_lazy_build(void)
     s_pc_tertiary_fb_size = fb_sz;
     if (((((ModeCfg *)mode_starter_fptr_pp)->mode_flags & 0x200) != 0) || ((descs[0].size = fb0_base_w.pool_end - (descs[0].start = base + fb_sz)) == 0))
     {
-      do { heap_region_build_and_reserve_descs((F5Ptr32 *)&heap_region_tertiary_pp, 0, 0, base, base + fb_sz, 1); } while (0);
+      do {
+          heap_region_build_and_reserve_descs((F5Ptr32 *)&heap_region_tertiary_pp, 0, 0, base, base + fb_sz, 1);
+      } while (0);
     }
     else
     {
@@ -161,7 +171,7 @@ void heap_free(void *ptr) {
         if (!heap_free_region((HeapBlockHdr *)heap_head_cell_p, target)) {
             if (g_heap_region_secondary_head == 0 || !heap_free_region((HeapBlockHdr *)g_heap_region_secondary_head, target)) {
                 if (heap_region_tertiary_pp != 0) {
-                    heap_free_region( (HeapBlockHdr *)heap_region_tertiary_pp, target);
+                    heap_free_region((HeapBlockHdr *)heap_region_tertiary_pp, target);
                 }
             }
         }
@@ -234,10 +244,10 @@ static __inline__ void heap_inline_desc_init(F5Ptr32 *head_pp, u32 descCountWord
 void heap_region_init_reserve_desc_blocks(u32 descCountWord, HeapPinEntry *pPinEntries, HeapBlockHdr *pHeapRegionStart, HeapBlockHdr *pHeapRegionEnd) {
     u8 e_slot;
     (void)&e_slot;
-    heap_desc_array_p.entries =(u32)( pPinEntries);
+    heap_desc_array_p.entries = (u32)(pPinEntries);
     heap_desc_array_p.count = descCountWord;
-    heap_desc_array_p.start =(u32)( pHeapRegionStart);
-    heap_desc_array_p.end =(u32)( pHeapRegionEnd);
+    heap_desc_array_p.start = (u32)(pHeapRegionStart);
+    heap_desc_array_p.end = (u32)(pHeapRegionEnd);
     heap_inline_desc_init(&heap_head_cell_p, descCountWord, pPinEntries, pHeapRegionStart, pHeapRegionEnd, 1);
     g_heap_region_secondary_head = 0;
     heap_region_tertiary_pp = 0;
@@ -282,10 +292,10 @@ void heap_region_reinit_and_reserve_descs(u32 descCountWord, HeapPinEntry *pPinE
   u8 e_slot;
   F5Ptr32 *head_pp;
   (void)&e_slot;
-  heap_desc_array_p.entries =(u32)( pPinEntries);
+  heap_desc_array_p.entries = (u32)(pPinEntries);
   heap_desc_array_p.count = descCountWord;
-  heap_desc_array_p.start =(u32)( pHeapStart);
-  heap_desc_array_p.end =(u32)( pHeapEnd);
+  heap_desc_array_p.start = (u32)(pHeapStart);
+  heap_desc_array_p.end = (u32)(pHeapEnd);
   {
     HeapBlockHdr *c1 = (HeapBlockHdr *)heap_head_cell_p;
     while (!(c1->flags & 8))
@@ -369,17 +379,29 @@ void heap_region_reinit_and_reserve_descs(u32 descCountWord, HeapPinEntry *pPinE
           if (_bpay < _plo) {
             HeapBlockHdr *_pb = (HeapBlockHdr *)(unsigned long)(_plo - 0x10);
             _b->size = (_plo - 0x10) - (u32)(unsigned long)_b - 0x10;
-            _pb->flags = 6; _pb->tag = 0; _pb->size = _pend - _plo;
+            _pb->flags = 6;
+            _pb->tag = 0;
+            _pb->size = _pend - _plo;
             if (_bend > _phi && (_bend - _phi) >= 0x10) {
               HeapBlockHdr *_rb = (HeapBlockHdr *)(unsigned long)_phi;
-              _rb->flags = 1; _rb->tag = 0; _rb->size = _bend - _phi - 0x10;
-            } else if (_bend > _phi) { _pb->size = _bend - _plo; }
+              _rb->flags = 1;
+              _rb->tag = 0;
+              _rb->size = _bend - _phi - 0x10;
+            } else if (_bend > _phi) {
+                _pb->size = _bend - _plo;
+            }
           } else {
-            _b->flags = 6; _b->tag = 0; _b->size = _pend - _bpay;
+            _b->flags = 6;
+            _b->tag = 0;
+            _b->size = _pend - _bpay;
             if (_bend > _phi && (_bend - _phi) >= 0x10) {
               HeapBlockHdr *_rb = (HeapBlockHdr *)(unsigned long)_phi;
-              _rb->flags = 1; _rb->tag = 0; _rb->size = _bend - _phi - 0x10;
-            } else if (_bend > _phi) { _b->size = _bend - _bpay; }
+              _rb->flags = 1;
+              _rb->tag = 0;
+              _rb->size = _bend - _phi - 0x10;
+            } else if (_bend > _phi) {
+                _b->size = _bend - _bpay;
+            }
           }
         }
         _b = (HeapBlockHdr *)(unsigned long)_bend;
@@ -602,5 +624,6 @@ void assert_fail_format_copy_and_halt(s32 fileStr, s32 exprStr, s32 lineNum) {
         copyLen = maxCopyLen;
     }
     record_name_field_copy(osAppNMIBuffer, msgBuf, copyLen);
-    while (1) {}
+    while (1) {
+    }
 }

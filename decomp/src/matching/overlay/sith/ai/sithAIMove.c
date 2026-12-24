@@ -237,7 +237,7 @@ void sithAIMove_UpdateMineCar(SithAIControlBlock *pLocal) {
     vecBuf0.y = pLocal->lookPos.y - vD0.y;
     vecBuf0.z = pLocal->lookPos.z - vD0.z;
 
-    aux88_attach_table_lazy_alloc(((u16 * *)&obj->aux88U.aux88p));
+    aux88_attach_table_lazy_alloc(((u16 **)&obj->aux88U.aux88p));
     xform_euler_wrap_trio(&vecBuf3, &vecBuf6, &F5_PTR(SithJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx]);
 
     neg_dot = -(vecBuf3.x * v1D0.x + vecBuf3.y * v1D0.y + vecBuf3.z * v1D0.z);
@@ -530,7 +530,8 @@ void sithAIMove_UpdateMove(SithAIControlBlock *pLocal) {
         case SITHAI_MOVESTATE_NORMAL:
         case SITHAI_MOVESTATE_BUSY:
             break;
-        case SITHAI_MOVESTATE_LOCKED: {
+        case SITHAI_MOVESTATE_LOCKED:
+            {
             f32 z = 0.0f;
             SithThing *zobj = F5_PTR(SithThing, pLocal->pOwner);
             zobj->physVelZ = z;
@@ -629,7 +630,11 @@ f32 sithAIMove_GetGoalTolerance(SithAIControlBlock *pLocal, rdVector3 *pFromPosV
         val3 = 0;
         val = (f32)goalMotionState->val_u16 * F5_INV_FX12_F;
         norm = 0.0f;
-        if (!(val < 0.03f)) { valF = 0.03f; } else { valF = val; }
+        if (!(val < 0.03f)) {
+            valF = 0.03f;
+        } else {
+            valF = val;
+        }
         if (goalMotionState->mode_code_u8 == 0x14) {
             return valF;
         }
@@ -682,7 +687,11 @@ f32 sithAIMove_GetGoalTolerance(SithAIControlBlock *pLocal, rdVector3 *pFromPosV
     }
 
     val = (f32)goalMotionState->val_u16 * F5_INV_FX12_F;
-    if (!(val < 0.03f)) { valF = 0.03f; } else { valF = val; }
+    if (!(val < 0.03f)) {
+        valF = 0.03f;
+    } else {
+        valF = val;
+    }
     pFromPosVec->z = goalMotionState->posZ;
     pGoalPosVec->z = goalMotionState->posZ;
 

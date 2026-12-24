@@ -11,21 +11,37 @@
  * Exact host equivalents; WIN32-only so Linux keeps glibc's. */
 #include <stddef.h>
 #include <string.h>
-void bzero(void *s, size_t n) { memset(s, 0, n); }
-int bcmp(const void *a, const void *b, size_t n) { return memcmp(a, b, n); }
-void bcopy(const void *src, void *dst, size_t n) { memmove(dst, src, n); }
+void bzero(void *s, size_t n) {
+    memset(s, 0, n);
+}
+int bcmp(const void *a, const void *b, size_t n) {
+    return memcmp(a, b, n);
+}
+void bcopy(const void *src, void *dst, size_t n) {
+    memmove(dst, src, n);
+}
 #endif
 
 float __cosf(float x);
 float __sinf(float x);
 
-float __cosf(float x) { return cosf(x); }
-float __sinf(float x) { return sinf(x); }
-float math_cos(float x) { return cosf(x); }
-float math_sin(float x) { return sinf(x); }
+float __cosf(float x) {
+    return cosf(x);
+}
+float __sinf(float x) {
+    return sinf(x);
+}
+float math_cos(float x) {
+    return cosf(x);
+}
+float math_sin(float x) {
+    return sinf(x);
+}
 
 /* sqrtf — bare-sqrt alias demanded by matched TUs (the F5 intrinsics
  * header route is stripped host-side, T8). Route through double sqrt
  * (the sqrt symbol, not sqrtf, so no self-recursion); float result is
  * the correctly rounded bare sqrt.s value for all practical inputs. */
-float sqrtf(float x) { return (float)sqrt((double)x); }
+float sqrtf(float x) {
+    return (float)sqrt((double)x);
+}

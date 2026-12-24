@@ -1,6 +1,6 @@
 --- a/overlay/world/sector_frustum_dl.c
 +++ b/overlay/world/sector_frustum_dl.c
-@@ -568,7 +568,7 @@
+@@ -582,7 +582,7 @@
    {
      s32 h = (canvas_display_mode_cfg_block.screenH + canvas_display_mode_cfg_block.padTop) + canvas_display_mode_cfg_block.padBot;
      s32 num = cam->viewH * canvas_display_mode_cfg_block.screenW;

@@ -93,8 +93,8 @@ void credits_screen_run(u8 allowInputSkipFlag) {
     state = 0;
     maskFadeT = 1.0f;
     caption = credits_ctx_alloc_init();
-    audio_seq_preload( (void *)ctx_queue_slot_ptr, 0x82);
-    audio_seq_play( (void *)ctx_queue_slot_ptr, 0x82, 0x5A);
+    audio_seq_preload((void *)ctx_queue_slot_ptr, 0x82);
+    audio_seq_play((void *)ctx_queue_slot_ptr, 0x82, 0x5A);
     g_credits_skip_or_done_flag = 0;
     do {
         frame_dt = get_frame_delta_time();
@@ -113,7 +113,7 @@ void credits_screen_run(u8 allowInputSkipFlag) {
                 }
             }
             if (g_credits_skip_or_done_flag != 0) {
-                audio_seq_fade_volume( (void *)ctx_queue_slot_ptr, 0x82, 0, 0.8f);
+                audio_seq_fade_volume((void *)ctx_queue_slot_ptr, 0x82, 0, 0.8f);
                 state = 1;
             }
             break;
@@ -270,7 +270,7 @@ s32 layout_credits_captions(CreditsCtx *ctx) {
         while (!done) {
             c = *(u8 *)(ctx->text_cursor_ptr++);
             if (c == 0) {
-                ctx->text_cursor_ptr =(u32)F5_PTR(u8, ctx->text_base_ptr);
+                ctx->text_cursor_ptr = (u32)F5_PTR(u8, ctx->text_base_ptr);
                 ctx->line_pause_t = 5.0f;
                 break;
             }
@@ -284,11 +284,11 @@ s32 layout_credits_captions(CreditsCtx *ctx) {
                     {
                         u8 *p = F5_PTR(u8, ctx->text_cursor_ptr);
                         p++;
-                        ctx->text_cursor_ptr =(u32)( p);
+                        ctx->text_cursor_ptr = (u32)(p);
                         next_line = line_idx + 1;
                         scale_idx = *p - '0';
                         p++;
-                        ctx->text_cursor_ptr =(u32)( p);
+                        ctx->text_cursor_ptr = (u32)(p);
                     }
                 emit_line:
                     if (line_idx != -1) {
@@ -331,35 +331,38 @@ s32 layout_credits_captions(CreditsCtx *ctx) {
                     line_idx = next_line;
                     len = 0;
                     break;
-                case 'p': {
+                case 'p':
+                    {
                     u8 *p = F5_PTR(u8, ctx->text_cursor_ptr);
                     u8 ch;
                     p++;
-                    ctx->text_cursor_ptr =(u32)( p);
+                    ctx->text_cursor_ptr = (u32)(p);
                     ch = *p;
                     p++;
-                    ctx->text_cursor_ptr =(u32)( p);
+                    ctx->text_cursor_ptr = (u32)(p);
                     cur_y += (f32)((ch - '0') * ((CaptionCtx *)g_caption_ctx_table[3])->line_h) * 0.5f;
                     break;
                 }
-                case 'g': {
+                case 'g':
+                    {
                     u8 *p = F5_PTR(u8, ctx->text_cursor_ptr);
                     p++;
-                    ctx->text_cursor_ptr =(u32)( p);
+                    ctx->text_cursor_ptr = (u32)(p);
                     saved_y = cur_y;
                     group = *p - '0';
                     p++;
-                    ctx->text_cursor_ptr =(u32)( p);
+                    ctx->text_cursor_ptr = (u32)(p);
                     break;
                 }
-                case 'e': {
+                case 'e':
+                    {
                     u8 *p = F5_PTR(u8, ctx->text_cursor_ptr);
                     cur_y = saved_y;
                     p++;
-                    ctx->text_cursor_ptr =(u32)( p);
+                    ctx->text_cursor_ptr = (u32)(p);
                     col = '3' - *p;
                     p++;
-                    ctx->text_cursor_ptr =(u32)( p);
+                    ctx->text_cursor_ptr = (u32)(p);
                     break;
                 }
                 case 'l':
@@ -377,19 +380,21 @@ s32 layout_credits_captions(CreditsCtx *ctx) {
                     caption_metrics_configure(2, 0x280, 0);
                     col = 0;
                     break;
-                case 'm': {
+                case 'm':
+                    {
                     u8 *p = F5_PTR(u8, ctx->text_cursor_ptr);
                     p++;
-                    ctx->text_cursor_ptr =(u32)( p);
+                    ctx->text_cursor_ptr = (u32)(p);
                     ctx->cfg_digit = *p - '0';
                     p++;
-                    ctx->text_cursor_ptr =(u32)( p);
+                    ctx->text_cursor_ptr = (u32)(p);
                     if ((u8)ctx->cfg_digit == 1) {
                         return 0;
                     }
                     break;
                 }
-                case '#': {
+                case '#':
+                    {
                     u32 val = 0;
                     next_line = line_idx + 1;
                     ctx->text_cursor_ptr = (u32)&F5_PTR(u8, ctx->text_cursor_ptr)[1];

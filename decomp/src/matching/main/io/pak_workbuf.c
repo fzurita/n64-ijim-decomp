@@ -231,7 +231,7 @@ s32 pak_workbuf_read_gated_dispatch(s32 dispatchMode, u32 case2GateWord, s32 wor
 
 s32 invoke_engine_event_cb_if_set(void) {
     if (engine_event_cb_pp != 0) {
-        return ((s32 (*)(void))(u32)engine_event_cb_pp)();
+        return F5_CALL_S32_FN(engine_event_cb_pp);
     }
     return 0;
 }

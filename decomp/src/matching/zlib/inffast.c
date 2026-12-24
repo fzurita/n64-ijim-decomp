@@ -116,7 +116,8 @@ typedef enum {
       CODES,
       DRY,
       DONE,
-      BAD}
+      BAD
+  }
 inflate_block_mode;
 struct inflate_blocks_state {
   inflate_block_mode mode;
@@ -147,15 +148,20 @@ struct inflate_blocks_state {
 };
 extern uInt inflate_mask[17];
 extern int inflate_flush ( inflate_blocks_statef *, z_streamp , int);
-struct internal_state {int dummy;};
+struct internal_state {
+    int dummy;
+};
 extern int inflate_fast ( uInt, uInt, inflate_huft *, inflate_huft *, inflate_blocks_statef *, z_streamp );
-struct inflate_codes_state {int dummy;};
+struct inflate_codes_state {
+    int dummy;
+};
 int inflate_fast(bl, bd, tl, td, s, z)
 uInt bl, bd;
 inflate_huft *tl;
 inflate_huft *td;
 inflate_blocks_statef *s;
-z_streamp z; {
+z_streamp z;
+{
   inflate_huft *t;
   uInt e;
   uLong b;
@@ -169,44 +175,87 @@ z_streamp z; {
   uInt c;
   uInt d;
   Bytef *r;
-  {{p=(Bytef *)z->next_in;n=z->avail_in;b=s->bitb;k=s->bitk;} {q=F5_PTR_LOAD(&s->write, Bytef);m=(uInt)(uInt)(q<F5_PTR_LOAD(&s->read, Bytef)?F5_PTR_LOAD(&s->read, Bytef)-q-1:F5_PTR_LOAD(&s->end, Bytef)-q);}}
+  {
+      {
+          p=(Bytef *)z->next_in;
+          n=z->avail_in;
+          b=s->bitb;
+          k=s->bitk;
+      }
+      {
+          q=F5_PTR_LOAD(&s->write, Bytef);
+          m=(uInt)(uInt)(q<F5_PTR_LOAD(&s->read, Bytef)?F5_PTR_LOAD(&s->read, Bytef)-q-1:F5_PTR_LOAD(&s->end, Bytef)-q);
+      }
+  }
   ml = inflate_mask[bl];
   md = inflate_mask[bd];
   do {
-    {while(k<(20)){b|=((uLong)(n--,*p++))<<k;k+=8;}}
+    {
+        while(k<(20)) {
+            b|=((uLong)(n--,*p++))<<k;
+            k+=8;
+        }
+    }
     if ((e = (t = tl + ((uInt)b & ml))->word.what.Exop) == 0)
     {
-      {b>>=(t->word.what.Bits);k-=(t->word.what.Bits);}
+      {
+          b>>=(t->word.what.Bits);
+          k-=(t->word.what.Bits);
+      }
       ;
       *q++ = (Byte)t->more.Base;
       m--;
       continue;
     }
     do {
-      {b>>=(t->word.what.Bits);k-=(t->word.what.Bits);}
+      {
+          b>>=(t->word.what.Bits);
+          k-=(t->word.what.Bits);
+      }
       if (e & 16)
       {
         e &= 15;
         c = t->more.Base + ((uInt)b & inflate_mask[e]);
-        {b>>=(e);k-=(e);}
+        {
+            b>>=(e);
+            k-=(e);
+        }
         ;
-        {while(k<(15)){b|=((uLong)(n--,*p++))<<k;k+=8;}};
+        {
+            while(k<(15)) {
+                b|=((uLong)(n--,*p++))<<k;
+                k+=8;
+            }
+        };
         e = (t = td + ((uInt)b & md))->word.what.Exop;
         do {
-          {b>>=(t->word.what.Bits);k-=(t->word.what.Bits);}
+          {
+              b>>=(t->word.what.Bits);
+              k-=(t->word.what.Bits);
+          }
           if (e & 16)
           {
             e &= 15;
-            {while(k<(e)){b|=((uLong)(n--,*p++))<<k;k+=8;}}
+            {
+                while(k<(e)) {
+                    b|=((uLong)(n--,*p++))<<k;
+                    k+=8;
+                }
+            }
             d = t->more.Base + ((uInt)b & inflate_mask[e]);
-            {b>>=(e);k-=(e);}
+            {
+                b>>=(e);
+                k-=(e);
+            }
             ;
             m -= c;
             if ((uInt)(q - F5_PTR_LOAD(&s->window, Bytef)) >= d)
             {
               r = q - d;
-              *q++ = *r++; c--;
-              *q++ = *r++; c--;
+              *q++ = *r++;
+              c--;
+              *q++ = *r++;
+              c--;
             }
             else
             {
@@ -231,8 +280,25 @@ z_streamp z; {
           else
           {
             ;
-            {n+=(c=k>>3);p-=c;k&=7;}
-            {{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}}
+            {
+                n+=(c=k>>3);
+                p-=c;
+                k&=7;
+            }
+            {
+                {
+                    s->bitb=b;
+                    s->bitk=k;
+                }
+                {
+                    z->avail_in=n;
+                    z->total_in+=p-(Bytef *)z->next_in;
+                    z->next_in=(unsigned int)(unsigned long)p;
+                }
+                {
+                    F5_PTR_STORE(&s->write, Bytef, q);
+                }
+            }
             return (-3);
           }
         } while (1);
@@ -242,7 +308,10 @@ z_streamp z; {
       {
         if ((e = (t = F5_PTR_LOAD(&t->more.Next, inflate_huft) + ((uInt)b & inflate_mask[e]))->word.what.Exop) == 0)
         {
-          {b>>=(t->word.what.Bits);k-=(t->word.what.Bits);}
+          {
+              b>>=(t->word.what.Bits);
+              k-=(t->word.what.Bits);
+          }
           ;
           *q++ = (Byte)t->more.Base;
           m--;
@@ -252,21 +321,72 @@ z_streamp z; {
       else if (e & 32)
       {
         ;
-        {n+=(c=k>>3);p-=c;k&=7;}
-        {{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}}
+        {
+            n+=(c=k>>3);
+            p-=c;
+            k&=7;
+        }
+        {
+            {
+                s->bitb=b;
+                s->bitk=k;
+            }
+            {
+                z->avail_in=n;
+                z->total_in+=p-(Bytef *)z->next_in;
+                z->next_in=(unsigned int)(unsigned long)p;
+            }
+            {
+                F5_PTR_STORE(&s->write, Bytef, q);
+            }
+        }
         return 1;
       }
       else
       {
         ;
-        {n+=(c=k>>3);p-=c;k&=7;}
-        {{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}}
+        {
+            n+=(c=k>>3);
+            p-=c;
+            k&=7;
+        }
+        {
+            {
+                s->bitb=b;
+                s->bitk=k;
+            }
+            {
+                z->avail_in=n;
+                z->total_in+=p-(Bytef *)z->next_in;
+                z->next_in=(unsigned int)(unsigned long)p;
+            }
+            {
+                F5_PTR_STORE(&s->write, Bytef, q);
+            }
+        }
         return (-3);
       }
     } while (1);
   } while (m >= 258 && n >= 10);
-  {n+=(c=k>>3);p-=c;k&=7;}
-  {{s->bitb=b;s->bitk=k;} {z->avail_in=n;z->total_in+=p-(Bytef *)z->next_in;z->next_in=(unsigned int)(unsigned long)p;} {F5_PTR_STORE(&s->write, Bytef, q);}}
+  {
+      n+=(c=k>>3);
+      p-=c;
+      k&=7;
+  }
+  {
+      {
+          s->bitb=b;
+          s->bitk=k;
+      }
+      {
+          z->avail_in=n;
+          z->total_in+=p-(Bytef *)z->next_in;
+          z->next_in=(unsigned int)(unsigned long)p;
+      }
+      {
+          F5_PTR_STORE(&s->write, Bytef, q);
+      }
+  }
   return 0;
 }
 

@@ -121,7 +121,11 @@ typedef struct TitleSaveSlotCaptionCtx {
 
 /* SithCogWaitRecord: first seen 0x41094188 */
 typedef struct SithCogWaitRecord {
- u8 pad_0[0x5]; s8 wait_mode; u8 pad_1[0x2]; s32 target_ptr; s32 track_key; 
+ u8 pad_0[0x5];
+ s8 wait_mode;
+ u8 pad_1[0x2];
+ s32 target_ptr;
+ s32 track_key;
 } SithCogWaitRecord;
 
 /* PageGridItem: first seen 0x410ab45c */
@@ -821,6 +825,7 @@ typedef union FadeColor {
   struct 
   {
 #ifdef PC_PORT
+    /* Big-endian N64 stores the low byte of the 32-bit color word at +3; little-endian x86-64 stores it at +0. */
     u8 color_r;
     u8 pad0[3];
 #else
@@ -1142,7 +1147,10 @@ typedef struct SithTemplateSwapSlot {
 
 /* SithSectorTintBytes: first seen 0x4108ff10 */
 typedef struct SithSectorTintBytes {
- u8 pad_0[0x8]; s8 diff_x; s8 diff_y; s8 diff_z; 
+ u8 pad_0[0x8];
+ s8 diff_x;
+ s8 diff_y;
+ s8 diff_z;
 } SithSectorTintBytes;
 
 /* TitleLetterWheelCtx: first seen 0x4109d990 */

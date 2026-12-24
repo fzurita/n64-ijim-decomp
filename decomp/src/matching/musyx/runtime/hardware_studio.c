@@ -97,8 +97,11 @@ void hwInitObjTables(u16 count, u32 freq) {
         os_writeback_dcache((void *)((STUDIO_HALF *)msx_hw_studio_vols)[i].buf, 0x900);
         ((STUDIO_HALF *)msx_hw_studio_vols)[i + 1].buf = (u32)&((u8 *)((STUDIO_HALF *)msx_hw_studio_vols)[i].buf)[0x480];
     }
-    os_writeback_dcache( (STUDIO_HALF *)msx_hw_studio_vols, voice_rate_factor_h * 16);
-    { f32 t = (f32)freq / 60.0f / 192.0f + 0.5f; voice_cycle_count_w = (u32)t; }
+    os_writeback_dcache((STUDIO_HALF *)msx_hw_studio_vols, voice_rate_factor_h * 16);
+    {
+        f32 t = (f32)freq / 60.0f / 192.0f + 0.5f;
+        voice_cycle_count_w = (u32)t;
+    }
     voice_disp_countdown_w = voice_cycle_count_w;
     mix_tscale_num_w = voice_disp_countdown_w * 192;
     for (i = 0; i < voice_rate_factor_h; i++) {
@@ -211,7 +214,7 @@ void hwBuildVoiceSubRec(u16 idx, u8 ch) {
         msx_hw_cur_buf_ptr += 0x50;
         hv = &((HW_VOICE *)obj_rec_tbl_pp)[idx];
         sub = &((VOICE_REC *)voice_rec_tbl_pp)[*((u16 *)active_ctr_ptr_pp)].sub[((VOICE_REC *)voice_rec_tbl_pp)[*((u16 *)active_ctr_ptr_pp)].cnt];
-        msx_hw_cur_buf_aligned = (u32)(dcache_create_dirty_range( (void *)msx_hw_cur_buf_aligned, (void *)msx_hw_cur_buf_ptr));
+        msx_hw_cur_buf_aligned = (u32)(dcache_create_dirty_range((void *)msx_hw_cur_buf_aligned, (void *)msx_hw_cur_buf_ptr));
     }
     smpCount = ((u32)hv->pitch * 0xC0U + 0xFFFU) >> 12;
     src2_lo = 0;
@@ -503,7 +506,7 @@ void *hwBuildStudioMixCmd(u8 studio) {
                     cmd->coeff[1] = 0;
                     cmd->coeff[0] = 0;
                 }
-                cmd->buf =(u32)( ((STUDIO_HALF *)msx_hw_studio_vols)[(cfg->volB << 1) + (salAuxFrame ^ 1)].buf);
+                cmd->buf = (u32)(((STUDIO_HALF *)msx_hw_studio_vols)[(cfg->volB << 1) + (salAuxFrame ^ 1)].buf);
             }
             cmd++;
         }
@@ -619,7 +622,7 @@ void hwMixerUpdate(void) {
     u16 idx;
 
     if (mixer_pre_update_cb_pp != 0) {
-        ((void (*)(void))(u32)mixer_pre_update_cb_pp)();
+        SAL_CALL_VOID_CB(mixer_pre_update_cb_pp);
     }
     hwIRQEnterCritical();
     mask = os_disable_interrupts();
@@ -629,7 +632,7 @@ void hwMixerUpdate(void) {
         hwWaitRspDone();
         hwResetDmaQueue();
         if (mixer_post_update_cb_pp != 0) {
-            ((void (*)(void))(u32)mixer_post_update_cb_pp)();
+            SAL_CALL_VOID_CB(mixer_post_update_cb_pp);
         }
         hwTickSampleCache();
         hwSelectVoiceBuf(salFrame);
@@ -677,7 +680,7 @@ void hwRegisterMixerUpdate(void) {
     mix_stopped_sentinel_h = INVALID_IDX_U16;
     mixer_post_update_cb_pp = 0;
     mixer_pre_update_cb_pp = 0;
-    ((s32 (*)(s32 *)) ((u32)hw_register_mixer_ptr_value))(&hwMixerUpdate);
+    SAL_REGISTER_MIXER(hw_register_mixer_ptr_value, &hwMixerUpdate);
 }
 
 /* --- member 10: hwFrameDone --- */
@@ -686,7 +689,8 @@ void hwRegisterMixerUpdate(void) {
 
 void hwFrameDone(void) {
   (*(volatile s16 *)(&voice_slots_left_h)) = audio_voice_count_h;
-  while ((*(volatile s16 *)(&voice_slots_left_h)) > 0) {}
+  while ((*(volatile s16 *)(&voice_slots_left_h)) > 0) {
+  }
   SAL_FRAME_CB(msx_hw_hooks, hwMixerUpdate);
 }
 
@@ -832,7 +836,8 @@ void hwDeactivateStudio(u32 studio_idx_byte)
 
 u32 hwAddStudioCallback(u8 studio, void *cb) {
   u8 i;
-  for (i = 0; i < voice_rate_factor_h && ((msx_hw_cb_mask[studio] >> i) & 1); ++i) {}
+  for (i = 0; i < voice_rate_factor_h && ((msx_hw_cb_mask[studio] >> i) & 1); ++i) {
+  }
   if (i != voice_rate_factor_h) {
     msx_hw_cb_tab[studio][i] = (u32)cb;
     msx_hw_cb_mask[studio] |= (1 << i);
