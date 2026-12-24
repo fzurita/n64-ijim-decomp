@@ -429,8 +429,15 @@ union
 };
 
 struct sSithAiWpBestScoreRec {
-u8 pad0[3];
+#ifdef PC_PORT
+  /* Big-endian N64 overlays this struct on sithAIUtil_aWpntOwners[].b (u32),
+   * so the low byte (prevWpntIdx) lives at +3 on N64 and at +0 on little-endian PC. */
   u8 prevWpntIdx;
+  u8 pad1[3];
+#else
+  u8 pad0[3];
+  u8 prevWpntIdx;
+#endif
   u8 pad4[8];
 };
 

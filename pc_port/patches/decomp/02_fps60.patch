@@ -1,6 +1,6 @@
 --- a/overlay/sith/ai/sithAIMove.c
 +++ b/overlay/sith/ai/sithAIMove.c
-@@ -2348,15 +2348,15 @@
+@@ -2354,15 +2354,15 @@
          max_b = rate * 0.5f * frame_dt;
      }
      {
@@ -21,7 +21,7 @@
      {
          s16 lim = ((SithThing *)(f104 - 0x104))->headYawMax;
          f32 raw_y = headPyrVec.y + da;
-@@ -2378,13 +2378,13 @@
+@@ -2384,13 +2384,13 @@
          d = dot_class_signed_result(&lookDirVec, &lookDir, &actorRVec);
      }
      {
@@ -39,7 +39,7 @@
          }
      }
      a = headPyrVec.x + db;
-@@ -2395,8 +2395,13 @@
+@@ -2401,8 +2401,13 @@
      }
      headPyrVec.x = a;
      sithActor_SetHeadPYR(F5_PTR_LOAD(pLocal, void), &headPyrVec);
@@ -57,7 +57,7 @@
  /* --- member 20: sithAIMove_AISetLookPos --- */
 --- a/overlay/sith/engine/sithCamera.c
 +++ b/overlay/sith/engine/sithCamera.c
-@@ -623,6 +623,7 @@
+@@ -638,6 +638,7 @@
                  f32 cur;
                  f32 target_s;
                  f32 res;
@@ -65,7 +65,7 @@
                  if (diff_yaw >= 0.0f) {
                      cur = pPlayerCtrl->yawVel;
                      target_s = pPlayerCtrl->yawSpeedMax;
-@@ -630,7 +631,7 @@
+@@ -645,7 +646,7 @@
                          goto decel_u130;
                      }
                      {
@@ -74,7 +74,7 @@
                          res = (n < target_s) ? n : target_s;
                      }
                      pPlayerCtrl->yawVel = res;
-@@ -638,13 +639,13 @@
+@@ -653,13 +654,13 @@
                      cur = pPlayerCtrl->yawVel;
                      target_s = -pPlayerCtrl->yawSpeedMax;
                      if (cur < target_s) {
@@ -90,7 +90,7 @@
                              res = (target_s < n) ? n : target_s;
                          }
                          pPlayerCtrl->yawVel = res;
-@@ -691,7 +692,7 @@
+@@ -706,7 +707,7 @@
              if (FABS_M(diff_p) < 0.05f) {
                  pPlayerCtrl->curPitch = sithCamera_targetPitchDeg;
              } else {
@@ -99,7 +99,7 @@
                  f32 step_p;
                  f32 np;
                  if (diff_p >= 0.0f) {
-@@ -1236,7 +1237,7 @@
+@@ -1258,7 +1259,7 @@
  
      if ((sithCamera_camInfo.vecPosOffset.x != 0.0f) || (sithCamera_camInfo.vecPosOffset.y != 0.0f) || (sithCamera_camInfo.vecPosOffset.z != 0.0f) ||
          (sithCamera_camInfo.vecAngleOffset.x != 0.0f) || (sithCamera_camInfo.vecAngleOffset.y != 0.0f) || (sithCamera_camInfo.vecAngleOffset.z != 0.0f)) {
@@ -110,7 +110,7 @@
      }
 --- a/overlay/sith/engine/sithPhysics.c
 +++ b/overlay/sith/engine/sithPhysics.c
-@@ -443,7 +443,7 @@
+@@ -449,7 +449,7 @@
      phys->velocity.y = accelDeltaVec.y;
      phys->velocity.z = accelDeltaVec.z;
      dragScaleFloat = (dragScaleFloat < 0.25f) ? (0.25f) : ((dragScaleFloat > 1.0f) ? (1.0f) : (dragScaleFloat));
@@ -119,7 +119,7 @@
      phys->velocity.x *= 0.5f;
      phys->velocity.y *= 0.5f;
      phys->velocity.z *= 0.5f;
-@@ -778,8 +778,11 @@
+@@ -795,8 +795,11 @@
              aux88_attach_table_lazy_alloc(((u8 *)&ent->aux88U.aux88));
              idx2 = sithThing_GetThingJointIndex(ent, 0xA);
              idx3 = sithThing_GetThingJointIndex(ent, 9);
@@ -145,7 +145,7 @@
              F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->flags_u16 = val;
              if ((s8)kind == 1 && (u32)(val & 0x7FFF) >= 0x191U) {
                  F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->flags_u16 = val & 0x8000;
-@@ -666,7 +667,7 @@
+@@ -679,7 +680,7 @@
              }
              if (moveSpeed < -0.04f) {
                  next_anim = 4;
@@ -154,7 +154,7 @@
                      sithFX_CreateWaterRipple(actor);
                  }
              } else if (moveSpeed > 0.04f) {
-@@ -674,7 +675,7 @@
+@@ -687,7 +688,7 @@
                      next_anim = 3;
                  } else {
                      next_anim = 2;
@@ -521,7 +521,7 @@
  
 --- a/overlay/ui/hud_value_health_render.c
 +++ b/overlay/ui/hud_value_health_render.c
-@@ -882,10 +882,15 @@
+@@ -889,10 +889,15 @@
                      F5_PTR(HudTimedBitsWord, rec->bits)->lo += scrollSteps * 3;
                      goto do_emit;
                  case TEX_FX_DUAL_TILE_OPPOSING_SCROLL:

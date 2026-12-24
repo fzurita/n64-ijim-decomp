@@ -88,6 +88,13 @@ void sithFX_CreateWaterRipple(SithThing *pThing) {
     f32 scale;
     SithThing *res;
 
+#ifdef PC_PORT
+    /* On N64 creating a water ripple for a thing with pInSector == NULL reads RDRAM physical 0;
+     * on x86-64 dereferencing NULL faults. */
+    if (pThing->inSector.pInSector == 0) {
+        return;
+    }
+#endif
     if ((F5_PTR(SithFxSectorSub, pThing->inSector.pInSector)->flags_u16 & 2) && !(pThing->flags3U.flags3 & SITH_PF_ONWATERSURFACE)) {
         return;
     }

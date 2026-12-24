@@ -554,9 +554,23 @@ s32 sithWeapon_ReflectMophiaProjectile(SithThing *pProjectile, SithThing *pTarge
             vec.z = res->orient.uvec.z;
             len = vec3_length((SithVec3Padded *)&pProjectile->physVelX);
             owner = F5_PTR(SithThing, pProjectile->pParentThing);
+#ifdef PC_PORT
+            /* On N64 a reflected projectile with cleared/missing parent reads RDRAM physical 0;
+             * on x86-64 dereferencing NULL owner SIGSEGVs, so reverse its velocity instead. */
+            if (owner != NULL) {
+                v2.x = owner->pos.x - pProjectile->pos.x;
+                v2.y = owner->pos.y - pProjectile->pos.y;
+                v2.z = owner->pos.z - pProjectile->pos.z;
+            } else {
+                v2.x = -pProjectile->physVelX;
+                v2.y = -pProjectile->physVelY;
+                v2.z = -pProjectile->physVelZ;
+            }
+#else
             v2.x = owner->pos.x - pProjectile->pos.x;
             v2.y = owner->pos.y - pProjectile->pos.y;
             v2.z = owner->pos.z - pProjectile->pos.z;
+#endif
             vec3_normalize(&v2);
             v3.x = v2.y * vec.z - v2.z * vec.y;
             v3.y = v2.z * vec.x - v2.x * vec.z;
@@ -927,9 +941,16 @@ s32 sithWeapon_FireProjectileEx(SithThing *pShooter, void *pProjectileTemplate, 
         reusedDotFireOffsetVec.x = lookVecX;
         reusedDotFireOffsetVec.y = lookVecY;
         reusedDotFireOffsetVec.z = lookVecZ;
+#ifdef PC_PORT
+        /* On N64 reading NULL pAIControl silently reads RDRAM physical 0; on x86-64 it faults. */
+        if (pAiLocal != NULL && ((pAiLocal->toTarget.x * lookVecX) + (pAiLocal->toTarget.y * lookVecY) + (pAiLocal->toTarget.z * lookVecZ)) < pAiLocal->fireDot) {
+            return 0;
+        }
+#else
         if (((pAiLocal->toTarget.x * lookVecX) + (pAiLocal->toTarget.y * lookVecY) + (pAiLocal->toTarget.z * lookVecZ)) < pAiLocal->fireDot) {
             return 0;
         }
+#endif
     }
     if ((pFirePos->x == 0.0f) && (pFirePos->y == 0.0f) && (pFirePos->z == 0.0f)) {
         pFirePos->x = pShooter->pos.x;
@@ -999,7 +1020,14 @@ s32 sithWeapon_FireProjectileEx(SithThing *pShooter, void *pProjectileTemplate, 
 /* --- member 11: sithWeapon_FireProjectile --- */
 
 
+#ifdef PC_PORT
+/* Retail MIPS code relied on $v0 from sithWeapon_FireProjectileEx / sithWeapon_WeaponFireProjectile
+ * surviving a void return (read by sithCogFunction_FireProjectile); on x86-64 the compiler is free
+ * to clobber %rax in a void epilogue, so explicitly return the spawned projectile pointer. */
+void *sithWeapon_FireProjectile(SithThing *pShooter, SithThing *pProjectileTemplate, u16 hFireSnd, s32 submode, rdVector3 *pFireOffset, rdVector3 *pAimError, f32 extra, u32 flags, f32 autoAimFovX, f32 autoAimFovZ) {
+#else
 void sithWeapon_FireProjectile(SithThing *pShooter, SithThing *pProjectileTemplate, u16 hFireSnd, s32 submode, rdVector3 *pFireOffset, rdVector3 *pAimError, f32 extra, u32 flags, f32 autoAimFovX, f32 autoAimFovZ) {
+#endif
     SithMtx4f scratchFireVec;
     SithMtx4f muzzleOrientMat;
     SithMtx4f aimOrientMat;
@@ -1014,11 +1042,23 @@ void sithWeapon_FireProjectile(SithThing *pShooter, SithThing *pProjectileTempla
         scratchFireVec.m[1] = pShooter->weaponVecY;
         scratchFireVec.m[2] = pShooter->weaponVecZ;
         pAiLocalSub = F5_PTR(SithAiTargetPosSub, pShooter->pAIControl);
+#ifdef PC_PORT
+        /* On N64 a COG-triggered actor without pAIControl silently reads RDRAM physical 0;
+         * on x86-64 dereferencing NULL faults. */
+        if (pAiLocalSub == NULL) {
+            return NULL;
+        }
+#endif
         targetPosVec.m[0] = pAiLocalSub->targetPosX;
         targetPosVec.m[1] = pAiLocalSub->targetPosY;
         targetPosVec.m[2] = pAiLocalSub->targetPosZ;
+#ifdef PC_PORT
+        /* Propagate return pointer explicitly on x86-64 (see function header comment). */
+        return (void *)sithWeapon_FireProjectileEx(pShooter, pProjectileTemplate, hFireSnd, submode, pFireOffset, &targetPosVec, extra, flags, autoAimFovX, autoAimFovZ, &scratchFireVec, 1);
+#else
         sithWeapon_FireProjectileEx(pShooter, pProjectileTemplate, hFireSnd, submode, pFireOffset, &targetPosVec, extra, flags, autoAimFovX, autoAimFovZ, &scratchFireVec, 1);
         return;
+#endif
     }
 
     if (flags & 0x80) {
@@ -1091,7 +1131,12 @@ done_rot:
     if (pShooter->type == SITH_THING_PLAYER && !(((SithWeaponParams *)&pProjectileTemplate->flags2U)->damageClassU.damageClass_u & 0x838)) {
         sithAIAwareness_CreateEvent(pShooter->inSector.sectorIndex, &pShooter->pos.x, 3, 1.5f, pShooter);
     }
+#ifdef PC_PORT
+    /* Propagate return pointer explicitly on x86-64 (see function header comment). */
+    return (void *)sithWeapon_WeaponFireProjectile(pShooter, pProjectileTemplate, pFireDirVec, pFireOffset, hFireSnd, submode, extra, flags, secDeltaTime);
+#else
     sithWeapon_WeaponFireProjectile(pShooter, pProjectileTemplate, pFireDirVec, pFireOffset, hFireSnd, submode, extra, flags, secDeltaTime);
+#endif
 }
 /* --- member 12: sithWeapon_SendMessageAim --- */
 

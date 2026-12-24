@@ -567,7 +567,22 @@ void *select_sector_resolution(Rs3dSectorCtx *ctx, Rs3dCamArgs *cam, F5Vec3f *ca
   }
   else
   {
+#ifdef PC_PORT
+    /* If the active camera has p_sector == NULL (detached/transition frame), subtracting
+     * ctx->sectors produces a huge negative index into ctx->sectors[]; on N64 the bogus
+     * pointer read did not fault, whereas on x86-64 it SIGSEGVs. Fall back to resolving
+     * the containing sector from camPos. */
+    if (F5_PTR_GET(player_ctrl_ptr, ModeTableEntry)->p_sector == 0)
+    {
+      startSec = containing_sector_index_resolve(camPos, ctx->lastSector);
+    }
+    else
+    {
+      startSec = F5_PTR(Rs3dSector, F5_PTR_GET(player_ctrl_ptr, ModeTableEntry)->p_sector) - F5_PTR(Rs3dSector, ctx->sectors);
+    }
+#else
     startSec = F5_PTR(Rs3dSector, F5_PTR_GET(player_ctrl_ptr, ModeTableEntry)->p_sector) - F5_PTR(Rs3dSector, ctx->sectors);
+#endif
   }
   d1d6d0 = rom_block_cache_fetch_lru(ctx->fetch_lru_s32, (u16) startSec);
   ctx->skyCnt = 0;

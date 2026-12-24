@@ -302,7 +302,13 @@ void sithPhysics_UpdateThing(SithThing *pThing, f32 secDeltaTime) {
     }
     if (!(physFlags & 0x02000000)) {
         pInSector = F5_PTR(SithPhysicsUpdateFlags, pThing->inSector.pInSector);
+#ifdef PC_PORT
+        /* On N64 a thing outside any sector (pInSector == 0) reads RDRAM physical 0;
+         * on x86-64 dereferencing NULL faults. */
+        if (pInSector != NULL && F5_BE_U32_HI16_MASK(pInSector->w, 0x0102U)) {
+#else
         if (F5_BE_U32_HI16_MASK(pInSector->w, 0x0102U)) {
+#endif
             if (pThing->type != SITH_THING_PLAYER && (pInSector->h & 0x100)) {
                 sithPhysics_UpdateThingPhysics(pThing, secDeltaTime);
                 return;
@@ -465,7 +471,13 @@ void sithPhysics_UpdateAttachedThingPhysics(SithThing *pThing, f32 secDeltaTime)
       if ((s != NULL) && F5_BE_U32_HI16_MASK(s->u.flags, 0x0102U))
       {
         pThing->moveStatusU.moveStatus = SITHPLAYERMOVE_SWIMIDLE;
+#ifdef PC_PORT
+        /* On N64 reading NULL pSubE0 reads RDRAM physical 0; on x86-64 it faults
+         * (sithPuppet_SetArmedMode itself guards pSubE0 != NULL). */
+        if (pThing->pSubE0 != 0 && F5_PTR(SithPuppetSubSlot, pThing->pSubE0)->byte_val_word != 1)
+#else
         if (F5_PTR(SithPuppetSubSlot, pThing->pSubE0)->byte_val_word != 1)
+#endif
         {
           sithPuppet_SetArmedMode(pThing, 1);
         }
@@ -574,7 +586,12 @@ void sithPhysics_UpdateAttachedThingPhysics(SithThing *pThing, f32 secDeltaTime)
     if (phys->mass != 0.0f)
     {
       SurfObj *s = F5_PTR(SurfObj, pThing->inSector.pInSector);
+#ifdef PC_PORT
+      /* On N64 reading NULL pInSector silently reads RDRAM physical 0; on x86-64 it faults. */
+      if (s != NULL && (s->u.flags16 & 8) && (!(phys->flagsU.flags_u & 0x400000)))
+#else
       if ((s->u.flags16 & 8) && (!(phys->flagsU.flags_u & 0x400000)))
+#endif
       {
         surfNormalSlopeVec.x = ((f32) s->thrustX) * F5_INV_FX8_F;
         surfNormalSlopeVec.y = ((f32) s->thrustY) * F5_INV_FX8_F;
@@ -787,7 +804,12 @@ void sithPhysics_UpdateThingPhysics(SithThing *ent, f32 dt) {
             ent->puppet_mode_view.p_thing_sbyte = 0;
             if (sec != (SithSectorRec *)0 && F5_BE_U32_HI16_MASK(*(u32 *)sec, 0x0102U)) {
                 ent->moveStatusU.moveStatus = SITHPLAYERMOVE_SWIMIDLE;
+#ifdef PC_PORT
+                /* On N64 reading NULL pSubE0 reads RDRAM physical 0; on x86-64 it faults. */
+                if (ent->pSubE0 != 0 && F5_PTR(SithPuppetSubSlot, ent->pSubE0)->byte_val_word != 1) {
+#else
                 if (F5_PTR(SithPuppetSubSlot, ent->pSubE0)->byte_val_word != 1) {
+#endif
                     sithPuppet_SetArmedMode(ent, 1);
                 }
             } else {
@@ -850,7 +872,12 @@ void sithPhysics_UpdateThingPhysics(SithThing *ent, f32 dt) {
 
     if (phys->mass != 0.0f) {
         SithSectorRec *sec = F5_PTR(SithSectorRec, ent->inSector.pInSector);
+#ifdef PC_PORT
+        /* On N64 reading NULL pInSector reads RDRAM physical 0; on x86-64 it faults. */
+        if (sec != NULL && (sec->flags & SITH_SECTOR_USETHRUST) && !(pflags & 0x400000)) {
+#else
         if ((sec->flags & SITH_SECTOR_USETHRUST) && !(pflags & 0x400000)) {
+#endif
             sectorThrustVec.m[0] = (f32)sec->thrustX * F5_INV_FX8_F;
             sectorThrustVec.m[1] = (f32)sec->thrustY * F5_INV_FX8_F;
             sectorThrustVec.m[2] = (f32)sec->thrustZ * F5_INV_FX8_F;
@@ -895,7 +922,12 @@ void sithPhysics_UpdateUnderwaterThingPhysics(SithThing *ent, f32 dt) {
     rdVector3 *vel_ptr;
     f32 spd;
 
+#ifdef PC_PORT
+    /* On N64 reading NULL pInSector reads RDRAM physical 0; on x86-64 it faults. */
+    if (ent->inSector.pInSector != 0 && (F5_PTR(SectorInfo, ent->inSector.pInSector)->flags & 0x100)) {
+#else
     if (F5_PTR(SectorInfo, ent->inSector.pInSector)->flags & 0x100) {
+#endif
         max_spd = 0.3f;
     }
 
@@ -951,7 +983,12 @@ void sithPhysics_UpdateUnderwaterThingPhysics(SithThing *ent, f32 dt) {
 
     if (phys->mass != 0.0f) {
         SithSectorRec *sec = F5_PTR(SectorInfo, ent->inSector.pInSector);
+#ifdef PC_PORT
+        /* On N64 reading NULL pInSector reads RDRAM physical 0; on x86-64 it faults. */
+        if (sec != NULL && (sec->flags & SITH_SECTOR_USETHRUST) && !(pflags & 0x400000)) {
+#else
         if ((sec->flags & SITH_SECTOR_USETHRUST) && !(pflags & 0x400000)) {
+#endif
             sectorThrustVec.m[0] = (f32)sec->thrustX * F5_INV_FX8_F;
             sectorThrustVec.m[1] = (f32)sec->thrustY * F5_INV_FX8_F;
             sectorThrustVec.m[2] = (f32)sec->thrustZ * F5_INV_FX8_F;

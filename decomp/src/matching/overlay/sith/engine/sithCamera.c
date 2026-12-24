@@ -278,6 +278,12 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
 
     switch (pPlayerCtrl->mode) {
     case SITHCAMERA_INTERNAL:
+#ifdef PC_PORT
+        /* On N64 a detached camera (act == NULL) silently reads RDRAM physical 0; on x86-64 it faults. */
+        if (act == NULL) {
+            break;
+        }
+#endif
         c_memcpy(&pPlayerCtrl->orient, &act->mat40, 0x30);
         if (act->state5 == 2) {
             c_memcpy(&pPlayerCtrl->orient, &act->mat40, 0x30);
@@ -332,7 +338,16 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
         f32 inv_dist_w;
         f32 pitch_deg;
 
+#ifdef PC_PORT
+        /* On N64 a camera whose primary focus or its sector is NULL reads RDRAM physical 0;
+         * on x86-64 dereferencing NULL faults. */
+        if (act == NULL) {
+            break;
+        }
+        if (act->pInSector != 0 && F5_BE_U32_HI16_MASK(*F5_PTR(u32, act->pInSector), 0x0102U)) {
+#else
         if (F5_BE_U32_HI16_MASK(*F5_PTR(u32, act->pInSector), 0x0102U)) {
+#endif
             sithCamera_bUnderwater = 1;
         } else {
             sithCamera_bUnderwater = 0;
@@ -1071,6 +1086,13 @@ decel_u130:
     case SITHCAMERA_CINEMATIC:
     {
         f32 px, py, pz;
+#ifdef PC_PORT
+        /* Cutscene COGs can set a cinematic camera with an invalid (-1 -> NULL) primary or
+         * secondary focus thing; on N64 reading NULL reads RDRAM physical 0, on x86-64 it faults. */
+        if (act == NULL || tgt == NULL) {
+            break;
+        }
+#endif
         _sf.newPos.x = act->pos70.x;
         _sf.newPos.y = act->pos70.y;
         _sf.newPos.z = act->pos70.z;
@@ -1347,6 +1369,12 @@ void sithCamera_SetCurrentCamera(SithPlayerControlBlock *pCtrlObj) {
     case SITHCAMERA_INTERNAL:
         break;
     case SITHCAMERA_IDLE:
+#ifdef PC_PORT
+        /* On N64 reading NULL pPrimaryFocusThing silently reads RDRAM physical 0; on x86-64 it faults. */
+        if ((F5_PTR_LOAD((&player_ctrl_ptr), SithPlayerControlBlock))->pPrimaryFocusThing == 0) {
+            break;
+        }
+#endif
         c_memcpy(((u8 *)(&ctrl_state_word_dst_buffer)), (u8 *)&F5_PTR(SithThing, (F5_PTR_LOAD((&player_ctrl_ptr), SithPlayerControlBlock))->pPrimaryFocusThing)->orient.rvec.x, 0x30);
         pushDirVecHolder.x = pushDirVecHolder.z = 0.0f;
         pushDirVecHolder.y = -45.0f;

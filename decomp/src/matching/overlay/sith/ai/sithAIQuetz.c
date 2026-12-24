@@ -57,6 +57,12 @@ void sithAIMove_GetQuetzStrikeAngles(SithAIControlBlock *pLocal, f32 *pYaw, f32 
     ownerEye.z = p17->pos.z;
     ownerEye.z += p17->eyeOffset.z;
     p18 = F5_PTR(SithThing, pLocal->pTargetThing);
+#ifdef PC_PORT
+    /* On N64 a NULL target thing silently reads RDRAM physical 0; on x86-64 it faults. */
+    if (p18 == NULL) {
+        return;
+    }
+#endif
     math_scalar_util_5((u8 *)&((SithThing *)p18)->orient.rvec.x, (u8 *)&((SithThing *)p18)->eyeOffset.x, &targetEye);
     targetEye.x += p18->pos.x;
     targetEye.y += p18->pos.y;

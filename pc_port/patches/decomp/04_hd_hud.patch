@@ -1,6 +1,6 @@
 --- a/main/gfx/coldtbl_tex.c
 +++ b/main/gfx/coldtbl_tex.c
-@@ -2722,7 +2722,21 @@
+@@ -2730,7 +2730,21 @@
          tbl_idx |= 0x40;
      }
      DL_CHECK_END(cur, wm);
@@ -166,7 +166,7 @@
          u8 *ptr2 = F5_PTR(void, rec->dl_ptr);
 --- a/overlay/ui/hud_value_health_render.c
 +++ b/overlay/ui/hud_value_health_render.c
-@@ -1315,7 +1315,7 @@
+@@ -1331,7 +1331,7 @@
    s->tile_table = (u32)(&obj->primary_icon_tex);
    s->xy_table = (u32)obj->primary_slot_xy;
    s->flags_u32 |= 0x280;
@@ -175,7 +175,7 @@
    s->shadow_dy = 5;
    s->alpha = 0xB4;
    obj->quick0_base_y = -15;
-@@ -1829,13 +1829,13 @@
+@@ -1845,13 +1845,13 @@
      s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[2]);
      c_memcpy(s, hudTexSlot0, 0x3C);
      s->tex_ids = (u32)((s16 *)&pHudObj->health_tex);
@@ -191,7 +191,7 @@
  
      s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[3]);
      s->w = 1;
-@@ -1852,8 +1852,8 @@
+@@ -1868,8 +1868,8 @@
      c_memcpy(s, hudTexSlot1, 0x3C);
      s->flags = 0x13U | 0x80000000U;
      s->tex_ids = (u32)((s16 *)&pHudObj->endur_tex);
@@ -202,7 +202,7 @@
      s->scale_x = ((f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f) * 1.45f;
      s->scale_y = ((f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f) * 1.38f;
  
-@@ -2552,7 +2552,7 @@
+@@ -2568,7 +2568,7 @@
    scale_a = (f32)(s32)canvas_height_px * 0.367f * base_scale;
    hud->layers[0].pos_y = scale_a;
    hud->layers[1].pos_y = scale_a;

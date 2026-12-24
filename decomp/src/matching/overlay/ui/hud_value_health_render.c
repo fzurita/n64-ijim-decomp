@@ -64,7 +64,14 @@ extern u32 world_ptr;
 extern void heap_free();
 extern int drive_ring_post_close();
 extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
+#ifdef PC_PORT
+/* On MIPS O32 all 7 args are 32-bit so an unprototyped K&R extern matches; on x86-64
+ * (especially Win64 where args 5+ are 8-byte stack slots), passing 32-bit s32/0 for
+ * pointer args 6 and 7 leaves uninitialized upper 32 bits on the stack and faults. */
+extern u8 *texture_upload_mip_levels_swizzled(u8 *, u32, u32, u32, u32, F5Ptr32 *, u8 *);
+#else
 extern u8 *texture_upload_mip_levels_swizzled();
+#endif
 extern u8 drive_ring_post_read(void *async_reply, s32 fd, s32 offset, s32 size, void *buf);
 extern void codec_backref_decompress(void *, void *);
 extern u8 g_hud_tex_decomp_scratch_buf;
@@ -1213,7 +1220,16 @@ s32 texture_res_load_upload(s32 texDestHandleArg, s32 resNamePtrArg, u8 uploadFl
             } while (pixelIdx < (u32)(resRec->w * resRec->h));
         }
     }
+#ifdef PC_PORT
+    /* Pass properly typed 64-bit pointers to the 7-arg callee on x86-64/Win64. */
+    {
+        F5Ptr32 texDataPtrCell = (F5Ptr32)F5_PTR_ADDR(texDataPtrVar);
+        uploadEndPtr = (s32)F5_PTR_ADDR(texture_upload_mip_levels_swizzled(
+            F5_PTR(u8, (u32)texDestHandleArg), (u32)resRec->fmt, (u32)resRec->w, (u32)resRec->h, 1U, &texDataPtrCell, NULL));
+    }
+#else
     uploadEndPtr = texture_upload_mip_levels_swizzled(texDestHandleArg, resRec->fmt, (s32)resRec->w, (s32)resRec->h, 1, (s32)&texDataPtrVar, 0);
+#endif
     heap_free(resRec);
     return uploadEndPtr - texDestHandleArg;
 }

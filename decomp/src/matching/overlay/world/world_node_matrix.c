@@ -53,7 +53,13 @@ s32 instance_tint_blend_update(SithThing *pInstanceObj, Rs3dTintBlendInstEntry *
 
     if (pEntryObj->mode_code_u8 != 0) {
         u32 inv = 255 - pEntryObj->mode_code_u8;
+#ifdef PC_PORT
+        /* On N64 non-thing world geometry passes pInstanceObj == NULL and reads RDRAM physical 0;
+         * on x86-64 it faults (line 89 below already checks pInstanceObj != 0). */
+        if (pInstanceObj != NULL && pInstanceObj->type == 10) {
+#else
         if (pInstanceObj->type == 10) {
+#endif
             buf[1] = (buf[1] * inv) >> 8;
             buf[2] = (buf[2] * inv) >> 8;
         } else {

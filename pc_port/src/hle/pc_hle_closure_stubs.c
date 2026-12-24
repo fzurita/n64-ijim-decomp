@@ -153,9 +153,15 @@ int32_t sector_queue_best_slot_pick(int32_t qCnt)
 {
     int32_t bestA = 65, bestB = 65;
     int32_t ptrA = 0, ptrB = 0;
+    if (qCnt > 64) {
+        qCnt = 64;
+    }
     for (int32_t i = 0; i < qCnt; i++) {
         uint32_t entry = (uint32_t)g_sector_portal_queue[i];
         uint32_t idx = entry & 0xFFFFu;
+        if (idx >= 64u) {
+            continue;
+        }
         uint64_t t = sector_resolution_table[idx];
         if (t == 0)
             return i;
@@ -185,6 +191,12 @@ int32_t sector_queue_best_slot_pick(int32_t qCnt)
  * Tsrc is a register across entries, stored once at the end. */
 void sector_queue_link_propagate(uint32_t sec, int32_t qCnt, int32_t slot)
 {
+    if (slot < 0 || slot >= 64) {
+        return;
+    }
+    if (qCnt > 64) {
+        qCnt = 64;
+    }
     uint64_t fsrc = sector_resolution_table_first[slot];
     uint64_t tsrc = sector_resolution_table[slot];
     uint64_t a = fsrc & ~tsrc;
@@ -196,6 +208,9 @@ void sector_queue_link_propagate(uint32_t sec, int32_t qCnt, int32_t slot)
             continue;
         uint64_t biti = 1ULL << (entry & 63);
         uint32_t idx = entry & 0xFFFFu;
+        if (idx >= 64u) {
+            continue;
+        }
         uint64_t fi = sector_resolution_table_first[idx];
         uint64_t ti = sector_resolution_table[idx];
         if (fsrc != 0) {
@@ -243,6 +258,12 @@ void sector_queue_distance_relax(int32_t argSec, int32_t packed, int32_t flag)
     uint32_t srcSec = (uint32_t)packed >> 16;
     uint32_t srcSlot = (uint32_t)packed & 0x7Fu;
     int32_t count = (int32_t)(((uint32_t)packed >> 8) & 0x7Fu);
+    if (srcSlot >= 64u) {
+        return;
+    }
+    if (count > 64) {
+        count = 64;
+    }
     float srcDist = sector_resolution_float_table[srcSlot];
     uint64_t fsrc = sector_resolution_table_first[srcSlot];
     uint64_t tsrc = sector_resolution_table[srcSlot];
@@ -253,6 +274,9 @@ void sector_queue_distance_relax(int32_t argSec, int32_t packed, int32_t flag)
         if (entrySec == srcSec)
             continue;
         uint32_t idx = entry & 0xFFFFu;
+        if (idx >= 64u) {
+            continue;
+        }
         float d = sector_resolution_float_table[idx];
         uint64_t fi = sector_resolution_table_first[idx];
         uint64_t ti = sector_resolution_table[idx];
