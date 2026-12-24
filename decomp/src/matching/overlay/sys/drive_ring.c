@@ -37,7 +37,7 @@ extern s32 sithIntersect_IsSphereInSector(void *, u16);
 extern void basis_matrix_scaled_copy(void *, void *, f32, s32);
 extern u8 g_sithCamera_bUseRigCamera;
 
-void drive_register_movement(Rs3dLoDriveRingVec3Triad *pDriveObj) {
+void drive_register_movement(Rs3dDriveRingVec3Triad *pDriveObj) {
     F5Vec3fPadded v10;
     struct { F5Vec3f v; u8 pad[0x34]; } v50;
     u8 mat[0x40];
@@ -107,7 +107,7 @@ void drive_register_movement(Rs3dLoDriveRingVec3Triad *pDriveObj) {
 /* --- member 1: sine_osc_anim_step --- */
 
 
-void sine_osc_anim_step(Rs3dLoOscCtx *ctx, s32 dstMtxWord) {
+void sine_osc_anim_step(SineOscAnimCtx *ctx, s32 dstMtxWord) {
     f32 mtx[16];
     f32 sx;
     f32 sy;
@@ -153,13 +153,13 @@ void sine_osc_anim_step(Rs3dLoOscCtx *ctx, s32 dstMtxWord) {
 /* --- member 2: rig_record_spawn_from_src --- */
 
 
-void rig_record_spawn_from_src(Rs3dLoRigSpawnVec3i *src) {
-    Rs3dLoCursorRec *c;
+void rig_record_spawn_from_src(Rs3dRigSpawnVec3i *src) {
+    Rs3dCursorRec *c;
     f32 z;
 
     sithCamera_pCutsceneCameraState = (F5Ptr32)(u32)heap_alloc(0x6C, 0);
     mem_zero_dcache((void *)sithCamera_pCutsceneCameraState, 0x6C);
-    c = (Rs3dLoCursorRec *)sithCamera_pCutsceneCameraState;
+    c = (Rs3dCursorRec *)sithCamera_pCutsceneCameraState;
     c->pos = *src;
     z = *(f32 *)&c->pos.z + 0.2f;
     c->axis_a_x = 0;
@@ -233,10 +233,10 @@ void matrix_axis_permute_scale(u32 unusedCamMatrixPtrArg, f32 *src_mat, f32 *dst
 
 void read_authoritative_position(F5Vec3f *outVec3PtrWord) {
     if (g_sithCamera_bUseRigCamera != 0) {
-        Rs3dLoCursorCtrl *c = (Rs3dLoCursorCtrl *)sithCamera_pCutsceneCameraState;
-        ((Rs3dLoRigSpawnVec3i *)outVec3PtrWord)->x = c->x;
-        ((Rs3dLoRigSpawnVec3i *)outVec3PtrWord)->y = c->y;
-        ((Rs3dLoRigSpawnVec3i *)outVec3PtrWord)->z = c->z;
+        Rs3dCursorCtrl *c = (Rs3dCursorCtrl *)sithCamera_pCutsceneCameraState;
+        ((Rs3dRigSpawnVec3i *)outVec3PtrWord)->x = c->x;
+        ((Rs3dRigSpawnVec3i *)outVec3PtrWord)->y = c->y;
+        ((Rs3dRigSpawnVec3i *)outVec3PtrWord)->z = c->z;
     } else {
         SithPlayerControlBlock *p = F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock);
         outVec3PtrWord->x = p->orient.r0[1];

@@ -46,7 +46,7 @@ void rgb_tex_quad_sum_sample(s32 *out, u8 *tex, s32 stride, f32 x, f32 y) {
     (dst)[(idx)++] = ((out)[1] < 0x100) ? (out)[1] : 0xFF; \
     (dst)[(idx)++] = ((out)[2] < 0x100) ? (out)[2] : 0xFF;
 
-void tex_rgb_expand_copy(Rs3dLoTex *t) {
+void tex_rgb_expand_copy(Rs3dTex *t) {
     s32 out[16];
     u8 *src_copy;
     u8 *dst;

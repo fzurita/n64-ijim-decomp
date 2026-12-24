@@ -17,8 +17,8 @@ extern s32 rand_next();
 extern void math_scalar_util_4();
 extern f32 math_sin(f32);
 extern u32 world_ptr;
-extern Rs3dLoColorScale particle_color_scale_table[];
-extern Rs3dLoColorScale rs3d_lo_color_scale_color[];
+extern Rs3dColorScale particle_color_scale_table[];
+extern Rs3dColorScale rs3d_lo_color_scale_color[];
 extern f32 time_accum_f;
 extern f32 dt_accum_f;
 extern f32 frame_dt;
@@ -32,8 +32,8 @@ extern f32 vec3_normalize(void *);
 extern void read_authoritative_position(void *arg0);
 extern s32 is_world_sphere_in_view_frustum(void *arg0, f32 arg1);
 
-Rs3dLoLightingPoolObj *lighting_entry_pool_init(u32 poolEntryCount) {
-    Rs3dLoLightingPoolObj *obj = (Rs3dLoLightingPoolObj *)heap_alloc(0xF18, 0);
+Rs3dLightingPoolObj *lighting_entry_pool_init(u32 poolEntryCount) {
+    Rs3dLightingPoolObj *obj = (Rs3dLightingPoolObj *)heap_alloc(0xF18, 0);
     u32 i;
     s32 sz;
     mem_zero_dcache(obj, 0xF18);
@@ -45,14 +45,14 @@ Rs3dLoLightingPoolObj *lighting_entry_pool_init(u32 poolEntryCount) {
     obj->ambient_g = 1.0f;
     obj->ambient_b = 1.0f;
     sz = poolEntryCount * 0x194;
-    obj->out_recs = (u32)(Rs3dLoLightPoolInitNode *)heap_alloc(sz, 0);
-    mem_zero_dcache(F5_PTR(Rs3dLoLightPoolInitNode, obj->out_recs), sz);
+    obj->out_recs = (u32)(Rs3dLightPoolInitNode *)heap_alloc(sz, 0);
+    mem_zero_dcache(F5_PTR(Rs3dLightPoolInitNode, obj->out_recs), sz);
     obj->entry_ptrs = (u32)heap_alloc(poolEntryCount * 4, 0);
     obj->count95A = poolEntryCount;
     for (i = 0; i < poolEntryCount; i++) {
-        Rs3dLoLightPoolInitNode *s = &F5_PTR(Rs3dLoLightPoolInitNode, obj->out_recs)[i];
+        Rs3dLightPoolInitNode *s = &F5_PTR(Rs3dLightPoolInitNode, obj->out_recs)[i];
         u32 j;
-        s->next = (u32)((Rs3dLoLightPoolInitNode *)s->next_node_buf);
+        s->next = (u32)((Rs3dLightPoolInitNode *)s->next_node_buf);
         s->mode = 0;
         s->dir_light_type = 1;
         s->ambient_r = 0;
@@ -71,10 +71,10 @@ Rs3dLoLightingPoolObj *lighting_entry_pool_init(u32 poolEntryCount) {
     return obj;
 }
 /* --- member 1: pos_color_node_list_build --- */
-typedef union ParticlePosNodeUnion { Rs3dLoLightPoolDstNode n; u32 raw[0x50/4]; } ParticlePosNodeUnion;
-typedef union ParticlePosElemUnion { Rs3dLoLightPoolSrcElem e; u32 raw[0x14/4]; } ParticlePosElemUnion;
+typedef union ParticlePosNodeUnion { Rs3dLightPoolDstNode n; u32 raw[0x50/4]; } ParticlePosNodeUnion;
+typedef union ParticlePosElemUnion { Rs3dLightPoolSrcElem e; u32 raw[0x14/4]; } ParticlePosElemUnion;
 
-F5_PTR_CELL(Rs3dLoLightPoolDstNode) *pos_color_node_list_build(Rs3dLoListObj *nodeListObjPtr) {
+F5_PTR_CELL(Rs3dLightPoolDstNode) *pos_color_node_list_build(LightPoolListCtx *nodeListObjPtr) {
     s16 n = nodeListObjPtr->count;
     u32 lastNodeIdx;
     if (n != 0) {
@@ -100,18 +100,18 @@ F5_PTR_CELL(Rs3dLoLightPoolDstNode) *pos_color_node_list_build(Rs3dLoListObj *no
         nodeListObjPtr->dst_head = 0;
     }
     nodeListObjPtr->built_count = nodeListObjPtr->count;
-    return (F5_PTR_CELL(Rs3dLoLightPoolDstNode) *)&nodeListObjPtr->dst_head;
+    return (F5_PTR_CELL(Rs3dLightPoolDstNode) *)&nodeListObjPtr->dst_head;
 }
 
 /* --- member 2: particle_world_cell_append_from_emitter --- */
 
 
-void particle_world_cell_append_from_emitter(Rs3dLoLightingPoolSlot *pEmitterSrc, f32 sizeScaleFloat) {
+void particle_world_cell_append_from_emitter(Rs3dLightingPoolSlot *pEmitterSrc, f32 sizeScaleFloat) {
     JpegOpenCfg rgb_buf;
     SithVec3Padded emitterOffsetVec;
     f32 emitterRotMtx[16];
     F5Vec3f *pEmitPos;
-    Rs3dLoEmitCfg *em;
+    Rs3dEmitCfg *em;
     f32 packedFracFloat;
     f32 colorPulseFloat;
     f32 baseRadius;
@@ -123,7 +123,7 @@ void particle_world_cell_append_from_emitter(Rs3dLoLightingPoolSlot *pEmitterSrc
 
     pEmitPos = &pEmitterSrc->pos[0];
     packedWordU16 = pEmitterSrc->packed_params;
-    em = (Rs3dLoEmitCfg *)pEmitterSrc->emit_cfg_buf;
+    em = (Rs3dEmitCfg *)pEmitterSrc->emit_cfg_buf;
     type = em->type;
     packedFracFloat = (f32)(packedWordU16 & 0x7F) / 127.0f;
     colorTableIdx = packedWordU16 & 3;
@@ -200,7 +200,7 @@ void particle_world_cell_append_from_emitter(Rs3dLoLightingPoolSlot *pEmitterSrc
         }
         {
             f32 sz = em->radius * sizeScaleFloat;
-            Rs3dLoEmitterRgbU8 *rp = &em->rgb;
+            Rs3dEmitterRgbU8 *rp = &em->rgb;
             list = F5_PTR(WorldGlowCtx, ((WorldCtx *)world_ptr)->glow_sub);
             cnt = list->count;
             if (cnt < 0x17) {
@@ -220,7 +220,7 @@ void particle_world_cell_append_from_emitter(Rs3dLoLightingPoolSlot *pEmitterSrc
 
     {
         f32 sz = baseRadius * sizeScaleFloat;
-        Rs3dLoEmitterRgbU8 *rp = ((Rs3dLoEmitterRgbU8 *)&rgb_buf.w);
+        Rs3dEmitterRgbU8 *rp = ((Rs3dEmitterRgbU8 *)&rgb_buf.w);
         list = F5_PTR(WorldGlowCtx, ((WorldCtx *)world_ptr)->glow_sub);
         cnt = list->count;
         if (cnt < 0x17) {
@@ -251,16 +251,16 @@ void pulsed_glow_entry_emit(WorldGlowCtx *pGlowEntry) {
     }
 
     if (pGlowEntry->mode_code_u8 == 0) {
-        if (((Rs3dLoPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr) == 0) {
+        if (((Rs3dPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr) == 0) {
             return;
         }
         pGlowEntry->mode_code_u8 = 1;
-        pGlowEntry->glow_entry = (f32)F5_PTR(struct Rs3dLoPulsedGlowKeySub, ((Rs3dLoPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr)->intensity_ptr)->intensity_q8 * F5_INV_FX8_F * 2.35f;
+        pGlowEntry->glow_entry = (f32)F5_PTR(struct Rs3dPulsedGlowKeySub, ((Rs3dPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr)->intensity_ptr)->intensity_q8 * F5_INV_FX8_F * 2.35f;
         pGlowEntry->glow_entry = (pGlowEntry->glow_entry < 1.0f) ? 1.0f : ((pGlowEntry->glow_entry > cap) ? cap : pGlowEntry->glow_entry);
         pGlowEntry->rgb[1] = rand_next() | 0xC0;
         pGlowEntry->rgb[2] = (rand_next() & 0x1F) - 0x60;
     } else {
-        if (((Rs3dLoPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr) == 0) {
+        if (((Rs3dPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr) == 0) {
             pGlowEntry->mode_code_u8 = 0;
             return;
         }
@@ -277,14 +277,14 @@ void pulsed_glow_entry_emit(WorldGlowCtx *pGlowEntry) {
     pGlowEntry->rgb[0] = (u8)(t * 90.0f + 165.0f);
 
     if (pGlowEntry->pulse_active != 0) {
-        SithActorCombatState *sub = &((Rs3dLoPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr)->sith_thing_sub104_rs3d_lo_sub104;
+        SithActorCombatState *sub = &((Rs3dPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr)->sith_thing_sub104_rs3d_lo_sub104;
         f32 s = math_sin(time_accum_f * 1.6f) * 0.2f + 0.5f;
         pGlowEntry->rgb[0] = (u8)((f32)sub->color_bytes_view.b.b6 * s);
         pGlowEntry->rgb[1] = (u8)((f32)sub->color_bytes_view.b.b7 * s);
         pGlowEntry->rgb[2] = (u8)((f32)sub->timer_color_view.b.b8 * s);
     }
 
-    tmp = (f32)F5_PTR(struct Rs3dLoPulsedGlowKeySub, ((Rs3dLoPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr)->intensity_ptr)->intensity_q8 * F5_INV_FX8_F;
+    tmp = (f32)F5_PTR(struct Rs3dPulsedGlowKeySub, ((Rs3dPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr)->intensity_ptr)->intensity_q8 * F5_INV_FX8_F;
     tmp *= 2.35f;
     if (tmp < 1.0f) {
         tmp = 1.0f;
@@ -295,7 +295,7 @@ void pulsed_glow_entry_emit(WorldGlowCtx *pGlowEntry) {
     {
         f32 val = pGlowEntry->glow_entry * 0.35f * pGlowEntry->glow_fade_t;
         s16 n = pGlowEntry->count;
-        F5Vec3f *v = &((Rs3dLoPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr)->glow_pos;
+        F5Vec3f *v = &((Rs3dPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr)->glow_pos;
         u8 *uc = pGlowEntry->rgb;
         if (n < 0x17) {
             if (val >= 0.01f) {
@@ -440,7 +440,7 @@ void velocity_glow_trail_emit(WorldGlowCtx *ctx) {
 void ambient_particle_orbit_emit_pump(void)
 {
   JpegOpenCfg rgb_buf;
-  Rs3dLoOrbitEmitVecPad pos;
+  Rs3dOrbitEmitVecPad pos;
   f32 mat[16];
   u32 i;
   WorldGlowCtx **ppParticleObj;
@@ -495,29 +495,29 @@ void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
   F5Vec3fPadded blendDeltaVec;
   struct { F5Vec3f v; u8 pad[0x34]; } srcPosScaled;
   F5Vec3fPadded dstPosVec;
-  Rs3dLoEntry *entry = F5_PTR_IDX_LOAD((u32)pEntryTables->entry_ptrs, entryIdxWord, Rs3dLoEntry);
+  LightBlendTarget *entry = F5_PTR_IDX_LOAD((u32)pEntryTables->entry_ptrs, entryIdxWord, LightBlendTarget);
   f32 r = entry->color_r * 0.003921568f;
   f32 g = entry->color_g * 0.003921568f;
   f32 b = entry->color_b * 0.003921568f;
-  Rs3dLoOutRec *outRec = &F5_PTR(Rs3dLoOutRec, pEntryTables->out_recs)[entryIdxWord];
+  LightBlendOutRec *outRec = &F5_PTR(LightBlendOutRec, pEntryTables->out_recs)[entryIdxWord];
   float dist_scale;
-  Rs3dLoLightBlendRec *lightBlendRec;
+  Rs3dLightBlendRec *lightBlendRec;
   f32 dt;
   u32 fp;
   f32 valF;
   u32 val;
   f32 dist;
   f32 one = 1.0f;
-  (&F5_PTR(Rs3dLoOutRec, pEntryTables->out_recs)[entryIdxWord])->ambient_rgb.x = r * 0.35f;
-  (&F5_PTR(Rs3dLoOutRec, pEntryTables->out_recs)[entryIdxWord])->ambient_rgb.y = g * 0.35f;
-  (&F5_PTR(Rs3dLoOutRec, pEntryTables->out_recs)[entryIdxWord])->dir_light_rgb.x = r * 0.65f;
-  (&F5_PTR(Rs3dLoOutRec, pEntryTables->out_recs)[entryIdxWord])->ambient_rgb.z = b * 0.35f;
-  (&F5_PTR(Rs3dLoOutRec, pEntryTables->out_recs)[entryIdxWord])->dir_light_rgb.y = g * 0.65f;
-  (&F5_PTR(Rs3dLoOutRec, pEntryTables->out_recs)[entryIdxWord])->dir_light_rgb.z = b * 0.65f;
+  (&F5_PTR(LightBlendOutRec, pEntryTables->out_recs)[entryIdxWord])->ambient_rgb.x = r * 0.35f;
+  (&F5_PTR(LightBlendOutRec, pEntryTables->out_recs)[entryIdxWord])->ambient_rgb.y = g * 0.35f;
+  (&F5_PTR(LightBlendOutRec, pEntryTables->out_recs)[entryIdxWord])->dir_light_rgb.x = r * 0.65f;
+  (&F5_PTR(LightBlendOutRec, pEntryTables->out_recs)[entryIdxWord])->ambient_rgb.z = b * 0.35f;
+  (&F5_PTR(LightBlendOutRec, pEntryTables->out_recs)[entryIdxWord])->dir_light_rgb.y = g * 0.65f;
+  (&F5_PTR(LightBlendOutRec, pEntryTables->out_recs)[entryIdxWord])->dir_light_rgb.z = b * 0.65f;
   dstPosVec.x = entry->dst_pos_vec_x.x;
   dstPosVec.y = entry->dst_pos_vec_x.y;
   dstPosVec.z = entry->dst_pos_vec_x.z;
-  lightBlendRec = F5_PTR(Rs3dLoLightBlendRec, entry->light_blend_rec_ptr);
+  lightBlendRec = F5_PTR(Rs3dLightBlendRec, entry->light_blend_rec_ptr);
   if (lightBlendRec->flags_u16 & 0x400)
   {
     srcPosScaled.v.x = lightBlendRec->sp_d_x * F5_INV_FX8_F;
@@ -562,7 +562,7 @@ void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
   val = 0;
   if (pEntryTables->id_s16 != 0)
   {
-    Rs3dLoArgItem *item = ((struct Rs3dLoWorldGlowItemsView *)pEntryTables)->items;
+    LightBlendItem *item = ((struct Rs3dWorldGlowItemsView *)pEntryTables)->items;
     do
     {
       deltaVec.v.x = item->delta_vec_x.x - dstPosVec.x;
@@ -588,9 +588,9 @@ void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
         }
         outRec->point_lights[val].next = &outRec->point_lights[val + 1];
         outRec->point_lights[val].identity_mat_arr = deltaVec.v;
-        outRec->point_lights[val].light_rgb.x = ((struct Rs3dLoWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.x * dist;
-        outRec->point_lights[val].light_rgb.y = ((struct Rs3dLoWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.y * dist;
-        outRec->point_lights[val].light_rgb.z = ((struct Rs3dLoWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.z * dist;
+        outRec->point_lights[val].light_rgb.x = ((struct Rs3dWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.x * dist;
+        outRec->point_lights[val].light_rgb.y = ((struct Rs3dWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.y * dist;
+        outRec->point_lights[val].light_rgb.z = ((struct Rs3dWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.z * dist;
         valF = max_w;
         outRec->point_lights[val].light_pos = item->delta_vec_x;
         val++;
@@ -627,20 +627,20 @@ void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
 }
 /* --- member 7: proximity_particle_emit_slot_sweep --- */
 
-void proximity_particle_emit_slot_sweep(Rs3dLoParticleWorldCtx *ctx) {
+void proximity_particle_emit_slot_sweep(Rs3dParticleWorldCtx *ctx) {
     SithVec3Padded v10;
     SithVec3Padded v50;
     s32 i;
-    Rs3dLoParticleSweepMask *mask_base;
-    F5_PTR_CELL(Rs3dLoLightingPoolSlot) *slots;
+    Rs3dParticleSweepMask *mask_base;
+    F5_PTR_CELL(Rs3dLightingPoolSlot) *slots;
 
     read_authoritative_position(&v10);
     i = 0;
     mask_base = &ctx->active_mask;
-    slots = (F5_PTR_CELL(Rs3dLoLightingPoolSlot) *)(u32 *)(ctx->slots);
+    slots = (F5_PTR_CELL(Rs3dLightingPoolSlot) *)(u32 *)(ctx->slots);
     do {
-        F5_PTR_CELL(Rs3dLoLightingPoolSlot) *entry;
-        Rs3dLoLightingPoolSlot *slot;
+        F5_PTR_CELL(Rs3dLightingPoolSlot) *entry;
+        Rs3dLightingPoolSlot *slot;
         u32 idx;
         f32 thresh;
         f32 lo;
@@ -653,7 +653,7 @@ void proximity_particle_emit_slot_sweep(Rs3dLoParticleWorldCtx *ctx) {
             goto next;
         }
         entry = &slots[i];
-        slot = F5_PTR_LOAD(entry, Rs3dLoLightingPoolSlot);
+        slot = F5_PTR_LOAD(entry, Rs3dLightingPoolSlot);
         if ((slot->flags & 1) == 0) {
             goto deactivate;
         }
@@ -699,7 +699,7 @@ void proximity_particle_emit_slot_sweep(Rs3dLoParticleWorldCtx *ctx) {
             } else {
                 weight = 1.0f;
             }
-            particle_world_cell_append_from_emitter(F5_PTR_LOAD(entry, Rs3dLoLightingPoolSlot), weight);
+            particle_world_cell_append_from_emitter(F5_PTR_LOAD(entry, Rs3dLightingPoolSlot), weight);
         }
     next:
         i++;
@@ -710,7 +710,7 @@ void proximity_particle_emit_slot_sweep(Rs3dLoParticleWorldCtx *ctx) {
 /* rodata_f32 0x3b800000=kEntrySphereOverlap_PosQ8ToFloat 0x3fc00000=kEntrySphereOverlap_RadiusScale (directive stripped: native .rodata verification) */
 
 
-s32 entry_sphere_overlap_test(Rs3dLoParticleEmitBoundsObj *sphereCenterObjPtr)
+s32 entry_sphere_overlap_test(Rs3dParticleEmitBoundsObj *sphereCenterObjPtr)
 {
   WorldGlowCtx *sub = F5_PTR(WorldGlowCtx, ((WorldCtx *)world_ptr)->glow_sub);
   u32 i = 0;
@@ -750,7 +750,7 @@ void lighting_pool_cursor_reset(u16 *record_base)
 
 
 f32 nearest_entry_pos_query(SithThing *queryObjPtr, F5Vec3f *outNearestPosPtr, f32 maxDistFloat) {
-    Rs3dLoWorldGlowTable *sub = F5_PTR(Rs3dLoWorldGlowTable, ((WorldCtx *)world_ptr)->glow_sub);
+    Rs3dWorldGlowTable *sub = F5_PTR(Rs3dWorldGlowTable, ((WorldCtx *)world_ptr)->glow_sub);
     s32 best_idx = -1;
     f32 best_sq = 1e9f;
     s32 i;
@@ -781,7 +781,7 @@ f32 nearest_entry_pos_query(SithThing *queryObjPtr, F5Vec3f *outNearestPosPtr, f
 /* --- member 11: glow_pos_color_entry_append --- */
 
 
-void glow_pos_color_entry_append(WorldGlowCtx *pool, F5Vec3f *pos_in, f32 size_in, Rs3dLoColor *color_in) {
+void glow_pos_color_entry_append(WorldGlowCtx *pool, F5Vec3f *pos_in, f32 size_in, Rs3dColor *color_in) {
     s16 count = pool->count;
     if (count < 23) {
         if (size_in >= 0.01f) {
@@ -824,7 +824,7 @@ void entry_pool_light_shadow_update(EntryPoolWorldRec *world_rec) {
 /* --- member 13: entry_ptr_slot_claim_register --- */
 
 
-void entry_ptr_slot_claim_register(s32 unusedArg0, Rs3dLoItemObj *itemActorPtr) {
+void entry_ptr_slot_claim_register(s32 unusedArg0, ParticleClaimItem *itemActorPtr) {
     WorldGlowCtx *sub = F5_PTR(WorldGlowCtx, ((WorldCtx *)world_ptr)->glow_sub);
     s32 i = 0;
     if (sub->bits[0] & 1) {
@@ -836,7 +836,7 @@ void entry_ptr_slot_claim_register(s32 unusedArg0, Rs3dLoItemObj *itemActorPtr) 
         } while (sub->bits[i >> 5] & (1 << (i & 0x1F)));
     }
     if (i < 0x60) {
-        F5_PTR_STORE(&sub->ptrs[i], Rs3dLoItemObj, itemActorPtr);
+        F5_PTR_STORE(&sub->ptrs[i], ParticleClaimItem, itemActorPtr);
         itemActorPtr->flags |= 0x4000;
         sub->map[itemActorPtr->idx] = i;
         sub->bits[i >> 5] |= (1 << (i & 0x1F));

@@ -31,7 +31,7 @@ extern int drive_ring_post_close();
 
 void *cgso_asset_ctx_construct(void) {
     char path_buf[64];
-    Rs3dLoCgsoAssetCtx *ctx;
+    Rs3dCgsoAssetCtx *ctx;
     s32 len;
 
     ctx = heap_alloc(0x1538, 0);
@@ -53,10 +53,10 @@ void *cgso_asset_ctx_construct(void) {
 
 
 u8 *tile_slot_acquire_refcount(s32 groupId, s32 blockIdx) {
-    Rs3dLoTileCtx *ctx = F5_PTR(Rs3dLoTileCtx, ((WorldCtx *)world_ptr)->tile_ctx);
+    Rs3dTileCtx *ctx = F5_PTR(Rs3dTileCtx, ((WorldCtx *)world_ptr)->tile_ctx);
     s32 slot;
     u32 m;
-    Rs3dLoTileMeta *meta;
+    Rs3dTileMeta *meta;
     s32 sz;
     u8 *dst;
 
@@ -93,7 +93,7 @@ u8 *tile_slot_acquire_refcount(s32 groupId, s32 blockIdx) {
     } else {
         ring_slot_stamp_set(F5_PTR(LruRing, ctx->ring), (u8)slot);
     }
-    meta = (Rs3dLoTileMeta *)(F5_PTR(Rs3dLoTileCtx, ((WorldCtx *)world_ptr)->tile_ctx)->meta_base + F5_PTR(u16, ((Rs3dLoTileCtx *)((WorldCtx *)world_ptr)->tile_ctx)->group_offsets)[groupId]);
+    meta = (Rs3dTileMeta *)(F5_PTR(Rs3dTileCtx, ((WorldCtx *)world_ptr)->tile_ctx)->meta_base + F5_PTR(u16, ((Rs3dTileCtx *)((WorldCtx *)world_ptr)->tile_ctx)->group_offsets)[groupId]);
     tile_slot_list_insert(ctx, groupId, blockIdx, slot);
     ctx->refs[slot] = 1;
     dst = ctx->slots[slot];
@@ -107,7 +107,7 @@ u8 *tile_slot_acquire_refcount(s32 groupId, s32 blockIdx) {
 
 /* --- member 2: drive_ring_close_post --- */
 
-void drive_ring_close_post(Rs3dLoTileCtx *tile_ctx)
+void drive_ring_close_post(Rs3dTileCtx *tile_ctx)
 {
   drive_ring_post_close(tile_ctx->rom_handle);
 }
@@ -116,7 +116,7 @@ void drive_ring_close_post(Rs3dLoTileCtx *tile_ctx)
 
 void tile_refcount_dec(u32 tile_chain_key_a, u32 tile_chain_key_b)
 {
-  Rs3dLoTileCtx *tile_ctx = F5_PTR(Rs3dLoTileCtx, ((WorldCtx *)world_ptr)->tile_ctx);
+  Rs3dTileCtx *tile_ctx = F5_PTR(Rs3dTileCtx, ((WorldCtx *)world_ptr)->tile_ctx);
   s32 slot_idx = tile_chain_slot_find(tile_ctx, tile_chain_key_a, tile_chain_key_b);
   tile_ctx->refs[slot_idx]--;
 }
@@ -125,14 +125,14 @@ void tile_refcount_dec(u32 tile_chain_key_a, u32 tile_chain_key_b)
 
 u8 *tile_ptr_by_index(s32 index)
 {
-  Rs3dLoTileCtx *tile_ctx = F5_PTR(Rs3dLoTileCtx, ((WorldCtx *)world_ptr)->tile_ctx);
+  Rs3dTileCtx *tile_ctx = F5_PTR(Rs3dTileCtx, ((WorldCtx *)world_ptr)->tile_ctx);
   return F5_PTR(u8, tile_ctx->meta_base) + F5_PTR(u16, tile_ctx->group_offsets)[index];
 }
 
 /* --- member 5: tile_slot_list_insert --- */
 
 
-void tile_slot_list_insert(Rs3dLoTileCtx *tilePoolPtr, s32 groupIndex, s32 slotFlagByte, u32 tileSlotIndex) {
+void tile_slot_list_insert(Rs3dTileCtx *tilePoolPtr, s32 groupIndex, s32 slotFlagByte, u32 tileSlotIndex) {
     u8 cur = tilePoolPtr->heads[groupIndex];
     if (cur != 0xFF) {
         while (tilePoolPtr->next[cur] != 0xFF) {
@@ -150,7 +150,7 @@ void tile_slot_list_insert(Rs3dLoTileCtx *tilePoolPtr, s32 groupIndex, s32 slotF
 /* --- member 6: pool_slot_list_remove --- */
 
 
-void pool_slot_list_remove(Rs3dLoTileCtx *ctx, s32 head_idx, s32 unused, u32 slot) {
+void pool_slot_list_remove(Rs3dTileCtx *ctx, s32 head_idx, s32 unused, u32 slot) {
     u8 cur = ctx->heads[head_idx];
     u8 prev;
 
@@ -176,7 +176,7 @@ clear_slot:
 /* --- member 7: tile_chain_slot_find --- */
 
 
-s32 tile_chain_slot_find(Rs3dLoTileCtx *ctx, s32 idx, s32 key) {
+s32 tile_chain_slot_find(Rs3dTileCtx *ctx, s32 idx, s32 key) {
     u32 slot = ctx->heads[idx];
     while (slot != 0xFF) {
         if (ctx->slot_keys[slot] == key) {

@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osStopThread (legacy: osStopThread) @ 0x40041cd0 (192 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osStopThread @ 0x40041cd0 (192 B, profile=ido53_o1_mul) */
 /* ultralib: src/os/stopthread.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osEnqueueAndYield os_thread_suspend_park

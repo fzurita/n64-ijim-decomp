@@ -7,7 +7,6 @@
 #include "types.h"
 
 /* --- member 0 (head): scene_bundle_build --- */
-/* wave79: exact=1904/2008B (+984B) op=1972/2008B dist=96.4% dw=41 | gcc295_fpfix_o2_r4k_asn64 */
 
 
 extern void * heap_alloc(u32, u16);
@@ -212,7 +211,6 @@ SceneBundle *scene_bundle_build(s32 pBundleNameStr, s32 gridArgWord, u16 totalWi
     return bundle;
 }
 /* --- member 1: record_grid_emit_dispatch --- */
-/* demoted §K 2026-12-09: pure-C form prof=gcc295_o2_r4k size=580/580 ex=556/580 dw=6 ro_eq=n/a; was EQUAL-RAW only via K3/K4 */
 /* MATCHING TIER-1 C FUNCTION: record_grid_emit_dispatch @ 0x410aaa78 (580 B, profile=gcc295_o2_r4k) */
 
 
@@ -280,7 +278,6 @@ void record_grid_emit_dispatch(JpegTileGridNode *node, u32 src_a, u32 src_b, u8 
   }
 }
 /* --- member 2: page_grid_transition_update --- */
-/* wave79: exact=1952/1952B (+1428B) op=1952/1952B dist=100.0% dw=0 | gcc295_fpfix_o2_r4k_asn64 */
 
 
 void page_grid_transition_update(PageObj *pPage, DrawList *pDrawList, f32 blendFloat, u32 modeCode) {
@@ -462,12 +459,12 @@ typedef struct
 typedef struct 
 {
   u8 pad0[0xC];
-  u32 fC;
+  u32 render_flags;
   u8 pad10[4];
-  u8 f14;
-  u8 f15;
-  u8 f16;
-  u8 f17;
+  u8 r;
+  u8 g;
+  u8 b;
+  u8 a;
   u8 pad18[0x2C];
 } ColRec;
 typedef struct 
@@ -638,17 +635,17 @@ void geom_splice_curve_blend(GeomObj *pGeom, ListCtx *pList, f32 blendT, f32 alp
     for (i = 0; i < 9; i++)
     {
       ColRec *rec = &pGeom->tail.col.groups[j].recs[i];
-      rec->f14 = (u8) ((u32) alpha_f);
-      rec->f15 = (u8) ((u32) alpha_f);
-      rec->f16 = (u8) ((u32) alpha_f);
-      rec->f17 = (u8) ((u32) (alphaNorm * 255.0f));
+      rec->r = (u8) ((u32) alpha_f);
+      rec->g = (u8) ((u32) alpha_f);
+      rec->b = (u8) ((u32) alpha_f);
+      rec->a = (u8) ((u32) (alphaNorm * 255.0f));
       if (alphaNorm < 1.0f)
       {
-        rec->fC |= 0x10;
+        rec->render_flags |= 0x10;
       }
       else
       {
-        rec->fC &= ~0x10;
+        rec->render_flags &= ~0x10;
       }
     }
 
@@ -657,7 +654,6 @@ void geom_splice_curve_blend(GeomObj *pGeom, ListCtx *pList, f32 blendT, f32 alp
 }
 
 /* --- member 5: page_grid_curve_transition_insert --- */
-/* match_v104: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
  /* 0xC */

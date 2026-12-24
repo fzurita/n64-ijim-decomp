@@ -33,7 +33,7 @@ extern void coldtbl_gradient_range_set(f32 a0, f32 a1);
 extern void dl_color_bytes_store(u8 r, u8 g, u8 b);
 extern void tex_alt_state_flag_set(u8);
 extern void mem_zero_dcache(void *, s32);
-extern Rs3dLoStaticRec rs3d_lo_static_record_table[];
+extern LevelFogPreset rs3d_lo_static_record_table[];
 
 void drive_ring_xfer_request(void *pXferPathPtr) {
     s32 handle;
@@ -86,7 +86,7 @@ u32 str_table_get(int str_idx)
 /* @rodata_f32 0x3f800000=kRodata_rgb_eased_anim_step_one_f32 0x4f000000=kRgbEasedAnimStep_UintToFloatBias 0x4f000000=kRodata_rgb_eased_anim_step_two31_f32 0x4f000000=kRodata_rgb_eased_anim_step_two31_f32_b 0x3f333333=kRodata_rgb_eased_anim_step_0p7_f32 0x43480000=kRodata_rgb_eased_anim_step_200_f32 0x41800000=kRodata_rgb_eased_anim_step_16_f32 0x42400000=kRodata_rgb_eased_anim_step_48_f32 0x43000000=kRodata_rgb_eased_anim_step_128_f32 0x42000000=kRodata_rgb_eased_anim_step_32_f32 0x41c00000=kRodata_rgb_eased_anim_step_24_f32 0x4f000000=kRodata_rgb_eased_anim_step_two31_f32_c 0x4f000000=kRodata_rgb_eased_anim_step_two31_f32_d 0x4f000000=kRodata_rgb_eased_anim_step_two31_f32_e 0x42c80000=kRgbEasedAnimStep_MaxAlphaScale 0x42f00000=kRodata_rgb_eased_anim_step_120_f32 */
 
 
-void rgb_eased_anim_step(Rs3dLoDriveRingStrObj *pAnimObj) {
+void rgb_eased_anim_step(Rs3dDriveRingStrObj *pAnimObj) {
     f32 r;
     f32 g;
     f32 b;
@@ -134,9 +134,9 @@ void rgb_eased_anim_step(Rs3dLoDriveRingStrObj *pAnimObj) {
 /* --- member 4: record_clone_from_static --- */
 
 
-Rs3dLoCloneObj *record_clone_from_static(s32 staticRecIndex) {
-    Rs3dLoCloneObj *obj = heap_alloc(0x34, 0);
-    Rs3dLoStaticRec *src;
+Rs3dCloneObj *record_clone_from_static(s32 staticRecIndex) {
+    Rs3dCloneObj *obj = heap_alloc(0x34, 0);
+    LevelFogPreset *src;
     s32 b1, b2, b3;
     f32 one;
 
@@ -157,10 +157,9 @@ Rs3dLoCloneObj *record_clone_from_static(s32 staticRecIndex) {
     return obj;
 }
 /* --- member 5: color_ramp_state_retarget --- */
-/* match_v100: prof=gcc295_fpfix_o2_r4k_cop1_gas0 */
 
 
-void color_ramp_state_retarget(Rs3dLoRamp *rampStatePtr, Rs3dLoColor *targetColorPtr, f32 rampValF8Arg, f32 rampValFCArg, f32 rampDurationFArg) {
+void color_ramp_state_retarget(Rs3dRamp *rampStatePtr, Rs3dColor *targetColorPtr, f32 rampValF8Arg, f32 rampValFCArg, f32 rampDurationFArg) {
     if (rampStatePtr->mode_code_u8 != 0) {
         if (rampStatePtr->blend_t == 1.0f) {
             if (targetColorPtr->r != rampStatePtr->c3.r ||
@@ -188,7 +187,7 @@ void color_ramp_state_retarget(Rs3dLoRamp *rampStatePtr, Rs3dLoColor *targetColo
 /* --- member 6: obj_flag1_set_inverted --- */
 
 typedef struct ObjFlagPair {
-    u8 f0;
+    u8 active;
     s8 flag1;
 } ObjFlagPair;
 

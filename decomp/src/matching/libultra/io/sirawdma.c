@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: __osSiRawStartDma (legacy: ai_system_dma_set) @ 0x400411c0 (172 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: __osSiRawStartDma @ 0x400411c0 (172 B, profile=ido53_o1_mul) */
 #include "f5_constants.h"
 /* libultra: src/io/sirawdma.c (__osSiRawStartDma) */
 typedef unsigned char u8;

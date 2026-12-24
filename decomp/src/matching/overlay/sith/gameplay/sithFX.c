@@ -67,9 +67,9 @@ SithThing *sithFX_CreatePolylineThing(SithThing *pStartThing, SithThing *pLinkTh
 
 
 void sithFX_RandomizeSpriteFrame(SithThing *pDrawEntryRec) {
-    Rs3dLoTrailAnimObj *m = F5_PTR(Rs3dLoTrailAnimObj, pDrawEntryRec->aux88U.aux88p);
+    Rs3dTrailAnimObj *m = F5_PTR(Rs3dTrailAnimObj, pDrawEntryRec->aux88U.aux88p);
     if (pDrawEntryRec->mode_code_u8_field_9 == 1) {
-        s32 rec = tex_inst_rec_ptr_by_entry_get(F5_PTR(Rs3dLoTrailAllocSub, m->sub18_ptr)->wp_id);
+        s32 rec = tex_inst_rec_ptr_by_entry_get(F5_PTR(Rs3dTrailAllocSub, m->sub18_ptr)->wp_id);
         anim_task_pause_frame_set(rec, rand_next() & 7);
     }
 }

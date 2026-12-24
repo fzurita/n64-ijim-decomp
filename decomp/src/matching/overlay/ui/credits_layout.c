@@ -19,7 +19,6 @@ typedef enum CreditsStepState {
 } CreditsStepState;
 
 /* --- member 0 (head): credits_screen_run --- */
-/* match_v105: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 extern void frontend_canvas_init(s32 mode_idx, CanvasCtx *canvas);
@@ -245,7 +244,6 @@ void credits_state_step(CaptionStepObj *pCaptionObj, f32 fadeScaleFloat, f32 del
 }
 
 /* --- member 3: layout_credits_captions --- */
-/* wave80: exact=1420/1420B (+880B) op=1420/1420B dist=100.00% dw=0 | gcc295_fpfix_o2_r4k_asn64 */
 
 
 s32 layout_credits_captions(CreditsCtx *ctx) {

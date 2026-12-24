@@ -23,12 +23,6 @@
 
 #include "f5_ovl_types.h"
 
-/* (defs deleted Wave19-W5; see header comment) */
-
-
-
-
-
 
 
 #endif

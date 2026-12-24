@@ -75,7 +75,6 @@ void sithExplosion_Update(SithExplosionObj *pThing)
 }
 /* --- member 1: sithExplosion_CreateSpriteThing --- */
 typedef union SithThingU_expl { SithThing t; u32 raw[sizeof(SithThing)/4]; } SithThingU_expl;
-/* match_v102: prof=gcc295_fpfix_o2_r4k_asn64_fnoalias */
 
 
 void sithExplosion_CreateSpriteThing(SithThing *pThing) {

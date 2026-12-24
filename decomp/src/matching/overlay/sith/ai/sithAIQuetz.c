@@ -83,7 +83,7 @@ void sithAIMove_GetQuetzStrikeAngles(SithAIControlBlock *pLocal, f32 *pYaw, f32 
     lookDir.z = p17->orient.uvec.y;
     {
         f32 res = dot_class_signed_result(&lookDir, &vD0, &ownerRVec);
-        SithLoMtx4f *sub = F5_PTR(SithLoMtx4f, p17->quetz_v1_or_vec3_array_ptr);
+        SithMtx4f *sub = F5_PTR(SithMtx4f, p17->quetz_v1_or_vec3_array_ptr);
         *pYaw = res;
         *pHeadYaw = -sub->m[7];
     }
@@ -100,7 +100,7 @@ void sithAIMove_GetQuetzStrikeAngles(SithAIControlBlock *pLocal, f32 *pYaw, f32 
     }
     t = clamped - 0.3f;
     {
-        SithLoMtx4f *sub2 = F5_PTR(SithLoMtx4f, p17->quetz_v1_or_vec3_array_ptr);
+        SithMtx4f *sub2 = F5_PTR(SithMtx4f, p17->quetz_v1_or_vec3_array_ptr);
         *pPitch = t * -225.00001525878906f + -15.0f;
         *pHeadPitch = (t * 300.0000305175781f + 0.0f) - sub2->m[6];
     }
@@ -123,44 +123,44 @@ void sithAIMove_UpdateQuetzStrike(SithAIControlBlock *pLocal, f32 deltaTimeFloat
 
     aux88_attach_table_lazy_alloc(&pThing->aux88U.aux88b);
     idx = pStrike->snap_shot_idx;
-    pSnapShot = &pStrike->p_strike_sith_lo_row24[idx];
+    pSnapShot = &pStrike->strike_snapshots[idx];
     remainder = pSnapShot->p_strike_flt - pStrike->snap_shot;
 
     if (idx == 1) {
         sithAIMove_GetQuetzStrikeAngles(pLocal, &angle, &pitchAngle, &headYaw, &angleHeadPitch);
-        pStrike->p_strike_sith_lo_row24[1].angle1 = 20.0f;
-        pStrike->p_strike_sith_lo_row24[1].angle2 = angle * 0.5f;
-        pStrike->p_strike_sith_lo_row24[1].angle3 = F5_PTR(SithQuetzV1, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch - 20.0f;
-        pStrike->p_strike_sith_lo_row24[1].angle4 = F5_PTR(SithQuetzV1, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw + headYaw * 0.5f;
-        pStrike->p_strike_sith_lo_row24[1].angle5 = pStrike->p_strike_sith_lo_row24[0].angle5;
+        pStrike->strike_snapshots[1].angle1 = 20.0f;
+        pStrike->strike_snapshots[1].angle2 = angle * 0.5f;
+        pStrike->strike_snapshots[1].angle3 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch - 20.0f;
+        pStrike->strike_snapshots[1].angle4 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw + headYaw * 0.5f;
+        pStrike->strike_snapshots[1].angle5 = pStrike->strike_snapshots[0].angle5;
     } else if (idx == 2) {
         sithAIMove_GetQuetzStrikeAngles(pLocal, &angle, &pitchAngle, &headYaw, &angleHeadPitch);
-        pStrike->p_strike_sith_lo_row24[2].angle1 = pitchAngle * 0.9f;
-        pStrike->p_strike_sith_lo_row24[2].angle2 = angle * 0.9f;
-        pStrike->p_strike_sith_lo_row24[2].angle3 = F5_PTR(SithQuetzV1, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch + angleHeadPitch * 0.9f;
-        pStrike->p_strike_sith_lo_row24[2].angle4 = F5_PTR(SithQuetzV1, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw + headYaw * 0.9f;
-        pStrike->p_strike_sith_lo_row24[2].angle5 = -30.0f;
+        pStrike->strike_snapshots[2].angle1 = pitchAngle * 0.9f;
+        pStrike->strike_snapshots[2].angle2 = angle * 0.9f;
+        pStrike->strike_snapshots[2].angle3 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch + angleHeadPitch * 0.9f;
+        pStrike->strike_snapshots[2].angle4 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw + headYaw * 0.9f;
+        pStrike->strike_snapshots[2].angle5 = -30.0f;
     } else if (idx == 3) {
         sithAIMove_GetQuetzStrikeAngles(pLocal, &angle, &pitchAngle, &headYaw, &angleHeadPitch);
-        pStrike->p_strike_sith_lo_row24[3].angle1 = pitchAngle;
-        pStrike->p_strike_sith_lo_row24[3].angle2 = angle;
-        pStrike->p_strike_sith_lo_row24[3].angle3 = F5_PTR(SithQuetzV1, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch + angleHeadPitch;
-        pStrike->p_strike_sith_lo_row24[3].angle4 = F5_PTR(SithQuetzV1, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw + headYaw;
-        pStrike->p_strike_sith_lo_row24[3].angle5 = 20.0f;
+        pStrike->strike_snapshots[3].angle1 = pitchAngle;
+        pStrike->strike_snapshots[3].angle2 = angle;
+        pStrike->strike_snapshots[3].angle3 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch + angleHeadPitch;
+        pStrike->strike_snapshots[3].angle4 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw + headYaw;
+        pStrike->strike_snapshots[3].angle5 = 20.0f;
     } else if (idx == 4) {
         sithAIMove_GetQuetzStrikeAngles(pLocal, &angle, &pitchAngle, &headYaw, &angleHeadPitch);
-        pStrike->p_strike_sith_lo_row24[4].angle1 = 10.0f;
-        pStrike->p_strike_sith_lo_row24[4].angle2 = angle * 0.4f;
-        pStrike->p_strike_sith_lo_row24[4].angle3 = F5_PTR(SithQuetzV1, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch - 10.0f;
-        pStrike->p_strike_sith_lo_row24[4].angle4 = F5_PTR(SithQuetzV1, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw + headYaw * 0.4f;
-        pStrike->p_strike_sith_lo_row24[4].angle5 = pStrike->p_strike_sith_lo_row24[0].angle5;
+        pStrike->strike_snapshots[4].angle1 = 10.0f;
+        pStrike->strike_snapshots[4].angle2 = angle * 0.4f;
+        pStrike->strike_snapshots[4].angle3 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch - 10.0f;
+        pStrike->strike_snapshots[4].angle4 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw + headYaw * 0.4f;
+        pStrike->strike_snapshots[4].angle5 = pStrike->strike_snapshots[0].angle5;
     } else if (idx == pStrike->num_snap_shots - 1) {
-        pSnapShot->angle3 = F5_PTR(SithQuetzV1, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch;
-        pSnapShot->angle4 = F5_PTR(SithQuetzV1, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw;
+        pSnapShot->angle3 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch;
+        pSnapShot->angle4 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw;
     }
 
     if (deltaTimeFloat <= remainder) {
-        SithAiQuetzStrikeRow *pPrevSnapShot = &pStrike->p_strike_sith_lo_row24[pStrike->snap_shot_idx - 1];
+        SithAiQuetzStrikeRow *pPrevSnapShot = &pStrike->strike_snapshots[pStrike->snap_shot_idx - 1];
         f32 length;
         f32 ratio;
         pStrike->snap_shot += deltaTimeFloat;
@@ -171,13 +171,13 @@ void sithAIMove_UpdateQuetzStrike(SithAIControlBlock *pLocal, f32 deltaTimeFloat
         } else if (ratio > 1.0f) {
             ratio = 1.0f;
         }
-        F5_PTR(SithQuetzV1, pThing->quetz_v1_or_vec3_array_ptr)->joint1_pitch = pPrevSnapShot->angle1 + ratio * (pSnapShot->angle1 - pPrevSnapShot->angle1);
-        F5_PTR(SithQuetzV1, pThing->quetz_v1_or_vec3_array_ptr)->joint1_yaw = pPrevSnapShot->angle2 + ratio * (pSnapShot->angle2 - pPrevSnapShot->angle2);
-        F5_PTR(SithQuetzV1, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch = pPrevSnapShot->angle3 + ratio * (pSnapShot->angle3 - pPrevSnapShot->angle3);
-        F5_PTR(SithQuetzV1, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw = pPrevSnapShot->angle4 + ratio * (pSnapShot->angle4 - pPrevSnapShot->angle4);
-        F5_PTR(SithQuetzV1, pThing->quetz_v1_or_vec3_array_ptr)->joint28_pitch = pPrevSnapShot->angle5 + ratio * (pSnapShot->angle5 - pPrevSnapShot->angle5);
+        F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint1_pitch = pPrevSnapShot->angle1 + ratio * (pSnapShot->angle1 - pPrevSnapShot->angle1);
+        F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint1_yaw = pPrevSnapShot->angle2 + ratio * (pSnapShot->angle2 - pPrevSnapShot->angle2);
+        F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch = pPrevSnapShot->angle3 + ratio * (pSnapShot->angle3 - pPrevSnapShot->angle3);
+        F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw = pPrevSnapShot->angle4 + ratio * (pSnapShot->angle4 - pPrevSnapShot->angle4);
+        F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint28_pitch = pPrevSnapShot->angle5 + ratio * (pSnapShot->angle5 - pPrevSnapShot->angle5);
     } else {
-        SithQuetzV1 *pos = F5_PTR(SithQuetzV1, pThing->quetz_v1_or_vec3_array_ptr);
+        SithQuetzJointState *pos = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr);
         pStrike->snap_shot = pSnapShot->p_strike_flt;
         pos->joint1_pitch = pSnapShot->angle1;
         pos->joint1_yaw = pSnapShot->angle2;
@@ -198,12 +198,12 @@ void sithAIMove_StartQuetzAnim3(F5_PTR_CELL(SithThing) *ctx_pp) {
     SithThing *cfg = F5_PTR_LOAD(ctx_pp, SithThing);
     SithQuetzAnimStateBlock *dst;
     SithAiQuetzStrikeAnimState *pStrike;
-    SithQuetzV1 *src;
+    SithQuetzJointState *src;
 
     active_chain_node_record_table_build(cfg);
     aux88_attach_table_lazy_alloc(&cfg->aux88U.aux88b);
     dst = ((SithQuetzAnimStateBlock *)cfg->pUserBlock);
-    src = F5_PTR(SithQuetzV1, cfg->quetz_v1_or_vec3_array_ptr);
+    src = F5_PTR(SithQuetzJointState, cfg->quetz_v1_or_vec3_array_ptr);
     pStrike = ((SithAiQuetzStrikeAnimState *)&dst->strike);
 
     pStrike->p_strike_flt = 0.0f;
@@ -323,12 +323,12 @@ void sithAIMove_StartQuetzAnim5(F5_PTR_CELL(SithThing) *ctx_pp) {
     SithThing *cfg = F5_PTR_LOAD(ctx_pp, SithThing);
     SithQuetzAnimStateBlock *dst;
     SithAiQuetzStrikeAnimState *pStrike;
-    SithQuetzV1 *src;
+    SithQuetzJointState *src;
 
     active_chain_node_record_table_build(cfg);
     aux88_attach_table_lazy_alloc(&cfg->aux88U.aux88b);
     dst = ((SithQuetzAnimStateBlock *)cfg->pUserBlock);
-    src = F5_PTR(SithQuetzV1, cfg->quetz_v1_or_vec3_array_ptr);
+    src = F5_PTR(SithQuetzJointState, cfg->quetz_v1_or_vec3_array_ptr);
     pStrike = ((SithAiQuetzStrikeAnimState *)&dst->strike);
 
     pStrike->p_strike_flt = 0.0f;
@@ -407,7 +407,6 @@ void sithAIMove_StartQuetzAnim5(F5_PTR_CELL(SithThing) *ctx_pp) {
     pStrike->entries[9].angle5 = src->joint28_pitch;
 }
 /* --- member 4: sithThing_UpdateQuetzUserBlock --- */
-/* profile=gcc295_fpfix_o2_r4k_asn64 rodata=none (uses @rodata_f32/@rodata_f64 directives for 0x410b763c:80 due to 4-mod-8 double alignment in retail TU) */
 
 
 #define SIGN_F(x) (((x) < 0.0f) ? -1.0f : 1.0f)
@@ -459,18 +458,18 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
     cur = F5_PTR(SithThing, pChainNode->pAttachedThing);
     prev = pChainNode;
     sithThing_prevQuetzAttachInfo = 0;
-    g_sithAIQuetz_curChainSeg = (F5Ptr32)(u32)&((SithLoChainBlock *)pChainNode->pUserBlock)->segs[0];
+    g_sithAIQuetz_curChainSeg = (F5Ptr32)(u32)&((SithChainBlock *)pChainNode->pUserBlock)->segs[0];
     step_dist = dot * pChainNode->distance_moved;
 
     while (cur != NULL) {
         if ((cur->attachFlags) & SITH_ATTACH_TAIL) {
-            f32 rem = ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->remainingLen - step_dist;
-            f32 ratio = rem / ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength;
+            f32 rem = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->remainingLen - step_dist;
+            f32 ratio = rem / ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength;
             f32 t;
             f32 inv_t;
             f32 move_len;
 
-            ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->remainingLen = rem;
+            ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->remainingLen = rem;
             if (ratio < 0.0f) {
                 t = 0.0f;
             } else if (ratio > 1.0f) {
@@ -480,27 +479,27 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
             }
 
             v10.x = 0.0f;
-            v10.y = ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->v_y;
+            v10.y = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v_y;
             v10.z = 0.0f;
             math_scalar_util_5(&prev->orient.rvec.x, &v10, &v50);
-            v50.z += ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->attachOffsetZ;
+            v50.z += ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->attachOffsetZ;
 
-            v150.x = ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.x * t;
-            v150.y = ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.y * t;
-            v150.z = ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.z * t;
+            v150.x = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.x * t;
+            v150.y = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.y * t;
+            v150.z = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.z * t;
             inv_t = 1.0f - t;
-            v150.x += ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.x * inv_t;
-            v150.y += ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.y * inv_t;
-            v150.z += ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.z * inv_t;
+            v150.x += ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.x * inv_t;
+            v150.y += ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.y * inv_t;
+            v150.z += ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.z * inv_t;
             vec3_normalize(&v150);
 
             build_orient_basis_matrix_from_dir_vec(mtx1D0, &v150);
-            rs3d_forward_then_zero_trio(mtx290, &((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->attachRotPYR);
+            rs3d_forward_then_zero_trio(mtx290, &((SithChainSeg *)g_sithAIQuetz_curChainSeg)->attachRotPYR);
             math_scalar_util_3(mtx1D0, mtx290, mtx1D0);
             c_memcpy(&cur->orient.rvec.x, mtx1D0, 0x30);
 
             v10.x = 0.0f;
-            v10.y = ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->nextAttachOffsetY;
+            v10.y = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->nextAttachOffsetY;
             v10.z = 0.0f;
             math_scalar_util_5(&cur->orient.rvec.x, &v10, &v90);
 
@@ -531,9 +530,9 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
                 v210.y = cur->orient.lvec.z;
                 v210.z = cur->orient.uvec.z;
 
-                v2D0.x = cur->pos.x + (v210.x * ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
-                v2D0.y = cur->pos.y + (v210.y * ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
-                v2D0.z = cur->pos.z + (v210.z * ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.x = cur->pos.x + (v210.x * ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.y = cur->pos.y + (v210.y * ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.z = cur->pos.z + (v210.z * ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
                 hit = sithCollision_FindSectorAtThing((*(s32 *)&cur->inSector.sectorIndex), ((rdVector3 *)&cur->pos), &v2D0, 0.0f);
                 cur->pos.x = v2D0.x;
                 cur->pos.y = v2D0.y;
@@ -542,9 +541,9 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
 
                 sithCollision_MoveThing(cur, &vD0, move_len, 4);
 
-                v2D0.x = cur->pos.x + (v210.x * -((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
-                v2D0.y = cur->pos.y + (v210.y * -((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
-                v2D0.z = cur->pos.z + (v210.z * -((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.x = cur->pos.x + (v210.x * -((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.y = cur->pos.y + (v210.y * -((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.z = cur->pos.z + (v210.z * -((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
                 hit = sithCollision_FindSectorAtThing((*(s32 *)&cur->inSector.sectorIndex), ((rdVector3 *)&cur->pos), &v2D0, 0.0f);
                 cur->pos.x = v2D0.x;
                 cur->pos.y = v2D0.y;
@@ -552,21 +551,21 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
                 sithThing_SetSector(cur, hit, 1);
             }
 
-            if (t <= sithThing_quetzMinTurnDot || (sithThing_prevQuetzAttachInfo == 0 && ((SithLoChainBlock *)pChainNode->pUserBlock)->mode_code_u8 != 0) || flip_flag != 0) {
+            if (t <= sithThing_quetzMinTurnDot || (sithThing_prevQuetzAttachInfo == 0 && ((SithChainBlock *)pChainNode->pUserBlock)->mode_code_u8 != 0) || flip_flag != 0) {
                 f32 ang_old;
                 f32 ang_new;
 
-                ((SithLoChainBlock *)pChainNode->pUserBlock)->mode_code_u8 = 0;
-                ang_old = dot_class_signed_result(&((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection, &((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach, &def_plane_nrm_x);
-                ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.x = prev->orient.rvec.y;
-                ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.y = prev->orient.lvec.y;
-                ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.z = 0.0f;
-                vec3_normalize(&((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection);
-                ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.x = cur->orient.rvec.y;
-                ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.y = cur->orient.lvec.y;
-                ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.z = 0.0f;
-                vec3_normalize(&((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach);
-                ang_new = dot_class_signed_result(&((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection, &((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach, &def_plane_nrm_x);
+                ((SithChainBlock *)pChainNode->pUserBlock)->mode_code_u8 = 0;
+                ang_old = dot_class_signed_result(&((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection, &((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach, &def_plane_nrm_x);
+                ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.x = prev->orient.rvec.y;
+                ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.y = prev->orient.lvec.y;
+                ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.z = 0.0f;
+                vec3_normalize(&((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection);
+                ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.x = cur->orient.rvec.y;
+                ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.y = cur->orient.lvec.y;
+                ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.z = 0.0f;
+                vec3_normalize(&((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach);
+                ang_new = dot_class_signed_result(&((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection, &((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach, &def_plane_nrm_x);
 
                 if (SIGN_F(ang_old) != SIGN_F(ang_new)) {
                     flip_flag = 1;
@@ -575,19 +574,19 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
                 }
 
                 if (sithThing_prevQuetzAttachInfo != 0) {
-                    f32 c = __cosf(((SithLoChainSeg *)sithThing_prevQuetzAttachInfo)->attachRotPYR.x * F5_DEG2RAD_F);
-                    ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength = FABS_F(((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->nextAttachOffsetY) * c;
+                    f32 c = __cosf(((SithChainSeg *)sithThing_prevQuetzAttachInfo)->attachRotPYR.x * F5_DEG2RAD_F);
+                    ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength = FABS_F(((SithChainSeg *)g_sithAIQuetz_curChainSeg)->nextAttachOffsetY) * c;
                 } else {
-                    ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength = FABS_F(((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->v_y);
+                    ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength = FABS_F(((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v_y);
                 }
                 {
-                    f32 c = __cosf(((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->attachRotPYR.x * F5_DEG2RAD_F);
-                    ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength += FABS_F(((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->nextAttachOffsetY) * c;
+                    f32 c = __cosf(((SithChainSeg *)g_sithAIQuetz_curChainSeg)->attachRotPYR.x * F5_DEG2RAD_F);
+                    ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength += FABS_F(((SithChainSeg *)g_sithAIQuetz_curChainSeg)->nextAttachOffsetY) * c;
                 }
                 if (sithThing_bQuetzTurnFlipped != 0) {
-                    ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength *= ((f32)node_count * 0.07f) + 1.0f;
+                    ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength *= ((f32)node_count * 0.07f) + 1.0f;
                 }
-                ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->remainingLen = ((SithLoChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength;
+                ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->remainingLen = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength;
             }
 
             v310.x = prev->orient.rvec.y;
@@ -615,14 +614,14 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
             prev = cur;
             node_count++;
             sithThing_prevQuetzAttachInfo = g_sithAIQuetz_curChainSeg;
-            g_sithAIQuetz_curChainSeg = (F5Ptr32)((u32)g_sithAIQuetz_curChainSeg + sizeof(SithLoChainSeg));
+            g_sithAIQuetz_curChainSeg = (F5Ptr32)((u32)g_sithAIQuetz_curChainSeg + sizeof(SithChainSeg));
         }
         cur = F5_PTR(SithThing, cur->pNextAttachedThing);
     }
 
     sithThing_bQuetzTurnFlipped = 0;
     if (same_sign != 0) {
-        u32 cnt = ((SithLoChainBlock *)pChainNode->pUserBlock)->num_segs;
+        u32 cnt = ((SithChainBlock *)pChainNode->pUserBlock)->num_segs;
         f32 avg = sum_ang / (f32)cnt;
         if ((sum_ang / (f32)cnt) < 0.0f) {
             avg = -avg;
@@ -644,13 +643,13 @@ void sithAIMove_StartQuetzStrike(F5_PTR_CELL(SithThing) *ppAiCtrlBlock)
   SithThing *ownerThingBlockPtr;
   SithAiQuetzAnimContext *quetzStrikePtr;
   SithAiQuetzAnimControl *strikeAnimBlockPtr;
-  SithQuetzV1 *targetThingQuetzPtr;
+  SithQuetzJointState *targetThingQuetzPtr;
   ownerThingBlockPtr = F5_PTR_LOAD(ppAiCtrlBlock, SithThing);
   active_chain_node_record_table_build(ownerThingBlockPtr);
   aux88_attach_table_lazy_alloc((u8 *)&((SithThing *)ownerThingBlockPtr)->aux88U.aux88);
   quetzStrikePtr = (SithAiQuetzAnimContext *) ownerThingBlockPtr->pUserBlock;
   sithAIMove_GetQuetzStrikeAngles(ppAiCtrlBlock, &strikeAngleOutVal, &strikePitchOutVal, &headYawOutVal, &neckPitchOutVal);
-  targetThingQuetzPtr = F5_PTR(SithQuetzV1, ownerThingBlockPtr->quetz_v1_or_vec3_array_ptr);
+  targetThingQuetzPtr = F5_PTR(SithQuetzJointState, ownerThingBlockPtr->quetz_v1_or_vec3_array_ptr);
   strikeAnimBlockPtr = (SithAiQuetzAnimControl *)&quetzStrikePtr->v0;
   strikeAnimBlockPtr->snap_shot = 0.0f;
   strikeAnimBlockPtr->strike_anim_block_ptr_flt = 0.0f;
@@ -693,24 +692,23 @@ void sithAIMove_UpdateMardukTail(SithThing *actorThingPtrWord) {
     entry_idx = sithThing_GetThingJointIndex(actorThingPtrWord, 0x2d);
     if (entry_idx != -1) {
         delta_f = stdMath_NormalizeAngle(frame_dt * 720.0f);
-        F5_PTR(SithLoJointEntry, actorThingPtrWord->quetz_v1_or_vec3_array_ptr)[entry_idx].yaw += delta_f;
+        F5_PTR(SithJointEntry, actorThingPtrWord->quetz_v1_or_vec3_array_ptr)[entry_idx].yaw += delta_f;
     }
 }
 /* --- member 8: sithAIMove_StartQuetzAnim2 --- */
-/* match_v105: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 void sithAIMove_StartQuetzAnim2(F5_PTR_CELL(SithThing) *ppAiLocalSlot)
 {
   SithThing *pThing;
   SithAiQuetzAnim2Control *pStrike;
-  SithQuetzV1 *angleTablePtr;
+  SithQuetzJointState *angleTablePtr;
   void *quetzBlockPtr;
   pThing = F5_PTR_LOAD(ppAiLocalSlot, SithThing);
   active_chain_node_record_table_build(pThing);
   aux88_attach_table_lazy_alloc((u8 *)&((SithThing *)pThing)->aux88U.aux88);
   quetzBlockPtr = pThing->pUserBlock;
-  angleTablePtr = F5_PTR(SithQuetzV1, pThing->quetz_v1_or_vec3_array_ptr);
+  angleTablePtr = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr);
   pStrike = (SithAiQuetzAnim2Control *)&((SithAiQuetzAnimContext *)quetzBlockPtr)->v0;
   pStrike->cur_time = 0.0f;
   pStrike->snap0Time = 0.0f;

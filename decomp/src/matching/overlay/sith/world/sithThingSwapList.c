@@ -202,7 +202,6 @@ set_slot:
     return slotIndexResolved;
 }
 /* --- member 3: sithThing_RemoveSwapEntry --- */
-/* match_v100: prof=gcc295_w32_o2_r4k_asn64 */
 
 
 void sithThing_RemoveSwapEntry(SithThing *thingPtr, s32 entryIndex) {

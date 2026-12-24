@@ -165,14 +165,14 @@ void present_mempak_boot_screen(void) {
             }
             modelScale *= 0.018f;
             if (modelScale > 0.005f) {
-                pObjPosWord = ((Rs3dLoTransformTreeNode *)((s8 *)pNamedObj + 0xC))->sub_ptr + 4;
+                pObjPosWord = ((Rs3dTransformTreeNode *)((s8 *)pNamedObj + 0xC))->sub_ptr + 4;
                 matrix_scale_init(pObjPosWord, modelScale, modelScale, modelScale);
                 sincos_rotate_buffer_scaled(pObjPosWord, -5.0f);
                 rot_matrix_angle_neg_call(pObjPosWord, (math_sin(time_accum_f * 1.2f) * 45.0f) + 180.0f);
                 vec3_add_inplace(pObjPosWord, 0.0f, 0.52f, 2.41421f);
                 savedCanvasPtr = F5_PTR(void, canvasCtx.draw_list_head);
                 canvasCtx.draw_list_head = (u32)(u8 *)pNamedObj + 0xC;
-                ((Rs3dLoTransformTreeNode *)((s8 *)pNamedObj + 0xC))->parent = (u32)savedCanvasPtr;
+                ((Rs3dTransformTreeNode *)((s8 *)pNamedObj + 0xC))->parent = (u32)savedCanvasPtr;
             }
         }
         if (doneFlag != 0) {

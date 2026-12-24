@@ -380,7 +380,7 @@ int32_t osRecvMesg(void *mq_in, void *msg_out, int32_t flags)
         uint32_t slot_val = ((volatile uint32_t *)(uintptr_t)mq->msg)[mq->first];
         uintptr_t maddr = (uintptr_t)msg;
         /* On LP64, 8-byte pointer locals on our <2 GiB host stacks (OSMesg*,
-         * EngineMsg8**, OSIoMesg**, u8**) are 8-byte aligned and must get a
+         * EngineMsgPacket**, OSIoMesg**, u8**) are 8-byte aligned and must get a
          * zero-extended 64-bit store so upper 32 bits never retain stale stack
          * residue; guest-mirror 32-bit struct fields (>=0x40000000) and 4-byte
          * stack locals (-4(%rbp) in __osPiGetAccess/__osSiGetAccess) get 32-bit

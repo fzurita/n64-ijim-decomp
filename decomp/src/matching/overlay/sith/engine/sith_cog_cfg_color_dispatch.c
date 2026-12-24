@@ -144,7 +144,6 @@ void jonesCog_LoadCfgInventory(void) {
 }
 
 /* --- member 2: sithCogFunction_SetFog --- */
-/* match_v104: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 static __inline__ u32 sithCogFunction_ClampColorChannel(f32 v) {
@@ -281,16 +280,16 @@ void sithCogFunction_Reset(void *record_ptr) {
 }
 
 /* --- member 19: sithCogFunction_SendMessage --- */
-typedef struct CogKind9Rec {
+typedef struct CogSendMsgTarget {
     u8 pad0[0x13];
     s8 sender_type;
     u8 pad14[2];
     s16 sender_id;
     u8 pad18[2];
     u16 source_id;
-} CogKind9Rec;
+} CogSendMsgTarget;
 
-void sithCogFunction_SendMessage(CogKind9Rec *rec, s32 evt_arg, void *target) {
+void sithCogFunction_SendMessage(CogSendMsgTarget *rec, s32 evt_arg, void *target) {
     if (target != 0) {
         sithCog_SendMessageEx(target, evt_arg, 9, rec->source_id, rec->sender_type, rec->sender_id, 0, 0, 0, 0, 0);
     }
@@ -373,13 +372,13 @@ void sithCogFunction_SetTimer(void *timerObjPtr, f32 deadlineSecondsFloat) {
 }
 
 /* --- member 28: sithCogFunction_SetTimerEx --- */
-typedef union DelayedMsgBuf_t4 {
+typedef union DelayedMsgUnion {
     s32 words[16];
     u8 bytes[64];
-} DelayedMsgBuf_t4;
+} DelayedMsgUnion;
 
 void sithCogFunction_SetTimerEx(void *ctxPtrWord, s32 recordField3Word, s32 recordField2Word, s32 recordField1Word, f32 delaySecFloat) {
-    DelayedMsgBuf_t4 rec;
+    DelayedMsgUnion rec;
     s32 delayMsecWord;
     rec.words[3] = recordField3Word;
     rec.words[2] = recordField2Word;
@@ -962,7 +961,7 @@ void jonesCog_StartCutsceneFunc(void)
   if ((actor != NULL) &&
      (actor->flags2U.flags2 |= SITH_AF_INVULNERABLE,
      actor->pCog != 0)) {
-    sithCog_SendMessageEx(actor->pCog, 0x1d, 3, actor->idx, 0, 0, 0, 0, 0, 0, 0);
+    sithCog_SendMessageEx(actor->pCog, SITHCOG_MSG_USER2, 3, actor->idx, 0, 0, 0, 0, 0, 0, 0);
   }
   loop_idx = 0;
   actor = F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things);
@@ -991,7 +990,7 @@ void jonesCog_EndCutscene(void)
   if ((cur_actor != NULL) &&
      (cur_actor->flags2U.flags2 &= ~SITH_AF_INVULNERABLE,
      cur_actor->pCog != 0)) {
-    sithCog_SendMessageEx(cur_actor->pCog, 0x1e, 3, cur_actor->idx, 0, 0, 0, 0, 0, 0, 0);
+    sithCog_SendMessageEx(cur_actor->pCog, SITHCOG_MSG_USER3, 3, cur_actor->idx, 0, 0, 0, 0, 0, 0, 0);
   }
   sithCamera_bCutsceneDisabled = 0;
   sithCamera_bLetterboxActive = 0;

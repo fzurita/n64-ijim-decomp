@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osGetTime (legacy: osGetTime) @ 0x4003cfe0 (132 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osGetTime @ 0x4003cfe0 (132 B, profile=ido53_o1_mul) */
 /* ultralib: src/os/gettime.c (orig, BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osRestoreInt os_enable_interrupts

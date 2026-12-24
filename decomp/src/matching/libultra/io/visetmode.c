@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osViSetMode (legacy: osViSetMode) @ 0x40042970 (104 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osViSetMode @ 0x40042970 (104 B, profile=ido53_o1_mul) */
 /* ultralib: src/io/visetmode.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osRestoreInt os_enable_interrupts

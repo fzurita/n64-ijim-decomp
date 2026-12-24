@@ -6,10 +6,9 @@
 #include "sith_types.h"
 
 /* --- member 0 (head): sithAIAwareness_CreateEvent --- */
-/* match_v100: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
-extern SithLoKeyRecord key_record_table_cell[32];
+extern SithKeyRecord key_record_table_cell[32];
 extern f32 sithAIAwareness_numEvents;
 
 extern f32 sithAIAwareness_IsInTransmittingRange(SithAIControlBlock *awarenessSectorPtr, s32 startSectorHandle, f32 *thingPosVecPtr, f32 transmitRangeFloat);
@@ -49,7 +48,6 @@ s32 sithAIAwareness_CreateEvent(s32 keyIdWord0, F5Vec3f *keyVecPtr, s32 keyWord1
   return 1;
 }
 /* --- member 1: sithAIAwareness_Update --- */
-/* match_v104: prof=gcc295_fpfix_o2_r4k_asn64 */
 /* size 0x1C */
 
 

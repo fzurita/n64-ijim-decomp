@@ -96,16 +96,16 @@ void sithAI_Process(void) {
 
 
 void sithAI_ProcessAIState(SithAIControlBlock *pLocalAiCtrl) {
-    SithThing *sub = F5_PTR(Rs3dLoAiMessageSub, pLocalAiCtrl->pOwner);
+    SithThing *sub = F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner);
     switch (sub->aiState) {
     case SITHAI_STATECHANGE_ARMEDMODE:
-        if (sithPuppet_IsAnyModeOnTrack(sub, 0x45, 0x49) != 0) {
+        if (sithPuppet_IsAnyModeOnTrack(sub, SITHPUPPETSUBMODE_STAND2WALK, SITHPUPPETSUBMODE_WALK2ATTACK) != 0) {
             return;
         }
-        sithPuppet_RemoveAllTracks(F5_PTR(Rs3dLoAiMessageSub, pLocalAiCtrl->pOwner));
-        write_puppet_state_mode_byte_and_frame_short_from_value(F5_PTR(Rs3dLoAiMessageSub, pLocalAiCtrl->pOwner), F5_PTR(Rs3dLoAiMessageSub, pLocalAiCtrl->pOwner)->from_value_s16);
-        F5_PTR(u8, F5_PTR(Rs3dLoAiMessageSub, pLocalAiCtrl->pOwner)->puppet_sub)[3] = 0;
-        F5_PTR(Rs3dLoAiMessageSub, pLocalAiCtrl->pOwner)->ai_msg_flag = 0;
+        sithPuppet_RemoveAllTracks(F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner));
+        write_puppet_state_mode_byte_and_frame_short_from_value(F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner), F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner)->from_value_s16);
+        F5_PTR(u8, F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner)->puppet_sub)[3] = 0;
+        F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner)->ai_msg_flag = 0;
         sithAIMove_UpdateAIMove(pLocalAiCtrl);
         break;
     case SITHAI_STATECHANGE_SPECIALMOVE:
@@ -117,9 +117,9 @@ void sithAI_ProcessAIState(SithAIControlBlock *pLocalAiCtrl) {
     default:
         return;
     }
-    sithCog_ThingSendMessageEx(F5_PTR(Rs3dLoAiMessageSub, pLocalAiCtrl->pOwner), 0, 0x29, F5_PTR(Rs3dLoAiMessageSub, pLocalAiCtrl->pOwner)->message_ex_s8, F5_PTR(Rs3dLoAiMessageSub, pLocalAiCtrl->pOwner)->from_value_s16, 0, 0);
-    F5_PTR(Rs3dLoAiMessageSub, pLocalAiCtrl->pOwner)->message_ex_s8 = -1;
-    F5_PTR(Rs3dLoAiMessageSub, pLocalAiCtrl->pOwner)->from_value_s16 = -1;
+    sithCog_ThingSendMessageEx(F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner), 0, SITHCOG_MSG_STATECHANGE, F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner)->message_ex_s8, F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner)->from_value_s16, 0, 0);
+    F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner)->message_ex_s8 = -1;
+    F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner)->from_value_s16 = -1;
 }
 /* --- member 2: sithAI_InstinctUpdate --- */
 /* @rodata_f32 0x447a0000=kRodata_sithAI_InstinctUpdate_1000_f32 0x459c4000=kRodata_sithAI_InstinctUpdate_5000_f32 0x4f000000=kSithAI_InstinctUpdate_UintToFloatBias,kRodata_sithAI_InstinctUpdate_two31_f32 */
@@ -156,7 +156,6 @@ restart:
     ctx->msecNextUpdate = msecNextUpdate;
 }
 /* --- member 3: sithAI_ForceInstinctUpdate --- */
-/* imp_v102: prof=gcc295_w32_o2_r4k_asn64 ex=344/364 dw=9 */
 
 typedef s32 (*GateCb)(SithAIControlBlock *, void *, SithAIInstinctState *, s32, s32);
 
@@ -287,7 +286,7 @@ void sithAI_EmitEvent(SithAIControlBlock *pEntPtr, u32 eventTypeWord, u32 eventA
 
   if (val != 0)
   {
-    val3 = sithCog_ThingSendMessageEx(pModelHead, 0, 0x18, eventTypeWord, pEntPtr->modeU.mode, val2, 0);
+    val3 = sithCog_ThingSendMessageEx(pModelHead, 0, SITHCOG_MSG_AIEVENT, eventTypeWord, pEntPtr->modeU.mode, val2, 0);
   }
   else
   {
@@ -539,7 +538,7 @@ static __inline__ s32 find_slot(SithAIControlBlock *ai, s32 target_id) {
     SithAIInstinctDesc *desc;
 
     if (count != 0) {
-        desc = (SithAIInstinctDesc *)(F5_PTR(u8, ai->ai_class_or_instinct_recs_ptr) + 0xFC);
+        desc = (SithAIInstinctDesc *)F5_PTR(SithAIClassN64, ai->ai_class_or_instinct_recs_ptr)->instincts;
         do {
             if (desc->instinctId == target_id) {
                 return i;
@@ -565,7 +564,7 @@ s32 sithAI_EnableInstinct(SithAIControlBlock *ai, s32 instinctIdWord, u32 enable
 
     enableFlag &= 0xFF;
     for (i = 0; i < ai->numInstincts; i++) {
-        instincts = (SithAIInstinctDesc *)(F5_PTR(u8, ai->ai_class_or_instinct_recs_ptr) + 0xFC);
+        instincts = (SithAIInstinctDesc *)F5_PTR(SithAIClassN64, ai->ai_class_or_instinct_recs_ptr)->instincts;
         if (instincts[i].instinctId == instinctIdWord) {
             idx = i;
             goto found;
@@ -664,7 +663,7 @@ s32 sithAI_GetInstinctIndex(SithAIControlBlock *ai, s32 target_id) {
     SithAIInstinctDesc *desc;
 
     if (count != 0) {
-        desc = (SithAIInstinctDesc *)(F5_PTR(u8, ai->ai_class_or_instinct_recs_ptr) + 0xFC);
+        desc = (SithAIInstinctDesc *)F5_PTR(SithAIClassN64, ai->ai_class_or_instinct_recs_ptr)->instincts;
         do {
             if (desc->instinctId == target_id) {
                 return i;

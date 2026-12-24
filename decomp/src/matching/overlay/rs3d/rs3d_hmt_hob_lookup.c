@@ -5,7 +5,6 @@
 #include "types.h"
 
 /* --- member 0 (head): walk_hmt_member_records --- */
-/* match_v103: prof=gcc295_fpfix_o2_r4k_asn64 rodata=0x410b4f60:15 */
 
 
 typedef struct {
@@ -30,15 +29,15 @@ typedef struct {
 
 typedef struct {
     u32 reloc_offset;
-    u32 f4;
-} Off8Pair;
+    u32 pad_04;
+} HobJointRelocEntry;
 
 typedef struct {
     u16 count;
     u16 pad2;
     u32 pad4;
-    Off8Pair items[1];
-} Off8PairList;
+    HobJointRelocEntry items[1];
+} HobJointRelocList;
 
 
 typedef struct {
@@ -60,7 +59,7 @@ extern void node_blob_link_rebase_transform_walk();
 extern void unregistered_child_nodes_visit_walk();
 extern void descendant_flags_set_clear_walk();
 
-extern Rs3dLoHobLookupSlot rs3d_hmt_member_entries[];
+extern Rs3dHobLookupSlot rs3d_hmt_member_entries[];
 extern u16 g_rs3d_hmt_hash_buckets[];
 extern u16 overlay_free_link;
 
@@ -160,7 +159,7 @@ void walk_hmt_member_records(char *nameBaseStr, u8 includeHobFlagByte, s32 walkF
             hob->objs[i].root_node = (u8 *)hob->objs[i].root_node + (u32)hob;
         }
         if (hob->objs[i].joint_table != 0) {
-            Off8PairList *list = (Off8PairList *)((u8 *)hob->objs[i].joint_table + (u32)hob);
+            HobJointRelocList *list = (HobJointRelocList *)((u8 *)hob->objs[i].joint_table + (u32)hob);
             hob->objs[i].joint_table = list;
             for (j = 0; j < (s32)list->count; j++) {
                 if (list->items[j].reloc_offset != 0) {
@@ -217,18 +216,17 @@ void walk_hmt_member_records(char *nameBaseStr, u8 includeHobFlagByte, s32 walkF
     heap_free(tex_ids);
 }
 /* --- member 1: rs3d_name_hash_lookup --- */
-/* match_v105: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 void *rs3d_name_hash_lookup(u8 *pNameStr) {
     u8 *p;
     s32 i;
     s32 idx;
-    Rs3dLoHashLookupModelHdr *ctx;
-    Rs3dLoHobEntryTableSub *sub14;
+    Rs3dHashLookupModelHdr *ctx;
+    Rs3dHobEntryTableSub *sub14;
     F5_PTR_CELL(Part) *p18;
-    Rs3dLoInstHdr *inst;
-    Rs3dLoTransformTreeNode *nodes;
-    Rs3dLoHashLookupSub *subs;
+    Rs3dInstHdr *inst;
+    Rs3dTransformTreeNode *nodes;
+    Rs3dHashLookupSub *subs;
 
     p = pNameStr;
     i = 0;
@@ -239,7 +237,7 @@ void *rs3d_name_hash_lookup(u8 *pNameStr) {
     idx = g_rs3d_hmt_hash_buckets[i % 25];
     if (idx != 0xFFFF) {
         do {
-            u8 *name = F5_PTR(Rs3dLoHashLookupModelHdr, rs3d_hmt_member_entries[idx].ctx)->name;
+            u8 *name = F5_PTR(Rs3dHashLookupModelHdr, rs3d_hmt_member_entries[idx].ctx)->name;
             i = 0;
             while (i < 16 && pNameStr[i] != 0 && pNameStr[i] == name[i]) {
                 i++;
@@ -253,15 +251,15 @@ void *rs3d_name_hash_lookup(u8 *pNameStr) {
         if (idx != 0xFFFF) {
             u32 sizeA;
             u32 sizeB;
-            Rs3dLoHashLookupModelHdr *hdr = F5_PTR(Rs3dLoHashLookupModelHdr, rs3d_hmt_member_entries[idx].ctx);
-            sub14 = F5_PTR(Rs3dLoHobEntryTableSub, hdr->entry_table_ptr);
+            Rs3dHashLookupModelHdr *hdr = F5_PTR(Rs3dHashLookupModelHdr, rs3d_hmt_member_entries[idx].ctx);
+            sub14 = F5_PTR(Rs3dHobEntryTableSub, hdr->entry_table_ptr);
             p18 = (F5_PTR_CELL(Part) *)(u32)hdr->parts + 1;
 
-            sizeA = sub14->countA * sizeof(Rs3dLoTransformTreeNode);
-            sizeB = sub14->countB * sizeof(Rs3dLoHashLookupSub) + sizeof(Rs3dLoInstHdr);
-            inst = (Rs3dLoInstHdr *)heap_alloc(sizeA + sizeB, 0);
+            sizeA = sub14->countA * sizeof(Rs3dTransformTreeNode);
+            sizeB = sub14->countB * sizeof(Rs3dHashLookupSub) + sizeof(Rs3dInstHdr);
+            inst = (Rs3dInstHdr *)heap_alloc(sizeA + sizeB, 0);
 
-            ctx = F5_PTR(Rs3dLoHashLookupModelHdr, rs3d_hmt_member_entries[idx].ctx);
+            ctx = F5_PTR(Rs3dHashLookupModelHdr, rs3d_hmt_member_entries[idx].ctx);
             ctx->refcount++;
             inst->state = 0;
             inst->sub_state_a = 0;
@@ -269,8 +267,8 @@ void *rs3d_name_hash_lookup(u8 *pNameStr) {
             inst->flags = 0;
             inst->model = (u32)ctx;
 
-            nodes = (Rs3dLoTransformTreeNode *)(inst + 1);
-            subs = (Rs3dLoHashLookupSub *)(nodes + sub14->countA);
+            nodes = (Rs3dTransformTreeNode *)(inst + 1);
+            subs = (Rs3dHashLookupSub *)(nodes + sub14->countA);
 
             for (idx = 0; idx < sub14->countB; idx++) {
                 subs[idx].flags = 4;
@@ -291,13 +289,13 @@ void *rs3d_name_hash_lookup(u8 *pNameStr) {
                     do {
                         Part *next_val = F5_PTR_GET(p18[1], Part);
                         Part *cur_val = F5_PTR_LOAD(p18, Part);
-                        Rs3dLoHashLookupSub *next_sub = subs + 1;
+                        Rs3dHashLookupSub *next_sub = subs + 1;
                         s32 mask;
                         p18++;
                         subs->flags = 4;
                         subs->aux_word = 0;
                         mask = -(next_val != NULL);
-                        subs->next = (u32)(Rs3dLoHashLookupSub *)(mask & (u32)next_sub);
+                        subs->next = (u32)(Rs3dHashLookupSub *)(mask & (u32)next_sub);
                         subs->part = (u32)cur_val;
                         subs = next_sub;
                     } while (F5_PTR_LOAD(p18, Part) != NULL);
@@ -316,7 +314,7 @@ void *rs3d_name_hash_lookup(u8 *pNameStr) {
 /* --- member 2: hob_sprite_id_stager --- */
 
 
-void hob_sprite_id_stager(Rs3dLoHobNode *node, u32 relocDeltaWord, u32 defaultOffWord, u16 *pSpriteIdRemap, GfxMatrixListNode *tbl) {
+void hob_sprite_id_stager(Rs3dHobGeomNode *node, u32 relocDeltaWord, u32 defaultOffWord, u16 *pSpriteIdRemap, GfxMatrixListNode *tbl) {
     while (node != 0) {
         u32 off = defaultOffWord;
         u32 i = 0;
@@ -334,7 +332,7 @@ void hob_sprite_id_stager(Rs3dLoHobNode *node, u32 relocDeltaWord, u32 defaultOf
             node->next += relocDeltaWord;
         }
         if (node->id_u32 != 0) {
-            Rs3dLoHobSpriteStagerSub *p = (Rs3dLoHobSpriteStagerSub *)(node->id_u32 += off);
+            Rs3dHobSpriteStagerSub *p = (Rs3dHobSpriteStagerSub *)(node->id_u32 += off);
             while (p != 0) {
                 if (p->next != 0) {
                     p->next += off;
@@ -354,7 +352,7 @@ void hob_sprite_id_stager(Rs3dLoHobNode *node, u32 relocDeltaWord, u32 defaultOf
                         q += (*(u32 *)(q + 4) & 0x3F000000) >> 22;
                     }
                 }
-                p = (Rs3dLoHobSpriteStagerSub *)p->next;
+                p = (Rs3dHobSpriteStagerSub *)p->next;
             }
         }
         if (node->verts != 0) {
@@ -364,7 +362,7 @@ void hob_sprite_id_stager(Rs3dLoHobNode *node, u32 relocDeltaWord, u32 defaultOf
             node->indices += off;
         }
         node_pending_pair_clear(node);
-        node = (Rs3dLoHobNode *)node->next;
+        node = (Rs3dHobGeomNode *)node->next;
     }
 }
 /* --- member 3: overlay_free_chain_seed_init --- */
@@ -426,8 +424,8 @@ void cell_chain_sweep_dispatch(F5_PTR_CELL(ParticleSlot) *ctxPtrSlotArg) {
         for (i = 0; i < 0x19; i++) {
             u16 idx = g_rs3d_hmt_hash_buckets[i];
             while (idx != 0xFFFF) {
-                if (!(F5_PTR(Rs3dLoWalkCtx, rs3d_hmt_member_entries[idx].ctx)->flags_u16 & 1)) {
-                    node_list_flags_walk(F5_PTR(Rs3dLoWalkCtx, rs3d_hmt_member_entries[idx].ctx));
+                if (!(F5_PTR(Rs3dWalkCtx, rs3d_hmt_member_entries[idx].ctx)->flags_u16 & 1)) {
+                    node_list_flags_walk(F5_PTR(Rs3dWalkCtx, rs3d_hmt_member_entries[idx].ctx));
                 }
                 idx = rs3d_hmt_member_entries[idx].next;
             }
@@ -468,32 +466,32 @@ void node_blob_link_rebase_transform_walk(void *pNodeBlob, s32 relocDeltaWord, s
             if (savedPtrField0 != NULL) {
                 F5_PTR_STORE((curNode), void, (void *) (savedPtrField0 + relocDeltaWord));
             }
-            savedPtrField1 = F5_PTR(void, ((Rs3dLoTransformTreeNode *)curNode)->sibling);
+            savedPtrField1 = F5_PTR(void, ((Rs3dTransformTreeNode *)curNode)->sibling);
             if (savedPtrField1 != NULL) {
-                ((Rs3dLoTransformTreeNode *)curNode)->sibling = (u32)((s32)savedPtrField1 + relocDeltaWord);
+                ((Rs3dTransformTreeNode *)curNode)->sibling = (u32)((s32)savedPtrField1 + relocDeltaWord);
             }
-            savedWordField2 = (s32)((Rs3dLoTransformTreeNode *)curNode)->sub_ptr;
+            savedWordField2 = (s32)((Rs3dTransformTreeNode *)curNode)->sub_ptr;
             if (savedWordField2 != 0) {
-                ((Rs3dLoTransformTreeNode *)curNode)->sub_ptr = (u32)(savedWordField2 + relocDeltaWord);
+                ((Rs3dTransformTreeNode *)curNode)->sub_ptr = (u32)(savedWordField2 + relocDeltaWord);
             }
-            savedWordField3 = (s32)((Rs3dLoTransformTreeNode *)curNode)->sub;
+            savedWordField3 = (s32)((Rs3dTransformTreeNode *)curNode)->sub;
             if (savedWordField3 != 0) {
-                ((Rs3dLoTransformTreeNode *)curNode)->sub = (u32)(savedWordField3 + relocDeltaWord);
-                hob_sprite_id_stager(F5_PTR(void, ((Rs3dLoTransformTreeNode *)curNode)->sub), relocDeltaWord, defaultOffWord, F5_PTR(void, spriteRemapWord), F5_PTR(void, tbl12Word));
+                ((Rs3dTransformTreeNode *)curNode)->sub = (u32)(savedWordField3 + relocDeltaWord);
+                hob_sprite_id_stager(F5_PTR(void, ((Rs3dTransformTreeNode *)curNode)->sub), relocDeltaWord, defaultOffWord, F5_PTR(void, spriteRemapWord), F5_PTR(void, tbl12Word));
             }
-            if (((Rs3dLoTransformTreeNode *)curNode)->sibling != 0) {
-                node_blob_link_rebase_transform_walk(F5_PTR(void, ((Rs3dLoTransformTreeNode *)curNode)->sibling), relocDeltaWord, defaultOffWord, spriteRemapWord, tbl12Word);
+            if (((Rs3dTransformTreeNode *)curNode)->sibling != 0) {
+                node_blob_link_rebase_transform_walk(F5_PTR(void, ((Rs3dTransformTreeNode *)curNode)->sibling), relocDeltaWord, defaultOffWord, spriteRemapWord, tbl12Word);
             }
             {
-                typedef struct Rs3dLoTransformTreeNodeExt {
-                    Rs3dLoTransformTreeNode base;
+                typedef struct Rs3dTransformTreeNodeExt {
+                    Rs3dTransformTreeNode base;
                     s32 xform_flags;
                     f32 pivot[3];
                     f32 scale[3];
                     f32 quat[4];
                     f32 translate[3];
-                } Rs3dLoTransformTreeNodeExt;
-                Rs3dLoTransformTreeNodeExt *xnode = (Rs3dLoTransformTreeNodeExt *)curNode;
+                } Rs3dTransformTreeNodeExt;
+                Rs3dTransformTreeNodeExt *xnode = (Rs3dTransformTreeNodeExt *)curNode;
                 pNodeMatrix = xnode->base.mat;
                 matrix_identity_init(pNodeMatrix);
                 if (xnode->xform_flags & 1) {
@@ -590,7 +588,7 @@ void descendant_flags_set_clear_walk(void *rootNodePtr, s32 setFlagBits, s32 cle
 /* --- member 10: node_list_flags_walk --- */
 
 
-void node_list_flags_walk(Rs3dLoDescendantWalkObj *nodeListPtr) {
+void node_list_flags_walk(Rs3dDescendantWalkObj *nodeListPtr) {
     s32 i;
     for (i = 0; i < 4 && F5_PTR(LruRing, nodeListPtr->arr[i]) != 0; i++) {
         LruRing *sub = F5_PTR(LruRing, nodeListPtr->arr[i]);

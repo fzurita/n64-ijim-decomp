@@ -16,7 +16,7 @@ extern u8 g_drive_data_mount_name;
 extern u8 g_txt_game_res_name;
 extern u32 g_sithRender_pTexCtx;
 extern u32 world_ptr;
-extern Rs3dLoWorldStruct main_world_ctx_block;
+extern MainWorldCtxBlock main_world_ctx_block;
 extern f32 time_accum_f;
 extern u8 g_audio_ctx_active_flag;
 extern u32 scene_mode_progress_latch;
@@ -71,7 +71,7 @@ extern void alloc_zero_candidate_buffer_2entries(void);
 extern void sithExplosion_ResetExpandFade(void);
 extern void clear_swim_bubble_stream_gate_byte(void);
 extern void *record_clone_from_static(s32);
-extern Rs3dLoWorldParamsCtx *wrld_params_ctx_construct(s32, u8);
+extern Rs3dWorldParamsCtx *wrld_params_ctx_construct(s32, u8);
 extern s32 record_table16_alloc_init(void);
 extern void *particle_lut_build(void);
 extern s32 sithSurface_allocOverrideTable(void);
@@ -116,7 +116,7 @@ extern void sithInventory_InitInventory(u8 *);
 extern void send_level_reset_messages_to_cogs(void);
 extern void sithSoundMixer_Resume(void);
 extern void rig_record_spawn_from_src(u8 *);
-extern void engine_task_kickoff_completion_release(Rs3dLoWorldParamsCtx *);
+extern void engine_task_kickoff_completion_release(Rs3dWorldParamsCtx *);
 
 extern s32 fmt_snprintf();
 extern void * res_load_by_name();
@@ -137,7 +137,7 @@ extern s32 g_level_ktrk_path_fmt;
 extern s32 g_level_kmap_path_fmt;
 extern void *omod_ctx_construct(WpCtx *, s32);
 extern void *heap_alloc(u32, u16);
-extern f32 rs3d_forward_then_store_trio(Rs3dLoDescItem *, f32 *, f32 *);
+extern f32 rs3d_forward_then_store_trio(ResForwardDesc *, f32 *, f32 *);
 extern char g_level_thng_path_fmt;
 extern char g_level_path_res_fmt;
 extern char g_level_kthg_path_fmt;
@@ -175,8 +175,8 @@ extern u8 *sithInventory_GetSlotEntry();
 extern u8 g_hud_slot_item_gather_ids[];
 extern u8 g_hud_slot_present_flags[];
 extern s32 g_level_sprt_path_fmt;
-extern Rs3dLoModeDesc rs3d_lo_mode_desc_table[];
-extern Rs3dLoDimPair rs3d_lo_dim_pair_entries[];
+extern Rs3dModeDesc rs3d_lo_mode_desc_table[];
+extern Rs3dDimPair rs3d_lo_dim_pair_entries[];
 extern f32 g_sithRender_fadeStartDistScale;
 extern f32 g_sithRender_fadeEndDistScale;
 extern EngineGameState g_engine_game_state;
@@ -184,8 +184,8 @@ extern u8 g_gfx_lowres_mode_flag;
 
 void scene_boot_march(s32 levelIdxWord, u8 displayModeByte, u8 texFlagByte) {
     u8 display_mode;
-    Rs3dLoWorldParamsHdr *hdr;
-    Rs3dLoWorldParamsCtx *wp;
+    Rs3dWorldParamsHdr *hdr;
+    Rs3dWorldParamsCtx *wp;
 
     display_mode = (g_sith_mempakExpansionEnabled != 0) ? 5 : 0;
     if (g_boot_display_mode_override != 0xFF) {
@@ -230,15 +230,15 @@ void scene_boot_march(s32 levelIdxWord, u8 displayModeByte, u8 texFlagByte) {
     alloc_zero_candidate_buffer_2entries();
     sithExplosion_ResetExpandFade();
     clear_swim_bubble_stream_gate_byte();
-    ((Rs3dLoWorldStruct *)world_ptr)->color_ramp = record_clone_from_static(displayModeByte);
+    ((MainWorldCtxBlock *)world_ptr)->color_ramp = record_clone_from_static(displayModeByte);
     wp = wrld_params_ctx_construct(levelIdxWord, displayModeByte);
     {
-        Rs3dLoWorldStruct *w = (Rs3dLoWorldStruct *)world_ptr;
-        Rs3dLoWorldBuf0 *p0 = F5_PTR(Rs3dLoWorldBuf0, wp->verts);
-        Rs3dLoWorldBuf0 *p1 = F5_PTR(Rs3dLoWorldBuf0, wp->portals);
-        Rs3dLoWorldBuf0 *p2 = F5_PTR(Rs3dLoWorldBuf0, wp->surfaces);
-        Rs3dLoWorldBuf0 *p3 = F5_PTR(Rs3dLoWorldBuf0, wp->world_buf0_ptr);
-        hdr = F5_PTR(Rs3dLoWorldParamsHdr, wp->hdr);
+        MainWorldCtxBlock *w = (MainWorldCtxBlock *)world_ptr;
+        WorldVertBufOpaque *p0 = F5_PTR(WorldVertBufOpaque, wp->verts);
+        WorldVertBufOpaque *p1 = F5_PTR(WorldVertBufOpaque, wp->portals);
+        WorldVertBufOpaque *p2 = F5_PTR(WorldVertBufOpaque, wp->surfaces);
+        WorldVertBufOpaque *p3 = F5_PTR(WorldVertBufOpaque, wp->world_buf0_ptr);
+        hdr = F5_PTR(Rs3dWorldParamsHdr, wp->hdr);
         w->world_buf0_ptr.p = (u32)p0;
         w->world_buf1_ptr.p = (u32)p1;
         w->world_buf2_ptr.p = (u32)p2;
@@ -261,10 +261,10 @@ void scene_boot_march(s32 levelIdxWord, u8 displayModeByte, u8 texFlagByte) {
         w->wrld_count_f = hdr->wrld_count_2a;
         w->wrld_count_g = hdr->wrld_count_2e;
     }
-    ((Rs3dLoWorldStruct *)world_ptr)->table16_recs = record_table16_alloc_init();
-    ((Rs3dLoWorldStruct *)world_ptr)->particle_lut = particle_lut_build();
-    ((Rs3dLoWorldStruct *)world_ptr)->alloc_and_zero_thing_slot_table_block_40c_sw = sithSurface_allocOverrideTable();
-    ((Rs3dLoWorldStruct *)world_ptr)->alloc_world_dc_block124_when_mode_is_15_swor = sithWorld_allocRenderTrailStateIfEnabled(displayModeByte);
+    ((MainWorldCtxBlock *)world_ptr)->table16_recs = record_table16_alloc_init();
+    ((MainWorldCtxBlock *)world_ptr)->particle_lut = particle_lut_build();
+    ((MainWorldCtxBlock *)world_ptr)->alloc_and_zero_thing_slot_table_block_40c_sw = sithSurface_allocOverrideTable();
+    ((MainWorldCtxBlock *)world_ptr)->alloc_world_dc_block124_when_mode_is_15_swor = sithWorld_allocRenderTrailStateIfEnabled(displayModeByte);
     sithAIAwareness_Open();
     level_sound_tables_load(displayModeByte);
     scene_descblk_construct(displayModeByte);
@@ -277,25 +277,25 @@ void scene_boot_march(s32 levelIdxWord, u8 displayModeByte, u8 texFlagByte) {
     level_ai_tables_load(displayModeByte);
     sithPlayer_PlacePlayers();
     gameplay_dyn_task(wp_ctx_ptr, displayModeByte, 3);
-    ((Rs3dLoWorldStruct *)world_ptr)->sized_ctx = sized_ctx_construct(0x4000);
-    ((Rs3dLoWorldStruct *)world_ptr)->audio_ctx = audio_music_ctx_init();
-    ((Rs3dLoWorldStruct *)world_ptr)->paged_cache = paged_file_cache_construct((*(u16 *)&((ModeTableEntry *)mode_desc_tbl_pp)->cache_construct_u8));
-    ((Rs3dLoWorldStruct *)world_ptr)->entry_record_ctx = entry_record_construct(displayModeByte, levelIdxWord);
-    ((Rs3dLoWorldStruct *)world_ptr)->lighting_pool = lighting_entry_pool_init(8);
-    ((Rs3dLoWorldStruct *)world_ptr)->inv_menu_ctx = inv_menu_ctx_create();
-    ((Rs3dLoWorldStruct *)world_ptr)->mesh_ctx = mesh_ctx_construct(0x6000);
-    ((Rs3dLoWorldStruct *)world_ptr)->swap_entry_table = sithThing_AllocSwapEntryTable(0x20);
-    ((Rs3dLoWorldStruct *)world_ptr)->cog_nodes = load_level_cog_link_tables(displayModeByte);
-    ((Rs3dLoWorldStruct *)world_ptr)->template_master = sithTemplate_LoadMasterFile(displayModeByte);
-    ((Rs3dLoWorldStruct *)world_ptr)->screen_tint_state = screen_tint_state_alloc();
-    ((Rs3dLoWorldStruct *)world_ptr)->hud_ctx = hud_ctx_create();
-    ((Rs3dLoWorldStruct *)world_ptr)->level_shadow_ctx = level_shadow_ctx_build(displayModeByte);
-    ((Rs3dLoWorldStruct *)world_ptr)->scene_record_pool = scene_record_pool_build(displayModeByte);
-    ((Rs3dLoWorldStruct *)world_ptr)->sticky_lock_ctx = sticky_lock_ctx_construct();
-    ((Rs3dLoWorldStruct *)world_ptr)->weapon_muzzle_disc = weapon_muzzle_disc_build();
-    ((Rs3dLoWorldStruct *)world_ptr)->particle_pool = particle_pool_construct();
-    ((Rs3dLoWorldStruct *)world_ptr)->pickup_desc = pickup_desc_construct(displayModeByte);
-    ((Rs3dLoWorldStruct *)world_ptr)->stream_track_table = stream_track_table_build();
+    ((MainWorldCtxBlock *)world_ptr)->sized_ctx = sized_ctx_construct(0x4000);
+    ((MainWorldCtxBlock *)world_ptr)->audio_ctx = audio_music_ctx_init();
+    ((MainWorldCtxBlock *)world_ptr)->paged_cache = paged_file_cache_construct((*(u16 *)&((ModeTableEntry *)mode_desc_tbl_pp)->cache_construct_u8));
+    ((MainWorldCtxBlock *)world_ptr)->entry_record_ctx = entry_record_construct(displayModeByte, levelIdxWord);
+    ((MainWorldCtxBlock *)world_ptr)->lighting_pool = lighting_entry_pool_init(8);
+    ((MainWorldCtxBlock *)world_ptr)->inv_menu_ctx = inv_menu_ctx_create();
+    ((MainWorldCtxBlock *)world_ptr)->mesh_ctx = mesh_ctx_construct(0x6000);
+    ((MainWorldCtxBlock *)world_ptr)->swap_entry_table = sithThing_AllocSwapEntryTable(0x20);
+    ((MainWorldCtxBlock *)world_ptr)->cog_nodes = load_level_cog_link_tables(displayModeByte);
+    ((MainWorldCtxBlock *)world_ptr)->template_master = sithTemplate_LoadMasterFile(displayModeByte);
+    ((MainWorldCtxBlock *)world_ptr)->screen_tint_state = screen_tint_state_alloc();
+    ((MainWorldCtxBlock *)world_ptr)->hud_ctx = hud_ctx_create();
+    ((MainWorldCtxBlock *)world_ptr)->level_shadow_ctx = level_shadow_ctx_build(displayModeByte);
+    ((MainWorldCtxBlock *)world_ptr)->scene_record_pool = scene_record_pool_build(displayModeByte);
+    ((MainWorldCtxBlock *)world_ptr)->sticky_lock_ctx = sticky_lock_ctx_construct();
+    ((MainWorldCtxBlock *)world_ptr)->weapon_muzzle_disc = weapon_muzzle_disc_build();
+    ((MainWorldCtxBlock *)world_ptr)->particle_pool = particle_pool_construct();
+    ((MainWorldCtxBlock *)world_ptr)->pickup_desc = pickup_desc_construct(displayModeByte);
+    ((MainWorldCtxBlock *)world_ptr)->stream_track_table = stream_track_table_build();
     object_activation_sweep(displayModeByte);
     sithPlayer_SetLocalPlayer(0);
     sithCamera_ResetAllCameras();
@@ -359,7 +359,7 @@ void level_res_handles_load(u32 name_arg)
 
 
 void scene_descblk_construct(u8 omodKindByte) {
-    Rs3dLoOmodCtx *ctx;
+    Rs3dOmodCtx *ctx;
     ResHdr *_res;
     WorldCtx *_w;
     u16 count;
@@ -374,14 +374,14 @@ void scene_descblk_construct(u8 omodKindByte) {
     _w->mesh_mgr = (u32)ctx;
     ctx->items = (u32)heap_alloc(count * 0x30, 0);
     for (i = 0; i < count; i++) {
-        Rs3dLoSubRec *rec = (Rs3dLoSubRec *)(F5_PTR(u8, ctx->blob) + F5_PTR(u16, ctx->indices)[i] + 0x22);
+        SceneDescTransformRec *rec = (SceneDescTransformRec *)(F5_PTR(u8, ctx->blob) + F5_PTR(u16, ctx->indices)[i] + 0x22);
         vec1[0] = (f32)rec->pos_x * F5_INV_FX8_F;
         vec1[1] = (f32)rec->pos_y * F5_INV_FX8_F;
         vec1[2] = (f32)rec->pos_z * F5_INV_FX8_F;
         vec2[0] = (f32)rec->rot_x * 0.087890625f;
         vec2[1] = (f32)rec->rot_y * 0.087890625f;
         vec2[2] = (f32)rec->rot_z * 0.087890625f;
-        rs3d_forward_then_store_trio(&F5_PTR(Rs3dLoDescItem, ctx->items)[i], vec2, vec1);
+        rs3d_forward_then_store_trio(&F5_PTR(ResForwardDesc, ctx->items)[i], vec2, vec1);
     }
 }
 /* --- member 3: level_thng_load --- */
@@ -398,8 +398,8 @@ void level_thng_load(s32 levelIndexWord) {
     ((WorldCtx *)world_ptr)->things = (u32)res_load_by_name(buf);
     sprintf(buf, &g_level_path_res_fmt, levelIndexWord);
     ((WorldCtx *)world_ptr)->path_recs = (s32)res_load_by_name(buf);
-    rec = F5_PTR(Rs3dLoThngRecReal, ((WorldCtx *)world_ptr)->things);
-    for (i = 0; i < ((Rs3dLoWpHdr *)(F5_PTR_LOAD(&((F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->wp08ca0_or_res_count_ptr), ResHdr)))->thing_count; i++, rec++) {
+    rec = F5_PTR(LevelThngLoadRec, ((WorldCtx *)world_ptr)->things);
+    for (i = 0; i < ((Rs3dWpHdr *)(F5_PTR_LOAD(&((F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->wp08ca0_or_res_count_ptr), ResHdr)))->thing_count; i++, rec++) {
         rs3d_forward_then_zero_trio(((u8 *)&rec->orient), ((u8 *)&rec->orient));
         rec->message_ex_u8 = 0;
         rec->treasureId = 0;
@@ -408,15 +408,15 @@ void level_thng_load(s32 levelIndexWord) {
     }
     sprintf(buf, &g_level_kthg_path_fmt, levelIndexWord);
     tbl = res_load_by_name(buf);
-    for (i = 0; i < ((Rs3dLoWpHdr *)(F5_PTR_LOAD(&((F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->wp08ca0_or_res_count_ptr), ResHdr)))->kthg_count; i++) {
-        F5_PTR(Rs3dLoThngRecReal, ((WorldCtx *)world_ptr)->things)[tbl[i]].kthg_idx = i + 1;
+    for (i = 0; i < ((Rs3dWpHdr *)(F5_PTR_LOAD(&((F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->wp08ca0_or_res_count_ptr), ResHdr)))->kthg_count; i++) {
+        F5_PTR(LevelThngLoadRec, ((WorldCtx *)world_ptr)->things)[tbl[i]].kthg_idx = i + 1;
     }
     for (i = 0; i < 0xA; i++) {
-        F5_PTR(Rs3dLoThngRecReal, ((WorldCtx *)world_ptr)->things)[((Rs3dLoWpHdr *)(F5_PTR_LOAD(&((F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->wp08ca0_or_res_count_ptr), ResHdr)))->key_thing_indices[i]].key_thing_idx = i + 1;
+        F5_PTR(LevelThngLoadRec, ((WorldCtx *)world_ptr)->things)[((Rs3dWpHdr *)(F5_PTR_LOAD(&((F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->wp08ca0_or_res_count_ptr), ResHdr)))->key_thing_indices[i]].key_thing_idx = i + 1;
     }
     if (levelIndexWord == 0xA) {
-        F5_PTR(Rs3dLoThngRecReal, ((WorldCtx *)world_ptr)->things)[456].pos_y -= 0.05f;
-        F5_PTR(Rs3dLoThngRecReal, ((WorldCtx *)world_ptr)->things)[456].pos_z += 0.01f;
+        F5_PTR(LevelThngLoadRec, ((WorldCtx *)world_ptr)->things)[456].pos_y -= 0.05f;
+        F5_PTR(LevelThngLoadRec, ((WorldCtx *)world_ptr)->things)[456].pos_z += 0.01f;
     }
     heap_free(tbl);
 }
@@ -441,7 +441,7 @@ void pthg_gate_table_load_walk(s32 displayModeByte)
       u32 j;
       for (j = 0; j < cnt; j++)
       {
-        sDrawRef *entry = &((Rs3dLoGateHdr *) (F5_PTR(u8, ((WorldCtx *)world_ptr)->gate_table) + ((idx + j) * 0x3C)))->entries[0];
+        sDrawRef *entry = &((Rs3dGateHdr *) (F5_PTR(u8, ((WorldCtx *)world_ptr)->gate_table) + ((idx + j) * 0x3C)))->entries[0];
         aux88_link_record_init(entry, 0, rec);
         entry->flags |= 0x80;
       }
@@ -561,11 +561,11 @@ void level_sound_tables_load(u32 arg_name_arg_1)
 
 void record_chain_reset_ff(void)
 {
-  WorldRec8 *record_cursor;
+  WorldSurfaceRec *record_cursor;
   u32 record_index;
 
   record_index = 0;
-  record_cursor = F5_PTR(WorldRec8, ((WorldCtx *)world_ptr)->head_base);
+  record_cursor = F5_PTR(WorldSurfaceRec, ((WorldCtx *)world_ptr)->head_base);
   if (((WorldCtx *)world_ptr)->count_u16 != 0) {
     do {
       record_cursor->stamp_byte = 0xff;

@@ -2,7 +2,7 @@
 #define IJIM_CLUSTER_STRUCTS_H
 
 /*
- * Wave 45 / Wave 46 shared engine struct definitions (GCC 2.95.2 C89).
+ * Shared engine struct definitions (GCC 2.95.2 C89).
  * All offsets and volatile qualifiers are verified against matched CUs
  * and retail MIPS32 O32 ABI layouts.
  */
@@ -36,12 +36,10 @@ typedef double f64;
 
 /* Cluster 3: UI / overlay layer record (0x3C B) */
 
-/* Duplicate cluster canons deleted Wave17-W5; LightDef deleted Wave18-W5 (sole user migrated to ui PanelLightDef canon). */
 
 /* Cluster 3: Text / font page object (0x34 B) */
 
 /* Cluster 3: Menu / panel slot (0x34 B) and PanelCtx (0x42C B) */
-
 
 
 /* Cluster 4: Texture atlas allocator context */
@@ -67,7 +65,6 @@ typedef double f64;
 
 
 /* Cluster 8: Caption context (g_caption_ctx_table @ 0x4004cd50, 0x30 B) */
-
 
 
 #endif

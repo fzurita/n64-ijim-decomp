@@ -128,7 +128,7 @@
  typedef enum MempakBootFadeState {
      MEMPAK_BOOT_FADE_IN  = 0,
 @@ -175,7 +176,7 @@
-                 ((Rs3dLoTransformTreeNode *)((s8 *)pNamedObj + 0xC))->parent = (u32)savedCanvasPtr;
+                 ((Rs3dTransformTreeNode *)((s8 *)pNamedObj + 0xC))->parent = (u32)savedCanvasPtr;
              }
          }
 -        if (doneFlag != 0) {
@@ -171,7 +171,7 @@
  
 @@ -74,8 +76,12 @@
      g_engine_game_state.mode_advance_flag = 0;
-     scene_ctx = F5_PTR(Rs3dLoSceneStepCtx, ((WorldCtx *)world_ptr)->tex_rec_sub);
+     scene_ctx = F5_PTR(Rs3dSceneStepCtx, ((WorldCtx *)world_ptr)->tex_rec_sub);
      step_sealed = 0;
 +    pc_worldsnap_set_in_gameplay(title_timeout_flag == 0);
  
@@ -269,7 +269,7 @@
  
  typedef enum CreditsScreenState {
      CREDITS_SCREEN_ACTIVE   = 0,
-@@ -139,6 +140,9 @@
+@@ -138,6 +139,9 @@
          if (done == 1) {
              break;
          }
@@ -310,7 +310,7 @@
  
  typedef enum TradingPostRow {
      TRADING_POST_ROW_RESET    = 0,
-@@ -449,6 +450,9 @@
+@@ -448,6 +449,9 @@
          dl_frame_seal();
          scene_mutex_unlock();
          frame_post_seal_gc(0xFF);
@@ -330,7 +330,7 @@
  
  typedef enum TitleMainState {
      TITLE_MAIN_STATE_BROWSE           = 0,
-@@ -353,6 +354,10 @@
+@@ -352,6 +353,10 @@
      audio_seq_play( (void *)ctx_queue_slot_ptr, 0x83, 0x50);
  
      do {
@@ -350,8 +350,8 @@
 +#include "pc_worldsnap.h"
  
  /* --- member 0 (head): inst_rec_table_allocator --- */
- /* wave79: exact=2792/2812B (+1452B) op=2804/2812B dist=99.59% dw=51 | gcc295_fpfix_o2_r4k_asn64 */
-@@ -379,6 +380,9 @@
+ /* @rodata_f32 0x3a83126f=kLevelBgStreaming_MsecToSecScale 0x3eb33333=kRodata_inst_rec_table_allocator_0p35_f32 0x3f000000=kRodata_inst_rec_table_allocator_half_f32_e,kRodata_inst_rec_table_allocator_half_f32,kRodata_inst_rec_table_allocator_half_f32_b,kRodata_inst_rec_table_allocator_half_f32_c,kRodata_inst_rec_table_allocator_half_f32_d 0x3f800000=kRodata_inst_rec_table_allocator_one_f32,kRodata_inst_rec_table_allocator_one_f32_b,kRodata_inst_rec_table_allocator_one_f32_c 0x3f8ccccd=kRodata_inst_rec_table_allocator_1p1_f32 0x3fc00000=kRodata_inst_rec_table_allocator_1p5_f32 0x41f00000=kRodata_inst_rec_table_allocator_30_f32 0x431b0000=kRodata_inst_rec_table_allocator_155_f32 0x434f0000=kRodata_inst_rec_table_allocator_207_f32 0x43660000=kRodata_inst_rec_table_allocator_230_f32 0x4f000000=kLevelBgStreaming_UintToFloatBias,kRodata_inst_rec_table_allocator_two31_f32,kRodata_inst_rec_table_allocator_two31_f32_b */
+@@ -378,6 +379,9 @@
          dl_segment_begin(&canvas);
          dl_frame_seal();
          frame_post_seal_gc(0xFF);

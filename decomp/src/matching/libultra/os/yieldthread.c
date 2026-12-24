@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osYieldThread (legacy: osYieldThread) @ 0x40044bb0 (76 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osYieldThread @ 0x40044bb0 (76 B, profile=ido53_o1_mul) */
 /* ultralib: src/os/yieldthread.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osEnqueueAndYield os_thread_suspend_park

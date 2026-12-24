@@ -25,7 +25,7 @@ extern f32 kAnimChannel_IdentityQuat[];
 extern u8 sithPuppet_animMatrixFrameSeq;
 extern F5_PTR_CELL(s32) cur_actor_ptr;
 
-extern void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s32 entryIdxWord, f32 timeAdvanceFloat);
+extern void anim_entry_tick_flags_pushpull_climb_markers(Rs3dAnimChannelCtx *pCtx, s32 entryIdxWord, f32 timeAdvanceFloat);
 extern void anim_channel_entry_done();
 extern f32 frame_dt;
 extern f32 float_fmod_wrap(f32, f32);
@@ -34,7 +34,7 @@ extern s32 input_held_buttons(s32);
 extern void sithAnimate_FinishPushPullAnim(void);
 extern void *sithPlayerControls_ProbeClimbSide(SithThing *, s32, s32 *);
 extern void sithPlayerControls_SnapToClimbSurfacePlane(s32, s32);
-extern s32 sithPlayerControls_CheckClimbForwardClearance(Rs3dLoClimbMarkerVecPad *);
+extern s32 sithPlayerControls_CheckClimbForwardClearance(Rs3dClimbMarkerVecPad *);
 extern s32 sithPlayerControls_UpdateClimbShimmy(s32);
 extern s8 sithPuppet_PlayMode(SithThing *, s32, s32, f32);
 extern s32 sithPuppet_PlayForceMoveMode(SithThing *, s32, s32, f32);
@@ -66,24 +66,24 @@ extern int drive_ring_post_close();
 extern void free_table_range_check(s32, u8, u8);
 extern void ring_buf_byte_remove_first(s32, u8);
 
-void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pEntry, void *pBaseMtx)
+void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEntry, void *pBaseMtx)
 {
   s32 any_active;
   s32 bUseQuatBlend;
   s32 bone_idx;
-  Rs3dLoBoneNode *bones;
-  Rs3dLoAnimHdr *hdr;
+  Rs3dBoneNode *bones;
+  Rs3dAnimHdr *hdr;
   PropInstHeader *out_node;
   s32 has_400;
   s32 prio_hi;
   s32 prio_lo;
   s32 i;
   s32 k;
-  Rs3dLoChanState *ch;
-  Rs3dLoAnimClip *clip;
+  Rs3dChanState *ch;
+  Rs3dAnimClip *clip;
   Vec3s *vecS16;
   s32 sh;
-  Rs3dLoJointIdxPad ch_idx;
+  Rs3dJointIdxPad ch_idx;
   F5Vec4fPadded q2;
   F5Vec4fPadded q1;
   F5Vec4fPadded q_out;
@@ -96,13 +96,13 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
   SithVec3Padded rot2;
   SithVec3Padded pos1;
   SithVec3Padded rot1;
-  Rs3dLoAnimWeightPad w1;
-  Rs3dLoAnimWeightPad w2;
+  Rs3dAnimWeightPad w1;
+  Rs3dAnimWeightPad w2;
   s32 track_bit;
-  Rs3dLoQuat qs1[4];
-  Rs3dLoQuat qs2[4];
+  Rs3dQuat qs1[4];
+  Rs3dQuat qs2[4];
   F5Vec3sPadded kf_tmp;
-  Rs3dLoMtxF mat_tmp;
+  Rs3dMtxF mat_tmp;
   s32 val;
   has_400 = 0;
   out_node = F5_PTR(GfxMatrixListNode, pEntry->list_pair12_ptr);
@@ -113,9 +113,9 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
     if (!(pEntry->flags_u8 & 0x40))
     {
       u16 type;
-      Rs3dLoAnimState *state;
-      hdr = F5_PTR(Rs3dLoAnimHdr, pEntry->anim_hdr_ptr);
-      state = F5_PTR(Rs3dLoAnimState, pEntry->anim_state_ptr);
+      Rs3dAnimState *state;
+      hdr = F5_PTR(Rs3dAnimHdr, pEntry->anim_hdr_ptr);
+      state = F5_PTR(Rs3dAnimState, pEntry->anim_state_ptr);
       bones = hdr->bones;
       type = hdr->key_type_packed & 0xFFF;
       if ((type == 0x19B) || (type == 0x1A1))
@@ -172,7 +172,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
             {
               has_400 = 1;
             }
-            clip = F5_PTR(Rs3dLoAnimClip, ch->clip);
+            clip = F5_PTR(Rs3dAnimClip, ch->clip);
             for (t = 0; t < ((s32) clip->track_cnt); t++)
             {
               s32 *offs = F5_PTR(s32, clip->track_offs);
@@ -208,7 +208,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
 
         for (bone_idx = 0; bone_idx < ((s32) (hdr->flags_s16 & 0x3F)); bone_idx++)
         {
-          Rs3dLoBoneNode *bn;
+          Rs3dBoneNode *bn;
           s32 q1_cnt;
           s32 q2_cnt;
           f32 sum1 = 0.0f;
@@ -253,7 +253,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
             {
               s8 prio;
               s32 has_track;
-              clip = F5_PTR(Rs3dLoAnimClip, ch->clip);
+              clip = F5_PTR(Rs3dAnimClip, ch->clip);
               if (clip->mask & bn->group_mask)
               {
                 prio = ch->prio_b;
@@ -446,7 +446,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
                     pos1.z += p.z;
                     w = ch->weight;
                     w1.v[q1_cnt] = w;
-                    qs1[q1_cnt] = *((Rs3dLoQuat *) (&q_out));
+                    qs1[q1_cnt] = *((Rs3dQuat *) (&q_out));
                     q1_cnt++;
                     sum1 += w;
                   }
@@ -471,7 +471,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
                     sum1 = ch->weight;
                     prio_hi = prio;
                     q1_cnt = 1;
-                    qs1[0] = *((Rs3dLoQuat *) (&q_out));
+                    qs1[0] = *((Rs3dQuat *) (&q_out));
                     w1.v[0] = sum1;
                   }
                   else
@@ -483,7 +483,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
                     pos2.y = p.y;
                     pos2.z = p.z;
                     sum2 = ch->weight;
-                    qs2[0] = *((Rs3dLoQuat *) (&q_out));
+                    qs2[0] = *((Rs3dQuat *) (&q_out));
                     w2.v[0] = sum2;
                   }
                   else
@@ -494,7 +494,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
                     pos2.z += p.z;
                     w = ch->weight;
                     w2.v[q2_cnt] = w;
-                    qs2[q2_cnt] = *((Rs3dLoQuat *) (&q_out));
+                    qs2[q2_cnt] = *((Rs3dQuat *) (&q_out));
                     q2_cnt++;
                     sum2 += w;
                   }
@@ -632,10 +632,10 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
             pos1.x += ((f32) ((s32) bn->px)) * F5_INV_FX8_F;
             pos1.y += ((f32) ((s32) bn->py)) * F5_INV_FX8_F;
             pos1.z += ((f32) ((s32) bn->pz)) * F5_INV_FX8_F;
-            quat_to_matrix_convert(&q1, &F5_PTR(Rs3dLoBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx);
-            F5_PTR(Rs3dLoBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx.rows[3].x = pos1.x;
-            F5_PTR(Rs3dLoBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx.rows[3].y = pos1.y;
-            F5_PTR(Rs3dLoBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx.rows[3].z = pos1.z;
+            quat_to_matrix_convert(&q1, &F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx);
+            F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx.rows[3].x = pos1.x;
+            F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx.rows[3].y = pos1.y;
+            F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx.rows[3].z = pos1.z;
           }
           else
           {
@@ -680,22 +680,22 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
             rot1.x += ((f32) ((s32) bn->rx)) * 0.087890625f;
             rot1.y += ((f32) ((s32) bn->ry)) * 0.087890625f;
             rot1.z += ((f32) ((s32) bn->rz)) * 0.087890625f;
-            rs3d_forward_then_store_trio(&F5_PTR(Rs3dLoBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx, &rot1, &pos1);
+            rs3d_forward_then_store_trio(&F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx, &rot1, &pos1);
           }
           if ((F5_PTR(F5Vec3f, pEntry->f5_vec3f_array) != NULL) && (((F5_PTR(F5Vec3f, pEntry->f5_vec3f_array)[bone_idx].x != 0.0f) || (F5_PTR(F5Vec3f, pEntry->f5_vec3f_array)[bone_idx].y != 0.0f)) || (F5_PTR(F5Vec3f, pEntry->f5_vec3f_array)[bone_idx].z != 0.0f)))
           {
             rs3d_forward_then_zero_trio(&mat_tmp, &F5_PTR(F5Vec3f, pEntry->f5_vec3f_array)[bone_idx]);
-            math_scalar_util_3(&F5_PTR(Rs3dLoBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx, &mat_tmp, &F5_PTR(Rs3dLoBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx);
+            math_scalar_util_3(&F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx, &mat_tmp, &F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx);
           }
         }
 
       }
       else
       {
-        c_memcpy(&F5_PTR(Rs3dLoBoneTransformNode, out_node->node84_or_entry84_array_ptr)->mtx, F5_PTR(u8, ((Rs3dLoInner1 *)((WorldCtx *)world_ptr)->mesh_mgr)->c_memcpy_u32) + (((u16)out_node->id) * 0x30), 0x30);
+        c_memcpy(&F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)->mtx, F5_PTR(u8, ((Rs3dHashEntry *)((WorldCtx *)world_ptr)->mesh_mgr)->c_memcpy_u32) + (((u16)out_node->id) * 0x30), 0x30);
       }
       {
-        Rs3dLoMtx4x3 *m0 = &F5_PTR(Rs3dLoBoneTransformNode, out_node->node84_or_entry84_array_ptr)->mtx;
+        Rs3dMtx4x3 *m0 = &F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)->mtx;
         matrix_scale_mul(m0, 0.0625f, 0.0625f, 0.0625f);
         math_scalar_util_3(pBaseMtx, m0, m0);
       }
@@ -706,13 +706,13 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
 /* --- member 1: anim_channel_block_tick --- */
 /* @rodata_f32 0x3f800000=kRodata_anim_channel_block_tick_one_f32 */
 
-s32 anim_channel_block_tick(Rs3dLoAnimChannelCtx *animBlock) {
+s32 anim_channel_block_tick(Rs3dAnimChannelCtx *animBlock) {
     f32 animProgressDec;
     f32 animProgressInc;
     s32 channelFlagsWord;
     s32 activeCount;
     u32 chanIdx;
-    Rs3dLoAnimChannelBlockEntry *pChanState;
+    Rs3dAnimChannelBlockEntry *pChanState;
 
     activeCount = 0;
     if (animBlock->paused == 0) {
@@ -753,8 +753,8 @@ s32 anim_channel_block_tick(Rs3dLoAnimChannelCtx *animBlock) {
 /* @rodata_f32 0xbd4ccccd=kRodata_anim_entry_tick_flags_pushpull_climb_mar_neg_0p05_f32 0x3d4ccccd=kRodata_anim_entry_tick_flags_pushpull_climb_mar_0p05_f32 0x3f800000=kRodata_anim_entry_tick_flags_pushpull_climb_mar_one_f32,kRodata_anim_entry_tick_flags_pushpull_climb_mar_one_f32_b 0x3e4ccccd=kRodata_anim_entry_tick_flags_pushpull_climb_mar_0p2_f32 0x3e800000=kRodata_anim_entry_tick_flags_pushpull_climb_mar_quarter_f32 */
 
 
-static inline void fade_entry(Rs3dLoAnimChannelCtx *ctx, s32 idx, f32 blend_dur) {
-    Rs3dLoAnimChannelBlockEntry *e = &F5_PTR(Rs3dLoAnimChannelBlockEntry, ctx->entries)[idx];
+static inline void fade_entry(Rs3dAnimChannelCtx *ctx, s32 idx, f32 blend_dur) {
+    Rs3dAnimChannelBlockEntry *e = &F5_PTR(Rs3dAnimChannelBlockEntry, ctx->entries)[idx];
     SithThing *act = F5_PTR(void, F5_PTR(SithWpNode, ctx->wp_node)->null_u32);
     if (blend_dur <= 0.0f) {
         blend_dur = 1.0f;
@@ -769,11 +769,11 @@ static inline void fade_entry(Rs3dLoAnimChannelCtx *ctx, s32 idx, f32 blend_dur)
     }
 }
 
-void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s32 entryIdxWord, f32 timeAdvanceFloat) {
-    Rs3dLoClimbMarkerVecPad actorPosVec;
-    Rs3dLoClimbMarkerVecPad actorRefPosVec;
+void anim_entry_tick_flags_pushpull_climb_markers(Rs3dAnimChannelCtx *pCtx, s32 entryIdxWord, f32 timeAdvanceFloat) {
+    Rs3dClimbMarkerVecPad actorPosVec;
+    Rs3dClimbMarkerVecPad actorRefPosVec;
     s32 surfSideCodeWord;
-    Rs3dLoAnimChannelBlockEntry *e = &F5_PTR(Rs3dLoAnimChannelBlockEntry, pCtx->entries)[entryIdxWord];
+    Rs3dAnimChannelBlockEntry *e = &F5_PTR(Rs3dAnimChannelBlockEntry, pCtx->entries)[entryIdxWord];
     s32 flags = e->flags;
     s32 val = 0;
     s32 val2 = 0;
@@ -785,7 +785,7 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s3
     }
 
     t = e->prev_time + timeAdvanceFloat;
-    dur = (f32)F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
+    dur = (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
     e->cur_time = t;
     if (t >= dur) {
         if (flags & 0x4000) {
@@ -793,10 +793,10 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s3
             u8 *e0 = (u8 *)F5_PTR(void, act->pSubE0);
             if ((s8)e0[2] == entryIdxWord && !(flags & 8)) {
                 e0[3] = 0;
-                sithPuppet_PlayForceMoveMode(act, 3, 0, 0.25f);
+                sithPuppet_PlayForceMoveMode(act, SITHPUPPETSUBMODE_RUN, 0, 0.25f);
             }
             val = 1;
-            e->cur_time = (f32)F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
+            e->cur_time = (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
         } else if (flags & 0x1000) {
             SithThing *act = F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32);
             u8 byteVal = act->moveStatusU.moveStatus;
@@ -838,18 +838,18 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s3
                     act->pos.z = actorRefPosVec.z;
                 }
                 if (sithPlayerControls_stickTiltMag == 0.0f) {
-                    u16 halfVal = F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
+                    u16 halfVal = F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
                     e->flags |= 0x10;
                     e->cur_time = (f32)halfVal;
                     sithPuppet_StopForceMove(act, 1);
                     act->moveStatusU.moveStatus = SITHPLAYERMOVE_CLIMBIDLE;
                     act->movesizeU.movesize_s = 0xA3;
-                    sithPuppet_PlayMode(act, 0x22, 0, 0.25f);
+                    sithPuppet_PlayMode(act, SITHPUPPETSUBMODE_CLIMBWALLIDLE, 0, 0.25f);
                     sithPlayerControls_SnapToClimbSurfacePlane(2, 0);
                 } else {
                     sithPlayerControls_bClimbHandToggle ^= 1;
                     e->flags &= ~0x1000;
-                    F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->duration_frames *= 2;
+                    F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->duration_frames *= 2;
                 }
             }
         } else if (flags & 0x2000) {
@@ -857,7 +857,7 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s3
             fade_entry(pCtx, entryIdxWord, 0.2f);
             e->flags |= 0x10;
             if (e->null != 0) {
-                ((void (*)(Rs3dLoPuppetTarget *, s32, u8))(u32)e->null)(F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, 0);
+                ((void (*)(Rs3dPuppetTarget *, s32, u8))(u32)e->null)(F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, 0);
                 e->null = 0;
             }
         } else if (flags & 0x20) {
@@ -868,7 +868,7 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s3
                 mem_zero_dcache(&e->zero_dcache_u8, *F5_PTR(u16, F5_PTR(SithWpNode, pCtx->wp_node)->node_hdr_view.flags_u32) & 0x3F);
             } else {
                 val = 1;
-                e->cur_time = (f32)F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
+                e->cur_time = (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
             }
         } else if (flags & 0x40) {
             SithThing *act = F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32);
@@ -886,12 +886,12 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s3
                 if (!(*((s32 *)claimed_actor_pp) & 0x40000000) || (act->flags2U.flags2_s & SITH_AF_CONTROLSDISABLED) || !(input_held_buttons(0) & B_BUTTON) || sithPlayerControls_CheckClimbForwardClearance(&actorRefPosVec) == 0) {
                     e->flags = (e->flags & ~0x50) | 0x20;
                     if (act->moveStatusU.moveStatus == SITHPLAYERMOVE_PULLING) {
-                        F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->duration_frames = 0xA8;
+                        F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->duration_frames = 0xA8;
                     } else {
-                        F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->duration_frames = 0x96;
+                        F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->duration_frames = 0x96;
                     }
                 } else {
-                    u16 halfVal = F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
+                    u16 halfVal = F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
                     g_sithPlayerControls_pPushPullPuppetTrack = (u32)e;
                     e->flags |= 0x10;
                     e->cur_time = (f32)halfVal;
@@ -915,26 +915,26 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s3
 
     post_cb:
     if (e->null != 0) {
-        Rs3dLoAnimMarkerSub *s5c = F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr);
+        Rs3dAnimMarkerSub *s5c = F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr);
         u8 cnt = s5c->marker_count;
         if (cnt != 0) {
             u32 i = 0;
             if (val2 == 0) {
-                while (((e->marker_sub_ptr != 0) & (i < cnt)) && !(e->cur_time < (f32)F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->count_u8[i])) {
-                    if (e->prev_time < (f32)F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->count_u8[i] || e->prev_time == 0.0f) {
-                        ((void (*)(Rs3dLoPuppetTarget *, s32, u8))(u32)e->null)(F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->f60_u8[i]);
+                while (((e->marker_sub_ptr != 0) & (i < cnt)) && !(e->cur_time < (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->count_u8[i])) {
+                    if (e->prev_time < (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->count_u8[i] || e->prev_time == 0.0f) {
+                        ((void (*)(Rs3dPuppetTarget *, s32, u8))(u32)e->null)(F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->f60_u8[i]);
                     }
                     i++;
                 }
             } else if (val2 >= 2) {
                 while ((e->marker_sub_ptr != 0) & (i < cnt)) {
-                    ((void (*)(Rs3dLoPuppetTarget *, s32, u8))(u32)e->null)(F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->f60_u8[i]);
+                    ((void (*)(Rs3dPuppetTarget *, s32, u8))(u32)e->null)(F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->f60_u8[i]);
                     i++;
                 }
             } else {
                 while ((e->marker_sub_ptr != 0) & (i < cnt)) {
-                    if (e->prev_time < (f32)F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->count_u8[i] || (f32)F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->count_u8[i] <= e->cur_time) {
-                        ((void (*)(Rs3dLoPuppetTarget *, s32, u8))(u32)e->null)(F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->f60_u8[i]);
+                    if (e->prev_time < (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->count_u8[i] || (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->count_u8[i] <= e->cur_time) {
+                        ((void (*)(Rs3dPuppetTarget *, s32, u8))(u32)e->null)(F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->f60_u8[i]);
                     }
                     i++;
                 }
@@ -989,8 +989,8 @@ s32 rdPuppet_AddTrack(RdPuppet *puppet, RdKeyframeHdr *keyframe, s32 high_pri, s
 /* --- member 4: paged_file_cache_load --- */
 
 
-void paged_file_cache_load(Rs3dLoPagedAnimCacheMgr *cache, Rs3dLoPagedAnimItem *item) {
-    s32 idx = item - F5_PTR(Rs3dLoPagedAnimItem, ((WorldCtx *)world_ptr)->puppet_tracks);
+void paged_file_cache_load(Rs3dPagedAnimCacheMgr *cache, Rs3dPagedAnimItem *item) {
+    s32 idx = item - F5_PTR(Rs3dPagedAnimItem, ((WorldCtx *)world_ptr)->puppet_tracks);
     u32 slot = cache->idx_to_slot[idx];
     s32 pages;
     s32 s;
@@ -1075,8 +1075,8 @@ void anim_channel_block_free(SithPuppetOwnerHdr *owner_ptr) {
 /* @rodata_f32 0x3f800000=duration_dividend_cell,kRodata_anim_slot_timed_progress_advance_one_f32_b,kRodata_anim_slot_timed_progress_advance_one_f32 */
 
 
-void anim_slot_timed_progress_advance(Rs3dLoAnimChannelCtx *animParentPtr, s32 animSlotIndex, f32 durationSeconds) {
-    Rs3dLoAnimProgressSlot *p = ((Rs3dLoAnimProgressSlot *)&animParentPtr->entries[animSlotIndex]);
+void anim_slot_timed_progress_advance(Rs3dAnimChannelCtx *animParentPtr, s32 animSlotIndex, f32 durationSeconds) {
+    Rs3dAnimProgressSlot *p = ((Rs3dAnimProgressSlot *)&animParentPtr->entries[animSlotIndex]);
     p->flags = (p->flags & ~8) | 6;
     if (durationSeconds > 0.0f) {
         p->rate = 1.0f / durationSeconds;
@@ -1164,8 +1164,8 @@ void anim_channel_entry_done(F5_PTR_CELL(void) *channelArrayPtr, s32 channelInde
 /* --- member 11: puppet_slot_key_reset --- */
 
 
-void puppet_slot_key_reset(Rs3dLoAnimChannelDoneObj *puppetObjPtrWord, s32 slotIndexValue) {
-    Rs3dLoAnimSlotKeyElem *animSlotKeyElem = &puppetObjPtrWord->elems[slotIndexValue];
+void puppet_slot_key_reset(Rs3dAnimChannelDoneObj *puppetObjPtrWord, s32 slotIndexValue) {
+    Rs3dAnimSlotKeyElem *animSlotKeyElem = &puppetObjPtrWord->elems[slotIndexValue];
     f32 z = 0.0f;
     mem_zero_dcache(animSlotKeyElem->zero_dcache_u8, *F5_PTR_LOAD((u32)puppetObjPtrWord->hdr, u16) & 0x3F);
     animSlotKeyElem->flags = 3;
@@ -1175,9 +1175,9 @@ void puppet_slot_key_reset(Rs3dLoAnimChannelDoneObj *puppetObjPtrWord, s32 slotI
 /* --- member 12: paged_file_cache_construct --- */
 
 
-Rs3dLoPagedCacheObj *paged_file_cache_construct(s32 cachePageCountArg) {
+Rs3dPagedCacheObj *paged_file_cache_construct(s32 cachePageCountArg) {
     u32 sz = (cachePageCountArg << 8) + 0x470;
-    Rs3dLoPagedCacheObj *obj = (Rs3dLoPagedCacheObj *)heap_alloc(sz, 0);
+    Rs3dPagedCacheObj *obj = (Rs3dPagedCacheObj *)heap_alloc(sz, 0);
     u32 i;
 
     mem_zero_dcache(obj, sz);
@@ -1196,7 +1196,7 @@ Rs3dLoPagedCacheObj *paged_file_cache_construct(s32 cachePageCountArg) {
 }
 /* --- member 13: record_drive_ring_close_pair --- */
 
-void record_drive_ring_close_pair(Rs3dLoPagedCacheObj *cache)
+void record_drive_ring_close_pair(Rs3dPagedCacheObj *cache)
 {
   drive_ring_post_close(cache->data_rom_handle);
   drive_ring_post_close(cache->hdr_rom_handle);
@@ -1204,7 +1204,7 @@ void record_drive_ring_close_pair(Rs3dLoPagedCacheObj *cache)
 
 /* --- member 14: anim_entry_tile_byte_decrement --- */
 
-void anim_entry_tile_byte_decrement(Rs3dLoPagedCacheObj *cache, s32 track_ptr)
+void anim_entry_tile_byte_decrement(Rs3dPagedCacheObj *cache, s32 track_ptr)
 {
   s32 track_idx = ((track_ptr - (s32)((WorldCtx *)world_ptr)->puppet_tracks) * (-0x49249249)) >> 3;
   cache->refs[cache->idx_to_slot[track_idx]]--;
@@ -1267,9 +1267,9 @@ s32 sithThing_GetThingJointIndex(s32 containerPtrWord, u32 targetKeyValue) {
 
 /* --- member 18: anim_channel_any_slot_flagged --- */
 
-u32 anim_channel_any_slot_flagged(Rs3dLoAnimChannelCtx *owner)
+u32 anim_channel_any_slot_flagged(Rs3dAnimChannelCtx *owner)
 {
-  Rs3dLoAnimChannelBlockEntry *slot = owner->entries;
+  Rs3dAnimChannelBlockEntry *slot = owner->entries;
   s32 slot_idx;
 
   if (owner->paused == 0) {
@@ -1288,7 +1288,7 @@ u32 anim_channel_any_slot_flagged(Rs3dLoAnimChannelCtx *owner)
 /* --- member 19: paged_file_cache_slot_release --- */
 
 
-void paged_file_cache_slot_release(Rs3dLoPagedAnimCacheMgr *obj, u32 idx) {
+void paged_file_cache_slot_release(Rs3dPagedAnimCacheMgr *obj, u32 idx) {
     u32 val;
     SithThingMeshHeader *tbl;
     SithThingMeshHeader *ent;

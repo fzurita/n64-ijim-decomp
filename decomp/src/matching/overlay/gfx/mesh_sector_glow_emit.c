@@ -24,15 +24,15 @@ extern void node_pending_pair_clear(RenderNode *);
 extern void record_emit_driver(RenderNode *);
 
 extern void read_authoritative_position(SithVec3Padded *arg0);
-extern void rot_matrix_angle_fill(Rs3dLoMtxF *m, f32 deg);
-extern void math_scalar_util_4(Rs3dLoMtxF *arg0, SithVec3Padded *arg1, SithVec3Padded *arg2);
+extern void rot_matrix_angle_fill(Rs3dMtxF *m, f32 deg);
+extern void math_scalar_util_4(Rs3dMtxF *arg0, SithVec3Padded *arg1, SithVec3Padded *arg2);
 extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern s32 sprintf(u8 *, void *, ...);
 extern void walk_hmt_member_records(u8 *, u32, s32, void *);
-extern F5_PTR_CELL(Rs3dLoInner1) *rs3d_name_hash_lookup(void *);
+extern F5_PTR_CELL(Rs3dHashEntry) *rs3d_name_hash_lookup(void *);
 extern void *jitter_fx_geom_build(void);
 extern void hmt_member_tex_rgb_expand_if_mode();
-extern Rs3dLoTblRow rs3d_lo_table_row_table[];
+extern SectorGlowAnimRow rs3d_lo_table_row_table[];
 extern s32 g_game_options_flags;
 extern s32 g_sky_hmt_path_fmt;
 extern s32 g_sky_model_name;
@@ -47,21 +47,21 @@ extern void tex_rgb_expand_copy();
 extern u8 g_sith_mempakExpansionEnabled;
 extern u32 mode_desc_tbl_pp;
 
-void mesh_sector_cmd_sort_emit(Rs3dCamRangeParams *pSectorParams, Rs3dLoMeshCmdSortArg *pSectorRecs) {
+void mesh_sector_cmd_sort_emit(Rs3dCamRangeParams *pSectorParams, Rs3dMeshCmdSortArg *pSectorRecs) {
     u16 *bins[16];
     u16 counts[32];
     s16 mid[32];
-    Rs3dLoScratch batchCtx;
+    Rs3dScratch batchCtx;
     void *buf;
-    Rs3dLoMesh *mesh;
+    Rs3dMesh *mesh;
     MeshBatchPoolHdr *sub20;
-    Rs3dLoVert *verts;
+    Rs3dVert *verts;
     SithAiDangerAlertFlags *cmd;
     u16 total;
     s32 i;
     s32 j;
 
-    mesh = F5_PTR_LOAD((u32)F5_PTR(Rs3dLoObjMid, (F5_PTR_LOAD((u32)pSectorRecs->c_memcpy_u32, Rs3dLoInner1))->c_memcpy_u32)->sub_pp, Rs3dLoObjSub);
+    mesh = F5_PTR_LOAD((u32)F5_PTR(MeshDescMid, (F5_PTR_LOAD((u32)pSectorRecs->c_memcpy_u32, Rs3dHashEntry))->c_memcpy_u32)->sub_pp, MeshDescSub);
     sub20 = mesh->batch_pool;
     verts = mesh->verts;
 
@@ -73,7 +73,7 @@ void mesh_sector_cmd_sort_emit(Rs3dCamRangeParams *pSectorParams, Rs3dLoMeshCmdS
     total = 0;
     cmd = F5_PTR(SithAiDangerAlertFlags, sub20->items);
     for (i = 0; (u32)i < ((u32)sub20->count); i++) {
-        Rs3dLoTri *tri = (Rs3dLoTri *)((u8 *)cmd + (F5_U32_HI16(&cmd->msecNextUpdate) & 0xFC));
+        Rs3dTriIdx *tri = (Rs3dTriIdx *)((u8 *)cmd + (F5_U32_HI16(&cmd->msecNextUpdate) & 0xFC));
         u32 len;
         mid[0] = verts[tri->idx[0]].x + ((verts[tri->idx[1]].x + verts[tri->idx[2]].x) - verts[tri->idx[0]].x * 2) / 2;
         mid[2] = verts[tri->idx[0]].z + ((verts[tri->idx[1]].z + verts[tri->idx[2]].z) - verts[tri->idx[0]].z * 2) / 2;
@@ -92,7 +92,7 @@ void mesh_sector_cmd_sort_emit(Rs3dCamRangeParams *pSectorParams, Rs3dLoMeshCmdS
 
     for (i = 0; i < 8; i++) {
         RenderNode *rec = &pSectorRecs->recs[i];
-        c_memcpy(rec, F5_PTR_LOAD((u32)F5_PTR(Rs3dLoObjMid, (F5_PTR_LOAD((u32)pSectorRecs->c_memcpy_u32, Rs3dLoInner1))->c_memcpy_u32)->sub_pp, Rs3dLoObjSub), 0x44);
+        c_memcpy(rec, F5_PTR_LOAD((u32)F5_PTR(MeshDescMid, (F5_PTR_LOAD((u32)pSectorRecs->c_memcpy_u32, Rs3dHashEntry))->c_memcpy_u32)->sub_pp, MeshDescSub), 0x44);
         rec->dl_cmd = 0x3D0000;
         rec->owner = (u32)&batchCtx;
         rec->sector_recs_end = (u32)&pSectorRecs->recs[8];
@@ -120,17 +120,17 @@ void mesh_sector_cmd_sort_emit(Rs3dCamRangeParams *pSectorParams, Rs3dLoMeshCmdS
 /* --- member 1: glow_pos_color_arc_segment_emit --- */
 
 
-void glow_pos_color_arc_segment_emit(F5_PTR_CELL(void) *ppLinkHead, Rs3dLoGlowArcEmitArg *pArcCtx, f32 rotAngleF, u8 *pColorBytes)
+void glow_pos_color_arc_segment_emit(F5_PTR_CELL(void) *ppLinkHead, Rs3dGlowArcEmitArg *pArcCtx, f32 rotAngleF, u8 *pColorBytes)
 {
   SithVec3Padded out;
   SithVec3Padded pos;
-  Rs3dLoMtxF mtx;
+  Rs3dMtxF mtx;
   s32 start;
   s32 end;
   s32 i;
   s32 first_idx;
-  Rs3dLoGlowArcSegNode *arr;
-  Rs3dLoGlowArcEmitRec *rec;
+  Rs3dGlowArcSegNode *arr;
+  Rs3dGlowArcEmitRec *rec;
   read_authoritative_position(&pos);
   if (pos.z < (-0.5f))
   {
@@ -158,7 +158,7 @@ void glow_pos_color_arc_segment_emit(F5_PTR_CELL(void) *ppLinkHead, Rs3dLoGlowAr
     do
     {
       s32 idx = i & 7;
-      Rs3dLoGlowArcSegNode *e = (Rs3dLoGlowArcSegNode *) ((idx * 0x44) + ((u32) arr));
+      Rs3dGlowArcSegNode *e = (Rs3dGlowArcSegNode *) ((idx * 0x44) + ((u32) arr));
       s32 next_i;
       s32 r_val;
       s32 g_val;
@@ -185,22 +185,22 @@ void glow_pos_color_arc_segment_emit(F5_PTR_CELL(void) *ppLinkHead, Rs3dLoGlowAr
     }
     while (i <= end);
   }
-  rec = F5_PTR(Rs3dLoGlowArcEmitRec, pArcCtx->emit_rec_ptr);
+  rec = F5_PTR(Rs3dGlowArcEmitRec, pArcCtx->emit_rec_ptr);
   rec->segment_emit = (u32)(F5_PTR_LOAD(ppLinkHead, void));
   F5_PTR_STORE(ppLinkHead, void, &rec->segment_emit);
-  F5_PTR_STORE((u32)rec->seg_head, Rs3dLoGlowArcSegNode, &pArcCtx->arr[first_idx]);
+  F5_PTR_STORE((u32)rec->seg_head, Rs3dGlowArcSegNode, &pArcCtx->arr[first_idx]);
 }
 /* --- member 2: entry_record_construct --- */
 
 
-Rs3dLoEntryRecOut *entry_record_construct(s32 entryIdxArgCls, s32 meshSortCtxArg) {
+SectorGlowEntryRec *entry_record_construct(s32 entryIdxArgCls, s32 meshSortCtxArg) {
     u8 stk_buf[64];
-    Rs3dLoEntryRecOut *rec;
+    SectorGlowEntryRec *rec;
     u8 hmtId;
-    Rs3dLoTblRow *row;
-    F5_PTR_CELL(Rs3dLoInner1) *obj;
+    SectorGlowAnimRow *row;
+    F5_PTR_CELL(Rs3dHashEntry) *obj;
 
-    rec = (Rs3dLoEntryRecOut *)heap_alloc(0x240, 0);
+    rec = (SectorGlowEntryRec *)heap_alloc(0x240, 0);
     mem_zero_dcache(rec, 0x240);
     rec->idx = (s8)entryIdxArgCls;
     row = &rs3d_lo_table_row_table[entryIdxArgCls];
@@ -212,8 +212,8 @@ Rs3dLoEntryRecOut *entry_record_construct(s32 entryIdxArgCls, s32 meshSortCtxArg
         sprintf(stk_buf, &g_sky_hmt_path_fmt, hmtId);
         walk_hmt_member_records(stk_buf, 0, 0x3D0000, hmt_member_tex_rgb_expand_if_mode);
         obj = rs3d_name_hash_lookup(&g_sky_model_name);
-        F5_PTR_STORE(&(rec->obj), F5_PTR_CELL(F5_PTR_CELL(Rs3dLoObjRoot)), obj);
-        (F5_PTR_LOAD((u32)((Rs3dLoObjMid *)(F5_PTR_LOAD(obj, Rs3dLoInner1))->c_memcpy_u32)->sub_pp, Rs3dLoObjSub))->flags |= 1;
+        F5_PTR_STORE(&(rec->obj), F5_PTR_CELL(F5_PTR_CELL(MeshDescRoot)), obj);
+        (F5_PTR_LOAD((u32)((MeshDescMid *)(F5_PTR_LOAD(obj, Rs3dHashEntry))->c_memcpy_u32)->sub_pp, MeshDescSub))->flags |= 1;
         mesh_sector_cmd_sort_emit(F5_PTR(void, meshSortCtxArg), rec);
     }
     if (row->flags & 2) {
@@ -231,19 +231,19 @@ void glow_trail_transform_build_then_emit(s32 glowCtxArgCls, s32 fxSrcRecPtr) {
     void *srcMeshBlockPtr;
     void *tblRowPtrVal;
 
-    if ((F5_PTR(Rs3dLoEntryRecOut, fxSrcRecPtr)->glow_active) != 0) {
+    if ((F5_PTR(SectorGlowEntryRec, fxSrcRecPtr)->glow_active) != 0) {
         srcMeshBlockPtr = (F5_PTR_LOAD((fxSrcRecPtr), void));
         if (srcMeshBlockPtr != NULL) {
-            tblRowPtrVal = (*(u8 *)&(F5_PTR(Rs3dLoEntryRecOut, fxSrcRecPtr)->idx) * 0x14) + ((u8 *)rs3d_lo_table_row_table);
-            rotAngleFVal = time_accum_f * ((Rs3dLoTblRow *)tblRowPtrVal)->rot_speed;
+            tblRowPtrVal = (*(u8 *)&(F5_PTR(SectorGlowEntryRec, fxSrcRecPtr)->idx) * 0x14) + ((u8 *)rs3d_lo_table_row_table);
+            rotAngleFVal = time_accum_f * ((SectorGlowAnimRow *)tblRowPtrVal)->rot_speed;
             transformBlockPtrVal = ((MeshPart *)srcMeshBlockPtr)->xform_block + 4;
             sincos_rotate_buffer_apply(transformBlockPtrVal, -90.0f);
             rot_matrix_angle_scaled_call(transformBlockPtrVal, rotAngleFVal);
-            matrix_scale_mul(transformBlockPtrVal, 1.0f, ((Rs3dLoTblRow *)tblRowPtrVal)->scale_y, 1.0f);
-            vec3_add_inplace(transformBlockPtrVal, F5_PTR(F5Vec3f, motion_cull_ctx_pp)->x, F5_PTR(F5Vec3f, motion_cull_ctx_pp)->y, F5_PTR(F5Vec3f, motion_cull_ctx_pp)->z + ((Rs3dLoTblRow *)tblRowPtrVal)->z_offset);
+            matrix_scale_mul(transformBlockPtrVal, 1.0f, ((SectorGlowAnimRow *)tblRowPtrVal)->scale_y, 1.0f);
+            vec3_add_inplace(transformBlockPtrVal, F5_PTR(F5Vec3f, motion_cull_ctx_pp)->x, F5_PTR(F5Vec3f, motion_cull_ctx_pp)->y, F5_PTR(F5Vec3f, motion_cull_ctx_pp)->z + ((SectorGlowAnimRow *)tblRowPtrVal)->z_offset);
             glow_pos_color_arc_segment_emit(F5_PTR(void, glowCtxArgCls), F5_PTR(void, fxSrcRecPtr), rotAngleFVal, tblRowPtrVal);
         }
-        fxTintHandleVal = F5_PTR(Rs3dLoEntryRecOut, fxSrcRecPtr)->geom;
+        fxTintHandleVal = F5_PTR(SectorGlowEntryRec, fxSrcRecPtr)->geom;
         if (fxTintHandleVal != 0) {
             fx_position_tint_update(fxTintHandleVal, glowCtxArgCls);
         }

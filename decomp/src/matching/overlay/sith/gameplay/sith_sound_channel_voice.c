@@ -6,16 +6,6 @@
 #include "f5_fpu_intrinsics.h"
 
 /* --- member 0 (head): sithSoundMixer_Update --- */
-/* FRESH RESTART candidate: sithSoundMixer_Update @ 0x41087430 (2012 B, overlay)
- * Generated fresh: m2c (preproc jr31->ra) over retail asm + struct recovery from
- * Tier-1 matched neighbours (AudioChanSlot in sithSoundMixer_FadeVolume.c /
- * sithSoundMixer_UpdateSectorAmbient.c; Vec3+sithSoundMixer_CalcCameraRelativeSoundMix sig in sithSoundMixer_CalcCameraRelativeSoundMix.c;
- * sithSoundMixer_QuantizeVolumeByte sig in its Tier-1 file). Profile gcc295_fpfix_o2_r4k_cop1_gas0.
- * Fresh hypothesis under test: ONE loop-invariant `chan_dead = -1` variable used at
- * EVERY f4=-1 store (retail keeps -1 in callee-saved $s2=$18 across the loop;
- * installed dw281 form used the variable only at case1, letting greg rematerialize
- * addiu $v0,-1 at that sole use -> BB63 STRUCT-DIFF).
- */
 
 
 extern f32 math_sin(f32);
@@ -266,7 +256,6 @@ void sithSoundMixer_Update(void) {
 }
 /* --- member 1: sithSoundMixer_PlaySound --- */
 
-/* roster_fix3: EQUAL-RAW pure C | sid_tmp/sid_tmp2 computed before a do{sound_id=(u16)sid_tmp2;}while(0) block placed before the kind def, retail BB92 stores (f24,f4E,f4C). The do-block gives sound_id a loop ref (refs12 pri1107 -> $s2) and pins the andiFFFF emission before the kind chain in BB6, without putting arg0/sid_tmp inside the loop (no loop-weight cascade). */
 
 
 #define CLAMP127(v) ((v) < 0 ? 0 : ((v) > 127 ? 127 : (v)))
@@ -617,7 +606,6 @@ out:
     sithSoundMixer_Update();
 }
 /* --- member 4: sithSoundMixer_FadePitch --- */
-/* matched_v109: prof=gcc295_fpfix_o2_r4k_asn64 size=360/360 exact=360/360 dw=0 equal_raw=True ro_eq=True */
 
 
 static inline s32 sithSoundMixer_FindChannelByID(s32 id) {
@@ -976,7 +964,6 @@ void sithSoundMixer_StopAllSoundsThing(s32 match_key) {
 }
 
 /* --- member 18: sithSoundMixer_StopAll --- */
-/* match_v100: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 void sithSoundMixer_StopAll(f32 fadeGainFArg, f32 fadeRateFArg) {

@@ -15,19 +15,19 @@ extern u8 sithPuppet_animMatrixFrameSeq;
 extern F5_PTR_CELL(F5_PTR_CELL(void)) g_sithRender_pActiveCameraCtx;
 
 extern void dual_color_add_clamp();
-extern void group_entry_nodes_flag8_set_clear(Rs3dLoInstTintSub *a0, u8 a1);
-extern void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoTintBlendInstEntry *a0, void *a1);
-extern void dl_instance_set_alpha(Rs3dLoInstTintSub *a0, s32 a1);
-extern void dl_instance_set_tint(Rs3dLoInstTintSub *a0, u8 *a1);
+extern void group_entry_nodes_flag8_set_clear(Rs3dInstTintSub *a0, u8 a1);
+extern void puppet_advance_tracks_and_build_joint_matrices(Rs3dTintBlendInstEntry *a0, void *a1);
+extern void dl_instance_set_alpha(Rs3dInstTintSub *a0, s32 a1);
+extern void dl_instance_set_tint(Rs3dInstTintSub *a0, u8 *a1);
 
 extern void matrix_scale_init(void *, f32, f32, f32);
 extern void math_scalar_util_3(void *, void *, void *);
 extern u32 world_ptr;
 
-s32 instance_tint_blend_update(SithThing *pInstanceObj, Rs3dLoTintBlendInstEntry *pEntryObj, s32 tintValueWord) {
+s32 instance_tint_blend_update(SithThing *pInstanceObj, Rs3dTintBlendInstEntry *pEntryObj, s32 tintValueWord) {
     u8 buf[0x40];
     u8 *p14 = pEntryObj->cur_tint_rgb;
-    Rs3dLoInstTintSub *sub = F5_PTR(Rs3dLoInstTintSub, pEntryObj->tint_sub_ptr);
+    Rs3dInstTintSub *sub = F5_PTR(Rs3dInstTintSub, pEntryObj->tint_sub_ptr);
     u32 b;
     s32 alpha;
     u16 idx;
@@ -113,10 +113,10 @@ s32 instance_tint_blend_update(SithThing *pInstanceObj, Rs3dLoTintBlendInstEntry
 /* --- member 1: get_node_world_matrix_via_link_chain_to_dst --- */
 
 
-void get_node_world_matrix_via_link_chain_to_dst(Rs3dLoLinkChainMatrixCtx *ctx, s32 vtx_idx, Rs3dLoMtx4x3 *dst)
+void get_node_world_matrix_via_link_chain_to_dst(Rs3dLinkChainMatrixCtx *ctx, s32 vtx_idx, Rs3dMtx4x3 *dst)
 {
-  Rs3dLoLinkChainFlagsSub *sub = &ctx->link_sub;
-  Rs3dLoMtx4x3 *chain[32];
+  Rs3dLinkChainFlagsSub *sub = &ctx->link_sub;
+  Rs3dMtx4x3 *chain[32];
   s32 count;
   s32 n_rem;
   s32 i;
@@ -127,7 +127,7 @@ void get_node_world_matrix_via_link_chain_to_dst(Rs3dLoLinkChainMatrixCtx *ctx, 
     goto fallback;
   }
   links_base = F5_PTR_LOAD((&ctx->link_sub), u8);
-  if ((F5_PTR_CELL(Rs3dLoBoneTransformNode) *)(u32)sub->id_u32 == 0)
+  if ((F5_PTR_CELL(Rs3dBoneTransformNode) *)(u32)sub->id_u32 == 0)
   {
     fallback:
     matrix_scale_init(dst, ctx->pos.x, ctx->pos.y, ctx->pos.z);
@@ -139,8 +139,8 @@ void get_node_world_matrix_via_link_chain_to_dst(Rs3dLoLinkChainMatrixCtx *ctx, 
     tbl = links_base + 0x22;
     do
     {
-      Rs3dLoWorldLinkIdxPair *lk = (Rs3dLoWorldLinkIdxPair *) (tbl + (vtx_idx * 0x16));
-      chain[count] = &(F5_PTR_LOAD((u32)sub->id_u32, Rs3dLoBoneTransformNode))[vtx_idx].mtx;
+      Rs3dWorldLinkIdxPair *lk = (Rs3dWorldLinkIdxPair *) (tbl + (vtx_idx * 0x16));
+      chain[count] = &(F5_PTR_LOAD((u32)sub->id_u32, Rs3dBoneTransformNode))[vtx_idx].mtx;
       vtx_idx = (lk->to_dst >> 11) * 2;
       vtx_idx += (lk->vtx_idx_word >> 6) & 1;
       count++;
@@ -173,7 +173,7 @@ void get_node_world_matrix_via_link_chain_to_dst(Rs3dLoLinkChainMatrixCtx *ctx, 
 /* --- member 2: dual_color_add_clamp --- */
 
 
-void dual_color_add_clamp(Rs3dLoTintBlendInstEntry *instEntry, u8 *dualSrcColBytes, Rs3dLoNodeMatrixTintArg *tintColRecPtr, u8 *dstColBytes) {
+void dual_color_add_clamp(Rs3dTintBlendInstEntry *instEntry, u8 *dualSrcColBytes, Rs3dNodeMatrixTintArg *tintColRecPtr, u8 *dstColBytes) {
     s32 r, g, b;
 
     if ((instEntry->flags_u8 & 7) != 1 || dualSrcColBytes == NULL) {

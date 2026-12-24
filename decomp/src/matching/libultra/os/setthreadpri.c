@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osSetThreadPri (legacy: os_set_thread_pri) @ 0x40040d50 (224 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osSetThreadPri @ 0x40040d50 (224 B, profile=ido53_o1_mul) */
 /* ultralib: src/os/setthreadpri.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osEnqueueAndYield os_thread_suspend_park

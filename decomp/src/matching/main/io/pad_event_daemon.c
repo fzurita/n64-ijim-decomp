@@ -4,7 +4,6 @@
 #include "f5_main_ext_types.h"
 
 /* --- member 0 (head): pad_motor_ramp_tick_all_channels --- */
-/* improved: dw 75 -> 101 (dist 0.349% -> 9.864%, penalty 23717 -> 21272, branch=0, 32/42 BBs MATCH, rodata=MATCH) | 9.864% (21272 penalty) | gcc295_fpfix_o2_r4k_cop1_gas0 | rodata=0x40044cc0:4 */
 
 
 extern PadRecord pad_record_entries[4];
@@ -259,7 +258,6 @@ void event_gate_service_daemon(void) {
 }
 
 /* --- member 6: pad_records_zero_and_event_service_spawn --- */
-/* match_v100: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 typedef struct {
@@ -268,7 +266,7 @@ typedef struct {
     u8 f_3;
     s8 pad_rec_type;
     u8 f_5;
-} Unk6;
+} JoybusPadReplyRec;
 
 
 void pad_records_zero_and_event_service_spawn(void) {
@@ -281,7 +279,7 @@ void pad_records_zero_and_event_service_spawn(void) {
         p->pad_ready = 0;
         p->motor_active = 0;
         p++;
-        ((Unk6 *)joybus_pad_reply_records)[i].pad_rec_type = val;
+        ((JoybusPadReplyRec *)joybus_pad_reply_records)[i].pad_rec_type = val;
     }
     event_service_thread_running_flag = 0;
     osCreateThread(((s32 *)(&event_gate_thread)), 0, &event_gate_service_daemon, 0, ((u8 *)(&event_gate_msgq)) + 0x5D0, 0x76);

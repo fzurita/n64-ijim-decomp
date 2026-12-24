@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osPiStartDma (legacy: osPiStartDma) @ 0x4003fb20 (268 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osPiStartDma @ 0x4003fb20 (268 B, profile=ido53_o1_mul) */
 /* ultralib: src/io/pidma.c (BUILD_VERSION=9) */
 #define __osPiDevMgr evtq_ctlblk_state_w
 typedef unsigned char u8;

@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: __cosf (legacy: math_cos) @ 0x4003c2c0 (360 B, profile=ido53_o2_mul) */
+/* MATCHING TIER-1 C FUNCTION: __cosf @ 0x4003c2c0 (360 B, profile=ido53_o2_mul) */
 /* ultralib: src/gu/cosf.c (orig, BUILD_VERSION=9) */
 typedef unsigned char u8;
 typedef unsigned short u16;

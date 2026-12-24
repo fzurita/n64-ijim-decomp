@@ -115,7 +115,7 @@ extern f32 g_sithPhysics_mineCarFlatSlopeThresh;
 extern f32 g_sithPhysics_mineCarSlopeDragScale;
 extern f32 dot_class_signed_result();
 extern f32 sithPhysics_GetThingHeight();
-extern s32 sithPhysics_SolveTrackSegmentStep(s32 sectorArgWord, SithWpNorm *pTile, rdVector3 *pUVec, rdVector3 *pVVec, rdVector3 *pPointVec, Arg5Solver *pSolver);
+extern s32 sithPhysics_SolveTrackSegmentStep(s32 sectorArgWord, SithWpNorm *pTile, rdVector3 *pUVec, rdVector3 *pVVec, rdVector3 *pPointVec, SithTrackSegmentSolver *pSolver);
 extern s32 sithPhysics_CheckForPointOnTrack(SithThing *pActor, F5Vec3f *pBasePos, F5_PTR_CELL(u32) *pOutHit, u8 hitFlagByte, void *unused_tile);
 extern void sithPhysics_AdvanceAlongTrackSegment(s32 unusedSender, void *pTrackSegmentRec, f32 *pRemainingAdvanceFloat, s32 unusedSenderArg3, void *pOutputPosFloats, f32 advanceScaleFloat);
 extern s32 mode_cell_ptr;
@@ -160,7 +160,7 @@ extern F5_RET_ABI(s8, s32) sithPuppet_PlayMode(s32 arg0, s32 arg1, s32 arg2, f32
 extern void sithVehicleControls_PuppetCallback();
 extern u8 g_sithVehicleControls_raftRowingActive;
 
-void sithPhysics_UpdateJeepWheelContact(SithThing *pThing, OutArg1 *pContactOut, rdVector3 *pWheelPosVec)
+void sithPhysics_UpdateJeepWheelContact(SithThing *pThing, SithJeepWheelContactOut *pContactOut, rdVector3 *pWheelPosVec)
 {
   SithVec3Padded negOrientVec;
   SithVec3Padded wheelProbePosVec;
@@ -299,7 +299,6 @@ void sithPhysics_UpdateJeepWheelContact(SithThing *pThing, OutArg1 *pContactOut,
   }
 }
 /* --- member 1: sithPhysics_UpdateJeepWheels --- */
-/* wave91: surgical match of sithPhysics_UpdateJeepWheels */
 
 
            /* size 0x34 */
@@ -766,8 +765,8 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
             }
         }
         if (minImpact < g_sithPhysics_jeepWheelImpactThresh) {
-            sithSoundClass_PlayModeRandom(pThing, 0x46);
-            sithPuppet_PlayForceMoveMode(pThing, 0x37, 0, 0.0f);
+            sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_LANDHARD);
+            sithPuppet_PlayForceMoveMode(pThing, SITHPUPPETSUBMODE_LAND, 0, 0.0f);
         }
     }
     state_3 = pJeepState->corners[3].state;
@@ -971,7 +970,7 @@ void sithPhysics_UpdateTrackJeepFx(SithThing *actorPtr, f32 *fxState) {
         timerExpired = 1;
         fxState[1] = fxState[0];
     }
-    sithSoundClass_PlayModeFirstEx(actorPtr, 0xA, sithPhysics_trackJeepMinVol);
+    sithSoundClass_PlayModeFirstEx(actorPtr, SITHSOUNDCLASS_LWALKMETAL, sithPhysics_trackJeepMinVol);
     if (timerExpired != 0) {
         f32 scale = (sithPhysics_trackJeepMaxVol - sithPhysics_trackJeepMinVol) / sithPhysics_trackJeepMaxSpeed;
         velLen = vec3_length(&actorPtr->physVelX);
@@ -981,9 +980,9 @@ void sithPhysics_UpdateTrackJeepFx(SithThing *actorPtr, f32 *fxState) {
         } else if (scaledValue > sithPhysics_trackJeepMaxVol) {
             scaledValue = sithPhysics_trackJeepMaxVol;
         }
-        sithSoundClass_FadeModeVolume(actorPtr, 0xA, scaledValue, 0.02f);
+        sithSoundClass_FadeModeVolume(actorPtr, SITHSOUNDCLASS_LWALKMETAL, scaledValue, 0.02f);
         scale = (sithPhysics_truckMaxSndPitch - sithPhysics_truckMinSndPitch) / sithPhysics_trackJeepMaxSpeed;
-        sithSoundClass_SetModePitch(actorPtr, 0xA, velLen * scale + sithPhysics_truckMinSndPitch);
+        sithSoundClass_SetModePitch(actorPtr, SITHSOUNDCLASS_LWALKMETAL, velLen * scale + sithPhysics_truckMinSndPitch);
     }
 }
 
@@ -1118,7 +1117,6 @@ void sithPhysics_UpdateVehicleChassis(SithThing *thingPtr, SithJeepWheelIdList *
     }
 }
 /* --- member 6: sithPhysics_UpdateExhaustFx --- */
-/* wave80: exact=1560/1560B (+852B) op=1560/1560B dist=100.0% dw=0 | gcc295_fpfix_o2_r4k_asn64 */
 
 void sithPhysics_UpdateExhaustFx(SithThing *obj, SithPhysicsInfo *cfg) {
     SithVec3Padded v_base;
@@ -1608,9 +1606,9 @@ void sithPhysics_UpdateJeepFx(void *pJeepThing, void *pFxState) {
         }
         thingTypeByte = ((SithThing *)pJeepThing)->moveStatusU.moveStatus;
         if ((thingTypeByte == 0x36) || (thingTypeByte == 0x55) || (thingTypeByte == 0x55)) {
-            sithSoundClass_StopMode(pJeepThing, 0xA);
+            sithSoundClass_StopMode(pJeepThing, SITHSOUNDCLASS_LWALKMETAL);
         } else {
-            sithSoundClass_PlayModeFirstEx(pJeepThing, 0xA, g_sithPhysics_jeepEngineInitialVolume);
+            sithSoundClass_PlayModeFirstEx(pJeepThing, SITHSOUNDCLASS_LWALKMETAL, g_sithPhysics_jeepEngineInitialVolume);
             if (bUpdate != 0) {
                 if ((sithPhysics_jeepEngineHighGearSpeed <= speedFloat) && ((input_held_buttons(0) & A_BUTTON) != 0)) {
                     engineMode = 2;
@@ -1634,7 +1632,7 @@ void sithPhysics_UpdateJeepFx(void *pJeepThing, void *pFxState) {
                 }
                 rollVol = speedOffset * ((maxVol - minVol) / speedRange);
                 clampedVol = sithPhysics_ClampFloat(rollVol + minVol, minVol, maxVol);
-                sithSoundClass_FadeModeVolume(pJeepThing, 0xA, clampedVol, 0.02f);
+                sithSoundClass_FadeModeVolume(pJeepThing, SITHSOUNDCLASS_LWALKMETAL, clampedVol, 0.02f);
                 rollVol = speedOffset * ((maxPitch - minPitch) / speedRange);
                 enginePitch = rollVol + minPitch;
                 enginePitch = (enginePitch < minPitch) ? minPitch : ((maxPitch < enginePitch) ? maxPitch : enginePitch);
@@ -1646,11 +1644,11 @@ void sithPhysics_UpdateJeepFx(void *pJeepThing, void *pFxState) {
                         enginePitch = (sithPhysics_jeepWheelsLooseMaxPitch < enginePitch) ? sithPhysics_jeepWheelsLooseMaxPitch : enginePitch;
                     }
                 }
-                sithSoundClass_SetModePitch(pJeepThing, 0xA, enginePitch);
+                sithSoundClass_SetModePitch(pJeepThing, SITHSOUNDCLASS_LWALKMETAL, enginePitch);
             }
         }
         if ((fxActiveFlagWord == 0) && (g_sithPhysics_jeepRollSndMinSpeed < speedFloat)) {
-            sithSoundClass_PlayModeFirstEx(pJeepThing, 0xB, g_sithPhysics_jeepTireRollBaseVolume);
+            sithSoundClass_PlayModeFirstEx(pJeepThing, SITHSOUNDCLASS_RWALKMETAL, g_sithPhysics_jeepTireRollBaseVolume);
             if (bUpdate != 0) {
                 orientXFloat = ((SithThing *)pJeepThing)->orient.rvec.y;
                 orientYFloat = ((SithThing *)pJeepThing)->orient.lvec.y;
@@ -1669,11 +1667,11 @@ void sithPhysics_UpdateJeepFx(void *pJeepThing, void *pFxState) {
                 } else {
                     rollVol = (speedFloat * g_sithPhysics_jeepTireRollSpeedVolScale) + g_sithPhysics_jeepTireRollBaseVolume;
                 }
-                sithSoundClass_FadeModeVolume(pJeepThing, 0xB, rollVol, 0.02f);
-                sithSoundClass_SetModePitch(pJeepThing, 0xB, rollPitch);
+                sithSoundClass_FadeModeVolume(pJeepThing, SITHSOUNDCLASS_RWALKMETAL, rollVol, 0.02f);
+                sithSoundClass_SetModePitch(pJeepThing, SITHSOUNDCLASS_RWALKMETAL, rollPitch);
             }
-        } else if (sithSoundClass_IsModeFadingVol(pJeepThing, 0xB) == 0) {
-            sithSoundClass_FadeModeVolume(pJeepThing, 0xB, 0.0f, 0.6f);
+        } else if (sithSoundClass_IsModeFadingVol(pJeepThing, SITHSOUNDCLASS_RWALKMETAL) == 0) {
+            sithSoundClass_FadeModeVolume(pJeepThing, SITHSOUNDCLASS_RWALKMETAL, 0.0f, 0.6f);
         }
         if (fxActiveFlagWord == 0) {
             hasCompressedWheel = 0;
@@ -1688,8 +1686,8 @@ void sithPhysics_UpdateJeepFx(void *pJeepThing, void *pFxState) {
                 if (sithPhysics_jeepGravelSndMinSpeed < speedFloat) {
                     if (((f32) rand_next() * 0.00003051f) < fxSpawnProbFloat) {
                         soundVolFloat = ((speedFloat - sithPhysics_jeepGravelSndMinSpeed) * g_sithPhysics_jeepSkidSfxSpeedVolScale) + g_sithPhysics_jeepSkidSfxBaseVolume;
-                        sithSoundClass_PlayModeRandom(pJeepThing, 7);
-                        sithSoundClass_FadeModeVolume(pJeepThing, 7, soundVolFloat, 0.02f);
+                        sithSoundClass_PlayModeRandom(pJeepThing, SITHSOUNDCLASS_RWALKHARD);
+                        sithSoundClass_FadeModeVolume(pJeepThing, SITHSOUNDCLASS_RWALKHARD, soundVolFloat, 0.02f);
                     }
                 }
             }
@@ -2106,9 +2104,9 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
 
 void sithPhysics_UpdateMineCarPhysics(SithThing *ent)
 {
-  SithLoMtx4f surfProbePosVec;
-  SithLoMtx4f entMtxColVec;
-  SithLoMtx4f rotOutVec;
+  SithMtx4f surfProbePosVec;
+  SithMtx4f entMtxColVec;
+  SithMtx4f rotOutVec;
   s32 distance;
   f32 dragFactor;
   f32 dt;
@@ -2306,7 +2304,6 @@ void sithPhysics_UpdateMineCarPhysics(SithThing *ent)
   }
 }
 /* --- member 11: sithPhysics_ProcessMineCarTrackMove --- */
-/* wave79: exact=3240/3240B (+1064B) op=3240/3240B dist=100.00% dw=0 | gcc295_fpfix_o2_r4k_asn64 */
 
 #define CLAMP_EPS(v) ((v) = (((v) < 0.0f ? (-(v) > 0.00001f) : ((v) > 0.00001f)) ? (v) : 0.0f))
 
@@ -2609,7 +2606,7 @@ fail:
 /* --- member 12: sithPhysics_SolveTrackSegmentStep --- */
 
 
-s32 sithPhysics_SolveTrackSegmentStep(s32 sectorArgWord, SithWpNorm *pTile, rdVector3 *pUVec, rdVector3 *pVVec, rdVector3 *pPointVec, Arg5Solver *pSolver)
+s32 sithPhysics_SolveTrackSegmentStep(s32 sectorArgWord, SithWpNorm *pTile, rdVector3 *pUVec, rdVector3 *pVVec, rdVector3 *pPointVec, SithTrackSegmentSolver *pSolver)
 {
   u32 idx_tr[16];
   u32 idx_tl[16];
@@ -2631,7 +2628,7 @@ s32 sithPhysics_SolveTrackSegmentStep(s32 sectorArgWord, SithWpNorm *pTile, rdVe
   s32 vert_i;
   s32 next_i;
   s32 next2_i;
-  Arg5Solver *pSolverWork;
+  SithTrackSegmentSolver *pSolverWork;
   v218.x = pUVec->x;
   v218.y = pUVec->y;
   v218.z = pUVec->z;
@@ -3118,7 +3115,7 @@ s32 sithPhysics_CheckForPointOnTrack(SithThing *pActor, F5Vec3f *pBasePos, F5_PT
 #define FABSF(x) ((x) < 0.0f ? -(x) : (x))
 
 void sithPhysics_UpdateMineCarFx(SithThing *ent, SndCtx *ctx) {
-    SithLoMtx4f fxOffsetVec;
+    SithMtx4f fxOffsetVec;
     SithMineCarFxPhysState *phys = ((SithMineCarFxPhysState *)&ent->flags3U.flags3);
     SithMineCarFxState *sub = &((SithMineCarFxVehicleCfg *)ent->pUserBlock)->mineCarState;
     f32 spd = vec3_length((rdVector3 *)&phys->vel_x);
@@ -3131,36 +3128,36 @@ void sithPhysics_UpdateMineCarFx(SithThing *ent, SndCtx *ctx) {
     }
 
     if (ent->moveStatusU.moveStatus == SITHPLAYERMOVE_MINECAR_BOARDING) {
-        sithSoundClass_StopMode(ent, 0xA);
+        sithSoundClass_StopMode(ent, SITHSOUNDCLASS_LWALKMETAL);
         sub->if_flagged_s32 = 0;
     } else if (ent->moveStatusU.moveStatus == SITHPLAYERMOVE_MINECAR_UNBOARDING_LEFT || ent->moveStatusU.moveStatus == SITHPLAYERMOVE_MINECAR_UNBOARDING_RIGHT) {
-        sithSoundClass_StopMode(ent, 0xA);
+        sithSoundClass_StopMode(ent, SITHSOUNDCLASS_LWALKMETAL);
         if (sub->if_flagged_s32 != 0 && sub->bEngineAnim != 0) {
             sithAnimate_FinishAnim(sub->if_flagged_s32);
             sub->if_flagged_s32 = 0;
         }
     } else {
-        sithSoundClass_PlayModeFirstEx(ent, 0xA, g_sithPhysics_mineCarEngineBaseVol);
+        sithSoundClass_PlayModeFirstEx(ent, SITHSOUNDCLASS_LWALKMETAL, g_sithPhysics_mineCarEngineBaseVol);
         if (tick != 0) {
             f32 pitch;
-            sithSoundClass_FadeModeVolume(ent, 0xA, spd * g_sithPhysics_mineCarEngineSpeedVolScale + g_sithPhysics_mineCarEngineBaseVol, 0.02f);
+            sithSoundClass_FadeModeVolume(ent, SITHSOUNDCLASS_LWALKMETAL, spd * g_sithPhysics_mineCarEngineSpeedVolScale + g_sithPhysics_mineCarEngineBaseVol, 0.02f);
             pitch = spd * ((sithPhysics_mineCarMaxPitch - sithPhysics_mineCarMinPitch) / phys->max_spd) + sithPhysics_mineCarMinPitch;
             if (pitch < sithPhysics_mineCarMinPitch) {
                 pitch = sithPhysics_mineCarMinPitch;
             } else if (pitch > sithPhysics_mineCarMaxPitch) {
                 pitch = sithPhysics_mineCarMaxPitch;
             }
-            sithSoundClass_SetModePitch(ent, 0xA, pitch);
+            sithSoundClass_SetModePitch(ent, SITHSOUNDCLASS_LWALKMETAL, pitch);
         }
     }
 
     if (spd != 0.0f) {
-        sithSoundClass_PlayModeFirstEx(ent, 0xB, 0.05f);
+        sithSoundClass_PlayModeFirstEx(ent, SITHSOUNDCLASS_RWALKMETAL, 0.05f);
         if (tick != 0) {
-            sithSoundClass_FadeModeVolume(ent, 0xB, spd * 0.95f + 0.05f, 0.02f);
+            sithSoundClass_FadeModeVolume(ent, SITHSOUNDCLASS_RWALKMETAL, spd * 0.95f + 0.05f, 0.02f);
         }
-    } else if (sithSoundClass_IsModeFadingVol(ent, 0xB) == 0) {
-        sithSoundClass_FadeModeVolume(ent, 0xB, 0.0f, 0.6f);
+    } else if (sithSoundClass_IsModeFadingVol(ent, SITHSOUNDCLASS_RWALKMETAL) == 0) {
+        sithSoundClass_FadeModeVolume(ent, SITHSOUNDCLASS_RWALKMETAL, 0.0f, 0.6f);
     }
 
     {
@@ -3169,8 +3166,8 @@ void sithPhysics_UpdateMineCarFx(SithThing *ent, SndCtx *ctx) {
         if (FABSF(phys->rot_y) > g_sithPhysics_mineCarSparksMinAngVel && spd > g_sithPhysics_mineCarSparksMinSpeed &&
             (f32)rand_next() * 0.00003051f < prob) {
             f32 vol = (spd - g_sithPhysics_mineCarSparksMinSpeed) * g_sithPhysics_mineCarSparksSpeedVolScale + g_sithPhysics_mineCarSparksBaseVolume;
-            sithSoundClass_PlayModeRandom(ent, 7);
-            sithSoundClass_FadeModeVolume(ent, 7, vol, 0.02f);
+            sithSoundClass_PlayModeRandom(ent, SITHSOUNDCLASS_RWALKHARD);
+            sithSoundClass_FadeModeVolume(ent, SITHSOUNDCLASS_RWALKHARD, vol, 0.02f);
             if (sub->state == 1) {
                 sub->bUpdateRightSparks = 1;
                 sub->timer14 = 0.0f;
@@ -3180,7 +3177,7 @@ void sithPhysics_UpdateMineCarFx(SithThing *ent, SndCtx *ctx) {
             }
         }
         } else if (sub->state == 5) {
-            sithSoundClass_FadeModeVolume(ent, 7, 0.0f, g_sithPhysics_mineCarSparksSndFadeTime);
+            sithSoundClass_FadeModeVolume(ent, SITHSOUNDCLASS_RWALKHARD, 0.0f, g_sithPhysics_mineCarSparksSndFadeTime);
             sub->bUpdateRightSparks = 0;
             sub->bUpdateLeftSparks = 0;
         }
@@ -3220,9 +3217,9 @@ void sithPhysics_UpdateMineCarFx(SithThing *ent, SndCtx *ctx) {
     }
 
     if (sub->mode_code_u8 != 0 && spd != 0.0f) {
-        sithSoundClass_PlayModeFirstEx(ent, 0xC, spd + 0.1f);
-    } else if (sithSoundClass_IsModeFadingVol(ent, 0xC) == 0) {
-        sithSoundClass_FadeModeVolume(ent, 0xC, 0.0f, 0.5f);
+        sithSoundClass_PlayModeFirstEx(ent, SITHSOUNDCLASS_LRUNMETAL, spd + 0.1f);
+    } else if (sithSoundClass_IsModeFadingVol(ent, SITHSOUNDCLASS_LRUNMETAL) == 0) {
+        sithSoundClass_FadeModeVolume(ent, SITHSOUNDCLASS_LRUNMETAL, 0.0f, 0.5f);
     }
 
     if (spd != 0.0f) {
@@ -3239,15 +3236,15 @@ void sithPhysics_UpdateMineCarFx(SithThing *ent, SndCtx *ctx) {
             f32 vol;
             f32 pitch;
             f32 next_t;
-            sithSoundClass_PlayMode(ent, 6, (ctx->clackTimer >= 0.0f) ? 1.0f : 0.0f);
+            sithSoundClass_PlayMode(ent, SITHSOUNDCLASS_LWALKHARD, (ctx->clackTimer >= 0.0f) ? 1.0f : 0.0f);
             if (ent->type == SITH_THING_PLAYER) {
                 track_idx_stream_acquire_gate(0xA, 1.0f);
             }
             base_pitch = spd * 0.05f + 1.0f;
             vol = spd + 0.1f;
             pitch = base_pitch + ((f32)rand_next() * 0.00003051f * 0.01f - 0.005f);
-            sithSoundClass_FadeModeVolume(ent, 6, vol, 0.02f);
-            sithSoundClass_SetModePitch(ent, 6, pitch);
+            sithSoundClass_FadeModeVolume(ent, SITHSOUNDCLASS_LWALKHARD, vol, 0.02f);
+            sithSoundClass_SetModePitch(ent, SITHSOUNDCLASS_LWALKHARD, pitch);
             next_t = ctx->clackInterval + (f32)rand_next() * 0.00003051f * 0.2f;
             ctx->clackTimer = next_t;
             if (!(prev < 0.0f)) {
@@ -3277,7 +3274,7 @@ void sithPhysics_UpdateTrackTruckFx(SithThing *actorPtr, f32 *fxState)
     timerExpired = 1;
     fxState[1] = fxState[0];
   }
-  sithSoundClass_PlayModeFirstEx(actorPtr, 0xA, sithPhysics_trackTruckMinVol);
+  sithSoundClass_PlayModeFirstEx(actorPtr, SITHSOUNDCLASS_LWALKMETAL, sithPhysics_trackTruckMinVol);
   if (timerExpired != 0)
   {
     f32 scale = (sithPhysics_trackTruckMaxVol - sithPhysics_trackTruckMinVol) / sithPhysics_trackTruckMaxSpeed;
@@ -3292,7 +3289,7 @@ void sithPhysics_UpdateTrackTruckFx(SithThing *actorPtr, f32 *fxState)
     {
       scaledValue = sithPhysics_trackTruckMaxVol;
     }
-    sithSoundClass_FadeModeVolume(actorPtr, 0xA, scaledValue, 0.02f);
+    sithSoundClass_FadeModeVolume(actorPtr, SITHSOUNDCLASS_LWALKMETAL, scaledValue, 0.02f);
     scale = (sithPhysics_trackTruckMaxPitch - sithPhysics_trackTruckMinPitch) / sithPhysics_trackTruckMaxSpeed;
     scaledValue = (velLen * scale) + sithPhysics_trackTruckMinPitch;
     if (scaledValue < sithPhysics_trackTruckMinPitch)
@@ -3311,7 +3308,7 @@ void sithPhysics_UpdateTrackTruckFx(SithThing *actorPtr, f32 *fxState)
         scaledValue = sithPhysics_trackTruckMaxPitch;
       }
     }
-    sithSoundClass_SetModePitch(actorPtr, 0xA, scaledValue);
+    sithSoundClass_SetModePitch(actorPtr, SITHSOUNDCLASS_LWALKMETAL, scaledValue);
   }
 }
 
@@ -3521,7 +3518,7 @@ void sithPhysics_UpdateRaftPhysics(SithThing *pThing)
   SithVec3Padded projectedCornerNormalVec;
   SithVec3Padded crossNormalVec;
   SithVec3Padded rightAxis;
-  SithLoMtx4f rotMtx;
+  SithMtx4f rotMtx;
   f32 heightAboveSurfFloat;
   f32 dragScaleFloat;
   f32 surfaceDistFloat;
@@ -4102,21 +4099,21 @@ void sithVehicleControls_UpdateRaftPaddleSoundFx(SithThing *pThing)
   {
     if (bPlayForwardSound != 0)
     {
-      sithSoundClass_PlayModeFirst(pThing, 0xE);
+      sithSoundClass_PlayModeFirst(pThing, SITHSOUNDCLASS_LWALKWATER);
     }
     else
     {
-      sithSoundClass_PlayModeFirst(pThing, 0x12);
+      sithSoundClass_PlayModeFirst(pThing, SITHSOUNDCLASS_LWALKPUDDLE);
     }
   }
   else
     if (bPlayForwardSound != 0)
   {
-    sithSoundClass_PlayModeFirst(pThing, 0xF);
+    sithSoundClass_PlayModeFirst(pThing, SITHSOUNDCLASS_RWALKWATER);
   }
   else
   {
-    sithSoundClass_PlayModeFirst(pThing, 0x13);
+    sithSoundClass_PlayModeFirst(pThing, SITHSOUNDCLASS_RWALKPUDDLE);
   }
   sithVehicleControls_paddleSide = -sithVehicleControls_paddleSide;
 }
@@ -4164,7 +4161,6 @@ void sithVehicleControls_SearchWallSurface(SithThing *pThing, SithRaftWallProbeR
   rs3d_draw_slot_idx--;
 }
 /* --- member 21: sithVehicleControls_FindRaftExitSurfacePos --- */
-/* demoted §K 2026-12-09: pure-C form prof=gcc295_fpfix_o2_r4k_asn64 size=1808/1808 ex=1776/1808 dw=8 ro_eq=True; was EQUAL-RAW only via K3/K4 */
 /* MATCHING TIER-1 C FUNCTION: sithVehicleControls_FindRaftExitSurfacePos @ 0x410827fc (1808 B, profile=gcc295_fpfix_o2_r4k_asn64) */
 
 

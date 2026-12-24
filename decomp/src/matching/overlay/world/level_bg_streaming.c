@@ -4,7 +4,6 @@
 #include "f5_ovl_ui_types.h"
 
 /* --- member 0 (head): inst_rec_table_allocator --- */
-/* wave79: exact=2792/2812B (+1452B) op=2804/2812B dist=99.59% dw=51 | gcc295_fpfix_o2_r4k_asn64 */
 /* @rodata_f32 0x3a83126f=kLevelBgStreaming_MsecToSecScale 0x3eb33333=kRodata_inst_rec_table_allocator_0p35_f32 0x3f000000=kRodata_inst_rec_table_allocator_half_f32_e,kRodata_inst_rec_table_allocator_half_f32,kRodata_inst_rec_table_allocator_half_f32_b,kRodata_inst_rec_table_allocator_half_f32_c,kRodata_inst_rec_table_allocator_half_f32_d 0x3f800000=kRodata_inst_rec_table_allocator_one_f32,kRodata_inst_rec_table_allocator_one_f32_b,kRodata_inst_rec_table_allocator_one_f32_c 0x3f8ccccd=kRodata_inst_rec_table_allocator_1p1_f32 0x3fc00000=kRodata_inst_rec_table_allocator_1p5_f32 0x41f00000=kRodata_inst_rec_table_allocator_30_f32 0x431b0000=kRodata_inst_rec_table_allocator_155_f32 0x434f0000=kRodata_inst_rec_table_allocator_207_f32 0x43660000=kRodata_inst_rec_table_allocator_230_f32 0x4f000000=kLevelBgStreaming_UintToFloatBias,kRodata_inst_rec_table_allocator_two31_f32,kRodata_inst_rec_table_allocator_two31_f32_b */
 
 

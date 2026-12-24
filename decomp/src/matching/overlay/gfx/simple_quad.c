@@ -5,7 +5,6 @@
 #include "f5_ovl_rs3d_types.h"
 
 /* --- member 0 (head): waypoint_trail_alloc --- */
-/* match_v105: prof=gcc295_fpfix_o2_r4k_cop1_gas0 */
 
 
 extern u8 g_sys_bLowMemSkipFx;
@@ -21,19 +20,19 @@ extern void record_emit_driver(void *p);
 extern void scene_mutex_unlock(void);
 
 extern F5_PTR_CELL(F5Vec3f) motion_cull_ctx_pp;
-extern F5_PTR_CELL(F5_PTR_CELL(Rs3dLoTrailQuadOutNode)) g_sithRender_pActiveCameraCtx;
+extern F5_PTR_CELL(F5_PTR_CELL(Rs3dTrailQuadOutNode)) g_sithRender_pActiveCameraCtx;
 extern f32 vec3_normalize(void *v);
 extern void math_scalar_util_6(void *dst, void *a, void *b);
 extern s32 heap_free();
 extern s32 desc_chunk_list_append();
 
-Rs3dLoTrailAnimObj *waypoint_trail_alloc(u16 wp_id, f32 *pos_a, f32 *pos_b, f32 field_1, f32 field_2, u8 flag_c)
+Rs3dTrailAnimObj *waypoint_trail_alloc(u16 wp_id, f32 *pos_a, f32 *pos_b, f32 start_width, f32 end_width, u8 flag_c)
 {
-  Rs3dLoTrailAnimObj *trail;
+  Rs3dTrailAnimObj *trail;
   SithVec3Padded diff;
-  Rs3dLoTrailAllocSub *s18;
-  Rs3dLoTrailHandleSub *s58;
-  Rs3dLoTrailEmitterSub *sac;
+  Rs3dTrailAllocSub *s18;
+  Rs3dTrailHandleSub *s58;
+  Rs3dTrailEmitterSub *sac;
   f32 scale_f;
   s32 i;
   u8 *rec;
@@ -43,7 +42,7 @@ Rs3dLoTrailAnimObj *waypoint_trail_alloc(u16 wp_id, f32 *pos_a, f32 *pos_b, f32 
   {
     return 0;
   }
-  trail = (Rs3dLoTrailAnimObj *) heap_alloc(0xF0, 0);
+  trail = (Rs3dTrailAnimObj *) heap_alloc(0xF0, 0);
   mem_zero_dcache(trail, 0xF0);
   diff.x = pos_b[0] - pos_a[0];
   diff.y = pos_b[1] - pos_a[1];
@@ -51,13 +50,13 @@ Rs3dLoTrailAnimObj *waypoint_trail_alloc(u16 wp_id, f32 *pos_a, f32 *pos_b, f32 
   s18 = &trail->alloc_sub;
   trail->pos_b = (u32)pos_b;
   trail->sub18_ptr = (u32)s18;
-  trail->trail_flt = field_1;
-  trail->end_width = field_2;
+  trail->trail_flt = start_width;
+  trail->end_width = end_width;
   trail->length = vec3_length(&diff);
   trail->flicker_enable = flag_c;
   (*s18).node_ptr = (u32)((&s18->node_ptr) + 1);
-  s58 = (Rs3dLoTrailHandleSub *)((Rs3dLoTrailAllocSub *)s18)->handle_sub_buf;
-  sac = (Rs3dLoTrailEmitterSub *)((Rs3dLoTrailAllocSub *)s18)->emitter_sub_buf;
+  s58 = (Rs3dTrailHandleSub *)((Rs3dTrailAllocSub *)s18)->handle_sub_buf;
+  sac = (Rs3dTrailEmitterSub *)((Rs3dTrailAllocSub *)s18)->emitter_sub_buf;
   s18->handle_sub = (u32)s58;
   s18->emitter_sub = (u32)sac;
   s18->prim_count = 1;
@@ -111,23 +110,23 @@ Rs3dLoTrailAnimObj *waypoint_trail_alloc(u16 wp_id, f32 *pos_a, f32 *pos_b, f32 
 /* @rodata_f32 0x3e000000=kTargetPosQuad_HalfScaleEighth 0x45000000=kRodata_target_pos_quad_node_build_2048_f32 0x43800000=kRodata_target_pos_quad_node_build_256_f32 0x3f800000=kTargetPosQuad_UnityScale */
 
 
-s32 target_pos_quad_node_build(Rs3dLoTrailTargetQuadArg *pTargetQuadObj) {
+s32 target_pos_quad_node_build(Rs3dTrailTargetQuadArg *pTargetQuadObj) {
     SithVec3Padded v10;
     SithVec3Padded v50;
     SithVec3Padded v90;
-    Rs3dLoTargetQuadBuildSub *p20 = F5_PTR(Rs3dLoTargetQuadBuildSub, pTargetQuadObj->quad_mode_sub.build_sub_ptr);
-    Rs3dLoTargetQuadModeSub *p22 = &pTargetQuadObj->quad_mode_sub;
+    Rs3dTargetQuadBuildSub *p20 = F5_PTR(Rs3dTargetQuadBuildSub, pTargetQuadObj->quad_mode_sub.build_sub_ptr);
+    Rs3dTargetQuadModeSub *p22 = &pTargetQuadObj->quad_mode_sub;
     Rs3dQuadPosView *p19 = &pTargetQuadObj->start_pos;
-    Rs3dLoTrailQuadOutNode *out;
+    Rs3dTrailQuadOutNode *out;
     s32 a4;
     s32 val;
     s32 dist;
     s32 r;
     s32 g;
     s32 b;
-    F5_PTR_CELL(Rs3dLoTrailQuadOutNode) *head;
+    F5_PTR_CELL(Rs3dTrailQuadOutNode) *head;
 
-    out = F5_PTR(Rs3dLoTrailQuadOutNode, p20->out_node_ptr);
+    out = F5_PTR(Rs3dTrailQuadOutNode, p20->out_node_ptr);
     if (p22->mode_code_u8 == 0) {
         return 0;
     }
@@ -216,9 +215,9 @@ s32 target_pos_quad_node_build(Rs3dLoTrailTargetQuadArg *pTargetQuadObj) {
     out->a = p22->mode_code_u8;
 
     {
-        F5_PTR_CELL(Rs3dLoTrailQuadOutNode) *head = F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dLoTrailQuadOutNode));
-        Rs3dLoTrailQuadOutNode *prev = F5_PTR_LOAD(head, Rs3dLoTrailQuadOutNode);
-        F5_PTR_STORE(head, Rs3dLoTrailQuadOutNode, out);
+        F5_PTR_CELL(Rs3dTrailQuadOutNode) *head = F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dTrailQuadOutNode));
+        Rs3dTrailQuadOutNode *prev = F5_PTR_LOAD(head, Rs3dTrailQuadOutNode);
+        F5_PTR_STORE(head, Rs3dTrailQuadOutNode, out);
         out->next = (u32)prev;
     }
     return 1;

@@ -22,7 +22,7 @@ extern int heap_alloc();
 extern int mem_zero_dcache();
 extern s32 canvas_display_mode_cfg_block;
 
-void screen_tint_flash_render(Rs3dLoScreenTintFlashObj *pScreenTintObj) {
+void screen_tint_flash_render(Rs3dScreenTintFlashObj *pScreenTintObj) {
     if (pScreenTintObj->mode_code_u8 != 0) {
         if (mode_cell_ptr == 7) {
             color_rgb_bytes_store(
@@ -46,13 +46,13 @@ void screen_tint_flash_render(Rs3dLoScreenTintFlashObj *pScreenTintObj) {
         dl_append_rect_arg_a_set(1);
         dl_append_rect_arg_b_set(1);
         if (pScreenTintObj->entry_count != 0) {
-            SithLoActorCountdownSub *p = pScreenTintObj->entries;
+            SithActorCountdownSub *p = pScreenTintObj->entries;
             if (pScreenTintObj->entry_count == 0x10) {
                 pScreenTintObj->entry_count = 1;
                 ndc_rect_to_pixels(p, -1.0f, -1.0f, 1.0f, 1.0f);
                 p->countdown = 3;
             }
-            { s32 idx = pScreenTintObj->entry_count - 1; SithLoActorCountdownSub *e = &((SithLoActorCountdownSub *)pScreenTintObj)[idx]; ((Rs3dLoScreenTintFlashObj *)e)->entries[0].countdown |= 0x80; }
+            { s32 idx = pScreenTintObj->entry_count - 1; SithActorCountdownSub *e = &((SithActorCountdownSub *)pScreenTintObj)[idx]; ((Rs3dScreenTintFlashObj *)e)->entries[0].countdown |= 0x80; }
             dl_ushort_table_ptr_set(p);
             dl_clear_pass_enable_set(1);
         } else {
@@ -76,7 +76,7 @@ u32 screen_tint_state_alloc(void)
 /* --- member 2: plain_rect_entry_append --- */
 
 
-void plain_rect_entry_append(Rs3dLoRectTintSlotTable *ctx, f32 a, f32 b, f32 c, f32 d) {
+void plain_rect_entry_append(Rs3dRectTintSlotTable *ctx, f32 a, f32 b, f32 c, f32 d) {
     s32 idx = ctx->count;
     if ((u16)idx != 0x10) {
         CapLayerSlot *e;
@@ -90,8 +90,8 @@ void plain_rect_entry_append(Rs3dLoRectTintSlotTable *ctx, f32 a, f32 b, f32 c, 
 /* --- member 3: colored_rect_entry_append --- */
 
 
-void colored_rect_entry_append(Rs3dLoGuest6Ctx *ctx, f32 ndcX0, f32 ndcY0, f32 ndcX1, f32 ndcY1, u8 *rgb) {
-    Rs3dLoColoredRectEntry *e;
+void colored_rect_entry_append(ColoredRectBatchCtx *ctx, f32 ndcX0, f32 ndcY0, f32 ndcX1, f32 ndcY1, u8 *rgb) {
+    Rs3dColoredRectEntry *e;
     if (ctx->count == 0x10) {
         return;
     }
@@ -108,8 +108,8 @@ void colored_rect_entry_append(Rs3dLoGuest6Ctx *ctx, f32 ndcX0, f32 ndcY0, f32 n
 
 
 void ndc_rect_to_pixels(void *outRectS16Ptr, f32 ndcX0Float, f32 ndcY0Float, f32 ndcX1Float, f32 ndcY1Float) {
-    ((struct Rs3dLoRectS16X0View *)(outRectS16Ptr))->x0 = (s16) (s32) ((ndcX0Float + 1.0f) * (f32) (s32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->w * 0.5f);
-    ((struct Rs3dLoRectS16Y0View *)(outRectS16Ptr))->y0 = (s16) (s32) ((ndcY0Float + 1.0f) * (f32) (s32) ((struct SithDisplayHeightView *)(&canvas_display_mode_cfg_block))->height * 0.5f);
-    ((struct Rs3dLoRectS16X1View *)(outRectS16Ptr))->x1 = (s16) (s32) ((ndcX1Float + 1.0f) * (f32) (s32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->w * 0.5f);
-    ((struct Rs3dLoRectS16Y1View *)(outRectS16Ptr))->y1 = (s16) (s32) ((ndcY1Float + 1.0f) * (f32) (s32) ((struct SithDisplayHeightView *)(&canvas_display_mode_cfg_block))->height * 0.5f);
+    ((struct Rs3dRectS16X0View *)(outRectS16Ptr))->x0 = (s16) (s32) ((ndcX0Float + 1.0f) * (f32) (s32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->w * 0.5f);
+    ((struct Rs3dRectS16Y0View *)(outRectS16Ptr))->y0 = (s16) (s32) ((ndcY0Float + 1.0f) * (f32) (s32) ((struct SithDisplayHeightView *)(&canvas_display_mode_cfg_block))->height * 0.5f);
+    ((struct Rs3dRectS16X1View *)(outRectS16Ptr))->x1 = (s16) (s32) ((ndcX1Float + 1.0f) * (f32) (s32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->w * 0.5f);
+    ((struct Rs3dRectS16Y1View *)(outRectS16Ptr))->y1 = (s16) (s32) ((ndcY1Float + 1.0f) * (f32) (s32) ((struct SithDisplayHeightView *)(&canvas_display_mode_cfg_block))->height * 0.5f);
 }

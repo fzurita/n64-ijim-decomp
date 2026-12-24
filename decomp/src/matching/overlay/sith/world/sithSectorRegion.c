@@ -161,7 +161,6 @@ s32 sithThing_GetNumAttachedThings(SithSectorRec *sector)
 }
 
 /* --- member 5: sithWorld_FindKeyEntry --- */
-/* match_v100: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 static inline u32 sithWorld_BinarySearchMid(u32 lo, u32 hi, u32 prev) {
@@ -237,14 +236,13 @@ void sithThing_SetThingFlags(s8 *thingBytesPtr, s32 flagBitsToSet) {
 }
 
 /* --- member 8: sithSurface_FindByPackedTriList --- */
-/* imp_v106_cpu: prof=gcc295_fpfix_o2_r4k_asn64 size=376/376 ex=360/376 dw=4 */
 
 
 s32 *sithSurface_FindByPackedTriList(s32 triListPtrWord)
 {
-  s32 *ptr2;
-  s32 val2;
-  s32 val3;
+  s32 *portalListEntry;
+  s32 portalWord;
+  s32 matchedCount;
   s32 idx;
   u16 *halfPtr;
   u16 val;
@@ -262,24 +260,24 @@ s32 *sithSurface_FindByPackedTriList(s32 triListPtrWord)
     WorldCellEntry *entry = &F5_PTR(WorldCellEntry, ((WorldCtx *)world_ptr)->cells)[idx];
     if (entry->id_u16 != 0xFFFF)
     {
-      ptr2 = F5_PTR(s32, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portal_lists) + entry->id_u16;
+      portalListEntry = F5_PTR(s32, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portal_lists) + entry->id_u16;
     do
     {
-      val2 = *ptr2;
-      if (!(val2 & SITH_PORTAL_BLOCKED))
+      portalWord = *portalListEntry;
+      if (!(portalWord & SITH_PORTAL_BLOCKED))
       {
-        val3 = 0;
-        ptr = (F5_PTR(u16, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portals) + (val2 & 0xFFFF)) + 3;
+        matchedCount = 0;
+        ptr = (F5_PTR(u16, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portals) + (portalWord & 0xFFFF)) + 3;
         do
         {
           for (j = 0; j < count; j++)
           {
-            if ((halfPtr[val3] & (~0x8000)) == (ptr[j] & (~0x8000)))
+            if ((halfPtr[matchedCount] & (~0x8000)) == (ptr[j] & (~0x8000)))
             {
-              val3++;
-              if (val3 == count)
+              matchedCount++;
+              if (matchedCount == count)
               {
-                return ptr2;
+                return portalListEntry;
               }
               break;
             }
@@ -288,9 +286,9 @@ s32 *sithSurface_FindByPackedTriList(s32 triListPtrWord)
         }
         while (j != count);
       }
-      ptr2++;
+      portalListEntry++;
     }
-    while (!(val2 & SITH_PORTAL_LIST_END));
+    while (!(portalWord & SITH_PORTAL_LIST_END));
   }
   }
   idx = (triListPtrWord - ((s32)((WorldCtx *)world_ptr)->head_base)) >> 3;

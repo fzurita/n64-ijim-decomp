@@ -18,25 +18,25 @@ extern void matrix_scale_mul(void *, f32, f32, f32);
 extern void rot_matrix_angle_fill(void *, f32);
 extern void math_scalar_util_3(void *, void *, void *);
 extern void math_scalar_util_4(void *, void *, void *);
-extern void get_node_world_matrix_via_link_chain_to_dst(Rs3dLoMuzzleDiscBuildArg *, s32, void *);
-extern s32 sithModel_GetMeshIndex(Rs3dLoMuzzleDiscBuildArg *, s32);
+extern void get_node_world_matrix_via_link_chain_to_dst(Rs3dMuzzleDiscBuildArg *, s32, void *);
+extern s32 sithModel_GetMeshIndex(Rs3dMuzzleDiscBuildArg *, s32);
 extern s32 sithModel_FindMeshEntryByKey(s32, s32);
 extern u32 world_ptr;
-extern Rs3dLoMuzzleQuadPlaceCfg rs3d_lo_tbl20_ae4_table[];
+extern Rs3dMuzzleQuadPlaceCfg rs3d_lo_tbl20_ae4_table[];
 extern u8 g_sys_bLowMemSkipFx;
 extern f32 math_ease_in_out_quad(f32 t);
 extern void glow_pos_color_entry_append(s32 arg0, void *arg1, f32 arg2, void *arg3);
 extern u8 muzzle_slot_lifetime_ptr_value[];
 extern f32 frame_dt;
 
-Rs3dLoMuzzleDiscHolder *weapon_muzzle_disc_build(void) {
+Rs3dMuzzleDiscHolder *weapon_muzzle_disc_build(void) {
     F5Vec3f verts[16];
-    Rs3dLoMuzzleDiscPrim prims[10];
-    Rs3dLoMuzzleDiscCtx ctx;
+    Rs3dMuzzleDiscPrim prims[10];
+    Rs3dMuzzleDiscCtx ctx;
     s32 i;
     f32 angle;
-    Rs3dLoMuzzleDiscHolder *obj;
-    Rs3dLoMuzzleDiscTail *tail;
+    Rs3dMuzzleDiscHolder *obj;
+    Rs3dMuzzleDiscTail *tail;
 
     obj = heap_alloc(0x278U, 0U);
     mem_zero_dcache((s32)obj, 0x278);
@@ -58,7 +58,7 @@ Rs3dLoMuzzleDiscHolder *weapon_muzzle_disc_build(void) {
         vp->z = __cosf(angle);
     }
     for (i = 0; i < 10; i++) {
-        Rs3dLoMuzzleDiscPrim *pp = &prims[i];
+        Rs3dMuzzleDiscPrim *pp = &prims[i];
         pp->vtx_idx_1 = i + 1;
         pp->flags = 0x92;
         pp->layout_word = 0x080C5000;
@@ -85,7 +85,7 @@ Rs3dLoMuzzleDiscHolder *weapon_muzzle_disc_build(void) {
     node_pending_pair_clear((s32)tail);
     record_emit_driver((s32)tail);
     for (i = 0; i < 4; i++) {
-        Rs3dLoMuzzleSub *sub = &obj->items[i].sub;
+        Rs3dMuzzleSub *sub = &obj->items[i].sub;
         F5_PTR_STORE(&obj->items[i].next_sub_ptr, void, &obj->items[i].sub_ptr);
         F5_PTR_STORE(&obj->items[i].sub_ptr, void, (void *)sub);
         sub->dl_cmd = 4;
@@ -97,23 +97,23 @@ Rs3dLoMuzzleDiscHolder *weapon_muzzle_disc_build(void) {
 /* --- member 1: weapon_muzzle_quad_place --- */
 
 
-void weapon_muzzle_quad_place(Rs3dLoMuzzleDiscBuildArg *pThing) {
+void weapon_muzzle_quad_place(Rs3dMuzzleDiscBuildArg *pThing) {
     F5Vec3fPadded muzzleOffsetVec;
     F5Vec3fPadded muzzleMat;
     u8 *ptr = F5_PTR(u8, ((WorldCtx *)world_ptr)->muzzle_obj);
     if (g_sys_bLowMemSkipFx == 0) {
         if (((SithWorldRenderFlagsSub *)ptr)->flags_s32 != 0xF) {
-            Rs3dLoMuzzleQuadPlaceCfg *muzzleQuadPlaceCfg = &rs3d_lo_tbl20_ae4_table[pThing->weapon_muzzle_quad_place_tbl_idx];
+            Rs3dMuzzleQuadPlaceCfg *muzzleQuadPlaceCfg = &rs3d_lo_tbl20_ae4_table[pThing->weapon_muzzle_quad_place_tbl_idx];
             if (muzzleQuadPlaceCfg->to_dst > 0.0f) {
                 s32 idx = 0;
-                Rs3dLoMuzzleQuadSlot *muzzleQuadSlot;
+                Rs3dMuzzleQuadSlot *muzzleQuadSlot;
                 void *ptr2;
                 f32 s;
                 for (idx = 0; idx < 4 && (*(u32 *)&((SithWorldRenderFlagsSub *)ptr)->flags_s32 & (1 << idx)); idx++) {
                 }
-                muzzleQuadSlot = (Rs3dLoMuzzleQuadSlot *)(ptr + idx * 0x8C);
+                muzzleQuadSlot = (Rs3dMuzzleQuadSlot *)(ptr + idx * 0x8C);
                 ((SithWorldRenderFlagsSub *)ptr)->flags_s32 |= (1 << idx);
-                ptr2 = ((Rs3dLoMuzzleQuadSlot *)muzzleQuadSlot)->quad_sub_buf;
+                ptr2 = ((Rs3dMuzzleQuadSlot *)muzzleQuadSlot)->quad_sub_buf;
                 get_node_world_matrix_via_link_chain_to_dst(pThing, sithModel_FindMeshEntryByKey(pThing->to_dst_s32, sithModel_GetMeshIndex(pThing, 8)), ptr2);
                 muzzleOffsetVec.x = muzzleQuadPlaceCfg->muzzle_offset_vec_x * 0.1f;
                 muzzleOffsetVec.y = muzzleQuadPlaceCfg->muzzle_offset_vec_y * 0.1f;
@@ -136,12 +136,11 @@ void weapon_muzzle_quad_place(Rs3dLoMuzzleDiscBuildArg *pThing) {
     }
 }
 /* --- member 2: muzzle_slot_lifetime_tick --- */
-/* match_v100: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
-void muzzle_slot_lifetime_tick(Rs3dLoMuzzleQuadHolder *muzzleOwnerObj, F5_PTR_CELL(Rs3dLoMuzzleLifetimeSlot) *ppSlotListHead) {
+void muzzle_slot_lifetime_tick(Rs3dMuzzleQuadHolder *muzzleOwnerObj, F5_PTR_CELL(Rs3dMuzzleLifetimeSlot) *ppSlotListHead) {
     s32 i;
-    Rs3dLoMuzzleLifetimeSlot *slot;
+    Rs3dMuzzleLifetimeSlot *slot;
     s32 bit;
     s32 mask;
     f32 val;
@@ -157,10 +156,10 @@ void muzzle_slot_lifetime_tick(Rs3dLoMuzzleQuadHolder *muzzleOwnerObj, F5_PTR_CE
                 muzzleOwnerObj->active_mask = mask ^ bit;
             } else {
                 if (g_sys_bLowMemSkipFx == 0) {
-                    Rs3dLoMuzzleLifetimeSlot *prev;
+                    Rs3dMuzzleLifetimeSlot *prev;
                     slot->alpha = (u8)(u32)(val * 255.0f);
-                    prev = F5_PTR_LOAD(ppSlotListHead, Rs3dLoMuzzleLifetimeSlot);
-                    F5_PTR_STORE(ppSlotListHead, Rs3dLoMuzzleLifetimeSlot, slot);
+                    prev = F5_PTR_LOAD(ppSlotListHead, Rs3dMuzzleLifetimeSlot);
+                    F5_PTR_STORE(ppSlotListHead, Rs3dMuzzleLifetimeSlot, slot);
                     slot->next = (u32)prev;
                 }
                 glow_pos_color_entry_append(((s32)((WorldCtx *)world_ptr)->glow_sub), slot->world_pos, (2.0f * math_ease_in_out_quad(slot->life_t)) + 0.05f, muzzle_slot_lifetime_ptr_value);

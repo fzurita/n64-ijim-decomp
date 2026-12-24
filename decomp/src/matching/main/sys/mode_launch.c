@@ -264,7 +264,6 @@ void level_load_core_dispatch(ModeCfg *pModeCfg) {
     }
 }
 /* --- member 2: fb_mode_cursor_reserve --- */
-/* imp_v111: prof=gcc295_o2_r4k size=492/492 ex=484/492 dw=2 */
 
 
 s32 fb_mode_cursor_reserve(u32 *pOutAvailPair, u32 *pOutAvail, s16 fbWidth, s16 fbHeight, u8 extraFbFlag) {
@@ -549,13 +548,13 @@ void level_load_buffers_zero_init(ModeCfg *modeCfgPtr) {
 }
 
 /* --- member 9: tlb_pager_page_table_init --- */
-typedef struct LevelBufRec1D {
+typedef struct TlbPageTableEntry {
     u32 a;
     u8 b;
     u8 pad[3];
-} LevelBufRec1D;
+} TlbPageTableEntry;
 
-void tlb_pager_page_table_init(LevelBufRec1D *p, u32 count) {
+void tlb_pager_page_table_init(TlbPageTableEntry *p, u32 count) {
     u32 i;
     for (i = 0; i < count; i++) {
         p[i].a = 0x1d;

@@ -184,11 +184,11 @@ void sithCogFunction_ShowWeaponPrompt(s32 unusedSender, s32 worldField3a0Value) 
     void *pWorldSubBlock8c;
 
     pCurActorThing = *F5_PTR_GET(cur_actor_ptr, s32);
-    sithSoundClass_PlayModeRandomEx(pCurActorThing, 0x7B);
+    sithSoundClass_PlayModeRandomEx(pCurActorThing, SITHSOUNDCLASS_RESERVED1);
     sithWeapon_SelectWeapon(pCurActorThing, 3);
     pWorldSubBlock8c = (F5_PTR_LOAD(((s8 *)(world_ptr) + (0x8C)), void));
-    ((Rs3dLoHudSlotBarWorld *)pWorldSubBlock8c)->hud_flash_state = worldField3a0Value;
-    ((Rs3dLoHudSlotBarWorld *)pWorldSubBlock8c)->hud_flash_timer = (f32) 1.5f;
+    ((Rs3dHudSlotBarWorld *)pWorldSubBlock8c)->hud_flash_state = worldField3a0Value;
+    ((Rs3dHudSlotBarWorld *)pWorldSubBlock8c)->hud_flash_timer = (f32) 1.5f;
 }
 
 /* --- member 13: sithCogFunction_SetHintSolved --- */
@@ -331,5 +331,5 @@ void sithCogFunction_AttachActorToWorldSlot(u32 unusedArg1,u32 fwd_arg3,u32 fwd_
 /* --- member 24: sithCog_setViewportFlashMask --- */
 
 void sithCog_setViewportFlashMask(s32 unusedArg0, s8 byte_value_to_store_at_c2) {
-    F5_PTR(Rs3dLoScreenTintFlashObj, ((WorldCtx *)world_ptr)->screen_tint_state)->mode_code_u8 = (u8)byte_value_to_store_at_c2;
+    F5_PTR(Rs3dScreenTintFlashObj, ((WorldCtx *)world_ptr)->screen_tint_state)->mode_code_u8 = (u8)byte_value_to_store_at_c2;
 }

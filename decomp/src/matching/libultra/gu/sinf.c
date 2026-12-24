@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: __sinf (legacy: math_sin) @ 0x40041000 (448 B, profile=ido53_o2_mul) */
+/* MATCHING TIER-1 C FUNCTION: __sinf @ 0x40041000 (448 B, profile=ido53_o2_mul) */
 /* ultralib: src/gu/sinf.c (orig, BUILD_VERSION=9) */
 typedef unsigned char u8;
 typedef unsigned short u16;

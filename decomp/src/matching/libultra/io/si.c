@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: __osSiDeviceBusy (legacy: __osSiDeviceBusy) @ 0x40041270 (44 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: __osSiDeviceBusy @ 0x40041270 (44 B, profile=ido53_o1_mul) */
 #include "f5_constants.h"
 /* ultralib: src/io/si.c (BUILD_VERSION=9) */
 typedef unsigned char u8;

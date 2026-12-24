@@ -15,7 +15,7 @@ extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern s32 rand_next(void);
 extern void dual_color_add_clamp(void *, void *, void *, void *);
 
-void aux88_link_record_init(Rs3dLoAuxLinkInitArg *pLinkRec, SithThing *pLinkTarget, void *pAuxData) {
+void aux88_link_record_init(Rs3dAuxLinkInitArg *pLinkRec, SithThing *pLinkTarget, void *pAuxData) {
     u8 mode = pLinkRec->mode;
     s32 prev = pLinkRec->mesh_ptr;
     u8 flag;

@@ -28,7 +28,6 @@ typedef enum TradingPostItemId {
 } TradingPostItemId;
 
 /* --- member 0 (head): iq_shop_screen_run --- */
-/* match_v103: prof=gcc295_w32_o2_r4k_asn64 rodata=0x410bd59c:260 */
 
 
 extern u32 world_ptr;
@@ -648,7 +647,6 @@ void iq_shop_menu_rows_update(PanelCtxRec *ctx, CanvasCtx *parent, f32 fade) {
 }
 
 /* --- member 4: iq_shop_carousel_item_render --- */
-/* imp_v124: prof=gcc295_fpfix_o2_r4k_asn64 size=1368/1368 ex=1348/1368 dw=5 ro_eq=True */
 
 
 void iq_shop_carousel_item_render(PanelCtxRec *panelCtx, F5_PTR_CELL(s32) *outListHead, s32 slotIdx, f32 fadeAlpha)

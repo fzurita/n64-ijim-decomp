@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osSetEventMesg (legacy: osSetEventMesg) @ 0x40040bd0 (104 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osSetEventMesg @ 0x40040bd0 (104 B, profile=ido53_o1_mul) */
 /* ultralib: src/os/seteventmesg.c (iso:osSetEventMesg, BUILD_VERSION=6) */
 #define __osDisableInt os_disable_interrupts
 #define __osRestoreInt os_enable_interrupts

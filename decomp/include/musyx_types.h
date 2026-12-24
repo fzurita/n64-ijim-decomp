@@ -612,7 +612,6 @@ typedef struct KEYMAP {
 } KEYMAP;
 
 
-
 typedef struct LAYER {
   u16 id;
   u8 keyLow;

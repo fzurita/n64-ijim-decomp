@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osDestroyThread (legacy: osDestroyThread) @ 0x4003c5b0 (260 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osDestroyThread @ 0x4003c5b0 (260 B, profile=ido53_o1_mul) */
 /* ultralib: src/os/destroythread.c (BUILD_VERSION=9) */
 #define __osActiveQueue os_created_thread_list
 #define __osDisableInt os_disable_interrupts

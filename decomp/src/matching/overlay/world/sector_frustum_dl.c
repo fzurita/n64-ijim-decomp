@@ -19,7 +19,7 @@ extern s32 tile_ctx_construct();
 extern void world_view_params_init();
 typedef struct {
     u8 pad0[0xB];
-    u8 fB;
+    u8 alt_mode_flag;
 } GlobalCfg;
 extern void node_pending_pair_clear(void *ctx_ptr);
 extern void record_emit_driver(void *arg0);
@@ -40,7 +40,7 @@ extern u8 drive_ring_post_read(void *async_reply, s32 fd, s32 offset, s32 size, 
 extern void scene_mutex_lock(void);
 extern void scene_mutex_unlock(void);
 extern void dl_face_packet_emit();
-extern void wpctx_mask_bit_clear_count_inc(Rs3dLoWpMaskClearCtx *ctx, u16 idx);
+extern void wpctx_mask_bit_clear_count_inc(Rs3dWpMaskClearCtx *ctx, u16 idx);
 extern u8 g_gfx_lowres_mode_flag;
 extern u32 g_mesh_face_idx_cursor;
 extern F5Ptr32 g_mesh_vtx_color_uv_buf;
@@ -59,19 +59,19 @@ extern F5_RET_ABI(u16, s32) containing_sector_index_resolve(F5Vec3f *, u16);
 extern void screen_tint_flash_render(s16 *);
 extern void plain_rect_entry_append(s16 *, f32, f32, f32, f32);
 extern void colored_rect_entry_append(s16 *, f32, f32, f32, f32, u8 *);
-extern s32 entry_sphere_overlap_test(Rs3dLoSector *);
+extern s32 entry_sphere_overlap_test(Rs3dSector *);
 extern s32 rom_block_cache_fetch_lru(s32, u16);
-extern void sector_tile_window_update(Rs3dLoSectorCtx *, u16);
+extern void sector_tile_window_update(Rs3dSectorCtx *, u16);
 extern void sector_portal_tint_build(WpCtx *pPortalObj, u8 *pTintOutBytes, s32 *pTintOutWordA, s32 *pTintOutWordB, u8 tintModeFlagByte);
-extern s32 sector_portal_in_frustum(s32, void *, u16 *, Rs3dLoRect4 *);
+extern s32 sector_portal_in_frustum(s32, void *, u16 *, FrustumRectF *);
 extern void sector_queue_link_propagate(u32, s32, s32);
 extern s32 sector_queue_best_slot_pick(s32);
 extern s32 sector_queue_slot_remove(s32);
 extern s32 sector_queue_slot_alloc(void);
-extern void sector_portal_chain_build(Rs3dLoSectorCtx *, u16, s32, s32);
-extern void sithCog_SectorSendMessageEx(Rs3dLoSector *, s32, s32, s32, s32, s32, s32);
-extern Rs3dLoDisplayCfg canvas_display_mode_cfg_block;
-extern Rs3dLoSectorResModeEntry rs3d_lo_table_row_table[];
+extern void sector_portal_chain_build(Rs3dSectorCtx *, u16, s32, s32);
+extern void sithCog_SectorSendMessageEx(Rs3dSector *, s32, s32, s32, s32, s32, s32);
+extern Rs3dDisplayCfg canvas_display_mode_cfg_block;
+extern Rs3dSectorResModeEntry rs3d_lo_table_row_table[];
 extern s32 g_sector_portal_queue[];
 extern f32 sector_resolution_float_table[];
 extern u64 sector_resolution_table[];
@@ -86,11 +86,11 @@ extern u8 g_sith_mempakExpansionEnabled;
 extern f32 g_cam_proj_aspect_scale;
 extern u32 g_sector_visible_bitset[];
 extern u8 sector_resolution_table_third[];
-extern Rs3dLoRect4 sithRender_aSectorClipRects[];
+extern FrustumRectF sithRender_aSectorClipRects[];
 extern u16 sector_resolution_table_fourth[];
 extern u64 g_sector_queue_slot_mask;
-extern Rs3dLoRect4 rs3d_lo_rect4_table[];
-extern Rs3dLoRect4 sector_resolution_rects[];
+extern FrustumRectF rs3d_lo_rect4_table[];
+extern FrustumRectF sector_resolution_rects[];
 extern F5_PTR_CELL(ModeTableEntry) player_ctrl_ptr;
 extern f32 time_accum_f;
 extern f32 coldtbl_ratio_scale_f32(f32);
@@ -160,22 +160,22 @@ WpCtx *wrld_params_ctx_construct(u32 arg_ctx, u8 res_mode)
 /* MATCHING TIER-1 C FUNCTION: mesh_entry_vertex_load (profile=gcc295_w32_o2_r4k_asn64) */
 
 typedef struct {
-    u32 f0;
-    u32 f4;
-    F5Ptr32 f8;
-    u32 fC;
+    u32 next;
+    u32 pad_04;
+    F5Ptr32 prims;
+    u32 prim_count;
 } SubInfo;
 
 typedef struct {
-    u32 f0;
-    u32 f4;
-    u32 f8;
-    u32 fC;
+    u32 pad_00;
+    u32 next_slot;
+    u32 flags;
+    u32 render_flags;
     u32 pad10[4];
     union {
         struct {
-            F5Ptr32 f20;
-            F5Ptr32 f24;
+            F5Ptr32 mesh_chunk;
+            F5Ptr32 verts;
             u32 pad28[7];
         } s;
         F5Ptr32 raw[9];
@@ -183,42 +183,42 @@ typedef struct {
 } Node;
 
 typedef struct {
-    u16 f0;
-    u16 f2;
-    u8 f4;
+    u16 flags;
+    u16 first_surf;
+    u8 surf_count;
     u8 pad5[9];
-    u16 fE;
+    u16 first_vtx;
     u8 pad10[2];
-    u16 f12;
-    u16 f14;
+    u16 pnts_off_lo;
+    u16 vtx_cnt_flags;
     u8 pad16[0x2A];
 } MeshEntry;
 
 typedef struct {
     u32 pad0[3];
-    u32 fC;
+    u32 color_uv_off_u16;
 } FileHeader;
 
 typedef struct {
     u8 pad0[0x1570];
-    s32 f1570;
-    s32 f1574;
+    s32 pnts_handle;
+    s32 gsrf_handle;
 } StreamCtx;
 
 typedef struct {
-    F5Ptr32 f0;
-    F5Ptr32 f4;
+    F5Ptr32 wrld_hdr;
+    F5Ptr32 verts;
     u32 pad8[2];
-    F5Ptr32 f10;
+    F5Ptr32 sectors;
     u32 pad14[0x15];
-    F5Ptr32 f68[2];
+    F5Ptr32 entry_slabs[2];
     u32 pad70;
-    u16 f74[0x900];
-    u32 f1274[12];
+    u16 slots[0x900];
+    u32 mask_words[12];
     u32 pad12A4;
-    F5Ptr32 f12A8;
+    F5Ptr32 dyn_task_ctx;
     u16 pad12AC[7];
-    u16 f12BA;
+    u16 free_cnt;
 } MeshMgr;
 
 s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
@@ -242,10 +242,10 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
     u32 slab;
     u32 slab2;
 
-    entry = &F5_PTR(MeshEntry, mgr->f10)[idx];
-    vtx_cnt = entry->f14 & 0x1FFF;
-    if ((vtx_cnt == 0) || (entry->f4 == 0)) {
-        mgr->f74[idx] = 0xFFFF;
+    entry = &F5_PTR(MeshEntry, mgr->sectors)[idx];
+    vtx_cnt = entry->vtx_cnt_flags & 0x1FFF;
+    if ((vtx_cnt == 0) || (entry->surf_count == 0)) {
+        mgr->slots[idx] = 0xFFFF;
         return 1;
     }
 
@@ -275,7 +275,7 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
         u32 bit;
         for (bit = 0; bit < 0x180; bit++) {
             if ((bit & 0x1F) == 0) {
-                word = mgr->f1274[bit >> 5];
+                word = mgr->mask_words[bit >> 5];
                 if (word == 0xFFFFFFFFU) {
                     bit += 0x1F;
                     continue;
@@ -286,28 +286,28 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
             }
         }
         slots[i] = (u16)bit;
-        mgr->f1274[bit >> 5] |= 1 << (bit & 0x1F);
-        mgr->f12BA--;
+        mgr->mask_words[bit >> 5] |= 1 << (bit & 0x1F);
+        mgr->free_cnt--;
     }
 
-    base_off = entry->f12 | ((entry->f14 & 0x8000) << 1);
-    drive_ring_post_read(0, F5_PTR(StreamCtx, mgr->f12A8)->f1570, base_off * 2, vtx_idx_bytes, (void *)g_mesh_vtx_idx_buf);
-    drive_ring_post_read(0, F5_PTR(StreamCtx, mgr->f12A8)->f1570, (F5_PTR(FileHeader, mgr->f0)->fC + (base_off * 3)) * 2, vtx_bytes, (void *)g_mesh_vtx_color_uv_buf);
-    drive_ring_post_read(0, F5_PTR(StreamCtx, mgr->f12A8)->f1574, entry->f2 * 4, entry->f4 * 4, thread_raw2_table);
+    base_off = entry->pnts_off_lo | ((entry->vtx_cnt_flags & 0x8000) << 1);
+    drive_ring_post_read(0, F5_PTR(StreamCtx, mgr->dyn_task_ctx)->pnts_handle, base_off * 2, vtx_idx_bytes, (void *)g_mesh_vtx_idx_buf);
+    drive_ring_post_read(0, F5_PTR(StreamCtx, mgr->dyn_task_ctx)->pnts_handle, (F5_PTR(FileHeader, mgr->wrld_hdr)->color_uv_off_u16 + (base_off * 3)) * 2, vtx_bytes, (void *)g_mesh_vtx_color_uv_buf);
+    drive_ring_post_read(0, F5_PTR(StreamCtx, mgr->dyn_task_ctx)->gsrf_handle, entry->first_surf * 4, entry->surf_count * 4, thread_raw2_table);
 
     slab2 = slab;
     g_mesh_face_idx_cursor = 0;
     for (i = 0; i < 2; i++) {
-        nodes[i] = &F5_PTR(Node, mgr->f68[slab2])[slots[i]];
-        nodes[i]->u.s.f24 = (F5Ptr32)(u32)(F5_PTR(u8, mgr->f4) + (entry->fE * 6));
-        nodes[i]->u.s.f20 = (F5Ptr32)(u32)&info[i];
-        nodes[i]->f8 = (i == 0) ? 0x41088 : 0x1088;
-        nodes[i]->fC = 0x1005;
+        nodes[i] = &F5_PTR(Node, mgr->entry_slabs[slab2])[slots[i]];
+        nodes[i]->u.s.verts = (F5Ptr32)(u32)(F5_PTR(u8, mgr->verts) + (entry->first_vtx * 6));
+        nodes[i]->u.s.mesh_chunk = (F5Ptr32)(u32)&info[i];
+        nodes[i]->flags = (i == 0) ? 0x41088 : 0x1088;
+        nodes[i]->render_flags = 0x1005;
         if (g_gfx_lowres_mode_flag != 0) {
-            nodes[i]->f8 |= 0x30000000;
+            nodes[i]->flags |= 0x30000000;
         }
-        if (g_engine_game_state.fB == 0) {
-            nodes[i]->f8 |= 0x100;
+        if (g_engine_game_state.alt_mode_flag == 0) {
+            nodes[i]->flags |= 0x100;
         }
     }
 
@@ -318,22 +318,22 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
     flag1 = 0;
     flag0 = 0;
 
-    for (i = 0; i < entry->f4; i++) {
+    for (i = 0; i < entry->surf_count; i++) {
         u32 face = thread_raw2_table[i];
         u32 pass = (face >> 11) & 1;
-        dl_face_packet_emit(mgr, &bufs[pass], face, &counts[pass], &flag0, &flag1, entry->f2 + i);
+        dl_face_packet_emit(mgr, &bufs[pass], face, &counts[pass], &flag0, &flag1, entry->first_surf + i);
     }
 
     for (i = 0; i < 2; i++) {
         if (counts[i] != 0) {
-            info[i].f8 = (F5Ptr32)(u32)((i == 0) ? &g_dl_packet_staging_buf_a : &g_dl_packet_staging_buf_b);
-            info[i].fC = counts[i];
+            info[i].prims = (F5Ptr32)(u32)((i == 0) ? &g_dl_packet_staging_buf_a : &g_dl_packet_staging_buf_b);
+            info[i].prim_count = counts[i];
             if (flag0 != 0) {
-                entry->f0 |= 0x800;
-                nodes[i]->fC |= 0x200;
+                entry->flags |= 0x800;
+                nodes[i]->render_flags |= 0x200;
             }
             if (flag1 != 0) {
-                nodes[i]->fC |= 0x400;
+                nodes[i]->render_flags |= 0x400;
             }
             scene_mutex_lock();
             node_pending_pair_clear(nodes[i]);
@@ -351,19 +351,19 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
         u32 no1 = !has1;
         Node *n;
         if (no0 & no1) {
-            mgr->f74[idx] = 0xFFFF;
+            mgr->slots[idx] = 0xFFFF;
         } else if (has0 & no1) {
-            mgr->f74[idx] = slots[0];
-            n = &F5_PTR(Node, mgr->f68[slab])[slots[0]];
-            n->f4 = 0xFFFF;
+            mgr->slots[idx] = slots[0];
+            n = &F5_PTR(Node, mgr->entry_slabs[slab])[slots[0]];
+            n->next_slot = 0xFFFF;
         } else if (no0 & has1) {
-            mgr->f74[idx] = slots[1];
-            n = &F5_PTR(Node, mgr->f68[slab])[slots[1]];
-            n->f4 = 0xFFFF;
+            mgr->slots[idx] = slots[1];
+            n = &F5_PTR(Node, mgr->entry_slabs[slab])[slots[1]];
+            n->next_slot = 0xFFFF;
         } else {
-            mgr->f74[idx] = slots[0];
-            n = &F5_PTR(Node, mgr->f68[slab])[slots[0]];
-            n->f4 = slots[1];
+            mgr->slots[idx] = slots[0];
+            n = &F5_PTR(Node, mgr->entry_slabs[slab])[slots[0]];
+            n->next_slot = slots[1];
         }
     }
     heap_free((void *)g_mesh_vtx_color_uv_buf);
@@ -376,7 +376,7 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
 /* --- member 2: dl_face_packet_emit --- */
 
 
-void dl_face_packet_emit(Rs3dLoDlFaceEmitCtx *pFaceCtx, u32 **ppDlOutWord, u32 faceFlagsWord, s32 *pFaceCountWord, u8 *pOutFlagType4Byte, u8 *pOutFlagHiByte, s32 vertSlotIdxWord) {
+void dl_face_packet_emit(Rs3dDlFaceEmitCtx *pFaceCtx, u32 **ppDlOutWord, u32 faceFlagsWord, s32 *pFaceCountWord, u8 *pOutFlagType4Byte, u8 *pOutFlagHiByte, s32 vertSlotIdxWord) {
     s32 *ptr = F5_PTR(s32, pFaceCtx->vtx_slot_table) + (vertSlotIdxWord * 2);
     u32 count = (faceFlagsWord >> 13) & 0x3F;
     s32 idx;
@@ -389,7 +389,7 @@ void dl_face_packet_emit(Rs3dLoDlFaceEmitCtx *pFaceCtx, u32 **ppDlOutWord, u32 f
     s32 off_uv;
     s32 total_words;
     u16 *p_idx;
-    Rs3dLoCol4 *p_col;
+    ColorRgbaU8 *p_col;
     u16 *p_uv;
     u32 i;
 
@@ -432,14 +432,14 @@ void dl_face_packet_emit(Rs3dLoDlFaceEmitCtx *pFaceCtx, u32 **ppDlOutWord, u32 f
     }
     p_idx = (u16 *)(out + off_idx);
     p_uv = (u16 *)(out + off_uv);
-    p_col = (Rs3dLoCol4 *)(out + 3);
+    p_col = (ColorRgbaU8 *)(out + 3);
     i = 0;
     while (i < count) {
-            Rs3dLoCol6 *col;
+            DlFaceUvColor *col;
             u16 c;
             u32 m = g_mesh_face_idx_cursor;
             p_idx[i] = ((u16 *)g_mesh_vtx_idx_buf)[m] & 0x7FFF;
-            col = (Rs3dLoCol6 *)(m * 6 + (s32)g_mesh_vtx_color_uv_buf);
+            col = (DlFaceUvColor *)(m * 6 + (s32)g_mesh_vtx_color_uv_buf);
             p_uv[i * 2 + 0] = col->u;
             p_uv[i * 2 + 1] = col->v;
             c = 0xFFFF;
@@ -470,12 +470,12 @@ void tile_slot_release_notify(WpCtx *ctx, u32 slot_idx) {
     u32 entry_idx = *slot_ptr;
 
     if (entry_idx != 0xFFFF) {
-        u32 chained = F5_PTR(Rs3dLoTileReleaseEntry, ctx->entries)[entry_idx].chained_idx;
+        u32 chained = F5_PTR(Rs3dTileReleaseEntry, ctx->entries)[entry_idx].chained_idx;
         u32 *masks;
 
-        desc_chunk_list_append(&F5_PTR(Rs3dLoTileReleaseEntry, ctx->entries)[entry_idx]);
+        desc_chunk_list_append(&F5_PTR(Rs3dTileReleaseEntry, ctx->entries)[entry_idx]);
         if (chained != 0xFFFF) {
-            desc_chunk_list_append(&F5_PTR(Rs3dLoTileReleaseEntry, ctx->entries)[chained]);
+            desc_chunk_list_append(&F5_PTR(Rs3dTileReleaseEntry, ctx->entries)[chained]);
         }
         {
             u32 idx = (u16)entry_idx;
@@ -505,17 +505,17 @@ void tile_slot_release_notify(WpCtx *ctx, u32 slot_idx) {
             }
         }
     }
-    F5_PTR(Rs3dLoDynTask, ctx->dyn_task_ctx)->flags[slot_idx >> 3] &= ~(1 << (slot_idx & 7));
+    F5_PTR(Rs3dDynTask, ctx->dyn_task_ctx)->flags[slot_idx >> 3] &= ~(1 << (slot_idx & 7));
 }
 /* --- member 4: select_sector_resolution --- */
 
 
-void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f *camPos)
+void *select_sector_resolution(Rs3dSectorCtx *ctx, Rs3dCamArgs *cam, F5Vec3f *camPos)
 {
   F5Vec3f stk_v20;
   F5ColorRGBA stk_col60;
   u8 stk_rgbA0[3];
-  Rs3dLoRect4 stk_rectE0;
+  FrustumRectF stk_rectE0;
   F5Vec3f stk_nrm120;
   F5Vec3f stk_pt160;
   u8 stk_rgb1A0[3];
@@ -538,31 +538,31 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
   s32 curSec;
   s32 pCount;
   u64 mask;
-  Rs3dLoRect4 *skyBox;
+  FrustumRectF *skyBox;
   F5Ptr32 *headPtr;
   F5ColorRGBA *pPortalTintColor;
-  Rs3dLoCamOut *camOut;
-  Rs3dLoVisBuf *visBuf;
+  Rs3dCamOut *camOut;
+  Rs3dVisBuf *visBuf;
   F5ColorRGBA *pOutA;
   F5ColorRGBA *pOutB;
-  Rs3dLoSector *sec;
-  visBuf = F5_PTR(Rs3dLoVisBuf, ctx->visBuf);
+  Rs3dSector *sec;
+  visBuf = F5_PTR(Rs3dVisBuf, ctx->visBuf);
   if (g_sithCamera_bUseRigCamera != 0)
   {
     startSec = containing_sector_index_resolve(camPos, ctx->lastSector);
   }
   else
   {
-    startSec = F5_PTR(Rs3dLoSector, F5_PTR_GET(player_ctrl_ptr, ModeTableEntry)->p_sector) - F5_PTR(Rs3dLoSector, ctx->sectors);
+    startSec = F5_PTR(Rs3dSector, F5_PTR_GET(player_ctrl_ptr, ModeTableEntry)->p_sector) - F5_PTR(Rs3dSector, ctx->sectors);
   }
   d1d6d0 = rom_block_cache_fetch_lru(ctx->fetch_lru_s32, (u16) startSec);
   ctx->skyCnt = 0;
   ctx->render_head = (F5Ptr32)0;
   headPtr = &ctx->render_head;
-  *F5_PTR(s16, ((Rs3dLoWorldCtx *)world_ptr)->dbgBuf) = 0;
-  mem_zero_dcache(F5_PTR(void, ctx->visited_masks), F5_PTR(Rs3dLoLevelHdr, ctx->hdr)->count4 * 2);
-  mem_zero_dcache(g_sector_visible_bitset, ((F5_PTR(Rs3dLoLevelHdr, ctx->hdr)->numSectors >> 5) + 1) * 4);
-  mem_zero_dcache(sector_resolution_table_third, F5_PTR(Rs3dLoLevelHdr, ctx->hdr)->numSectors);
+  *F5_PTR(s16, ((Rs3dWorldCtx *)world_ptr)->dbgBuf) = 0;
+  mem_zero_dcache(F5_PTR(void, ctx->visited_masks), F5_PTR(Rs3dLevelHdr, ctx->hdr)->count4 * 2);
+  mem_zero_dcache(g_sector_visible_bitset, ((F5_PTR(Rs3dLevelHdr, ctx->hdr)->numSectors >> 5) + 1) * 4);
+  mem_zero_dcache(sector_resolution_table_third, F5_PTR(Rs3dLevelHdr, ctx->hdr)->numSectors);
   g_cam_proj_cot_half_fov = cam->fov * 0.008726646f;
   g_cam_proj_cot_half_fov = __cosf(g_cam_proj_cot_half_fov) / math_sin(g_cam_proj_cot_half_fov);
   {
@@ -582,7 +582,7 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
   curY0 = -1.0f;
   curX1 = curY1;
   curSec = startSec;
-  camOut = F5_PTR(Rs3dLoCamOut, ((Rs3dLoWorldCtx *)world_ptr)->camOut);
+  camOut = F5_PTR(Rs3dCamOut, ((Rs3dWorldCtx *)world_ptr)->camOut);
   skyBox = &camOut->skyBox;
   skyBox->yMin = 2.0f;
   camOut->skyBox.xMin = 2.0f;
@@ -590,7 +590,7 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
   skyBox->xMax = -2.0f;
   pCount = 0;
   {
-    Rs3dLoSector *s = &F5_PTR(Rs3dLoSector, ctx->sectors)[curSec];
+    Rs3dSector *s = &F5_PTR(Rs3dSector, ctx->sectors)[curSec];
     u16 pidx = s->portalIdx;
     if (pidx != 0xFFFF)
     {
@@ -611,20 +611,20 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
     mem_zero_dcache(visBuf->out, visBuf->zero_dcache_u16);
   }
   pPortalTintColor = &stk_col60;
-  sec = &F5_PTR(Rs3dLoSector, ctx->sectors)[curSec];
+  sec = &F5_PTR(Rs3dSector, ctx->sectors)[curSec];
   portalFlag = (sec->flags >> 1) & 1;
   pOutA = (F5ColorRGBA *)&stk_outA;
   pOutB = (F5ColorRGBA *)&stk_outB;
   sector_portal_tint_build(ctx, pPortalTintColor, pOutA, pOutB, portalFlag);
-  mem_zero_dcache(ctx->visited, ((F5_PTR(Rs3dLoLevelHdr, ctx->hdr)->numSectors >> 5) + 1) * 4);
+  mem_zero_dcache(ctx->visited, ((F5_PTR(Rs3dLevelHdr, ctx->hdr)->numSectors >> 5) + 1) * 4);
   ctx->visited[((u32) curSec) >> 5] |= 1 << (curSec & 0x1F);
   do
   {
-    sec = &F5_PTR(Rs3dLoSector, ctx->sectors)[curSec];
+    sec = &F5_PTR(Rs3dSector, ctx->sectors)[curSec];
     portalIdx = sec->portalIdx - 1;
     if (((curX0 >= curX1) | (curY0 >= curY1)) == 0)
     {
-      Rs3dLoRect4 *r;
+      FrustumRectF *r;
       if (g_sector_visible_bitset[((u32) curSec) >> 5] & (1 << (curSec & 0x1F)))
       {
         r = &sithRender_aSectorClipRects[sector_resolution_table_fourth[curSec]];
@@ -681,7 +681,7 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
           if (!(sec->flags & 0x4000))
           {
             sec->flags |= 0x4000;
-            sithCog_SectorSendMessageEx(sec, 0, 9, 0, 0, 0, 0);
+            sithCog_SectorSendMessageEx(sec, 0, SITHCOG_MSG_SIGHTED, 0, 0, 0, 0);
           }
         }
         if (((visBuf->bits[((u32) curSec) >> 3] >> (curSec & 7)) & 1) == 0)
@@ -689,7 +689,7 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
           stk_rgbA0[0] = sec->rgb[0] >> 2;
           stk_rgbA0[1] = sec->rgb[1] >> 2;
           stk_rgbA0[2] = sec->rgb[2] >> 2;
-          colored_rect_entry_append(F5_PTR(s16, ((Rs3dLoWorldCtx *)world_ptr)->dbgBuf), curX0, curY0, curX1, curY1, stk_rgbA0);
+          colored_rect_entry_append(F5_PTR(s16, ((Rs3dWorldCtx *)world_ptr)->dbgBuf), curX0, curY0, curX1, curY1, stk_rgbA0);
           ctx->skyCnt++;
         }
         else
@@ -698,12 +698,12 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
           if (objIdx != 0xFFFF)
           {
             s32 vis = 1;
-            Rs3dLoRenderObj *obj;
+            Rs3dRenderObj *obj;
             if (!(sec->flags & 0x800))
             {
               vis = entry_sphere_overlap_test(sec);
             }
-            obj = &F5_PTR(Rs3dLoRenderObj, ctx->objs)[objIdx];
+            obj = &F5_PTR(Rs3dRenderObj, ctx->objs)[objIdx];
             if (vis != 0)
             {
               obj->flags &= ~8;
@@ -740,7 +740,7 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
             }
             if (obj->linkIdx != 0xFFFF)
             {
-              Rs3dLoRenderObj *link = &F5_PTR(Rs3dLoRenderObj, ctx->objs)[obj->linkIdx];
+              Rs3dRenderObj *link = &F5_PTR(Rs3dRenderObj, ctx->objs)[obj->linkIdx];
               link->col = obj->col;
               link->flags = obj->flags;
               link->alpha = obj->alpha;
@@ -751,7 +751,7 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
             }
             if (sec->hasExtra != 0)
             {
-              Rs3dLoRenderObj *ex = &(F5_PTR_LOAD((u32)((Rs3dLoWorldCtx *)world_ptr)->extraObjs, Rs3dLoRenderObj))[sec->extraIdx];
+              Rs3dRenderObj *ex = &(F5_PTR_LOAD((u32)((Rs3dWorldCtx *)world_ptr)->extraObjs, Rs3dRenderObj))[sec->extraIdx];
               ex->rect = (u32)r;
               ex->next = (u32)(*headPtr);
               *headPtr = (F5Ptr32)(u32)ex;
@@ -772,7 +772,7 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
         }
         if (sec->flags & 0x80)
         {
-          plain_rect_entry_append(F5_PTR(s16, ((Rs3dLoWorldCtx *)world_ptr)->dbgBuf), curX0, curY0, curX1, curY1);
+          plain_rect_entry_append(F5_PTR(s16, ((Rs3dWorldCtx *)world_ptr)->dbgBuf), curX0, curY0, curX1, curY1);
         }
         else
         {
@@ -790,7 +790,7 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
               if (!(link & SITH_PORTAL_BLOCKED))
               {
                 nextSec = (link >> 16) & 0xFFF;
-                if ((F5_PTR(Rs3dLoSector, ctx->sectors)[nextSec].id_s32 != 0) || (F5_PTR(Rs3dLoSector, ctx->sectors)[nextSec].id_u16 != 0))
+                if ((F5_PTR(Rs3dSector, ctx->sectors)[nextSec].id_s32 != 0) || (F5_PTR(Rs3dSector, ctx->sectors)[nextSec].id_u16 != 0))
                 {
                   ctx->visited[nextSec >> 5] |= 1 << (nextSec & 0x1F);
                 }
@@ -802,7 +802,7 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
               if (!(link & SITH_PORTAL_BLOCKED))
               {
                 nextSec = (link >> 16) & 0xFFF;
-                if ((F5_PTR(Rs3dLoSector, ctx->sectors)[nextSec].id_s32 != 0) || (F5_PTR(Rs3dLoSector, ctx->sectors)[nextSec].id_u16 != 0))
+                if ((F5_PTR(Rs3dSector, ctx->sectors)[nextSec].id_s32 != 0) || (F5_PTR(Rs3dSector, ctx->sectors)[nextSec].id_u16 != 0))
                 {
                   ctx->visited[nextSec >> 5] |= 1 << (nextSec & 0x1F);
                 }
@@ -871,7 +871,7 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
                     s32 slot = sector_resolution_table_third[nextSec];
                     if (slot != 0)
                     {
-                      Rs3dLoRect4 *qr = &rs3d_lo_rect4_table[slot];
+                      FrustumRectF *qr = &rs3d_lo_rect4_table[slot];
                       if (nx0 < qr->xMin)
                       {
                         qr->xMin = nx0;
@@ -893,7 +893,7 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
                     {
                       slot = sector_queue_slot_alloc();
                       sector_resolution_table_third[nextSec] = (u8) (slot + 1);
-                      sec = &F5_PTR(Rs3dLoSector, ctx->sectors)[nextSec];
+                      sec = &F5_PTR(Rs3dSector, ctx->sectors)[nextSec];
                       g_sector_portal_queue[qCnt++] = (nextSec << 16) | slot;
                       stk_v20.x = (((f32) sec->cx) * F5_INV_FX8_F) - camPos->x;
                       stk_v20.y = (((f32) sec->cy) * F5_INV_FX8_F) - camPos->y;
@@ -940,7 +940,7 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
   camOut->hasSky = (s8) hasSky;
   if (hasSky != 0)
   {
-    Rs3dLoSectorResModeEntry *me = rs3d_lo_table_row_table;
+    Rs3dSectorResModeEntry *me = rs3d_lo_table_row_table;
     u8 mflags = me[mode_cell_ptr].flags;
     if (mflags & 1)
     {
@@ -960,10 +960,10 @@ void *select_sector_resolution(Rs3dLoSectorCtx *ctx, Rs3dLoCamArgs *cam, F5Vec3f
       stk_rgb1A0[0] = 0;
       stk_rgb1A0[1] = 0;
       stk_rgb1A0[2] = 0;
-      colored_rect_entry_append(F5_PTR(s16, ((Rs3dLoWorldCtx *)world_ptr)->dbgBuf), camOut->skyBox.xMin, camOut->skyBox.yMin, camOut->skyBox.xMax, camOut->skyBox.yMax, stk_rgb1A0);
+      colored_rect_entry_append(F5_PTR(s16, ((Rs3dWorldCtx *)world_ptr)->dbgBuf), camOut->skyBox.xMin, camOut->skyBox.yMin, camOut->skyBox.xMax, camOut->skyBox.yMax, stk_rgb1A0);
     }
   }
-  screen_tint_flash_render(F5_PTR(s16, ((Rs3dLoWorldCtx *)world_ptr)->dbgBuf));
+  screen_tint_flash_render(F5_PTR(s16, ((Rs3dWorldCtx *)world_ptr)->dbgBuf));
   return ctx->retBase;
 }
 /* --- member 5: sector_portal_tint_build --- */
@@ -1053,7 +1053,7 @@ s32 is_world_sphere_in_view_frustum(f32 *worldPosVec, f32 radiusFloat) {
 /* --- member 7: wpctx_mask_bit_clear_count_inc --- */
    
 
-void wpctx_mask_bit_clear_count_inc(Rs3dLoWpMaskClearCtx *ctx, u16 idx) { u32 i = idx; if (ctx->mask_words[i >> 5] & (1 << (i & 0x1F))) { ctx->mask_words[i >> 5] ^= (1 << (i & 0x1F)); ctx->count++; } }
+void wpctx_mask_bit_clear_count_inc(Rs3dWpMaskClearCtx *ctx, u16 idx) { u32 i = idx; if (ctx->mask_words[i >> 5] & (1 << (i & 0x1F))) { ctx->mask_words[i >> 5] ^= (1 << (i & 0x1F)); ctx->count++; } }
 
 /* --- member 8: world_view_params_init --- */
 /* @rodata_f32 0x42340000=kRodata_world_view_params_init_45_f32 0x42f00000=kRodata_world_view_params_init_120_f32 0x3f800000=kRodata_world_view_params_init_one_f32 0x41000000=kRodata_world_view_params_init_8_f32 0x42fde800=kRodata_world_view_params_init_126p953_f32 */

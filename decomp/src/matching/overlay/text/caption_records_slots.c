@@ -301,7 +301,6 @@ u8 caption_slot_pair_toggle_dispatch(CaptionDualSlotToggle *captionPairObj, s32 
 
 /* --- member 4: bank_slot_rate_advance --- */
 /* @rodata_f32 0x41f00000=bank_slot_rate_scale_factor 0x437f0000=kRodata_bank_slot_rate_advance_255_f32,bank_slot_rate_scale_factor_first,bank_slot_rate_scale_factor_second 0x4f000000=kRodata_bank_slot_rate_advance_two31_f32,kRodata_bank_slot_rate_advance_two31_f32_b */
-/* match_v104: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 void bank_slot_rate_advance(BankSlot *pBankSlot, f32 alphaScale, f32 rateScale) {

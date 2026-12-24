@@ -148,7 +148,7 @@ void sithSoundClass_FadeModeVolume(s32 soundOwnerAddr, s32 soundRecIdxArg, f32 v
     u16 *items;
 
     if (soundOwnerAddr != 0) {
-        tbl = F5_PTR_LOAD((F5_PTR(u8, soundOwnerAddr) + 0xCC), SndTbl);
+        tbl = F5_PTR_LOAD(&F5_PTR(SithThing, soundOwnerAddr)->count_s32, SndTbl);
         if ((tbl == 0 || (u32)soundRecIdxArg >= 0x8DU) == 0 && tbl->a[soundRecIdxArg] != 0xFFFF) {
             rec = sithSoundClass_GetModeEntry(tbl, soundRecIdxArg);
             items = rec->sound_ids;
@@ -172,7 +172,7 @@ void sithSoundClass_SetModePitch(s32 soundOwnerAddr, u32 soundRecIdxArg, f32 pit
   {
     return;
   }
-  tbl = F5_PTR_LOAD((soundOwnerAddr + 0xCC), SndTbl);
+  tbl = F5_PTR_LOAD(&F5_PTR(SithThing, soundOwnerAddr)->count_s32, SndTbl);
   if (tbl == 0 || soundRecIdxArg >= 0x8DU)
   {
     return;
@@ -200,7 +200,7 @@ void sithSoundClass_StopMode(s32 soundOwnerAddr, u32 soundRecIdxArg) {
     if (soundOwnerAddr == 0) {
         return;
     }
-    tbl = F5_PTR_LOAD((soundOwnerAddr + 0xCC), SndTbl);
+    tbl = F5_PTR_LOAD(&F5_PTR(SithThing, soundOwnerAddr)->count_s32, SndTbl);
     if (tbl == 0 || soundRecIdxArg >= 0x8DU) {
         return;
     }
@@ -241,7 +241,6 @@ u32 sithSoundClass_GetModeEntry(u16 *table_ptr,int rec_idx)
 }
 
 /* --- member 11: sithSoundClass_PlayModeEntry --- */
-/* match_v102: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 s32 sithSoundClass_PlayModeEntry(SithThing *pActor, s32 playModeWord, SithSoundPlayRec *pSndRec, f32 volumeFloat, s32 sndIdxWord) {

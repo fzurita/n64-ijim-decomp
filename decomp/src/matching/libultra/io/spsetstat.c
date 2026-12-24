@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: __osSpSetStatus (legacy: __osSpSetStatus) @ 0x40041ac0 (12 B, profile=ido53_o2_mul) */
+/* MATCHING TIER-1 C FUNCTION: __osSpSetStatus @ 0x40041ac0 (12 B, profile=ido53_o2_mul) */
 /* libultra: src/io/spsetstat.c (__osSpSetStatus) */
 typedef unsigned char u8;
 typedef signed char s8;

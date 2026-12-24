@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: __osViInit (legacy: display_mode_params_install_and_vi_start) @ 0x400422f0 (316 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: __osViInit @ 0x400422f0 (316 B, profile=ido53_o1_mul) */
 #include "f5_constants.h"
 /* ultralib: src/io/vi.c (iso:__osViInit, BUILD_VERSION=9) */
 #define __osViCurr dlctx_head_anchor_w

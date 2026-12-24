@@ -270,8 +270,8 @@
 #define F5_FX14_SCALE_F              16384.0f            /* 2^14 */
 #define F5_FX13_SCALE_F              8192.0f             /* 2^13 */
 #define F5_FX12_SCALE_F              4096.0f             /* 2^12 */
-#define F5_FX8_SCALE_F               256.0f              /* 2^8  */
-#define F5_FX5_SCALE_F               32.0f               /* 2^5  */
+#define F5_FX8_SCALE_F               256.0f              /* 2^8 */
+#define F5_FX5_SCALE_F               32.0f               /* 2^5 */
 #define F5_INV_FX16_F                0.0000152587890625f /* 2^-16 */
 #define F5_INV_FX15_F                0.000030517578f     /* 2^-15 */
 #define F5_INV_FX14_F                0.00006103515625f   /* 2^-14 */
@@ -279,12 +279,12 @@
 #define F5_INV_FX12_F                0.000244140625f     /* 2^-12 */
 #define F5_INV_FX11_F                0.00048828125f      /* 2^-11 */
 #define F5_INV_FX10_F                0.0009765625f       /* 2^-10 */
-#define F5_INV_FX9_F                 0.001953125f        /* 2^-9  */
-#define F5_INV_FX8_F                 0.00390625f         /* 2^-8  */
-#define F5_INV_FX7_F                 0.0078125f          /* 2^-7  */
-#define F5_INV_FX6_F                 0.015625f           /* 2^-6  */
-#define F5_INV_FX5_F                 0.03125f            /* 2^-5  */
-#define F5_INV_FX4_F                 0.0625f             /* 2^-4  */
+#define F5_INV_FX9_F                 0.001953125f        /* 2^-9 */
+#define F5_INV_FX8_F                 0.00390625f         /* 2^-8 */
+#define F5_INV_FX7_F                 0.0078125f          /* 2^-7 */
+#define F5_INV_FX6_F                 0.015625f           /* 2^-6 */
+#define F5_INV_FX5_F                 0.03125f            /* 2^-5 */
+#define F5_INV_FX4_F                 0.0625f             /* 2^-4 */
 #define F5_U8_MAX_F                  255.0f
 #define F5_INV_U8_F                  0.003921569f        /* 0x3B808081 */
 #define F5_S16_MAX_F                 32767.0f

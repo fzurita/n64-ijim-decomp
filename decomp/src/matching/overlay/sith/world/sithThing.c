@@ -188,7 +188,6 @@ void sithThing_UpdateMove(SithThing *actor) {
     }
 }
 /* --- member 1: sithThing_SetSector --- */
-/* match_v102: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 void sithThing_SetSector(SithThing *pThing, SithSectorRec *pSector, u8 bNotify)
@@ -214,7 +213,7 @@ void sithThing_SetSector(SithThing *pThing, SithSectorRec *pSector, u8 bNotify)
         pos.z = pThing->pos.z;
         if (!(pThing->flagsU.flags & SITH_TF_DISABLED))
         {
-          sithCog_SectorSendMessageEx(pOldSector, pThing, 7, 0, 0, 0, 0);
+          sithCog_SectorSendMessageEx(pOldSector, pThing, SITHCOG_MSG_EXITED, 0, 0, 0, 0);
         }
       }
       if (F5_PTR(SithThing, pThing->pPrevThingInSector) == NULL)
@@ -281,7 +280,7 @@ void sithThing_SetSector(SithThing *pThing, SithSectorRec *pSector, u8 bNotify)
     {
       if (!(pThing->flagsU.flags & SITH_TF_DISABLED))
       {
-        sithCog_SectorSendMessageEx(pCurSector, pThing, 6, 0, 0, 0, 0);
+        sithCog_SectorSendMessageEx(pCurSector, pThing, SITHCOG_MSG_ENTERED, 0, 0, 0, 0);
       }
     }
   }
@@ -458,7 +457,6 @@ void sithThing_UpdateThingPhysicsMove(u8 *obj_ptr) {
     }
 }
 /* --- member 3: sithThing_AttachThingToSurface --- */
-/* wave79: exact=3012/3012B (+1156B) op=3012/3012B dist=100.0% dw=0 | gcc295_w32_o2_r4k_asn64 */
 
 
 void sithThing_AttachThingToSurface(SithThing *actor, Surface *surf, u8 bNoImpactUpdate) {
@@ -523,7 +521,7 @@ done_dmg:
     actor->attachFlags = 1;
 
     if ((surf->flags & 2) && !(actor->flagsU.flags & SITH_TF_DISABLED)) {
-        sithCog_SurfaceSendMessageEx(surf, actor, 6, 0, 0, 0, 0);
+        sithCog_SurfaceSendMessageEx(surf, actor, SITHCOG_MSG_ENTERED, 0, 0, 0, 0);
     }
 
     if (!bNoImpactUpdate && is_new) {
@@ -540,16 +538,16 @@ done_dmg:
         if (actor->flags3U.flags3_s & SITH_PF_RAFT) {
             if (actor->moveStatusU.moveStatus == SITHPLAYERMOVE_FALLING) {
                 actor->physVelZ = 0.0f;
-                sithSoundClass_PlayModeRandom(actor, 0x48);
-                if (sithPuppet_PlayForceMoveMode(actor, 0x37, sithVehicleControls_PuppetCallback, 0.0f) >= 0) {
+                sithSoundClass_PlayModeRandom(actor, SITHSOUNDCLASS_LANDWATER);
+                if (sithPuppet_PlayForceMoveMode(actor, SITHPUPPETSUBMODE_LAND, sithVehicleControls_PuppetCallback, 0.0f) >= 0) {
                     actor->puppet_mode_view.p_thing_sbyte = 1;
                     actor->moveStatusU.moveStatus = SITHPLAYERMOVE_LAND;
                 } else {
                     actor->moveStatusU.moveStatus = SITHPLAYERMOVE_RAFT_STILL;
                 }
                 sithFX_CreateRaftRipple(actor, 1);
-                sithPuppet_ClearMode(actor, 0x13, 0.0f);
-                sithPuppet_ClearMode(actor, 0x53, 0.0f);
+                sithPuppet_ClearMode(actor, SITHPUPPETSUBMODE_FALL, 0.0f);
+                sithPuppet_ClearMode(actor, SITHPUPPETSUBMODE_FALLFORWARD, 0.0f);
                 return;
             }
             actor->moveStatusU.moveStatus = SITHPLAYERMOVE_RAFT_STILL;
@@ -561,9 +559,9 @@ done_dmg:
                     sithActor_KillActor(actor, actor, 1);
                 }
             } else if (actor->moveStatusU.moveStatus == SITHPLAYERMOVE_JEEP_AIRBORNE) {
-                sithPuppet_PlayForceMoveMode(actor, 0x37, NULL, 0.14f);
+                sithPuppet_PlayForceMoveMode(actor, SITHPUPPETSUBMODE_LAND, NULL, 0.14f);
                 actor->moveStatusU.moveStatus = SITHPLAYERMOVE_JEEP_STILL;
-                sithSoundClass_PlayModeRandom(actor, 0x46);
+                sithSoundClass_PlayModeRandom(actor, SITHSOUNDCLASS_LANDHARD);
             }
             return;
         }
@@ -587,7 +585,7 @@ done_dmg:
                             dmg = 1.0f;
                         }
                         if (actor->flagsU.flags & SITH_TF_COGLINKED) {
-                            dmg = (f32)sithCog_ThingSendMessageEx(actor, actor, 0xA, (s32)dmg, 1, 0, 0);
+                            dmg = (f32)sithCog_ThingSendMessageEx(actor, actor, SITHCOG_MSG_DAMAGED, (s32)dmg, 1, 0, 0);
                         }
                         if (dmg > 0.0f) {
                             switch (actor->type) {
@@ -606,7 +604,7 @@ done_dmg:
                     }
                 }
                 if (actor->count_s32 != 0) {
-                    sithSoundClass_PlayModeRandom(actor, 0x51);
+                    sithSoundClass_PlayModeRandom(actor, SITHSOUNDCLASS_LANDHURT);
                 }
             }
         }
@@ -614,27 +612,27 @@ done_dmg:
         if (actor->count_s32 != 0) {
             s32 sflags = surf->flags;
             if (!(sflags & 0xE0DF0080)) {
-                sithSoundClass_PlayModeFirst(actor, 0x46);
+                sithSoundClass_PlayModeFirst(actor, SITHSOUNDCLASS_LANDHARD);
             } else if (sflags & 0x10000) {
-                sithSoundClass_PlayModeFirst(actor, 0x47);
+                sithSoundClass_PlayModeFirst(actor, SITHSOUNDCLASS_LANDMETAL);
             } else if (sflags & 0x20000) {
-                sithSoundClass_PlayModeFirst(actor, 0x48);
+                sithSoundClass_PlayModeFirst(actor, SITHSOUNDCLASS_LANDWATER);
             } else if (sflags & 0x40000) {
-                sithSoundClass_PlayModeFirst(actor, 0x49);
+                sithSoundClass_PlayModeFirst(actor, SITHSOUNDCLASS_LANDPUDDLE);
             } else if (sflags & 0x400000) {
-                sithSoundClass_PlayModeFirst(actor, 0x4B);
+                sithSoundClass_PlayModeFirst(actor, SITHSOUNDCLASS_LANDSNOW);
             } else if (sflags & 0x800000) {
-                sithSoundClass_PlayModeFirst(actor, 0x4C);
+                sithSoundClass_PlayModeFirst(actor, SITHSOUNDCLASS_LANDWOOD);
             } else if (sflags & 0x80000) {
-                sithSoundClass_PlayModeFirst(actor, 0x4A);
+                sithSoundClass_PlayModeFirst(actor, SITHSOUNDCLASS_LANDEARTH);
             } else if (sflags & 0x20000000) {
-                sithSoundClass_PlayModeFirst(actor, 0x4D);
+                sithSoundClass_PlayModeFirst(actor, SITHSOUNDCLASS_LANDHARDECHO);
             } else if (sflags & 0x40000000) {
-                sithSoundClass_PlayModeFirst(actor, 0x4E);
+                sithSoundClass_PlayModeFirst(actor, SITHSOUNDCLASS_LANDWOODECHO);
             } else if (sflags < 0) {
-                sithSoundClass_PlayModeFirst(actor, 0x4F);
+                sithSoundClass_PlayModeFirst(actor, SITHSOUNDCLASS_LANDEARTHECHO);
             } else if (sflags & 0x80) {
-                sithSoundClass_PlayModeFirst(actor, 0x50);
+                sithSoundClass_PlayModeFirst(actor, SITHSOUNDCLASS_LANDAET);
             }
         }
 
@@ -689,11 +687,11 @@ done_dmg:
                 } else {
                     sithPhysics_ResetThingMovement(actor);
                     if (sithPlayerControls_stickTiltMag < 0.1f || (input_held_buttons(0) & Z_TRIG) || actor != F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing)) {
-                        sithPuppet_PlayMode(actor, 1, 0, 0.25f);
-                        sithPuppet_PlayForceMoveMode(actor, 0x37, sithPlayerControls_PuppetCallback, 0.25f);
+                        sithPuppet_PlayMode(actor, SITHPUPPETSUBMODE_STAND, 0, 0.25f);
+                        sithPuppet_PlayForceMoveMode(actor, SITHPUPPETSUBMODE_LAND, sithPlayerControls_PuppetCallback, 0.25f);
                         actor->moveStatusU.moveStatus = SITHPLAYERMOVE_LAND;
                     } else {
-                        sithPuppet_PlayMode(actor, 3, level_res_handles_ptr_value, -0.25f);
+                        sithPuppet_PlayMode(actor, SITHPUPPETSUBMODE_RUN, level_res_handles_ptr_value, -0.25f);
                         actor->moveStatusU.moveStatus = SITHPLAYERMOVE_RUNNING;
                         actor->physVelX = actor->orient.rvec.y * 0.5f;
                         actor->physVelY = actor->orient.lvec.y * 0.5f;
@@ -748,7 +746,7 @@ void sithThing_AttachThingToClimbSurface(SithThing *pThing, s8 *pSurfBytes)
   pThing->attachFlags = 0x10;
   if (((((SithSurfRec *)pSurfBytes)->flags & SITH_SURFACE_COGLINKED)) && (!((*((s32 *) pThing)) & 0x80000)))
   {
-    sithCog_SurfaceSendMessageEx((s8 *)((SithSurfRec *)pSurfBytes), pThing, 6, 0, 0, 0, 0);
+    sithCog_SurfaceSendMessageEx((s8 *)((SithSurfRec *)pSurfBytes), pThing, SITHCOG_MSG_ENTERED, 0, 0, 0, 0);
   }
   {
     SithWpNorm *v;
@@ -800,7 +798,7 @@ void sithThing_AttachThingToThingFace(SithThing *pThing, s32 attachWord, rdVecto
         pThing->attachOffY = (s16)(s32)(localDeltaVec.y * 256.0f);
         pThing->attachOffZ = (s16)(s32)(localDeltaVec.z * 256.0f);
         if (f400) {
-            sithCog_ThingSendMessageEx(other, pThing, 6, 0, 0, 0, 0);
+            sithCog_ThingSendMessageEx(other, pThing, SITHCOG_MSG_ENTERED, 0, 0, 0, 0);
         }
     }
     if (val != 0 && bNoImpactFlagByte == 0) {
@@ -815,7 +813,7 @@ void sithThing_AttachThingToThingFace(SithThing *pThing, s32 attachWord, rdVecto
                 f32 dmg = 500.0f;
                 if (!(pThing->flagsU.flags_s & (SITH_TF_DESTROYED | SITH_TF_DYING | SITH_TF_DISABLED))) {
                     if (pThing->flagsU.flags_s & SITH_TF_COGLINKED) {
-                        dmg = (f32)sithCog_ThingSendMessageEx(pThing, pThing, 0xA, 0x1F4, 1, 0, 0);
+                        dmg = (f32)sithCog_ThingSendMessageEx(pThing, pThing, SITHCOG_MSG_DAMAGED, 0x1F4, 1, 0, 0);
                     }
                     if (dmg > 0.0f) {
                         switch (pThing->type) {
@@ -836,7 +834,7 @@ void sithThing_AttachThingToThingFace(SithThing *pThing, s32 attachWord, rdVecto
                 f32 dmg = 200.0f;
                 if (!(pThing->flagsU.flags_s & (SITH_TF_DESTROYED | SITH_TF_DYING | SITH_TF_DISABLED))) {
                     if (pThing->flagsU.flags_s & SITH_TF_COGLINKED) {
-                        dmg = (f32)sithCog_ThingSendMessageEx(pThing, pThing, 0xA, 0xC8, 1, 0, 0);
+                        dmg = (f32)sithCog_ThingSendMessageEx(pThing, pThing, SITHCOG_MSG_DAMAGED, 0xC8, 1, 0, 0);
                     }
                     if (dmg > 0.0f) {
                         switch (pThing->type) {
@@ -855,28 +853,28 @@ void sithThing_AttachThingToThingFace(SithThing *pThing, s32 attachWord, rdVecto
                 }
             }
             if (pThing->count_s32 != 0) {
-                sithSoundClass_PlayModeRandom(pThing, 0x51);
+                sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_LANDHURT);
             }
         }
         if (pThing->count_s32 != 0) {
             s32 f = other->flagsU.flags_s;
             if (f & 0x400000) {
-                sithSoundClass_PlayModeFirst(pThing, 0x47);
+                sithSoundClass_PlayModeFirst(pThing, SITHSOUNDCLASS_LANDMETAL);
             } else if (f & 0x800000) {
-                sithSoundClass_PlayModeFirst(pThing, 0x4A);
+                sithSoundClass_PlayModeFirst(pThing, SITHSOUNDCLASS_LANDEARTH);
             } else if (f & 0x10000) {
-                sithSoundClass_PlayModeFirst(pThing, 0x4B);
+                sithSoundClass_PlayModeFirst(pThing, SITHSOUNDCLASS_LANDSNOW);
             } else if (f & 0x2000) {
-                sithSoundClass_PlayModeFirst(pThing, 0x4C);
+                sithSoundClass_PlayModeFirst(pThing, SITHSOUNDCLASS_LANDWOOD);
             } else {
-                sithSoundClass_PlayModeFirst(pThing, 0x46);
+                sithSoundClass_PlayModeFirst(pThing, SITHSOUNDCLASS_LANDHARD);
             }
         }
         if (pThing->pAnimTable != 0 && pThing->state_5 == SITH_MT_PHYSICS) {
             if (pThing->moveStatusU.moveStatus != SITHPLAYERMOVE_CRAWL_STILL) {
                 if (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_FALLING || pThing->v_d_z < -0.15f) {
-                    sithPuppet_PlayMode(pThing, 1, 0, 0.25f);
-                    sithPuppet_PlayForceMoveMode(pThing, 0x37, sithPlayerControls_PuppetCallback, 0);
+                    sithPuppet_PlayMode(pThing, SITHPUPPETSUBMODE_STAND, 0, 0.25f);
+                    sithPuppet_PlayForceMoveMode(pThing, SITHPUPPETSUBMODE_LAND, sithPlayerControls_PuppetCallback, 0);
                     pThing->moveStatusU.moveStatus = SITHPLAYERMOVE_LAND;
                 }
                 if (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_JUMPFWD) {
@@ -920,7 +918,7 @@ void sithThing_AttachThingToThing(SithThing *pThing, SithThing *pAttachThing) {
         pThing->attachOffY = (s16)(s32)(localOffsetVec[1] * 256.0f);
         pThing->attachOffZ = (s16)(s32)(localOffsetVec[2] * 256.0f);
         if ((*(s32 *)&pAttachThing->flagsU.flags_s) & SITH_TF_COGLINKED) {
-            sithCog_ThingSendMessageEx(pAttachThing, pThing, 6, 0, 0, 0, 0);
+            sithCog_ThingSendMessageEx(pAttachThing, pThing, SITHCOG_MSG_ENTERED, 0, 0, 0, 0);
         }
     }
 }
@@ -952,7 +950,7 @@ void sithThing_DetachThing(SithThing *pThing) {
             }
         }
         if (other->flagsU.flags_s & SITH_TF_COGLINKED) {
-            sithCog_ThingSendMessageEx(other, pThing, 7, 0, 0, 0, 0);
+            sithCog_ThingSendMessageEx(other, pThing, SITHCOG_MSG_EXITED, 0, 0, 0, 0);
         }
         if (F5_PTR(SithThing, pThing->pPrevAttachedThing) != 0) {
             F5_PTR(SithThing, pThing->pPrevAttachedThing)->pNextAttachedThing = (u32)F5_PTR(SithThing, pThing->pNextAttachedThing);
@@ -976,7 +974,7 @@ void sithThing_DetachThing(SithThing *pThing) {
             }
         }
         if (*cell & 2) {
-            sithCog_SurfaceSendMessageEx(cell, pThing, 7, 0, 0, 0, 0);
+            sithCog_SurfaceSendMessageEx(cell, pThing, SITHCOG_MSG_EXITED, 0, 0, 0, 0);
         }
     }
     mem_zero_dcache((s8 *)&pThing->attachFlags, 0x10);
@@ -1007,19 +1005,19 @@ void sithThing_EnterWater(void *pThing, u8 bNoSplash) {
     if (!bNoSplash) {
         if ((((SithThing *)pThing)->count_s32) != 0) {
             if (((((SithThing *)pThing)->state_5) == 1) && ((((SithThing *)pThing)->physVelZ) > 0.75f)) {
-                sithSoundClass_PlayModeRandom(pThing, 0x33);
+                sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_ENTERWATERSLOW);
             } else {
-                sithSoundClass_PlayModeRandom(pThing, 0x32);
+                sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_ENTERWATER);
             }
         }
         if ((((SithThing *)pThing)->flagsU.flags) & SITH_TF_SPLASH) {
             pSplashCog = (((SithThing *)pThing)->pCog);
             if (pSplashCog != 0) {
-                sithCog_SendMessageEx(pSplashCog, 0x27, 3, (((SithThing *)pThing)->idx), 0, 1, 0, 0, 0, 0, 0);
+                sithCog_SendMessageEx(pSplashCog, SITHCOG_MSG_SPLASH, 3, (((SithThing *)pThing)->idx), 0, 1, 0, 0, 0, 0, 0);
             }
             pSplashCog2 = (s32)(((SithThing *)pThing)->pCaptureCog);
             if (pSplashCog2 != 0) {
-                sithCog_SendMessageEx(pSplashCog2, 0x27, 3, (((SithThing *)pThing)->idx), 0, 1, 0, 0, 0, 0, 0);
+                sithCog_SendMessageEx(pSplashCog2, SITHCOG_MSG_SPLASH, 3, (((SithThing *)pThing)->idx), 0, 1, 0, 0, 0, 0, 0);
             }
         }
         if ((((SithThing *)pThing)->state_5) == 1) {
@@ -1062,9 +1060,9 @@ void sithThing_ExitWater(s8 *pThing, u8 bNoSplash) {
         if (((SithThing *)pThing)->count_s32 != 0) {
             f32 x, y, z;
             if (((SithThing *)pThing)->state_5 == SITH_MT_PHYSICS && (x = ((SithThing *)pThing)->physVelX, y = ((SithThing *)pThing)->physVelY, z = ((SithThing *)pThing)->physVelZ, (x * x + y * y + z * z) < 0.56f)) {
-                sithSoundClass_PlayModeRandom(pThing, 0x35);
+                sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_EXITWATERSLOW);
             } else {
-                sithSoundClass_PlayModeRandom(pThing, 0x34);
+                sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_EXITWATER);
             }
         }
         if (pThing == F5_PTR_LOAD(F5_PTR_LOAD((&cur_actor_ptr), F5_PTR_CELL(s8)), s8) && (((SithThing *)pThing)->flagsU.flags & SITH_TF_SPLASH)) {
@@ -1072,11 +1070,11 @@ void sithThing_ExitWater(s8 *pThing, u8 bNoSplash) {
                 s32 d4 = ((SithThing *)pThing)->pCog;
                 s32 d8;
                 if (d4 != 0) {
-                    sithCog_SendMessageEx(d4, 0x27, 3, ((SithThing *)pThing)->idx, 0, 0, 0, 0, 0, 0, 0);
+                    sithCog_SendMessageEx(d4, SITHCOG_MSG_SPLASH, 3, ((SithThing *)pThing)->idx, 0, 0, 0, 0, 0, 0, 0);
                 }
                 d8 = ((SithThing *)pThing)->pCaptureCog;
                 if (d8 != 0) {
-                    sithCog_SendMessageEx(d8, 0x27, 3, ((SithThing *)pThing)->idx, 0, 0, 0, 0, 0, 0, 0);
+                    sithCog_SendMessageEx(d8, SITHCOG_MSG_SPLASH, 3, ((SithThing *)pThing)->idx, 0, 0, 0, 0, 0, 0, 0);
                 }
             }
         }
@@ -1297,7 +1295,7 @@ void sithThing_EnterSector(void *pThingEnter, u16 *pNewSectorPtr, s32 bNoWaterSp
     }
     if ((noNotifyByteVal == 0) && (curSectorPtrVal = (F5_PTR_LOAD(((s8 *)(pThingEnter) + (0x24)), u16)), ((*curSectorPtrVal & 4) != 0))) {
         if (!(((SithThing *)pThingEnter)->flagsU.flags_s & SITH_TF_DISABLED)) {
-            sithCog_SectorSendMessageEx(curSectorPtrVal, pThingEnter, 6, 0, 0, 0, 0);
+            sithCog_SectorSendMessageEx(curSectorPtrVal, pThingEnter, SITHCOG_MSG_ENTERED, 0, 0, 0, 0);
         }
     }
 }
@@ -1311,7 +1309,7 @@ void sithThing_DestroyThing(u32 *arg_base_1)
   *arg_base_1 = prev_flags | 2;
   if (((*arg_base_1) & 0x400) != 0)
   {
-    sithCog_ThingSendMessageEx(arg_base_1, 0, 2, 0, 0, 0, 0);
+    sithCog_ThingSendMessageEx(arg_base_1, 0, SITHCOG_MSG_REMOVED, 0, 0, 0, 0);
   }
   return;
 }
@@ -1326,7 +1324,7 @@ void sithThing_ExitSector(SithThing *pThing) {
         vec[1] = pThing->pos.y;
         vec[2] = pThing->pos.z;
         if (!(pThing->flagsU.flags & SITH_TF_DISABLED)) {
-            sithCog_SectorSendMessageEx(F5_PTR(NodeHdr, pThing->inSector.pInSector), pThing, 7, 0, 0, 0, 0);
+            sithCog_SectorSendMessageEx(F5_PTR(NodeHdr, pThing->inSector.pInSector), pThing, SITHCOG_MSG_EXITED, 0, 0, 0, 0);
         }
     }
     if (F5_PTR(SithThing, pThing->pPrevThingInSector) == 0) {
@@ -1395,7 +1393,7 @@ f32 sithThing_DamageThing(s8 *pActorBytes, s32 srcActorWord, f32 damageFloat, s3
         val = 1.0f;
     }
     if (flags & 0x400) {
-        val = (f32)sithCog_ThingSendMessageEx(pActorBytes, srcActorWord, 0xA, (s32)val, damageFlagsWord, 0, 0);
+        val = (f32)sithCog_ThingSendMessageEx(pActorBytes, srcActorWord, SITHCOG_MSG_DAMAGED, (s32)val, damageFlagsWord, 0, 0);
     }
     if (val > 0.0f) {
         switch (((SithThing *)pActorBytes)->type) {
@@ -1468,7 +1466,7 @@ void sithThing_SetAttachedJoint(s8 *ownerThingPtr, s8 *attachedThingPtr, s32 mou
 void sithThing_PlayCogDamageSound(u32 *actor, u32 trigger) {
     s32 sfx_id = 0;
     if (trigger & 1) {
-        if (sithSoundClass_PlayModeRandom(actor, 0x5C) == 0 && !(*actor & 0x812000)) {
+        if (sithSoundClass_PlayModeRandom(actor, SITHSOUNDCLASS_HURTIMPACT) == 0 && !(*actor & 0x812000)) {
             s32 r = rand_next();
             s32 pick = 0x2EB;
             if (r & 1) {
@@ -1477,7 +1475,7 @@ void sithThing_PlayCogDamageSound(u32 *actor, u32 trigger) {
             sfx_id = pick;
         }
     } else if (trigger & 0x20) {
-        if (sithSoundClass_PlayModeRandom(actor, 0x60) == 0) {
+        if (sithSoundClass_PlayModeRandom(actor, SITHSOUNDCLASS_HURTMACHETE) == 0) {
             u32 fl = *actor;
             if (fl & 0x400000) {
                 sfx_id = 0x114;

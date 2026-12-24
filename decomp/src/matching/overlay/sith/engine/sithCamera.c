@@ -246,7 +246,6 @@ void sithCamera_Startup(void)
   }
 }
 /* --- member 1: sithCamera_Update --- */
-/* wave92: surgical match of sithCamera_Update */
 
 
 #define FABS_M(x) (((x) < 0.0f) ? -(x) : (x))
@@ -1332,7 +1331,6 @@ void sithCamera_ResetAllCameras(void) {
 }
 
 /* --- member 5: sithCamera_SetCurrentCamera --- */
-/* imp_v100: prof=gcc295_fpfix_o2_r4k_asn64 ex=260/312 dw=67 */
 
 
 void sithCamera_SetCurrentCamera(SithPlayerControlBlock *pCtrlObj) {
@@ -1659,7 +1657,7 @@ void sithCamera_UpdateFollowMode(void *followThingPtr) {
     if (sithCamera_bUnderwater != 0 || (((SithPlayerControlBlock *)followThingPtr)->followFlags & (SITHCAMERA_FOLLOW_FREELOOK | SITHCAMERA_FOLLOW_TARGETLOCK))) {
         sithCamera_followOffsetMode = 0;
     } else if (((SithThing *)targetThingPtr)->attachFlags & (SITH_ATTACH_SURFACE | SITH_ATTACH_CLIMBSURFACE)) {
-        targetModeWord = F5_PTR(WorldRec8, F5_PTR_LOAD((&wp_ctx_ptr), WpCtx)->surfaces)[((SithThing *)targetThingPtr)->surfIdxU.surfIdx].flags;
+        targetModeWord = F5_PTR(WorldSurfaceRec, F5_PTR_LOAD((&wp_ctx_ptr), WpCtx)->surfaces)[((SithThing *)targetThingPtr)->surfIdxU.surfIdx].flags;
         sithCamera_followOffsetMode = ((u32)(targetModeWord & 0x60) >> 5) | ((targetModeWord >> 0x18) & 0xC);
     } else {
         sithCamera_followOffsetMode = ((SithPlayerControlBlock *)followThingPtr)->followOffsetMode;
@@ -1999,7 +1997,6 @@ void sithCamera_UpdateFollowAnchorMetrics(F5Vec3f *pPathPointVec, SithPlayerCont
 }
 
 /* --- member 17: sithCamera_FindClearPathPoint --- */
-/* demoted §K 2026-12-09: pure-C form prof=gcc295_fpfix_o2_r4k_asn64 size=472/472 ex=440/472 dw=13 ro_eq=True; was EQUAL-RAW only via K3/K4 */
 /* MATCHING TIER-1 C FUNCTION: sithCamera_FindClearPathPoint @ 0x41048434 (472 B, profile=gcc295_fpfix_o2_r4k_asn64) */
 
 static __inline__ void sithCamera_CopyVec3Direct(F5Vec3f *dst, F5Vec3f *src) { dst->x = src->x; dst->y = src->y; dst->z = src->z; }
@@ -2100,7 +2097,6 @@ void sithCamera_SetCameraFocus(int dest_block_rec_ptr,int src_block_a_ptr,int sr
 }
 
 /* --- member 20: sithCamera_UpdateCameraSector --- */
-/* match_v100: prof=gcc295_fpfix_o2_r4k_cop1_gas0 */
 
 
 void sithCamera_UpdateCameraSector(void *searchCtxPtr) {

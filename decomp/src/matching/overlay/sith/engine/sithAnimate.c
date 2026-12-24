@@ -164,7 +164,6 @@ void sithAnimate_UpdateLightAnim(SithActiveAnimEntry *pTintObj) {
     }
 }
 /* --- member 2: sithAnimate_UpdateSpriteSizeAnim --- */
-/* match_v105: prof=gcc295_w32_o2_r4k_asn64 */
 
 
 static __inline__ void sithAnimate_Stop(SithActiveAnimEntry *pAnim) {
@@ -233,7 +232,7 @@ void sithAnimate_UpdateThingMovePosAnim(SithActiveAnimEntry *pAnimSlot) {
     }
     thing2 = F5_PTR(SithThing, pAnimSlot->sub);
     if (thing2->flagsU.flags & SITH_TF_COGLINKED) {
-        sithCog_ThingSendMessageEx(thing2, 0, 0xB, 0, 0, 0, 0);
+        sithCog_ThingSendMessageEx(thing2, 0, SITHCOG_MSG_ARRIVED, 0, 0, 0, 0);
     }
     thing2 = F5_PTR(SithThing, pAnimSlot->sub);
     if (thing2->type == SITH_THING_PLAYER || thing2->type == SITH_THING_ACTOR) {
@@ -934,26 +933,26 @@ void *sithAnimate_StartThingLightAnim(void *pThing, F5Vec4fPadded *lightColorVec
 /* --- member 25: sithAnimate_FinishPushPullAnim --- */
 
 void sithAnimate_FinishPushPullAnim(void) {
-    s32 pushPullAnimPtr;
+    SithActiveAnimEntry *pushPullAnim;
     void *linkedAnimPtr;
 
-    pushPullAnimPtr = g_sithAnimate_pActivePushPullAnim;
-    if (pushPullAnimPtr != 0) {
+    pushPullAnim = F5_PTR(SithActiveAnimEntry, g_sithAnimate_pActivePushPullAnim);
+    if (pushPullAnim != NULL) {
         if (mode_cell_ptr != 9) {
-            sithThing_SetPos(((SithActiveAnimEntry *)((u32)pushPullAnimPtr))->thing, &((SithActiveAnimEntry *)((u32)pushPullAnimPtr))->dest_pos_vec);
+            sithThing_SetPos(pushPullAnim->thing, &pushPullAnim->dest_pos_vec);
         }
-        F5_PTR(SithThing, ((SithActiveAnimEntry *)((u32)pushPullAnimPtr))->thing)->finished_anim = (u8) ((SithActiveAnimEntry *)((u32)pushPullAnimPtr))->thing_byte;
-        sithAnimate_FindAndEnterFloorSurface(F5_PTR(void, ((SithActiveAnimEntry *)((u32)pushPullAnimPtr))->thing), ((SithActiveAnimEntry *)((u32)pushPullAnimPtr))->prev_surf);
-        if (((SithActiveAnimEntry *)((u32)pushPullAnimPtr))->flags & 0x10000) {
-            anim_task_register(0, tex_inst_rec_ptr_by_entry_get(((SithActiveAnimEntry *)((u32)pushPullAnimPtr))->control_ptr_view.h.task_register_u16), 0, 0);
+        F5_PTR(SithThing, pushPullAnim->thing)->finished_anim = (u8) pushPullAnim->thing_byte;
+        sithAnimate_FindAndEnterFloorSurface(F5_PTR(void, pushPullAnim->thing), pushPullAnim->prev_surf);
+        if (pushPullAnim->flags & 0x10000) {
+            anim_task_register(0, tex_inst_rec_ptr_by_entry_get(pushPullAnim->control_ptr_view.h.task_register_u16), 0, 0);
         }
-        if (((SithActiveAnimEntry *)((u32)pushPullAnimPtr))->flags & 0x40000000) {
-            linkedAnimPtr = F5_PTR(void, ((SithActiveAnimEntry *)((u32)pushPullAnimPtr))->sub);
+        if (pushPullAnim->flags & 0x40000000) {
+            linkedAnimPtr = F5_PTR(void, pushPullAnim->sub);
             if ((linkedAnimPtr != NULL) && (((SithThing *)linkedAnimPtr)->state_5 == SITH_MT_PHYSICS)) {
                 ((SithThing *)linkedAnimPtr)->flags3U.flags3_s = (s32) (((SithThing *)linkedAnimPtr)->flags3U.flags3_s & ~SITH_PF_NOUPDATE);
             }
         }
-        sithAnimate_FreeAnim(pushPullAnimPtr);
+        sithAnimate_FreeAnim((s32) pushPullAnim);
         g_sithAnimate_pActivePushPullAnim = 0;
     }
 }
@@ -1008,7 +1007,7 @@ void sithAnimate_EnterFloorSurface(int payload_arg,u32 *flags_ptr)
 
 {
   if ((flags_ptr != (u32 *)0x0 && payload_arg != 0) && ((*flags_ptr & 2) != 0)) {
-    sithCog_SurfaceSendMessageEx(flags_ptr,payload_arg,7,0,0,0,0);
+    sithCog_SurfaceSendMessageEx(flags_ptr,payload_arg,SITHCOG_MSG_EXITED,0,0,0,0);
   }
   return;
 }
@@ -1041,7 +1040,7 @@ loop_1:
     }
     rs3d_draw_slot_idx -= 1;
     if ((pSurface != NULL) && (*pSurface & 2)) {
-        sithCog_SurfaceSendMessageEx(pSurface, pThing, 6, 0, 0, 0, 0);
+        sithCog_SurfaceSendMessageEx(pSurface, pThing, SITHCOG_MSG_ENTERED, 0, 0, 0, 0);
     }
 }
 /* --- member 31: sithAnimate_UpdateCameraZoomAnim --- */

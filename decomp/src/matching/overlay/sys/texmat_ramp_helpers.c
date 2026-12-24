@@ -28,8 +28,8 @@ s32 tex_desc_load_register(char *name1, char *name2, u32 flags)
   char idbuf[0x40];
   TexDesc desc;
   SithCollWpBlockPad sub;
-  Rs3dLoTexRes *res1;
-  Rs3dLoTexRes *res2;
+  Rs3dTexRes *res1;
+  Rs3dTexRes *res2;
   u32 bpp;
   u32 kind;
   u8 *p;
@@ -102,7 +102,7 @@ s32 texmat_link_consumer_c(char *name, u16 idx, s32 texDataOffArg) {
     F5Ptr32 ptr;
     s32 val;
     F5Ptr32 p2;
-    Rs3dLoTexmatResHeader *res;
+    Rs3dTexmatResHeader *res;
     s32 ret;
     InstRec *rec;
 

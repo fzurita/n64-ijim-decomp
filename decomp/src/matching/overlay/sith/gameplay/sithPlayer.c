@@ -176,7 +176,7 @@ void sithPlayer_SetLocalPlayer(s32 actorSlotIndex) {
     sithPlayer_curActorSlotIdx = (u8)actorSlotIndex;
     F5_PTR_STORE((&cur_actor_ptr), F5_PTR_CELL(u32), p);
     *a &= 0xFFF7FFFF;
-    sithPuppet_PlayMode(a, 1, 0, 0);
+    sithPuppet_PlayMode(a, SITHPUPPETSUBMODE_STAND, 0, 0);
 }
 
 /* --- member 4: sithPlayer_HidePlayer --- */
@@ -196,7 +196,7 @@ void sithPlayer_ShowPlayer(int slot_idx)
 
 void sithPlayer_KillPlayer(s32 pPlayerThingAddr) {
     SithThing *pPlayerThing = F5_PTR(SithThing, pPlayerThingAddr);
-    if (!(pPlayerThing->flagsU.flags_s & SITH_TF_COGLINKED) || (sithCog_ThingSendMessageEx(pPlayerThingAddr, pPlayerThingAddr, 0xC, 0, 0, 0, 0), ((pPlayerThing->flagsU.flags_s & SITH_TF_DESTROYED) == 0))) {
+    if (!(pPlayerThing->flagsU.flags_s & SITH_TF_COGLINKED) || (sithCog_ThingSendMessageEx(pPlayerThingAddr, pPlayerThingAddr, SITHCOG_MSG_KILLED, 0, 0, 0, 0), ((pPlayerThing->flagsU.flags_s & SITH_TF_DESTROYED) == 0))) {
         sithSoundMixer_FadeVolumeThing(pPlayerThingAddr, 0U, 0.0f, 0.02f);
         sithThing_DetachAttachedThings(pPlayerThingAddr);
         sithActor_SetHeadPYR(pPlayerThingAddr, ((s32)&def_plane_org_x));

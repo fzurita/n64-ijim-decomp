@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: __osSetGlobalIntMask (legacy: __osSetGlobalIntMask) @ 0x40040c50 (76 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: __osSetGlobalIntMask @ 0x40040c50 (76 B, profile=ido53_o1_mul) */
 /* ultralib: src/os/setglobalintmask.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osRestoreInt os_enable_interrupts

@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osViSwapBuffer (legacy: osViSwapBuffer) @ 0x40042ba0 (80 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osViSwapBuffer @ 0x40042ba0 (80 B, profile=ido53_o1_mul) */
 /* libultra: src/io/viswapbuf.c (osViSwapBuffer) */
 #include "types.h"
 

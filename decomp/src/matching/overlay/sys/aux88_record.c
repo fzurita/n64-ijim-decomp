@@ -14,7 +14,7 @@ extern void heap_free(void *);
 extern void desc_block_ctx_release(s32);
 extern void record_table16_insert(s32);
 extern void record_table64_insert(s32);
-extern void anim_channel_block_free(Rs3dLoAuxZeroInitObj *);
+extern void anim_channel_block_free(Rs3dAuxZeroInitObj *);
 extern s32 rand_next();
 extern void math_scalar_util_4(void *, f32 *, SithVec3Padded *);
 extern s32 g_sithRender_pActiveCameraCtx;
@@ -24,7 +24,7 @@ extern f32 g_cam_proj_aspect_scale;
 extern void *heap_alloc();
 extern s32 mem_zero_dcache();
 
-void aux88_record_zero_init(Rs3dLoAuxZeroInitObj *aux, u32 init_field_word)
+void aux88_record_zero_init(Rs3dAuxZeroInitObj *aux, u32 init_field_word)
 {
   u8 seq_flag_byte;
 
@@ -51,7 +51,7 @@ typedef struct SithAuxAttachThing {
     u32 particle_table64_handle; /* 0x134 */
 } SithAuxAttachThing;
 
-void aux88_record_release_by_kind(Rs3dLoAuxZeroInitObj *auxObjPtrArg) {
+void aux88_record_release_by_kind(Rs3dAuxZeroInitObj *auxObjPtrArg) {
     switch (auxObjPtrArg->flags_u8 & 7) {
     case RD_THING_NONE:
         break;
@@ -90,7 +90,7 @@ void aux88_record_release_by_kind(Rs3dLoAuxZeroInitObj *auxObjPtrArg) {
 }
 /* --- member 2: aux88_kind1_record_rand_init --- */
 
-void aux88_kind1_record_rand_init(Rs3dLoAuxZeroInitObj *aux, u32 init_head_word)
+void aux88_kind1_record_rand_init(Rs3dAuxZeroInitObj *aux, u32 init_head_word)
 {
   u8 rand_byte = rand_next();
 
@@ -104,7 +104,7 @@ void aux88_kind1_record_rand_init(Rs3dLoAuxZeroInitObj *aux, u32 init_head_word)
 
 /* --- member 3: aux88_kind6_head_set --- */
 
-void aux88_kind6_head_set(Rs3dLoAuxZeroInitObj *aux, u32 u_value)
+void aux88_kind6_head_set(Rs3dAuxZeroInitObj *aux, u32 u_value)
 {
   aux->flags_u8 = 6;
   aux->ctx_release_s32 = (s32)u_value;
@@ -165,11 +165,11 @@ s32 frustum_rect_visibility_test(f32 *world_pos, f32 radius, f32 x_min, f32 x_ma
 /* --- member 7: aux88_entry_bit_set_clear_word --- */
 
 
-void aux88_entry_bit_set_clear_word(Rs3dLoFrustumVisTestObj *aux88ObjPtrWord, u32 idx) {
+void aux88_entry_bit_set_clear_word(Rs3dFrustumVisTestObj *aux88ObjPtrWord, u32 idx) {
     if (idx < (*F5_PTR(u16, aux88ObjPtrWord->u16_ptr) & 0x3F)) {
-        F5_PTR_CELL(Rs3dLoAuxBitSlot) *f1c = (F5_PTR_CELL(Rs3dLoAuxBitSlot) *)(u32)aux88ObjPtrWord->attach_slots;
+        F5_PTR_CELL(Rs3dAuxBitSlot) *f1c = (F5_PTR_CELL(Rs3dAuxBitSlot) *)(u32)aux88ObjPtrWord->attach_slots;
         aux88ObjPtrWord->bits[idx >> 5] |= 1 << (idx & 0x1F);
-        (F5_PTR_LOAD(f1c, Rs3dLoAuxBitSlot))[idx].parent_node = 0;
+        (F5_PTR_LOAD(f1c, Rs3dAuxBitSlot))[idx].parent_node = 0;
     }
 }
 /* --- member 8: aux88_attach_table_lazy_alloc --- */

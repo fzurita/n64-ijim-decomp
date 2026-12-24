@@ -57,7 +57,6 @@ typedef struct srdBox3 {
 } rdBox3; /* size 0x18 */
 
 /* rdFace (PC Libs/rdroid/types.h:360, N64 types identical for accessed head) */
-/* WAVE24-W1 HANDLE (design A): pointer fields of srdFace -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 typedef struct srdFace {
     u32 num;              /* 0x00 */
     u32 flags;            /* 0x04 */
@@ -156,7 +155,6 @@ typedef struct sSithPuppetSubSlot {
 } SithPuppetSubSlot; /* size 0x08 */
 
 /* Puppet track entry, stride 0x64 (sithPuppet_DefaultCallback Entry64). */
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithPuppetAnimTrack -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 typedef struct sSithPuppetAnimTrack {
     u32 flags_u32;     /* 0x00 */
     u32 flags_u32_field_4;     /* 0x04 */
@@ -172,7 +170,6 @@ typedef struct sSithPuppetAnimTrack {
 } SithPuppetAnimTrack; /* size 0x64 */
 
 /* Sector record (wp_ctx_ptr->sectors_10, 0x40 stride). */
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithSectorRec -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 typedef struct sSithSectorRec {
     u16 flags;         /* 0x00 */
     u16 surfBaseIdx;          /* 0x02 */
@@ -199,7 +196,6 @@ typedef struct sSithSectorRec {
 
 /* ---- SithThing, N64-calibrated (merged from 35 pad-bearing functions and
  *      all sith-named functions; anchors orient@0x40/pos@0x70 in 12+ funcs) ---- */
-/* Wave13 canonical promotion: SithPuppetChannelSlot */
 typedef struct SithPuppetChannelSlot {
     s32 count_s32;
     s32 track_id;
@@ -214,7 +210,6 @@ typedef struct sSithThingOrient {
     struct { f32 x; u32 bitsAt68[0]; f32 y; f32 z; } dvec; /* 0x24, bits @0x28 */
 } SithThingOrient; /* size 0x30, zero-size array views size-preserving */
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithThing -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithThing {
     union { u32 flags; s32 flags_s; } flagsU; /* 0x00 PC flags */
     u8 type;        /* 0x04 PC type (N64 byte; compare 9/10 observed) */
@@ -411,7 +406,6 @@ struct sSithAIClass {
 }; /* 0xA8 */
 
 /* View at SithThing+0x104 (sithAIMove_AISetLookPosEyeLevel SithThingFlags2Alias cast). */
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithActorCombatState -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 typedef struct sSithActorCombatState {
     union { u32 flags; struct { u16 f0_lo; u16 f2; } h; } flags_view; /* 0x00 */
     union { s32 flags_s32; struct { u8 b4; u8 b5; u8 b6; u8 b7; } b; } color_bytes_view; /* 0x04 */
@@ -431,11 +425,10 @@ typedef struct sSithActorCombatState {
 } SithActorCombatState; /* 0x3C */
 
 /* Embedded view at AIControl+0x2B8 (sithAIInstinct_FearGunshot Sub2B8). */
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithAiPerceptionState -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 typedef struct sSithAiPerceptionState {
     s32 eventMask;      /* 0x00 */
     u8 pad_4[0];      /* zero-size anchor, 0x04 (views below size-preserving) */
-    f32 bit_slot_idx_flt[0];    /* sight-range stamps @0x04 (ex SithLoActor view, Wave19-W2) */
+    f32 bit_slot_idx_flt[0];    /* sight-range stamps @0x04 */
     u8 pad_8[0x10];   /* 0x08 */
     rdVector3 key_record_table_cell_rd_vector3[0]; /* vec stamps @0x14 */
     u8 pad_2C[0x30];  /* 0x1C */
@@ -456,7 +449,6 @@ typedef struct sSithWpNorm {
  /* 0x0C */
 
 /* Floor-collision slot head (sithAnimate_FindAndEnterFloorSurface). */
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithFloorCollisionSlot -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 typedef struct sSithFloorCollisionSlot {
     u8 flags_u8;      /* 0x00 */
     u8 pad_1[0xF];  /* 0x01 */
@@ -492,7 +484,6 @@ typedef struct sSithModelInfo {
 
 
 /* Draw-hit record (PlayerActions_Activate HitRec). */
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithHitRec -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 typedef struct sSithHitRec {
     u8 flags;          /* 0x00 */
     u8 pad_1[0x3];     /* 0x01 */
@@ -517,7 +508,6 @@ typedef union sSithThingTypeFlags {
 } SithThingTypeFlags; /* 0x04 */
 
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithSoundAttachSlot -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 typedef struct sSithSoundAttachSlot {
     u16 flags;     /* 0x00 */
     u8 pad_2[0xA]; /* 0x02 */
@@ -532,7 +522,6 @@ typedef struct sSithSoundAttachSlot {
  /* 0x18 */
 
 /* Merged draw-hit record (snap DrawHit + SearchClimb DrawHit union). */
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithDrawHitMerged -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 typedef struct sSithDrawHitMerged {
     u8 flags;              /* 0x00 */
     u8 pad_1[0x3];         /* 0x01 */
@@ -547,7 +536,7 @@ typedef struct sSithDrawHitMerged {
 } SithDrawHitMerged; /* 0x34 */
 
 /* Quetz aim record V1 (StartQuetzStrike/Anim2 shared shape). */
-typedef struct sSithQuetzV1 {
+typedef struct sSithQuetzJointState {
     u8 pad_0[0xC];    /* 0x00 */
     f32 joint1_pitch;      /* 0x0C */
     f32 joint1_yaw;     /* 0x10 */
@@ -556,7 +545,7 @@ typedef struct sSithQuetzV1 {
     f32 joint2_yaw;     /* 0x1C */
     u8 pad_20[0x130]; /* 0x20 */
     f32 joint28_pitch;    /* 0x150 */
-} SithQuetzV1; /* 0x154 */
+} SithQuetzJointState; /* 0x154 */
 
 /* Quetz strike user block at S2+0x624 (StartQuetzStrike/Anim2 V0 merged;
  * +0x08 is void* in Strike, s32 in Anim2 - both only store 0). */
@@ -574,7 +563,6 @@ typedef struct sSithMtx34 {
 } SithMtx34; /* 0x30 */
 
 /* Player control block (player_ctrl PlayerCtrl; field names verbatim). */
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithPlayerControlBlock -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 typedef struct sSithPlayerControlBlock {
     u32 mode;            /* 0x00 */
     u32 pad_4;           /* 0x04 */
@@ -607,7 +595,7 @@ typedef struct sSithPlayerControlBlock {
     f32 yawSpeedMax;           /* 0xCC */
     f32 yawAccel;           /* 0xD0 */
     f32 prevTargetYaw;           /* 0xD4 */
-    rdVector3 lookVec; /* 0xD8 look-vec (ex pad_D8, Wave19-W2) */
+    rdVector3 lookVec; /* 0xD8 look-vec */
     f32 smoothedLookY;           /* 0xE4 */
     f32 focusDist;           /* 0xE8 */
     u8 pad_EC[0xC];      /* 0xEC */
@@ -653,7 +641,6 @@ typedef struct sSithCogColorFlagEntry {
  *      movePos@0x1B4 (Sub1F8/AiCtx/SithActorUpdateArg family), pGoalThing@0x22C,
  *      targetPos@0x240, field_250, homePos@0x260, savedMovePos@0x2A0.
  *      The 0x10..0x1B4 span holds the instinct-state array (PC-order). ---- */
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithAIControlBlock -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithAIControlBlock {
     u32 pOwner; /* HANDLE of SithThing* pOwner */    /* 0x00 */
     u32 ai_class_or_instinct_recs_ptr; /* HANDLE of SithAIClass* pClass */  /* 0x04 */
@@ -753,7 +740,6 @@ typedef struct sSithSectorLight {
     f32 maxRadius;   /* 0x20 */
 } SithSectorLight; /* 0x24 */
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithSector -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithSector {
     u32 flags;                     /* 0x00 */
     rdVector4 ambientLight;        /* 0x04 */
@@ -779,7 +765,6 @@ struct sSithSector {
     SithSectorLight light;         /* 0xAC */
 }; /* PC-order size 0xD0 */
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithSurfaceAdjoin -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithSurfaceAdjoin {
     u32 flags;                      /* 0x00 */
     u32 pAdjoinSector; /* HANDLE of SithSector* pAdjoinSector */      /* 0x04 */
@@ -790,7 +775,6 @@ struct sSithSurfaceAdjoin {
     f32 distance;                   /* 0x18 */
 }; /* 0x1C */
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithSurface -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithSurface {
     u32 renderTick;        /* 0x00 */
     u32 pSector; /* HANDLE of SithSector* pSector */   /* 0x04 */
@@ -812,7 +796,6 @@ typedef union sSithCogValue {
     rdVector3 vecValue;
 } SithCogValue; /* 0x0C */
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithCog -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithCog {
     u32 pScript; /* HANDLE of void* pScript */        /* 0x00 */
     u32 flags;            /* 0x04 */
@@ -834,7 +817,6 @@ struct sSithCog {
 }; /* PC-order head through returnValue (callstack/stack tail omitted: unaccessed in converted set) */
 
 /* ---- SithPuppetState (PC struct sSithPuppetState) ---- */
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithPuppetState -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 typedef struct sSithPuppetState {
     s32 armedMode;      /* 0x00 */
     s32 moveMode;       /* 0x04 */
@@ -848,7 +830,6 @@ typedef struct sSithPuppetState {
  *      N64 overlay accesses world sub-objects through small accessor structs
  *      (see offset_union_report.json); the array-head fields below are the
  *      PC-order translated forms used by converted-set world pointers. ---- */
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithWorld -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithWorld {
     char aCopyright[1216]; /* 0x000 PC head */
     char aName[64];        /* 0x4C0 */
@@ -875,9 +856,6 @@ struct sSithWorld {
 }; /* PC-order head; full PC tail in report (converted set does not embed this) */
 
 
-
-
-/* Wave13 canonical promotion: SithVehicleExhaustSlot */
 typedef struct SithVehicleExhaustSlot {
   u8 active;
   u8 pad01[3];
@@ -901,7 +879,6 @@ typedef struct SithVehicleExhaustSlot {
 
 } SithVehicleExhaustSlot;
 
-/* Wave13 canonical promotion: SithSoundEntry */
 typedef struct SithSoundEntry {
     u8 playFlags;
     u8 numEntries;
@@ -910,8 +887,6 @@ typedef struct SithSoundEntry {
 
 } SithSoundEntry;
 
-/* Wave13 canonical promotion: SithActorHitSlot */
-/* WAVE24-W1 HANDLE (design A): pointer fields of SithActorHitSlot -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 typedef struct SithActorHitSlot {
     u8 flags;
     u8 pad01[7];
@@ -919,18 +894,13 @@ typedef struct SithActorHitSlot {
 
 } SithActorHitSlot;
 
-/* Wave13 canonical promotion: SithCogWorldWpState */
 typedef struct SithCogWorldWpState {
 u8 pad0[0x10E];
     u16 wp08ca0_or_res_count_ptr_word;
 
 } SithCogWorldWpState;
 
-/* Wave13 canonical promotion: SithAIInstinctSlot18 */
 
-/* Wave13 canonical promotion: SithAIGateCtx19C */
-
-/* Wave13 canonical promotion: SithQuetzKeyRow */
 typedef struct SithQuetzKeyRow {
     f32 time;
     f32 angle1;
@@ -941,7 +911,6 @@ typedef struct SithQuetzKeyRow {
 
 } SithQuetzKeyRow;
 
-/* Wave13 canonical promotion: SithQuetzKeyTable */
 typedef struct SithQuetzKeyTable {
     s32 mode;
     f32 curTime;
@@ -951,21 +920,18 @@ typedef struct SithQuetzKeyTable {
 
 } SithQuetzKeyTable;
 
-/* Wave13 canonical promotion: SithQuetzAnimStateBlock */
 typedef struct SithQuetzAnimStateBlock {
     u8 pad0[0x624];
     SithQuetzKeyTable strike;
 
 } SithQuetzAnimStateBlock;
 
-/* Wave13 canonical promotion: SithAISenseTargetSlot */
 typedef struct SithAISenseTargetSlot {
 u8 pad0[0xA];
   u16 sith_ai_arg2_c12_word;
 
 } SithAISenseTargetSlot;
 
-/* Wave13 canonical promotion: SithAIMoveVelocityCfg */
 typedef struct SithAIMoveVelocityCfg {
 u32 flags;
     u8 pad4[0x14];
@@ -973,8 +939,7 @@ u32 flags;
 
 } SithAIMoveVelocityCfg;
 
-/* wave13_w4 promoted sith_ai_types.h:sSithAiRoamPosActor */
-typedef struct SithAisSithLoActor {
+typedef struct SithAiRoamPosActor {
 
 u8 pad0[0x24];
     s32 to_pos_s32;
@@ -987,9 +952,8 @@ u8 pad0[0x24];
     u8 pad60[0x10];
     rdVector3 to_pos_rd_vector3;
 
-} SithAisSithLoActor;
+} SithAiRoamPosActor;
 
-/* wave13_w4 promoted sith_ai_types.h:sSithAiInstinctRule */
 typedef struct sSithAiInstinctRule {
 
 u32 req_mode_mask_u32;
@@ -999,7 +963,6 @@ u32 req_mode_mask_u32;
 
 } sSithAiInstinctRule;
 
-/* wave13_w4 promoted sith_ai_types.h:sSithAiInstinctRuleTable */
 typedef struct sSithAiInstinctRuleTable {
 
 u8 pad0[0x30];
@@ -1007,7 +970,6 @@ u8 pad0[0x30];
 
 } sSithAiInstinctRuleTable;
 
-/* wave13_w4 promoted sith_ai_types.h:sSithAiModelSubEntry */
 typedef struct sSithAiModelSubEntry {
 
 u8 pad0[8];
@@ -1017,7 +979,6 @@ u8 pad0[8];
 
 } sSithAiModelSubEntry;
 
-/* wave13_w4 promoted sith_ai_types.h:sSithAiModelHeader */
 typedef struct sSithAiModelHeader {
 
 u32 num;
@@ -1026,7 +987,6 @@ u32 num;
 
 } sSithAiModelHeader;
 
-/* wave13_w4 promoted sith_ai_types.h:sSithAiQuetzStrikeRow */
 typedef struct sSithAiQuetzStrikeRow {
 
 f32 p_strike_flt;
@@ -1038,7 +998,6 @@ f32 p_strike_flt;
 
 } sSithAiQuetzStrikeRow;
 
-/* wave13_w4 promoted sith_ai_types.h:sSithAiQuetzStrikeTable */
 typedef struct sSithAiQuetzStrikeTable {
 
 s32 mode;
@@ -1049,21 +1008,7 @@ s32 mode;
 
 } sSithAiQuetzStrikeTable;
 
-/* wave13_w4 promoted sith_ai_types.h:sSithLoSubF8_SithAIMoveUpdateQuetzStrike */
 
-/* wave13_w4 promoted sith_ai_types.h:sSithLoObj94E0 */
-
-/* wave13_w4 promoted sith_ai_types.h:sSithLoPhysState */
-
-/* wave13_w4 promoted sith_ai_types.h:sSithLoPosEnt */
-
-/* wave13_w4 promoted sith_ai_types.h:sSithLoSub104 */
-
-/* wave13_w4 promoted sith_ai_types.h:sSithLoSub42F424 */
-
-/* wave13_w4 promoted sith_ai_types.h:sSithLoSub70 */
-
-/* wave13_w4 promoted sith_ai_types.h:sSithAiPushState */
 typedef struct sSithAiPushState {
 
 u8 pad0[0x61D];
@@ -1073,7 +1018,6 @@ u8 pad0[0x61D];
 
 } sSithAiPushState;
 
-/* wave13_w4 promoted sith_ai_types.h:sSithAiDangerTarget */
 typedef struct sSithAiDangerTarget {
 
 u32 flags;
@@ -1083,9 +1027,7 @@ u32 flags;
 
 } sSithAiDangerTarget;
 
-/* wave13_w4 promoted sith_ai_types.h:sSithLoTargetEnt */
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithLoTargetEnt -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
-typedef struct sSithLoTargetEnt {
+typedef struct SithTargetEnt {
 
 u32 flags;
     u8 type;
@@ -1096,9 +1038,8 @@ u32 flags;
     u8 pad7C[0x88];
     u32 flags2;
 
-} sSithLoTargetEnt;
+} SithTargetEnt;
 
-/* wave13_w4 promoted sith_world_types.h:SithFloorThrustSurface */
 typedef struct SithFloorThrustSurface {
 
     u16 flags_u16;
@@ -1109,7 +1050,6 @@ typedef struct SithFloorThrustSurface {
 
 } SithFloorThrustSurface;
 
-/* wave13_w4 promoted sith_world_types.h:SithClimbMountSlotSub */
 typedef struct SithClimbMountSlotSub {
 
     u8 pad0[4];
@@ -1117,9 +1057,7 @@ typedef struct SithClimbMountSlotSub {
 
 } SithClimbMountSlotSub;
 
-/* wave13_w4 promoted sith_world_types.h:Ovl77Sub */
 
-/* wave13_w4 promoted sith_world_types.h:sSithClimbActor */
 typedef struct sSithClimbActor {
 
     s32 flags;
@@ -1139,7 +1077,6 @@ typedef struct sSithClimbActor {
 
 } sSithClimbActor;
 
-/* wave13_w4 promoted sith_world_types.h:sAnimTrack */
 typedef struct sAnimTrack {
 
   u32 flags;
@@ -1151,7 +1088,6 @@ typedef struct sAnimTrack {
 
 } sAnimTrack;
 
-/* wave13_w4 promoted sith_world_types.h:sSithSectorPropHeader */
 typedef struct sSithSectorPropHeader {
 
     u8 pad0[0x14];
@@ -1159,7 +1095,6 @@ typedef struct sSithSectorPropHeader {
 
 } sSithSectorPropHeader;
 
-/* wave13_w4 promoted sith_world_types.h:sCornerRec */
 typedef struct sCornerRec {
 
     s32 flag;
@@ -1172,7 +1107,6 @@ typedef struct sCornerRec {
 
 } sCornerRec;
 
-/* wave13_w4 promoted sith_world_types.h:sSithClimbShimmyState */
 typedef struct sSithClimbShimmyState {
 
   u8 pad0[0x4];
@@ -1180,8 +1114,6 @@ typedef struct sSithClimbShimmyState {
 
 } sSithClimbShimmyState;
 
-/* wave13_w4 promoted sith_world_types.h:sSithClimbChainItem */
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithClimbChainItem -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 typedef struct sSithClimbChainItem {
 
   u32 flags;
@@ -1192,7 +1124,6 @@ typedef struct sSithClimbChainItem {
 } sSithClimbChainItem;
 
 
-/* wave13_w4 promoted sith_world_types.h:sMultiSub */
 typedef struct sMultiSub {
 
     u8 pad00[0x04];
@@ -1200,7 +1131,6 @@ typedef struct sMultiSub {
 
 } sMultiSub;
 
-/* wave13_w4 promoted sith_world_types.h:sSithPuppetActivateSlot */
 typedef struct sSithPuppetActivateSlot {
 
     s32 flags;
@@ -1208,7 +1138,6 @@ typedef struct sSithPuppetActivateSlot {
 
 } sSithPuppetActivateSlot;
 
-/* wave13_w4 promoted sith_world_types.h:sSithPuppetCommitSlotA */
 typedef struct sSithPuppetCommitSlotA {
 
     s32 flags;
@@ -1218,7 +1147,6 @@ typedef struct sSithPuppetCommitSlotA {
 
 } sSithPuppetCommitSlotA;
 
-/* wave13_w4 promoted sith_world_types.h:sSithPuppetCommitSlotB */
 typedef struct sSithPuppetCommitSlotB {
 
     s32 flags;
@@ -1230,10 +1158,7 @@ typedef struct sSithPuppetCommitSlotB {
 
 } sSithPuppetCommitSlotB;
 
-/* wave13_w4 promoted sith_world_types.h:sSub04 */
 
-
-/* wave13_w4 promoted sith_world_types.h:sSithThingInterpVec */
 typedef struct sSithThingInterpVec {
 
   u8 pad0[0xC];
@@ -1243,7 +1168,6 @@ typedef struct sSithThingInterpVec {
 
 } sSithThingInterpVec;
 
-/* wave13_w4 promoted sith_world_types.h:sSithPuppetEventItem */
 typedef struct sSithPuppetEventItem {
 
     s32 entry_flags_s32;
@@ -1251,7 +1175,6 @@ typedef struct sSithPuppetEventItem {
 
 } sSithPuppetEventItem;
 
-/* wave13_w4 promoted sith_world_types.h:sSithSectorLightItem */
 typedef struct sSithSectorLightItem {
 
     u8 pad0[0xC];
@@ -1260,7 +1183,6 @@ typedef struct sSithSectorLightItem {
 
 } sSithSectorLightItem;
 
-/* wave13_w4 promoted sith_world_types.h:sSithJeepWheelCoeff */
 typedef struct sSithJeepWheelCoeff {
 
   f32 contactBias;
@@ -1268,12 +1190,7 @@ typedef struct sSithJeepWheelCoeff {
 
 } sSithJeepWheelCoeff;
 
-/* wave13_w4 promoted sith_ai_types.h:sSithLoLink1F8 */
 
-/* wave13_w4 promoted sith_ai_types.h:sSithLoSub4_SithAIInstinctCircleStrafe */
-
-/* wave13_w4 promoted sith_ai_types.h:sSithAiModelTargetEntry */
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithAiModelTargetEntry -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 typedef struct sSithAiModelTargetEntry {
 
 u32 flags_u32;
@@ -1299,10 +1216,7 @@ u32 flags_u32;
 
 } sSithAiModelTargetEntry;
 
-/* wave13_w4 promoted sith_world_types.h:sSub88_ThingSlotCreateFromTemplate_2 */
 
-/* wave13_w4 promoted sith_world_types.h:sPropInst */
-/* WAVE24-W1 HANDLE (design A): pointer fields of sPropInst -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 typedef struct sPropInst {
 
     u32 mat; /* HANDLE of void* mat */
@@ -1312,9 +1226,6 @@ typedef struct sPropInst {
 } sPropInst;
 
 
-/* wave13_w4 canon-revert promote ('sith_ai_types.h', 'sSithLoCurActorInner') (SithPuppetSubSlot lacked f7) */
-
-/* wave13_w4 promoted sith_ai_types.h:sSithCogTargetViewAlias */
 typedef struct sSithCogTargetView sSithCogTargetView;
 struct sSithCogTargetView {
 
@@ -1325,8 +1236,6 @@ u8 pad0[0x8];
 
 typedef struct SithFxAttachInfo SithFxAttachInfo;
 typedef struct SithFxAttachOwner SithFxAttachOwner;
-/* wave13_w4 promoted sith_world_types.h:SithFxAttachInfo */
-/* WAVE24-W1 HANDLE (design A): pointer fields of SithFxAttachInfo -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct SithFxAttachInfo {
 
     u32 flags_u32;
@@ -1338,7 +1247,6 @@ struct SithFxAttachInfo {
 
 };
 
-/* wave13_w4 promoted sith_world_types.h:SithFxAttachOwner */
 struct SithFxAttachOwner {
 
     u8 pad0[4];
@@ -1474,6 +1382,56 @@ typedef enum eSithCogStatus {
     SITHCOG_STATUS_WAITING_AI_HEAD_TRACK                = 0xB,
     SITHCOG_STATUS_WAITING_PLAYER_TO_STOP               = 0xC
 } SithCogStatus;
+
+typedef enum eSithCogMessage {
+    SITHCOG_MSG_ACTIVATE     = 1,
+    SITHCOG_MSG_REMOVED      = 2,
+    SITHCOG_MSG_STARTUP      = 3,
+    SITHCOG_MSG_TIMER        = 4,
+    SITHCOG_MSG_BLOCKED      = 5,
+    SITHCOG_MSG_ENTERED      = 6,
+    SITHCOG_MSG_EXITED       = 7,
+    SITHCOG_MSG_CROSSED      = 8,
+    SITHCOG_MSG_SIGHTED      = 9,
+    SITHCOG_MSG_DAMAGED      = 10,
+    SITHCOG_MSG_ARRIVED      = 11,
+    SITHCOG_MSG_KILLED       = 12,
+    SITHCOG_MSG_PULSE        = 13,
+    SITHCOG_MSG_TOUCHED      = 14,
+    SITHCOG_MSG_CREATED      = 15,
+    SITHCOG_MSG_LOADING      = 16,
+    SITHCOG_MSG_SELECTED     = 17,
+    SITHCOG_MSG_DESELECTED   = 18,
+    SITHCOG_MSG_AIM          = 19,
+    SITHCOG_MSG_CHANGED      = 20,
+    SITHCOG_MSG_DEACTIVATED  = 21,
+    SITHCOG_MSG_SHUTDOWN     = 22,
+    SITHCOG_MSG_RESPAWN      = 23,
+    SITHCOG_MSG_AIEVENT      = 24,
+    SITHCOG_MSG_CALLBACK     = 25,
+    SITHCOG_MSG_TAKEN        = 26,
+    SITHCOG_MSG_USER0        = 27,
+    SITHCOG_MSG_USER1        = 28,
+    SITHCOG_MSG_USER2        = 29,
+    SITHCOG_MSG_USER3        = 30,
+    SITHCOG_MSG_USER4        = 31,
+    SITHCOG_MSG_USER5        = 32,
+    SITHCOG_MSG_USER6        = 33,
+    SITHCOG_MSG_USER7        = 34,
+    SITHCOG_MSG_NEWPLAYER    = 35,
+    SITHCOG_MSG_FIRE         = 36,
+    SITHCOG_MSG_JOIN         = 37,
+    SITHCOG_MSG_LEAVE        = 38,
+    SITHCOG_MSG_SPLASH       = 39,
+    SITHCOG_MSG_TRIGGER      = 40,
+    SITHCOG_MSG_STATECHANGE  = 41,
+    SITHCOG_MSG_MISSED       = 42,
+    SITHCOG_MSG_BOARDED      = 43,
+    SITHCOG_MSG_UNBOARDED    = 44,
+    SITHCOG_MSG_ARRIVEDWPNT  = 45,
+    SITHCOG_MSG_INITIALIZED  = 46,
+    SITHCOG_MSG_UPDATEWPNTS  = 47
+} SithCogMessage;
 
 typedef enum eSithDamageType {
     SITH_DAMAGE_IMPACT      = 0x1,

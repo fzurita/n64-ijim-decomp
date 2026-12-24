@@ -108,7 +108,7 @@ void eeprom_save_boot_init(void)
   {
     g_engine_game_state.pak_write_latch = 1;
   }
-  if (((g_eeprom_async_wait_flag != 0) || (eeprom_save_buffer_load() == 0)) || ((((Rs3dLoPadCtl *)padctl_ptr)->padctl_ptr_byte) != 0x37))
+  if (((g_eeprom_async_wait_flag != 0) || (eeprom_save_buffer_load() == 0)) || ((((Rs3dPadCtl *)padctl_ptr)->padctl_ptr_byte) != 0x37))
   {
     eeprom_save_buffer_clear();
  do { g_eeprom_async_wait_flag = 0; } while (0);
@@ -163,7 +163,7 @@ void save_slot_new_game_init(u8 resetByteArgCls, s32 nameWalkCtxArg)
 
 void save_slot_load(u8 padIdxByte)
 {
-  Rs3dLoPadEnt *e = (Rs3dLoPadEnt *) ((u8 *)padctl_ptr + (padIdxByte * 0x4E));
+  Rs3dPadEnt *e = (Rs3dPadEnt *) ((u8 *)padctl_ptr + (padIdxByte * 0x4E));
   u32 m = e->level_health_hi;
   m >>= 3;
   mode_cell_ptr = m;
@@ -188,10 +188,10 @@ void save_slot_load(u8 padIdxByte)
   c_memcpy(g_engine_game_state.bitfield10, e->pak_bitmap, 0x16);
   save_slot_cfg_blob_select(padIdxByte);
   packed_three_char_code_decode(e, g_engine_game_state.name_code);
-  if ((((Rs3dLoPadCtl *)padctl_ptr)->slot_flags & 3) != padIdxByte)
+  if ((((Rs3dPadCtl *)padctl_ptr)->slot_flags & 3) != padIdxByte)
   {
-    ((Rs3dLoPadCtl *)padctl_ptr)->slot_flags &= 0xFC;
-    ((Rs3dLoPadCtl *)padctl_ptr)->slot_flags |= padIdxByte;
+    ((Rs3dPadCtl *)padctl_ptr)->slot_flags &= 0xFC;
+    ((Rs3dPadCtl *)padctl_ptr)->slot_flags |= padIdxByte;
     eeprom_save_buffer_flush(0);
   }
 }
@@ -200,7 +200,7 @@ void save_slot_load(u8 padIdxByte)
 
 void save_slot_write(u8 padSlotIdx)
 {
-  Rs3dLoPakPkt pkt;
+  Rs3dPakPkt pkt;
   
   u8 *slot;
   u32 m;
@@ -250,13 +250,13 @@ void save_slot_write(u8 padSlotIdx)
 void eeprom_settings_sync_save(void) {
     u8 buf[0x40];
     u32 v = gain_bytes_word_pack();
-    Rs3dLoPadCtl *pad = (Rs3dLoPadCtl *)padctl_ptr;
+    Rs3dPadCtl *pad = (Rs3dPadCtl *)padctl_ptr;
 
     if (v != (pad->word_unpack_u8 | (pad->count_u8 << 8)) || g_engine_game_state.opt_flags.w != pad->flags_u8) {
         pad->count_u8 = v >> 8;
         pad->word_unpack_u8 = v;
-        ((Rs3dLoPadCtl *)padctl_ptr)->flags_u8 = ((struct Rs3dLoPadStatePollBytes *)&g_engine_game_state)->fld_7 & 0x3F;
-        ((Rs3dLoPadCtl *)padctl_ptr)->padctl_ptr_byte = 0x37;
+        ((Rs3dPadCtl *)padctl_ptr)->flags_u8 = ((struct Rs3dPadStatePollBytes *)&g_engine_game_state)->fld_7 & 0x3F;
+        ((Rs3dPadCtl *)padctl_ptr)->padctl_ptr_byte = 0x37;
         if (attract_movie_task_handle == 0) {
             if (pak_workbuf_write_gated_dispatch(1, 0, 0, (s32)buf, (s32)padctl_ptr, 0xF0) & 0xFF) {
                 g_engine_game_state.pak_write_latch = 1;
@@ -275,10 +275,10 @@ void eeprom_logo_seen_flag_set(void) {
     u8 save_buf[64];
     u8 padCtlFlagsByteEA;
 
-    padCtlFlagsByteEA = (((Rs3dLoPadCtl *)padctl_ptr)->slot_flags);
+    padCtlFlagsByteEA = (((Rs3dPadCtl *)padctl_ptr)->slot_flags);
     if (!((padCtlFlagsByteEA >> 6) & 1)) {
-        (((Rs3dLoPadCtl *)padctl_ptr)->slot_flags) = (u8) (padCtlFlagsByteEA | 0x40);
-        ((Rs3dLoPadCtl *)padctl_ptr)->padctl_ptr_byte = 0x37;
+        (((Rs3dPadCtl *)padctl_ptr)->slot_flags) = (u8) (padCtlFlagsByteEA | 0x40);
+        ((Rs3dPadCtl *)padctl_ptr)->padctl_ptr_byte = 0x37;
         if (pak_workbuf_write_gated_dispatch(1, 0, 0, save_buf, padctl_ptr, 0xF0) & 0xFF) {
             g_eeprom_write_ok_flag = 1;
         }
@@ -293,11 +293,11 @@ void eeprom_max_level_unlock_save(u32 assetPairIndexArg) {
     u8 save_buf[64];
     u8 padCtlByteEC;
 
-    padCtlByteEC = (F5_PTR(Rs3dLoPadCtl, padctl_ptr)->asset_pair_idx);
+    padCtlByteEC = (F5_PTR(Rs3dPadCtl, padctl_ptr)->asset_pair_idx);
     if (assetPairIndexArg >= (u32) (padCtlByteEC & 0x1F)) {
-        (F5_PTR(Rs3dLoPadCtl, padctl_ptr)->asset_pair_idx) = (u8) (padCtlByteEC & 0xE0);
-        (F5_PTR(Rs3dLoPadCtl, padctl_ptr)->asset_pair_idx) = (u8) ((F5_PTR(Rs3dLoPadCtl, padctl_ptr)->asset_pair_idx) | (assetPairIndexArg + 1));
-        (F5_PTR(Rs3dLoPadCtl, padctl_ptr)->padctl_ptr_byte) = 0x37;
+        (F5_PTR(Rs3dPadCtl, padctl_ptr)->asset_pair_idx) = (u8) (padCtlByteEC & 0xE0);
+        (F5_PTR(Rs3dPadCtl, padctl_ptr)->asset_pair_idx) = (u8) ((F5_PTR(Rs3dPadCtl, padctl_ptr)->asset_pair_idx) | (assetPairIndexArg + 1));
+        (F5_PTR(Rs3dPadCtl, padctl_ptr)->padctl_ptr_byte) = 0x37;
         if (pak_workbuf_write_gated_dispatch(1, 0, 0, save_buf, padctl_ptr, 0xF0) & 0xFF) {
             g_eeprom_write_ok_flag = 1;
         }
@@ -426,7 +426,7 @@ u32 save_slot_occupied_mask_get(void)
   int padctl_byte_ea_masked;
   padctl_ptr++;
   padctl_ptr--;
-  padctl_byte_ea_masked = (((Rs3dLoPadCtl *)padctl_ptr)->slot_flags) & 0x1C;
+  padctl_byte_ea_masked = (((Rs3dPadCtl *)padctl_ptr)->slot_flags) & 0x1C;
   return ((u32) padctl_byte_ea_masked) >> 2;
 }
 
@@ -434,14 +434,14 @@ u32 save_slot_occupied_mask_get(void)
 
 u8 save_active_slot_idx_get(void)
 {
-  return ((Rs3dLoPadCtl *)padctl_ptr)->slot_flags & 3;
+  return ((Rs3dPadCtl *)padctl_ptr)->slot_flags & 3;
 }
 
 /* --- member 14: eeprom_settings_restore --- */
 
 void eeprom_settings_restore(void) {
-    gain_bytes_word_unpack((((Rs3dLoPadCtl *)padctl_ptr)->word_unpack_u8) | ((((Rs3dLoPadCtl *)padctl_ptr)->count_u8) << 8));
-    g_game_options_flags = (((Rs3dLoPadCtl *)padctl_ptr)->flags_u8) & 0x3F;
+    gain_bytes_word_unpack((((Rs3dPadCtl *)padctl_ptr)->word_unpack_u8) | ((((Rs3dPadCtl *)padctl_ptr)->count_u8) << 8));
+    g_game_options_flags = (((Rs3dPadCtl *)padctl_ptr)->flags_u8) & 0x3F;
 }
 /* --- member 15: eeprom_save_buffer_clear --- */
 
@@ -458,14 +458,14 @@ void eeprom_save_buffer_clear(void)
 
 u8 logo_exit_flag_read(void)
 {
-  return (((Rs3dLoPadCtl *)padctl_ptr)->slot_flags >> 6) & 1;
+  return (((Rs3dPadCtl *)padctl_ptr)->slot_flags >> 6) & 1;
 }
 
 /* --- member 17: eeprom_level_is_unlocked --- */
 
 s32 eeprom_level_is_unlocked(u32 query_value)
 {
-  return query_value < (((Rs3dLoPadCtl *)padctl_ptr)->asset_pair_idx & 0x1f);
+  return query_value < (((Rs3dPadCtl *)padctl_ptr)->asset_pair_idx & 0x1f);
 }
 
 /* --- member 18: save_slot_ptr_if_occupied --- */
@@ -473,7 +473,7 @@ s32 eeprom_level_is_unlocked(u32 query_value)
 
 u32 save_slot_ptr_if_occupied(s32 padIdxWord) {
     s32 maskedPadIdxWord = padIdxWord & 0xFF;
-    if (!(((((Rs3dLoPadCtl *)padctl_ptr)->slot_flags) >> (maskedPadIdxWord + 2)) & 1)) {
+    if (!(((((Rs3dPadCtl *)padctl_ptr)->slot_flags) >> (maskedPadIdxWord + 2)) & 1)) {
         return 0;
     }
     return padctl_ptr + (maskedPadIdxWord * 0x4E);
@@ -491,9 +491,9 @@ void save_slot_commit_and_flush(s32 srcPadStatePtr, u8 padSlotIndexByte)
   {
     c_memcpy(padSlotDestPtr, srcPadStatePtr, 0x4E);
   }
-  (F5_PTR(Rs3dLoPadCtl, padctl_ptr)->slot_flags) = (u8) (((F5_PTR(Rs3dLoPadCtl, padctl_ptr)->slot_flags)) | (1 << (padSlotIndex + 2)));
-  (F5_PTR(Rs3dLoPadCtl, padctl_ptr)->slot_flags) = (u8) (((F5_PTR(Rs3dLoPadCtl, padctl_ptr)->slot_flags)) & 0xFC);
-  (F5_PTR(Rs3dLoPadCtl, padctl_ptr)->slot_flags) = (u8) ((padSlotIndexByte & 0xFF) | ((F5_PTR(Rs3dLoPadCtl, padctl_ptr)->slot_flags)));
+  (F5_PTR(Rs3dPadCtl, padctl_ptr)->slot_flags) = (u8) (((F5_PTR(Rs3dPadCtl, padctl_ptr)->slot_flags)) | (1 << (padSlotIndex + 2)));
+  (F5_PTR(Rs3dPadCtl, padctl_ptr)->slot_flags) = (u8) (((F5_PTR(Rs3dPadCtl, padctl_ptr)->slot_flags)) & 0xFC);
+  (F5_PTR(Rs3dPadCtl, padctl_ptr)->slot_flags) = (u8) ((padSlotIndexByte & 0xFF) | ((F5_PTR(Rs3dPadCtl, padctl_ptr)->slot_flags)));
   eeprom_save_buffer_flush(0U);
 }
 
@@ -504,15 +504,14 @@ void save_slot_erase(u8 padSlotIndexValue) {
 
     maskedPadSlotIndex = padSlotIndexValue & 0xFF;
     mem_zero_dcache(padctl_ptr + (maskedPadSlotIndex * 0x4E), 0x4E);
-    (((Rs3dLoPadCtl *)padctl_ptr)->slot_flags) = (u8) ((((Rs3dLoPadCtl *)padctl_ptr)->slot_flags) & ~(1 << (maskedPadSlotIndex + 2)));
+    (((Rs3dPadCtl *)padctl_ptr)->slot_flags) = (u8) ((((Rs3dPadCtl *)padctl_ptr)->slot_flags) & ~(1 << (maskedPadSlotIndex + 2)));
     eeprom_save_buffer_flush(0U);
 }
 
 /* --- member 21: save_slot_unlocked_level_calc --- */
-/* match_v100: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
-u8 save_slot_unlocked_level_calc(Rs3dLoObjMaskCtx *ctx)
+u8 save_slot_unlocked_level_calc(SaveSlotUnlockMask *ctx)
 {
   u32 total = 0;
   u32 i;

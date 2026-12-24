@@ -85,7 +85,6 @@ void sithCogFunctionSector_ClearSectorFlags(s32 unusedSender, s32 flagBitsWord, 
 }
 
 /* --- member 3: sithCogFunctionSector_SetSectorThrust --- */
-/* matched_v109: prof=gcc295_w32_o2_r4k_asn64 size=204/204 exact=204/204 dw=0 equal_raw=True ro_eq=True */
 
 
 void sithCogFunctionSector_SetSectorThrust(s32 unusedArg0, f32 velScaleFloat, F5Vec3f *srcVecPtr, SithSectorRec *outVelObjPtr) {
@@ -183,12 +182,12 @@ F5Vec3f *sithCogFunctionSector_GetSectorThrust(s32 unusedArg0, SithSectorRec *se
 /* --- member 9: sithCogFunctionSector_SetSectorSurfflags --- */
 
 void sithCogFunctionSector_SetSectorSurfflags(s32 unusedArg0, s32 sectorFlagsMaskWord, SithSectorRec *sector) {
-    WorldRec8 *pEntry;
+    WorldSurfaceRec *pEntry;
     u32 entryIdx;
 
     if ((sector != NULL) & (sectorFlagsMaskWord != 0)) {
         entryIdx = 0;
-        pEntry = &F5_PTR(WorldRec8, ((WorldCtx *)world_ptr)->head_base)[sector->surfBaseIdx];
+        pEntry = &F5_PTR(WorldSurfaceRec, ((WorldCtx *)world_ptr)->head_base)[sector->surfBaseIdx];
         if (sector->numSurfs != 0) {
             do {
                 pEntry->flags |= sectorFlagsMaskWord;
@@ -202,12 +201,12 @@ void sithCogFunctionSector_SetSectorSurfflags(s32 unusedArg0, s32 sectorFlagsMas
 /* --- member 10: sithCogFunctionSector_ClearSectorSurfflags --- */
 
 void sithCogFunctionSector_ClearSectorSurfflags(s32 unusedArg0, s32 sectorFlagsMaskWord, SithSectorRec *sector) {
-    WorldRec8 *pEntry;
+    WorldSurfaceRec *pEntry;
     u32 entryIdx;
 
     if ((sector != NULL) & (sectorFlagsMaskWord != 0)) {
         entryIdx = 0;
-        pEntry = &F5_PTR(WorldRec8, ((WorldCtx *)world_ptr)->head_base)[sector->surfBaseIdx];
+        pEntry = &F5_PTR(WorldSurfaceRec, ((WorldCtx *)world_ptr)->head_base)[sector->surfBaseIdx];
         if (sector->numSurfs != 0) {
             do {
                 pEntry->flags &= ~sectorFlagsMaskWord;

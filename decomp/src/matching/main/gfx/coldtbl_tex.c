@@ -2120,7 +2120,6 @@ void obj_texture_instance_coldtbl_register(TexRegisterRenderNode *obj) {
 }
 
 /* --- member 10: texture_upload_mip_levels_swizzled --- */
-/* wave76b: dist=99.67% dw=17 exact=3224/3288B | gcc295_fpfix_o2_r4k_cop1_gas0 | rodata=0x40045058:24 */
 
 u8 *texture_upload_mip_levels_swizzled(u8 *dst, u32 flags, u32 w, u32 h, u32 levels, F5Ptr32 *src_ptrs, u8 *pal_key) {
     u32 lv;

@@ -26,9 +26,9 @@ extern s32 drive_ring_active_slot;
 extern s32 g_level_coll_res_name;
 extern int drive_ring_post_close();
 
-void mesh_vertex_slot_alloc(Rs3dLoMeshHdr *hdr, F5_PTR_CELL(void) *out_verts, F5_PTR_CELL(void) *out_extra)
+void mesh_vertex_slot_alloc(Rs3dMeshHdr *hdr, F5_PTR_CELL(void) *out_verts, F5_PTR_CELL(void) *out_extra)
 {
-  Rs3dLoMeshCache *cache = F5_PTR(Rs3dLoMeshCache, ((WorldCtx *)world_ptr)->mesh_ctx);
+  Rs3dMeshCache *cache = F5_PTR(Rs3dMeshCache, ((WorldCtx *)world_ptr)->mesh_ctx);
   u32 id = hdr->rom_hi >> 7;
   u8 slot;
   u32 rom_addr;
@@ -131,8 +131,8 @@ void mesh_vertex_slot_alloc(Rs3dLoMeshHdr *hdr, F5_PTR_CELL(void) *out_verts, F5
   {
     while ((*src) == 0xFFFF)
     {
-      Rs3dLoSubMesh *base_sm = ((Rs3dLoMeshImage *)hdr)->submeshes;
-      Rs3dLoSubMesh *sm = &base_sm[sub_idx];
+      Rs3dSubMesh *base_sm = ((Rs3dMeshImage *)hdr)->submeshes;
+      Rs3dSubMesh *sm = &base_sm[sub_idx];
       s32 off;
       sm->flags_u16 = (sm->flags_u16 & 0x3F) | (strip_cnt << 6);
       if (strip_cnt != 0)

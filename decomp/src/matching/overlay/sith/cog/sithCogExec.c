@@ -2,6 +2,7 @@
    union 0x4104a950..0x4104aa28 (216 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
 #include "f5_ovl_types.h"
 #include "types.h"
+#include "sith_types.h"
 
 /* --- member 0 (head): sithCogExec_Execute --- */
 
@@ -31,7 +32,7 @@ typedef struct SithCogMsgPayload {
 
 void sithCogExec_ExecuteMessage(void *cogRecordPtr, s32 unusedArg1, SithCogMsgPayload *msgPayloadPtr) {
     if ((((SithCogMsgNode *)cogRecordPtr)->active_state) != 0) {
-        if ((cogRecordPtr != g_sithCog_pUiControlCog) || ((u8) (((SithCogMsgNode *)cogRecordPtr)->msg_queue_depth) < 4U) || (msgPayloadPtr->hdr.code_u16 != 6)) {
+        if ((cogRecordPtr != g_sithCog_pUiControlCog) || ((u8) (((SithCogMsgNode *)cogRecordPtr)->msg_queue_depth) < 4U) || (msgPayloadPtr->hdr.code_u16 != SITHCOG_MSG_ENTERED)) {
             if ((((SithCogMsgNode *)cogRecordPtr)->active_state) == 1) {
                 ((SithCogMsgNode *)cogRecordPtr)->active_state = 3U;
             }

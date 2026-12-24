@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osViGetCurrentField (legacy: osViGetCurrentField) @ 0x40042430 (20 B, profile=ido53_o2_mul) */
+/* MATCHING TIER-1 C FUNCTION: osViGetCurrentField @ 0x40042430 (20 B, profile=ido53_o2_mul) */
 /* libultra: src/io/vigetfield.c (osViGetCurrentField) */
 typedef unsigned char u8;
 typedef signed char s8;

@@ -36,9 +36,9 @@ extern void engine_task_start(void *);
 
 extern u32 world_ptr;
 extern u32 ctx_queue_slot_ptr;
-extern Rs3dLoKeyPair g_audio_seq_group_map[];
+extern Rs3dKeyPair g_audio_seq_group_map[];
 extern char g_audio_seq_path_fmt;
-extern Rs3dLoQueueMsg *blocking_acquire_wrapper(void *);
+extern Rs3dQueueMsg *blocking_acquire_wrapper(void *);
 extern void heap_free(void *);
 extern s32 sprintf(char *, const char *, ...);
 extern void audio_seq_group_push();
@@ -61,9 +61,9 @@ extern s32 sndSeqStop();
 extern s32 osSendMesg();
 extern void sndPopGroup(void);
 
-Rs3dLoAttractCtx *audio_music_ctx_init(void)
+Rs3dAttractCtx *audio_music_ctx_init(void)
 {
-  Rs3dLoAttractCtx *ctx = heap_alloc(0x4B4, 0);
+  Rs3dAttractCtx *ctx = heap_alloc(0x4B4, 0);
   s32 handle;
   mem_zero_dcache(ctx, 0x4B4);
   mem_fill_byte_fast(ctx->byte_fast_u8, 0xFF, 0x22C);
@@ -112,8 +112,8 @@ Rs3dLoAttractCtx *audio_music_ctx_init(void)
 
 void audio_seq_stream_worker(void) {
     char name_buf[0x40];
-    Rs3dLoSubCfg cfg;
-    Rs3dLoQueueCtx *qctx;
+    AudioSeqFadeCfg cfg;
+    Rs3dQueueCtx *qctx;
 
     mem_zero_dcache(&cfg, 0x20);
     cfg.flags = 4;
@@ -121,10 +121,10 @@ void audio_seq_stream_worker(void) {
     if (world_ptr != 0) {
         qctx = F5_PTR(void, ((WorldCtx *)world_ptr)->queue_ctx);
     } else {
-        qctx = (Rs3dLoQueueCtx *)ctx_queue_slot_ptr;
+        qctx = (Rs3dQueueCtx *)ctx_queue_slot_ptr;
     }
     while (1) {
-        Rs3dLoQueueMsg *msg = blocking_acquire_wrapper(F5_PTR(void, qctx->msgq));
+        Rs3dQueueMsg *msg = blocking_acquire_wrapper(F5_PTR(void, qctx->msgq));
         s32 key = msg->key;
         u8 extra = msg->extra;
         u8 *flag_ptr = F5_PTR(u8, msg->flag_ptr);
@@ -249,7 +249,7 @@ void audio_seq_async_play_post(s32 block_key_u16_p1, s32 block_flag_u8_p2, u32 b
 /* --- member 8: audio_seq_play --- */
 
 
-void audio_seq_play(Rs3dLoKmCtx *ctx, s32 key, s32 ch) {
+void audio_seq_play(AudioSeqTableCtx *ctx, s32 key, s32 ch) {
     s32 found = -1;
     s32 i;
     u32 res;
@@ -273,7 +273,7 @@ void audio_seq_stop(AudioMusicCtx *ctx, s32 slotIndex) {
 /* --- member 10: audio_seq_fade_volume --- */
 
 
-void audio_seq_fade_volume(Rs3dLoChanCtx *ctx, s32 idx, s32 ch, f32 sec) {
+void audio_seq_fade_volume(Rs3dChanCtx *ctx, s32 idx, s32 ch, f32 sec) {
     u8 ch_byte = (u8)ch;
     u16 ms = (u16)(u32)(sec * 1000.0f);
     sndSeqVolume(ch_byte, ms, ctx->entries[idx], ch == 0);
@@ -281,7 +281,7 @@ void audio_seq_fade_volume(Rs3dLoChanCtx *ctx, s32 idx, s32 ch, f32 sec) {
 
 /* --- member 11: audio_seq_group_push --- */
 
-void audio_seq_group_push(Rs3dLoCap1Ctx *ctx, s32 key) {
+void audio_seq_group_push(AudioSeqGroupCtx *ctx, s32 key) {
     s32 found;
     s32 i;
 
@@ -302,7 +302,7 @@ void audio_seq_group_push(Rs3dLoCap1Ctx *ctx, s32 key) {
 /* --- member 12: audio_seq_group_pop --- */
 
 
-void audio_seq_group_pop(Rs3dLoCtxKeySlotTable *ctx, s32 key) {
+void audio_seq_group_pop(Rs3dCtxKeySlotTable *ctx, s32 key) {
     s32 top_idx;
 
     osRecvMesg(F5_PTR(void, ctx->msgq), 0, 1);
