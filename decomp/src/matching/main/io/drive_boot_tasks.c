@@ -455,14 +455,14 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
                 if (rem >= 0x1001U) {
                     slot->chunk_len = 0x1000U;
                 }
-                slot->next_out =(u32)( F5_PTR(DriveRingReq, slot->req)->part.buf_ptr_u.p);
+                slot->next_out = (u32)(F5_PTR(DriveRingReq, slot->req)->part.buf_ptr_u.p);
                 slot->avail_out = slot->chunk_len;
             } else {
                 slot->flags = fl & 0xF7FF;
             }
             if (slot->flags & 0x400) {
                 slot->flags &= 0xFBFF;
-                slot->next_out =(u32)( F5_PTR(DriveRingReq, slot->req)->part.buf_ptr_u.p);
+                slot->next_out = (u32)(F5_PTR(DriveRingReq, slot->req)->part.buf_ptr_u.p);
                 slot->avail_out = slot->chunk_len;
             }
             ok = (u32)inflate(&slot->next_in, 1) < 2U;
@@ -477,7 +477,7 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
                     slot->flags &= 0xDFFF;
                 }
                 if (slot->avail_out == 0) {
-                    slot->next_out =(u32)( F5_PTR(DriveRingReq, slot->req)->part.buf_ptr_u.p);
+                    slot->next_out = (u32)(F5_PTR(DriveRingReq, slot->req)->part.buf_ptr_u.p);
                     slot->avail_out = slot->chunk_len;
                 }
                 if (slot->out_pos >= target) {
@@ -492,7 +492,7 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
             if (fl & 0x200) {
                 slot->flags = fl & 0xFDFF;
                 p = F5_PTR(u8, r2->part.buf_ptr_u.p);
-                slot->next_out =(u32)( p);
+                slot->next_out = (u32)(p);
             }
             if (slot->avail_out == 0) {
                 u32 rem = slot->out_rem;
@@ -533,7 +533,7 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
             slot->last_dma -= 1;
         }
         slot->dma_off += slot->last_dma;
-        slot->next_in =(u32)( (u8 *)slot->buf48);
+        slot->next_in = (u32)((u8 *)slot->buf48);
         slot->avail_in = slot->last_dma;
     } else if (drive_dma_single_chunk_step(slot->dma_slot) == 1) {
         slot->flags = (slot->flags & 0x7FFF) | 0x2000;
@@ -584,7 +584,8 @@ void drive_task_ring_worker_loop(s32 *pQueueWord) {
                             drive_handle_table[F5_PTR(DriveRingReq, g_drive_task_ring_slots[drive_worker_head_index].req)->part.handle_idx].active = 0;
                             done = 1;
                             break;
-                        case DRIVE_TASK_READ: {
+                        case DRIVE_TASK_READ:
+                            {
                             s32 read_done = inst_rec_table_author_family(&read_status);
                             done = read_done;
                             if (read_done == 1) {
@@ -598,7 +599,7 @@ void drive_task_ring_worker_loop(s32 *pQueueWord) {
                             break;
                     }
                     if (done == 1) {
-                        drive_completion_release( (void *)drive_ring_handle, F5_PTR(DriveRingReq, slot->req)->task, F5_PTR(DriveReply, F5_PTR(DriveRingReq, slot->req)->reply), 1);
+                        drive_completion_release((void *)drive_ring_handle, F5_PTR(DriveRingReq, slot->req)->task, F5_PTR(DriveReply, F5_PTR(DriveRingReq, slot->req)->reply), 1);
                         g_drive_task_ring_slots[drive_worker_head_index].active = 0;
                         drive_worker_head_index = (drive_worker_head_index + 1) % 8;
                         drive_dispatch_counter++;

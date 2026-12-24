@@ -1038,7 +1038,10 @@ typedef struct {
 typedef struct {
     u32 wrld_hdr;
     F5Ptr32 verts;   /* 0x04 */
-    union { F5Ptr32 p; F5Ptr32 v; } norms;   /* 0x08 */
+    union {
+        F5Ptr32 p;
+        F5Ptr32 v;
+    } norms;   /* 0x08 */
     F5Ptr32 tiles; /* 0x0C */
     F5Ptr32 secs; /* 0x10 */
     F5Ptr32 planes;    /* 0x14 */

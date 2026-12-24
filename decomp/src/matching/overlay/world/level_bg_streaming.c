@@ -130,8 +130,8 @@ void inst_rec_table_allocator(u8 altTableSelFlag) {
     next_page = 0;
     sub_state = 0;
     pending_track = 0;
-    audio_seq_preload( (void *)ctx_queue_slot_ptr, sel_track);
-    audio_seq_play( (void *)ctx_queue_slot_ptr, sel_track, 0x5A);
+    audio_seq_preload((void *)ctx_queue_slot_ptr, sel_track);
+    audio_seq_play((void *)ctx_queue_slot_ptr, sel_track, 0x5A);
 
     for (;;) {
         frame_dt = get_frame_delta_time();
@@ -156,7 +156,7 @@ void inst_rec_table_allocator(u8 altTableSelFlag) {
             }
             if ((exiting == 0) && (input_pressed_buttons(0) & (A_BUTTON | B_BUTTON | START_BUTTON))) {
                 sndFXStartEx(0x16A, 0x50, 0x40, 0);
-                audio_seq_fade_volume( (void *)ctx_queue_slot_ptr, cur_track, 0, 1.0f);
+                audio_seq_fade_volume((void *)ctx_queue_slot_ptr, cur_track, 0, 1.0f);
                 exiting = 1;
             }
         } else {
@@ -203,7 +203,7 @@ void inst_rec_table_allocator(u8 altTableSelFlag) {
                             case TITLE_ACT_BACK:
                                 if (page->id == 6) {
 exit_menu:
-                                    audio_seq_fade_volume( (void *)ctx_queue_slot_ptr, cur_track, 0, 1.0f);
+                                    audio_seq_fade_volume((void *)ctx_queue_slot_ptr, cur_track, 0, 1.0f);
                                     exiting = 1;
                                 }
                                 sndFXStartEx(0x16A, 0x50, 0x40, 0);
@@ -248,7 +248,7 @@ set_mode_1:
                             case TITLE_ACT_CONCERT_PLAY:
                                 if (switch_timer == 0.0f) {
                                     pending_track = sel_track;
-                                    audio_seq_fade_volume( (void *)ctx_queue_slot_ptr, cur_track, 0, 1.0f);
+                                    audio_seq_fade_volume((void *)ctx_queue_slot_ptr, cur_track, 0, 1.0f);
                                     switch_timer = 0.001f;
                                     sndFXStartEx(0x1AA, 0x41, 0x40, 0);
                                 }
@@ -342,13 +342,13 @@ set_mode_1:
             if (switch_timer > 0.0f) {
                 switch_timer += frame_dt;
                 if (switch_timer > 1.1f) {
-                    audio_seq_stop( (void *)ctx_queue_slot_ptr, cur_track);
-                    audio_seq_unload( (void *)ctx_queue_slot_ptr, cur_track);
+                    audio_seq_stop((void *)ctx_queue_slot_ptr, cur_track);
+                    audio_seq_unload((void *)ctx_queue_slot_ptr, cur_track);
                     switch_timer = 0.0f;
                     sndSilence();
                     cur_track = pending_track;
-                    audio_seq_preload( (void *)ctx_queue_slot_ptr, cur_track);
-                    audio_seq_play( (void *)ctx_queue_slot_ptr, cur_track, 0x5A);
+                    audio_seq_preload((void *)ctx_queue_slot_ptr, cur_track);
+                    audio_seq_play((void *)ctx_queue_slot_ptr, cur_track, 0x5A);
                 }
             }
             title_menu_items_animate(page, menu_alpha, menu_alpha != prev_alpha, 0);

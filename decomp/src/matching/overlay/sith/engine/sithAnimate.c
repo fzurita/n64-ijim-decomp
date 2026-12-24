@@ -100,7 +100,10 @@ void sithAnimate_Update(void) {
 
 
 typedef struct SithSectorTintBytes {
- u8 pad_0[0x8]; s8 diff_x; s8 diff_y; s8 diff_z;
+ u8 pad_0[0x8];
+ s8 diff_x;
+ s8 diff_y;
+ s8 diff_z;
 } SithSectorTintBytes;
 
 void sithAnimate_UpdateLightAnim(SithActiveAnimEntry *pTintObj) {
@@ -284,7 +287,10 @@ void sithAnimate_UpdateThingFadeAnim(SithActiveAnimEntry *anim) {
     }
 }
 /* --- member 5: sithAnimate_UpdatePullItemAnim --- */
-typedef union DragCoeffU_pullpush { f32 f; u32 u; } DragCoeffU_pullpush;
+typedef union DragCoeffU_pullpush {
+    f32 f;
+    u32 u;
+} DragCoeffU_pullpush;
 
 
 void sithAnimate_UpdatePullItemAnim(SithActiveAnimEntry *pAnim)
@@ -817,7 +823,10 @@ void *sithAnimate_StartSpriteAnim(s32 spriteThingPtrWord, f32 msecPerFrameValue,
 
 /* --- member 21: sithAnimate_StartSpriteSizeAnim --- */
 
-typedef union SithSpriteSizeAnimUnion { SithActiveAnimEntry s; u32 raw[sizeof(SithActiveAnimEntry)/4]; } SithSpriteSizeAnimUnion;
+typedef union SithSpriteSizeAnimUnion {
+    SithActiveAnimEntry s;
+    u32 raw[sizeof(SithActiveAnimEntry)/4];
+} SithSpriteSizeAnimUnion;
 void *sithAnimate_StartSpriteSizeAnim(void *pSpriteThingPtr, F5Vec3f *startVecPtr, F5Vec3f *endVecPtr, f32 timeDeltaFloat)
 {
   void *p;

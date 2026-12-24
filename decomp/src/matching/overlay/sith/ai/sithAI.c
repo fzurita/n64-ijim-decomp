@@ -366,7 +366,11 @@ s32 sithAI_ProcessUnhandledEvent(SithAIControlBlock *pLocal, u32 eventTypeWord, 
         flg = 0xC002;
         {
           f32 tmp = ((f32) F5_PTR(SithThing, pLocal->pOwner)->movesizeU.movesize) * F5_INV_FX12_F;
-          if (!(0.089999996f < tmp)) { valF = 0.089999996f; } else { valF = tmp; }
+          if (!(0.089999996f < tmp)) {
+              valF = 0.089999996f;
+          } else {
+              valF = tmp;
+          }
         }
         rnd = valF + ((((f32) rand_next()) * scale) * 0.2f);
         if (pLocal->modeU.mode & SITHAI_MODE_ACTIVE)
@@ -444,7 +448,11 @@ s32 sithAI_ProcessUnhandledEvent(SithAIControlBlock *pLocal, u32 eventTypeWord, 
       flg = 0xC102;
       {
         f32 tmp = ((f32) F5_PTR(SithThing, pLocal->pOwner)->movesizeU.movesize) * F5_INV_FX12_F;
-        if (!(0.089999996f < tmp)) { valF = 0.089999996f; } else { valF = tmp; }
+        if (!(0.089999996f < tmp)) {
+            valF = 0.089999996f;
+        } else {
+            valF = tmp;
+        }
       }
       if (sithAIUtil_MakePathPos(pLocal, &F5_PTR(SithThing, pLocal->pOwner)->pos.x, valF, valF + 0.2f, 45.0f, flg, ((rdVector3 *)&vecBuf1.x), ((rdVector3 *)&vecBuf0.x)) != 0)
       {

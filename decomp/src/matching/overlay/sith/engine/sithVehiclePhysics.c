@@ -1054,7 +1054,9 @@ s32 sithPhysics_CreateJeepUserBlock(SithThing *pThing)
         sub->startSizeScale = 0.01f;
         sub->endMinSize = 0.15f;
         sub->endMaxSize = 0;
- do { sub->endSizeScale = 0.01f; } while (0);
+ do {
+     sub->endSizeScale = 0.01f;
+ } while (0);
         sub->scatterX = 0.1f;
         sub->scatterZ = 0.1f;
         sub->dirZ = 0;
@@ -1553,8 +1555,12 @@ s32 sithPhysics_CreateMineCarUserBlock(SithThing *ent)
 
 
 static inline f32 sithPhysics_ClampFloat(f32 v, f32 lo, f32 hi) {
-    if (v < lo) return lo;
-    if (hi < v) return hi;
+    if (v < lo) {
+        return lo;
+    }
+    if (hi < v) {
+        return hi;
+    }
     return v;
 }
 
@@ -2373,9 +2379,11 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
         }
         done = 0;
 #ifdef PC_PORT
+        /* N64 fixed-30Hz MIPS FP rounding always terminates mine-cart track stepping;
+         * on PC at 60/120 Hz or x86-64 FP rounding edge cases, bound iterations to 64. */
         {
-        s32 seg_guard = 0;
-        while (!done && seg_guard++ < 64) {
+            s32 seg_guard = 0;
+            while (!done && seg_guard++ < 64) {
 #else
         while (!done) {
 #endif
@@ -2389,7 +2397,15 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
                 sub->dir_x = -res1.dir.x;
                 sub->dir_y = -res1.dir.y;
                 sub->dir_z = -res1.dir.z;
-                { f32 c = -1.0f; if (rev) sub->buoyancy = c; else sub->buoyancy = 1.0f; }
+                {
+                    f32 c = -1.0f;
+                    if (rev) {
+                        sub->buoyancy = c;
+                    }
+                    else {
+                        sub->buoyancy = 1.0f;
+                    }
+                }
                 v4.x = v5.x;
                 v4.y = v5.y;
                 v4.z = v5.z;
@@ -2740,33 +2756,249 @@ s32 sithPhysics_SolveTrackSegmentStep(s32 sectorArgWord, SithWpNorm *pTile, rdVe
       vecBuf0.x = (vecBuf0.y = (vecBuf0.z = (vecBuf1.x = (vecBuf1.y = (vecBuf1.z = 0.0f)))));
       if (((pSolver->dot_u[0] < 0.0f) ? (-pSolver->dot_u[0]) : (pSolver->dot_u[0])) > ((pSolver->dot_u[1] < 0.0f) ? (-pSolver->dot_u[1]) : (pSolver->dot_u[1])))
       {
-        { f32 _v = pSolver->edges[0].x; f32 _a = vecBuf1.x; f32 _r; if (pSolver->dot_u[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.x = _r; }
-        { f32 _v = pSolver->edges[0].y; f32 _a = vecBuf1.y; f32 _r; if (pSolver->dot_u[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.y = _r; }
-        { f32 _v = pSolver->edges[0].z; f32 _a = vecBuf1.z; f32 _r; if (pSolver->dot_u[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.z = _r; }
-        { f32 _v = pSolver->edges[1].x; f32 _a = vecBuf0.x; f32 _r; if (pSolver->dot_v[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.x = _r; }
-        { f32 _v = pSolver->edges[1].y; f32 _a = vecBuf0.y; f32 _r; if (pSolver->dot_v[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.y = _r; }
-        { f32 _v = pSolver->edges[1].z; f32 _a = vecBuf0.z; f32 _r; if (pSolver->dot_v[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.z = _r; }
-        { f32 _v = pSolver->edges[2].x; f32 _a = vecBuf1.x; f32 _r; if (pSolver->dot_u[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.x = _r; }
-        { f32 _v = pSolver->edges[2].y; f32 _a = vecBuf1.y; f32 _r; if (pSolver->dot_u[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.y = _r; }
-        { f32 _v = pSolver->edges[2].z; f32 _a = vecBuf1.z; f32 _r; if (pSolver->dot_u[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.z = _r; }
-        { f32 _v = pSolver->edges[3].x; f32 _a = vecBuf0.x; f32 _r; if (pSolver->dot_v[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.x = _r; }
-        { f32 _v = pSolver->edges[3].y; f32 _a = vecBuf0.y; f32 _r; if (pSolver->dot_v[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.y = _r; }
-        { f32 _v = pSolver->edges[3].z; f32 _a = vecBuf0.z; f32 _r; if (pSolver->dot_v[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.z = _r; }
+        {
+            f32 _v = pSolver->edges[0].x; f32 _a = vecBuf1.x; f32 _r; if (pSolver->dot_u[0] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf1.x = _r;
+        }
+        {
+            f32 _v = pSolver->edges[0].y; f32 _a = vecBuf1.y; f32 _r; if (pSolver->dot_u[0] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf1.y = _r;
+        }
+        {
+            f32 _v = pSolver->edges[0].z; f32 _a = vecBuf1.z; f32 _r; if (pSolver->dot_u[0] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf1.z = _r;
+        }
+        {
+            f32 _v = pSolver->edges[1].x; f32 _a = vecBuf0.x; f32 _r; if (pSolver->dot_v[1] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf0.x = _r;
+        }
+        {
+            f32 _v = pSolver->edges[1].y; f32 _a = vecBuf0.y; f32 _r; if (pSolver->dot_v[1] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf0.y = _r;
+        }
+        {
+            f32 _v = pSolver->edges[1].z; f32 _a = vecBuf0.z; f32 _r; if (pSolver->dot_v[1] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf0.z = _r;
+        }
+        {
+            f32 _v = pSolver->edges[2].x; f32 _a = vecBuf1.x; f32 _r; if (pSolver->dot_u[2] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf1.x = _r;
+        }
+        {
+            f32 _v = pSolver->edges[2].y; f32 _a = vecBuf1.y; f32 _r; if (pSolver->dot_u[2] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf1.y = _r;
+        }
+        {
+            f32 _v = pSolver->edges[2].z; f32 _a = vecBuf1.z; f32 _r; if (pSolver->dot_u[2] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf1.z = _r;
+        }
+        {
+            f32 _v = pSolver->edges[3].x; f32 _a = vecBuf0.x; f32 _r; if (pSolver->dot_v[3] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf0.x = _r;
+        }
+        {
+            f32 _v = pSolver->edges[3].y; f32 _a = vecBuf0.y; f32 _r; if (pSolver->dot_v[3] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf0.y = _r;
+        }
+        {
+            f32 _v = pSolver->edges[3].z; f32 _a = vecBuf0.z; f32 _r; if (pSolver->dot_v[3] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf0.z = _r;
+        }
       }
       else
       {
-        { f32 _v = pSolver->edges[0].x; f32 _a = vecBuf0.x; f32 _r; if (pSolver->dot_v[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.x = _r; }
-        { f32 _v = pSolver->edges[0].y; f32 _a = vecBuf0.y; f32 _r; if (pSolver->dot_v[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.y = _r; }
-        { f32 _v = pSolver->edges[0].z; f32 _a = vecBuf0.z; f32 _r; if (pSolver->dot_v[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.z = _r; }
-        { f32 _v = pSolver->edges[1].x; f32 _a = vecBuf1.x; f32 _r; if (pSolver->dot_u[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.x = _r; }
-        { f32 _v = pSolver->edges[1].y; f32 _a = vecBuf1.y; f32 _r; if (pSolver->dot_u[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.y = _r; }
-        { f32 _v = pSolver->edges[1].z; f32 _a = vecBuf1.z; f32 _r; if (pSolver->dot_u[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.z = _r; }
-        { f32 _v = pSolver->edges[2].x; f32 _a = vecBuf0.x; f32 _r; if (pSolver->dot_v[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.x = _r; }
-        { f32 _v = pSolver->edges[2].y; f32 _a = vecBuf0.y; f32 _r; if (pSolver->dot_v[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.y = _r; }
-        { f32 _v = pSolver->edges[2].z; f32 _a = vecBuf0.z; f32 _r; if (pSolver->dot_v[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.z = _r; }
-        { f32 _v = pSolver->edges[3].x; f32 _a = vecBuf1.x; f32 _r; if (pSolver->dot_u[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.x = _r; }
-        { f32 _v = pSolver->edges[3].y; f32 _a = vecBuf1.y; f32 _r; if (pSolver->dot_u[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.y = _r; }
-        { f32 _v = pSolver->edges[3].z; f32 _a = vecBuf1.z; f32 _r; if (pSolver->dot_u[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.z = _r; }
+        {
+            f32 _v = pSolver->edges[0].x; f32 _a = vecBuf0.x; f32 _r; if (pSolver->dot_v[0] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf0.x = _r;
+        }
+        {
+            f32 _v = pSolver->edges[0].y; f32 _a = vecBuf0.y; f32 _r; if (pSolver->dot_v[0] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf0.y = _r;
+        }
+        {
+            f32 _v = pSolver->edges[0].z; f32 _a = vecBuf0.z; f32 _r; if (pSolver->dot_v[0] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf0.z = _r;
+        }
+        {
+            f32 _v = pSolver->edges[1].x; f32 _a = vecBuf1.x; f32 _r; if (pSolver->dot_u[1] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf1.x = _r;
+        }
+        {
+            f32 _v = pSolver->edges[1].y; f32 _a = vecBuf1.y; f32 _r; if (pSolver->dot_u[1] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf1.y = _r;
+        }
+        {
+            f32 _v = pSolver->edges[1].z; f32 _a = vecBuf1.z; f32 _r; if (pSolver->dot_u[1] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf1.z = _r;
+        }
+        {
+            f32 _v = pSolver->edges[2].x; f32 _a = vecBuf0.x; f32 _r; if (pSolver->dot_v[2] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf0.x = _r;
+        }
+        {
+            f32 _v = pSolver->edges[2].y; f32 _a = vecBuf0.y; f32 _r; if (pSolver->dot_v[2] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf0.y = _r;
+        }
+        {
+            f32 _v = pSolver->edges[2].z; f32 _a = vecBuf0.z; f32 _r; if (pSolver->dot_v[2] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf0.z = _r;
+        }
+        {
+            f32 _v = pSolver->edges[3].x; f32 _a = vecBuf1.x; f32 _r; if (pSolver->dot_u[3] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf1.x = _r;
+        }
+        {
+            f32 _v = pSolver->edges[3].y; f32 _a = vecBuf1.y; f32 _r; if (pSolver->dot_u[3] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf1.y = _r;
+        }
+        {
+            f32 _v = pSolver->edges[3].z; f32 _a = vecBuf1.z; f32 _r; if (pSolver->dot_u[3] < 0.0f) {
+                f32 _n = -_v;
+                _r = _a + _n;
+            }
+            else {
+                _r = _a + _v;
+            }
+            vecBuf1.z = _r;
+        }
       }
       vec3_normalize((rdVector3 *) (&vecBuf1));
       vec3_normalize((rdVector3 *) (&vecBuf0));
@@ -4392,10 +4624,8 @@ void sithPhysics_AdvanceAlongTrackSegment(s32 unusedSender, void *pTrackSegmentR
     scaledRemainingAdvanceFloat = advanceScaleFloat * *pRemainingAdvanceFloat;
     segmentRemainingAfterLenFloat = scaledRemainingAdvanceFloat - ((SolverResult *)pTrackSegmentRec)->segLen;
 #ifdef PC_PORT
-    /* [pc_port] Guard divide-by-zero when a stopped mine cart (advanceScaleFloat == 0)
-     * sits slightly past a track tile seam (segLen < 0): 0 - segLen > 0 would divide
-     * segLen / 0.0f -> -inf -> dt=+inf -> NaN -> infinite loop in ProcessMineCarTrackMove.
-     * Taking the terminal branch projects cleanly onto the centerline and sets dt = 0. */
+    /* N64 fixed-30Hz MIPS stepping never lands a stopped cart past a track seam; on PC guard
+     * divide-by-zero when advanceScaleFloat == 0 and segLen < 0 so dt cannot become inf/NaN. */
     if (segmentRemainingAfterLenFloat <= 0.0f || !(scaledRemainingAdvanceFloat > 0.0f)) {
 #else
     if (segmentRemainingAfterLenFloat <= 0.0f) {

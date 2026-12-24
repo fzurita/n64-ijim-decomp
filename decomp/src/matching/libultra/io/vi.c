@@ -559,9 +559,9 @@ void __osViInit(void) {
     }
     ((__OSViContext *)__osViNext)->state = 0x20;
     ((__OSViContext *)__osViNext)->control = ((OSViMode *)((__OSViContext *)__osViNext)->modep)->comRegs.ctrl;
-    while ((*(vu32*)((u32)(VI_CURRENT_REG)|K1BASE)) > 10) {
+    while (IO_READ(VI_CURRENT_REG) > 10) {
     }
-    (*(vu32*)((u32)(VI_CONTROL_REG)|K1BASE)=(u32)(0));
+    IO_WRITE(VI_CONTROL_REG, 0);
     __osViSwapContext();
 }
 

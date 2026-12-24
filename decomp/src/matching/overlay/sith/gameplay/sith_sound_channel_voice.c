@@ -307,7 +307,9 @@ s32 sithSoundMixer_PlaySound(u16 soundIdWord, s32 ownerThingIdWord, F5Vec3f *pPo
     slot = &sithSound_aChannelSlots[i];
     sid_tmp = soundIdWord & 0x3FF;
     sid_tmp2 = sid_tmp - 1;
-    do { sound_id = (u16)sid_tmp2; } while (0);
+    do {
+        sound_id = (u16)sid_tmp2;
+    } while (0);
     kind = (soundIdWord & 0xC00) >> 10;
 
     if (flagsByte & 8) {
@@ -372,7 +374,8 @@ s32 sithSoundMixer_PlaySound(u16 soundIdWord, s32 ownerThingIdWord, F5Vec3f *pPo
                 slot->max_dist = listenerYFloat;
             }
             break;
-        case SITH_SOUND_KIND_STREAM: {
+        case SITH_SOUND_KIND_STREAM:
+            {
             u32 active = 0;
             u32 j;
             for (j = 0; j < 64; j++) {

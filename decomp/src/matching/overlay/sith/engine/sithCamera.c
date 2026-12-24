@@ -1135,7 +1135,9 @@ decel_u130:
                 if (pPlayerCtrl->lookInterpState == -1) {
                     pPlayerCtrl->lookInterpState = 0;
                     pPlayerCtrl->secLookInterpDeltaTime = 0.0f;
-                    vx = _sf.lookTargetPos.x; vy = _sf.lookTargetPos.y; vz = _sf.lookTargetPos.z;
+                    vx = _sf.lookTargetPos.x;
+                    vy = _sf.lookTargetPos.y;
+                    vz = _sf.lookTargetPos.z;
                     goto st80_v88;
                 } else if (pPlayerCtrl->lookInterpState == 1) {
                     f32 t = pPlayerCtrl->secLookInterpDeltaTime + dt;
@@ -1144,7 +1146,9 @@ decel_u130:
                     if (blend_w <= 0.0f) {
                         pPlayerCtrl->lookInterpState = 0;
                         pPlayerCtrl->secLookInterpDeltaTime = 0.0f;
-                        vx = _sf.lookTargetPos.x; vy = _sf.lookTargetPos.y; vz = _sf.lookTargetPos.z;
+                        vx = _sf.lookTargetPos.x;
+                        vy = _sf.lookTargetPos.y;
+                        vz = _sf.lookTargetPos.z;
                         goto st80_v88;
                     } else {
                         blend_w /= blend_time;
@@ -1170,7 +1174,9 @@ decel_u130:
                     }
                 }
             } else {
-                vx = _sf.lookTargetPos.x; vy = _sf.lookTargetPos.y; vz = _sf.lookTargetPos.z;
+                vx = _sf.lookTargetPos.x;
+                vy = _sf.lookTargetPos.y;
+                vz = _sf.lookTargetPos.z;
             st80_v88:
                 pPlayerCtrl->curLookInterp.x = vx;
                 pPlayerCtrl->curLookInterp.y = vy;
@@ -1999,7 +2005,11 @@ void sithCamera_UpdateFollowAnchorMetrics(F5Vec3f *pPathPointVec, SithPlayerCont
 /* --- member 17: sithCamera_FindClearPathPoint --- */
 /* MATCHING TIER-1 C FUNCTION: sithCamera_FindClearPathPoint @ 0x41048434 (472 B, profile=gcc295_fpfix_o2_r4k_asn64) */
 
-static __inline__ void sithCamera_CopyVec3Direct(F5Vec3f *dst, F5Vec3f *src) { dst->x = src->x; dst->y = src->y; dst->z = src->z; }
+static __inline__ void sithCamera_CopyVec3Direct(F5Vec3f *dst, F5Vec3f *src) {
+    dst->x = src->x;
+    dst->y = src->y;
+    dst->z = src->z;
+}
 s32 sithCamera_FindClearPathPoint(SithPlayerControlBlock *pPlayerCtrl)
 {
   F5Vec3fPadded targetPos;

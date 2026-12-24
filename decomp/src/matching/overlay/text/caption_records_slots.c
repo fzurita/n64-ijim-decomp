@@ -97,7 +97,7 @@ void emit_caption_text(u16 bank, CaptionRec *rec, s32 unused, u8 *str, f32 x, f3
 
     ctx = F5_PTR(CaptionCtx, g_caption_ctx_table[bank]);
     if (g_caption_layout_flags & 8) {
-        pen_x = ((s32 (*)(s32))(u32)g_caption_measure_fn)(0);
+        pen_x = F5_CALL_CAPTION_MEASURE(g_caption_measure_fn, 0);
     } else {
         pen_x = 0;
     }
@@ -119,7 +119,7 @@ void emit_caption_text(u16 bank, CaptionRec *rec, s32 unused, u8 *str, f32 x, f3
         if (ch == '~') {
             line_y += 1;
             if (g_caption_layout_flags & 8) {
-                pen_x = ((s32 (*)(s32))(u32)g_caption_measure_fn)((s16)line_y);
+                pen_x = F5_CALL_CAPTION_MEASURE(g_caption_measure_fn, (s16)line_y);
             } else {
                 pen_x = 0;
             }
@@ -128,7 +128,7 @@ void emit_caption_text(u16 bank, CaptionRec *rec, s32 unused, u8 *str, f32 x, f3
         if (ch == '\n') {
             line_y += ctx->line_h + F5_PTR(FontObj, ctx->font_obj_or_cap_entry_ptr)->line_spacing;
             if (g_caption_layout_flags & 8) {
-                pen_x = ((s32 (*)(s32))(u32)g_caption_measure_fn)((s16)line_y);
+                pen_x = F5_CALL_CAPTION_MEASURE(g_caption_measure_fn, (s16)line_y);
             } else {
                 pen_x = 0;
             }
@@ -166,7 +166,9 @@ void emit_caption_text(u16 bank, CaptionRec *rec, s32 unused, u8 *str, f32 x, f3
                     do {
                         p--;
                         scan_ch = *p;
-                        if (count) limit = ' ';
+                        if (count) {
+                            limit = ' ';
+                        }
                         cur_coord--;
                         count--;
                     } while (scan_ch != limit);
@@ -411,16 +413,16 @@ void mint_handle_table_entries(s32 field18Word, u16 captionCtxIdx, u16 entryCoun
   u32 i;
   s32 rec_bytes;
   s32 pair_bytes;
-  ctx->font_desc_ptr_u32 =(u32)( font_loader(F5_PTR(void, ctx->font_path_ptr_u32), ctx->font_kind_u8, 0));
+  ctx->font_desc_ptr_u32 = (u32)(font_loader(F5_PTR(void, ctx->font_path_ptr_u32), ctx->font_kind_u8, 0));
   font_desc_constructor(F5_PTR(void, ctx->font_desc_ptr_u32), ctx->desc_arg_a_s8, ctx->desc_arg_b_s8);
   if (captionCtxIdx == 4)
   {
     glyph_advance_deltas_apply(F5_PTR(void, ctx->font_desc_ptr_u32), (s32) (&glyph_advance_deltas));
   }
   rec_bytes = entryCountU16 * 0x3C;
-  ctx->caption_recs_ptr_u32 =(u32)( heap_alloc(rec_bytes, 0));
+  ctx->caption_recs_ptr_u32 = (u32)(heap_alloc(rec_bytes, 0));
   pair_bytes = entryCountU16 * 4;
-  ctx->pair_table_ptr_u32 =(u32)( heap_alloc(pair_bytes, 0));
+  ctx->pair_table_ptr_u32 = (u32)(heap_alloc(pair_bytes, 0));
   captionCtxAlias = ctx;
   pairBytesWord = pair_bytes;
   mem_zero_dcache(F5_PTR(CaptionRec, ctx->caption_recs_ptr_u32), rec_bytes);
@@ -437,8 +439,8 @@ void mint_handle_table_entries(s32 field18Word, u16 captionCtxIdx, u16 entryCoun
   ctx->reserved_word_u32 = 0;
   ctx->ctx_word_s32 = field18Word;
   ctx->slot_count_u16 = slotCountU16;
-  ctx->slot_pair_table_ptr_u32 =(u32)( heap_alloc(slotCountU16 * pairBytesWord, 0));
-  captionCtxAlias->handle_table_buf =(u32)( heap_alloc((slotCountU16 * 2) * entryCountU16, 0));
+  ctx->slot_pair_table_ptr_u32 = (u32)(heap_alloc(slotCountU16 * pairBytesWord, 0));
+  captionCtxAlias->handle_table_buf = (u32)(heap_alloc((slotCountU16 * 2) * entryCountU16, 0));
 }
 /* --- member 7: caption_bank_enqueue_layers --- */
 
@@ -899,7 +901,7 @@ s32 twelve_slot_table_slot_alloc(FxTableCtx *tableCtxPtr, s32 subIdxArg, f32 slo
     allocSlotPtr->float_arg_4 = slotFloatArg;
     allocSlotPtr->serial_no = tableCtxPtr->next_serial_no;
     allocSlotPtr->zero_word_c = 0;
-    allocSlotPtr->out_ptr_slot =(u32)( outAllocPtrPtr);
+    allocSlotPtr->out_ptr_slot = (u32)(outAllocPtrPtr);
     if (outAllocPtrPtr != NULL) {
         F5_PTR_STORE(outAllocPtrPtr, void, allocSlotPtr->mtx_buf);
     }

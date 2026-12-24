@@ -67,10 +67,27 @@ typedef struct ModeCfg {
     /* 0x0D */ u8 fb2_enable;
     /* 0x0E */ u16 fb_pad;
     /* 0x10 */ s32 snd_freq;
-    /* 0x14 */ union { u32 f14; struct { u8 a1; u8 a2; u8 a3; u8 pad_17; } s10lo; } freq_args_lo;
-    /* 0x18 */ union { u32 f18; struct { u16 a4; u16 pad_1A; } s10mid; } freq_args_mid;
+    /* 0x14 */ union {
+        u32 f14; struct {
+            u8 a1;
+            u8 a2;
+            u8 a3;
+            u8 pad_17;
+        } s10lo;
+    } freq_args_lo;
+    /* 0x18 */ union {
+        u32 f18; struct {
+            u16 a4;
+            u16 pad_1A;
+        } s10mid;
+    } freq_args_mid;
     /* 0x1C */ s32 freq_variant_s32;
-    /* 0x20 */ union { u16 f20; struct { u8 a6; u8 pad_21; } s10hi; } freq_args_hi;
+    /* 0x20 */ union {
+        u16 f20; struct {
+            u8 a6;
+            u8 pad_21;
+        } s10hi;
+    } freq_args_hi;
     /* 0x22 */ u16 freq_pad;
     /* 0x24 */ u16 xform_count_word;
     /* 0x26 */ u16 pad_26;
@@ -159,6 +176,8 @@ typedef struct DriveReply {
         s32 result;
         struct {
 #ifdef PC_PORT
+            /* Big-endian N64 stores the low byte of the 32-bit error word at +3;
+             * little-endian x86-64 stores it at offset 0. */
             u8 err_code;
             u8 pad_8[3];
 #else
@@ -554,7 +573,10 @@ typedef struct DlCmdState {
     /* 0x204 */ u32 self_ptr;
     /* 0x208 */ u32 cmd_buf_ptr;
     /* 0x20C */ union {
-        struct { u32 val_20c; u32 val_210; } words;
+        struct {
+            u32 val_20c;
+            u32 val_210;
+        } words;
         u32 pair[2];
     } stamp_pair_u;
     /* 0x214 */ u8 has_stamp_pair;
@@ -669,7 +691,10 @@ typedef struct EngineMsgPacket {
     /* 0x01 */ u8 pad_01;
     /* 0x02 */ u8 flags;
     /* 0x03 */ u8 prio;
-    /* 0x04 */ union { u32 ptr; s32 ptr_s; } msg_ptr_u;
+    /* 0x04 */ union {
+        u32 ptr;
+        s32 ptr_s;
+    } msg_ptr_u;
 } EngineMsgPacket; /* sizeof == 0x08 */
 
 /* SpriteListRec (0x18 B): main sprite render dispatch list context */
@@ -749,6 +774,7 @@ typedef union RingCounter {
     s32 w;
     struct {
 #ifdef PC_PORT
+        /* Big-endian N64 places the high 16-bit halfword first; little-endian x86-64 places lo first. */
         u16 lo;
         u16 hi;
 #else
@@ -766,6 +792,7 @@ typedef struct
     struct
     {
 #ifdef PC_PORT
+      /* Big-endian N64 places flags_hi at +0 and flags_lo at +2; little-endian x86-64 reverses them. */
       u16 flags_lo;
       u16 flags_hi;
 #else
@@ -803,6 +830,7 @@ typedef struct
     struct
     {
 #ifdef PC_PORT
+      /* Big-endian N64 stores the low byte of clip_box_count at +3; little-endian x86-64 stores it at +0. */
       u8 clip_box_count_u8;
       u8 pad5C[3];
 #else

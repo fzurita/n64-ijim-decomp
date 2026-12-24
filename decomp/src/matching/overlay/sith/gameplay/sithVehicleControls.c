@@ -723,12 +723,16 @@ u8 sithVehicleControls_CanMoveInDirection(SithThing *pThing, rdVector3 *pDirVec)
     u8 flags = slot->hit_kind_view.kind;
     if (flags & 1)
     {
-      if (pThing != ((SithVehicleDirCheckActor *)slot->hit_actor_view.actor)) ok = 0;
+      if (pThing != ((SithVehicleDirCheckActor *)slot->hit_actor_view.actor)) {
+          ok = 0;
+      }
     }
     else
       if (!(flags & 0x20))
     {
-      if ((flags & 0x40) == 0) ok = 0;
+      if ((flags & 0x40) == 0) {
+          ok = 0;
+      }
     }
   }
 
@@ -1138,7 +1142,8 @@ void sithVehicleControls_ProcessRaftPlayerMove(SithThing *pThing, f32 secDeltaTi
             }
         }
         break;
-    case SITHPLAYERMOVE_RAFT_STILL: {
+    case SITHPLAYERMOVE_RAFT_STILL:
+        {
         s32 tbl[9] = { 99, 38, 38, 37, 38, 37, 38, 37, 38 };
         
         if (sith_vehicle_controls_raft_table[inputComboIdx] != 0x63) {
@@ -1292,7 +1297,8 @@ void sithVehicleControls_ProcessRaftPlayerMove(SithThing *pThing, f32 secDeltaTi
     case SITHPLAYERMOVE_RAFT_UNBOARDING_RIGHT:
         break;
     case SITHPLAYERMOVE_RAFT_UNBOARD_PENDING:
-    case SITHPLAYERMOVE_RAFT_UNBOARD_START: {
+    case SITHPLAYERMOVE_RAFT_UNBOARD_START:
+        {
         f32 dx, dy, dz;
         f32 dot_up;
         f32 dot_side;
@@ -1335,7 +1341,8 @@ void sithVehicleControls_ProcessRaftPlayerMove(SithThing *pThing, f32 secDeltaTi
         }
         break;
     }
-    default: {
+    default:
+        {
         f32 z = 0.0f;
         phys->rotThrust.z = z;
         phys->rotThrust.y = z;

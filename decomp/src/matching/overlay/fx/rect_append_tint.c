@@ -25,15 +25,13 @@ extern s32 canvas_display_mode_cfg_block;
 void screen_tint_flash_render(Rs3dScreenTintFlashObj *pScreenTintObj) {
     if (pScreenTintObj->mode_code_u8 != 0) {
         if (mode_cell_ptr == 7) {
-            color_rgb_bytes_store(
-                (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 171.0f),
+            color_rgb_bytes_store((u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 171.0f),
                 (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 226.0f),
                 (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 249.0f)
             );
         }
         if (mode_cell_ptr == 0xF) {
-            color_rgb_bytes_store(
-                (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f),
+            color_rgb_bytes_store((u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f),
                 (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 177.0f),
                 (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 105.0f)
             );
@@ -52,7 +50,11 @@ void screen_tint_flash_render(Rs3dScreenTintFlashObj *pScreenTintObj) {
                 ndc_rect_to_pixels(p, -1.0f, -1.0f, 1.0f, 1.0f);
                 p->countdown = 3;
             }
-            { s32 idx = pScreenTintObj->entry_count - 1; SithActorCountdownSub *e = &((SithActorCountdownSub *)pScreenTintObj)[idx]; ((Rs3dScreenTintFlashObj *)e)->entries[0].countdown |= 0x80; }
+            {
+                s32 idx = pScreenTintObj->entry_count - 1;
+                SithActorCountdownSub *e = &((SithActorCountdownSub *)pScreenTintObj)[idx];
+                ((Rs3dScreenTintFlashObj *)e)->entries[0].countdown |= 0x80;
+            }
             dl_ushort_table_ptr_set(p);
             dl_clear_pass_enable_set(1);
         } else {

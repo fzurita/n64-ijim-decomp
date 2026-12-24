@@ -96,9 +96,15 @@ int pc_spdma_task_snapshot(int idx, uint32_t *type, uint32_t *text,
     return ok ? 1 : 0;
 }
 
-unsigned pc_spdma_rd_count(void) { return s_rd; }
-unsigned pc_spdma_wr_count(void) { return s_wr; }
-unsigned pc_spdma_refused_count(void) { return s_refused; }
+unsigned pc_spdma_rd_count(void) {
+    return s_rd;
+}
+unsigned pc_spdma_wr_count(void) {
+    return s_wr;
+}
+unsigned pc_spdma_refused_count(void) {
+    return s_refused;
+}
 
 /* --- [ws1Audio] MusyX v2 RSP audio task (OSTask type 2) native HLE ------
  *
@@ -222,8 +228,12 @@ static int32_t s_msx_maxabs;
 
 static inline int16_t msx_clamp_s16(int32_t sample)
 {
-    if (sample < -32768) return -32768;
-    if (sample > 32767) return 32767;
+    if (sample < -32768) {
+        return -32768;
+    }
+    if (sample > 32767) {
+        return 32767;
+    }
     return (int16_t)sample;
 }
 
@@ -399,7 +409,9 @@ static void msx_dma_cat16_le(int16_t *dst, size_t dst_samples,
     uint16_t size1 = msx_u16(catsrc, 8);
     uint16_t size2 = msx_u16(catsrc, 10);
     size_t c1 = (size_t)(size1 >> 1);
-    if (c1 > dst_samples) c1 = dst_samples;
+    if (c1 > dst_samples) {
+        c1 = dst_samples;
+    }
     const uint8_t *p1 = msx_ptr(ptr1);
     if (p1 && c1)
         memcpy(dst, p1, c1 * 2u);
@@ -409,7 +421,9 @@ static void msx_dma_cat16_le(int16_t *dst, size_t dst_samples,
     if (size2 != 0 && c1 < dst_samples) {
         size_t rem = dst_samples - c1;
         size_t c2 = (size_t)(size2 >> 1);
-        if (c2 > rem) c2 = rem;
+        if (c2 > rem) {
+            c2 = rem;
+        }
         const uint8_t *p2 = msx_ptr(ptr2);
         if (p2 && c2)
             memcpy(dst + c1, p2, c2 * 2u);
@@ -425,7 +439,9 @@ static void msx_load_samples_pcm16(const uint8_t *sub, int16_t *samples,
     uint16_t u16_40 = msx_u16(sub, 0x40);
     uint16_t u16_42 = msx_u16(sub, 0x42);
     unsigned count = ((unsigned)u16_40 + (unsigned)u8_3e + 3u) & ~3u;
-    if (count > MSX_SAMPLE_BUF_SIZE) count = MSX_SAMPLE_BUF_SIZE;
+    if (count > MSX_SAMPLE_BUF_SIZE) {
+        count = MSX_SAMPLE_BUF_SIZE;
+    }
 
     *segbase = MSX_SAMPLE_BUF_SIZE - count;
     *offset  = u8_3e;
@@ -471,7 +487,9 @@ static void msx_load_samples_adpcm(const uint8_t *sub, int16_t *samples,
 
     if (u8_3d != 0) {
         uint8_t max_d = (uint8_t)(*segbase >> 5);
-        if (u8_3d > max_d) u8_3d = max_d;
+        if (u8_3d > max_d) {
+            u8_3d = max_d;
+        }
         if (u8_3d != 0) {
             memset(buffer, 0, sizeof(buffer));
             msx_dma_cat8(buffer, sizeof(buffer), sub + 0x30);
@@ -496,7 +514,9 @@ static void msx_load_base_vol(int32_t *base_vol, const uint8_t *addr)
 
 static void msx_save_base_vol(const int32_t *base_vol, uint8_t *addr)
 {
-    if (!addr) return;
+    if (!addr) {
+        return;
+    }
     for (unsigned k = 0; k < 4u; ++k)
         msx_put_s16(addr, k * 2u, (int16_t)((uint32_t)base_vol[k] >> 16));
     for (unsigned k = 0; k < 4u; ++k)
@@ -510,7 +530,9 @@ static void msx_update_base_vol(int32_t *base_vol, uint32_t voice_mask,
     if (voice_mask != 0 && last_sample_ptr != NULL) {
         uint32_t mask = 1u;
         for (unsigned i = 0; i < MSX_SUBS_MAX; ++i, mask <<= 1) {
-            if ((voice_mask & mask) == 0) continue;
+            if ((voice_mask & mask) == 0) {
+                continue;
+            }
             for (unsigned k = 0; k < 4u; ++k)
                 base_vol[k] += msx_s16(last_sample_ptr, i * 8u + k * 2u);
         }
@@ -518,7 +540,9 @@ static void msx_update_base_vol(int32_t *base_vol, uint32_t voice_mask,
     if (mask_15 != 0 && ptr_24 != NULL) {
         uint32_t mask = 1u;
         for (unsigned i = 0; i < 4u; ++i, mask <<= 1) {
-            if ((mask_15 & mask) == 0) continue;
+            if ((mask_15 & mask) == 0) {
+                continue;
+            }
             for (unsigned k = 0; k < 4u; ++k)
                 base_vol[k] += msx_s16(ptr_24, i * 8u + k * 2u);
         }
@@ -669,7 +693,9 @@ static uint32_t msx_voice_stage(msx_state_t *st, const uint8_t *voices,
 static void msx_sfx_stage_v2(msx_state_t *st, uint32_t sfx_ptr_va, uint16_t idx)
 {
     const uint8_t *sfx = msx_ptr(sfx_ptr_va);
-    if (!sfx) return;
+    if (!sfx) {
+        return;
+    }
 
     uint32_t cbuffer_va     = msx_u32(sfx, 0x00u);
     uint32_t cbuffer_length = msx_u32(sfx, 0x04u);
@@ -683,7 +709,9 @@ static void msx_sfx_stage_v2(msx_state_t *st, uint32_t sfx_ptr_va, uint16_t idx)
     uint8_t *cbuf = msx_ptr(cbuffer_va);
     if (!cbuf || cbuffer_length < MSX_FRAMES)
         return;
-    if (tap_count > 8u) tap_count = 8u;
+    if (tap_count > 8u) {
+        tap_count = 8u;
+    }
     s_msx_sfx_recs++;
 
     int16_t buffer[MSX_FRAMES + 4];
@@ -761,11 +789,15 @@ static void msx_interleave_stage_v2(msx_state_t *st, uint16_t mask_16,
     if (src_pairs) {
         uint16_t mask = 1u;
         for (unsigned k = 0; k < 8u; ++k, mask <<= 1) {
-            if ((mask_16 & mask) == 0) continue;
+            if ((mask_16 & mask) == 0) {
+                continue;
+            }
             uint32_t buf_va = msx_u32(src_pairs, k * 8u);
             int16_t  hgain  = msx_s16(src_pairs, k * 8u + 4u);
             const uint8_t *sbuf = msx_ptr(buf_va);
-            if (!sbuf) continue;
+            if (!sbuf) {
+                continue;
+            }
             for (unsigned i = 0; i < MSX_FRAMES; ++i) {
                 msx_mix_sample(&st->left[i],  msx_s16(sbuf, i * 2u),                  hgain);
                 msx_mix_sample(&st->right[i], msx_s16(sbuf, 2u * MSX_FRAMES + i * 2u), hgain);
@@ -781,7 +813,9 @@ static void msx_interleave_stage_v2(msx_state_t *st, uint16_t mask_16,
         if (!raw_checked) {
             raw_checked = 1;
             const char *rp = getenv("IJIM_MUSYX_DUMP_RAW");
-            if (rp && rp[0]) raw_fp = fopen(rp, "wb");
+            if (rp && rp[0]) {
+                raw_fp = fopen(rp, "wb");
+            }
         }
         int has_nz = 0;
         int16_t raw_stereo[MSX_FRAMES * 2];
@@ -797,8 +831,12 @@ static void msx_interleave_stage_v2(msx_state_t *st, uint16_t mask_16,
                 has_nz = 1;
                 int32_t abs_l = l < 0 ? -(int32_t)l : (int32_t)l;
                 int32_t abs_r = r < 0 ? -(int32_t)r : (int32_t)r;
-                if (abs_l > s_msx_maxabs) s_msx_maxabs = abs_l;
-                if (abs_r > s_msx_maxabs) s_msx_maxabs = abs_r;
+                if (abs_l > s_msx_maxabs) {
+                    s_msx_maxabs = abs_l;
+                }
+                if (abs_r > s_msx_maxabs) {
+                    s_msx_maxabs = abs_r;
+                }
                 s_msx_nonzero_frames++;
             }
         }
@@ -880,14 +918,18 @@ int pc_spdma_exec_audio_task(uint32_t data_ptr, uint32_t data_size)
             s_msx_cmd_recs++;
             if (cmds) {
                 for (unsigned ci = 0; ci < 4u; ++ci) {
-                    if (((mask_14 >> ci) & 1u) == 0) continue;
+                    if (((mask_14 >> ci) & 1u) == 0) {
+                        continue;
+                    }
                     const uint8_t *cmd = cmds + ci * 24u;
                     int16_t vL  = (int16_t)(msx_u16(cmd, 0u) >> 1);
                     int16_t vR  = (int16_t)(msx_u16(cmd, 4u) >> 1);
                     int16_t vB  = (int16_t)(msx_u16(cmd, 6u) >> 1);
                     uint32_t sbuf_va = msx_u32(cmd, 16u);
                     const uint8_t *sbuf = msx_ptr(sbuf_va);
-                    if (!sbuf) continue;
+                    if (!sbuf) {
+                        continue;
+                    }
                     for (unsigned i = 0; i < MSX_FRAMES; ++i) {
                         int16_t sl = msx_s16(sbuf, i * 2u);
                         int16_t sr = msx_s16(sbuf, 2u * MSX_FRAMES + i * 2u);
@@ -935,7 +977,9 @@ int pc_spdma_exec_audio_task(uint32_t data_ptr, uint32_t data_size)
                 (int)s_msx_maxabs, s_msx_refused);
     return 1;
 }
-unsigned pc_spdma_musyx_nonzero_frames(void) { return s_msx_nonzero_frames; }
+unsigned pc_spdma_musyx_nonzero_frames(void) {
+    return s_msx_nonzero_frames;
+}
 typedef enum MsxStatKind {
     MSX_STAT_TASKS       = 0,
     MSX_STAT_SUBS        = 1,
@@ -947,12 +991,18 @@ typedef enum MsxStatKind {
 unsigned pc_spdma_musyx_stats(unsigned kind)
 {
     switch ((MsxStatKind)kind) {
-    case MSX_STAT_TASKS:       return s_msx_tasks;
-    case MSX_STAT_SUBS:        return s_msx_subs;
-    case MSX_STAT_PCM_SUBS:    return s_msx_pcm_subs;
-    case MSX_STAT_ADPCM_SUBS:  return s_msx_adpcm_subs;
-    case MSX_STAT_STUDIO_SUBS: return s_msx_studio_subs;
-    default:                   return s_msx_refused;
+    case MSX_STAT_TASKS:
+        return s_msx_tasks;
+    case MSX_STAT_SUBS:
+        return s_msx_subs;
+    case MSX_STAT_PCM_SUBS:
+        return s_msx_pcm_subs;
+    case MSX_STAT_ADPCM_SUBS:
+        return s_msx_adpcm_subs;
+    case MSX_STAT_STUDIO_SUBS:
+        return s_msx_studio_subs;
+    default:
+        return s_msx_refused;
     }
 }
 
@@ -973,14 +1023,19 @@ static uint64_t s_pending_charge; /* [spdmaTiming] deferred, flushed by driver *
 void pc_spdma_flush_charge(void)
 {
     uint64_t n = __sync_lock_test_and_set(&s_pending_charge, 0);
-    if (n) pc_hle_virtual_tick_add(n);
+    if (n) {
+        pc_hle_virtual_tick_add(n);
+    }
 }
 extern int pc_hle_token_enabled(void);
 extern int pc_hle_virtual_inject_enabled(void);
 static int pc_spdma_timing_on(void)
 {
     static int v = -1;
-    if (v < 0) { const char *e = getenv("IJIM_SPDMA_TIMING"); v = (e && e[0] == '0') ? 0 : 1; }
+    if (v < 0) {
+        const char *e = getenv("IJIM_SPDMA_TIMING");
+        v = (e && e[0] == '0') ? 0 : 1;
+    }
     return v && pc_hle_token_enabled() && pc_hle_virtual_inject_enabled();
 }
 
@@ -1025,7 +1080,9 @@ void pc_spdma_service_pending(void)
             if (pc_spdma_timing_on()) {
                 uint64_t cyc = (uint64_t)((len + 8u) / 8u * 3u);
                 uint64_t dt = cyc * 3u / 200u;
-                if (dt) __sync_fetch_and_add(&s_pending_charge, dt);
+                if (dt) {
+                    __sync_fetch_and_add(&s_pending_charge, dt);
+                }
             }
             if (n <= 5 || n % 200 == 0)
                 if (pc_verbose()) fprintf(stderr,
@@ -1061,7 +1118,11 @@ void pc_spdma_service_pending(void)
                             dup ? "" : " [snapshot]");
             }
         }
-        if (sdir == PC_SP_DMA_READ) s_rd = n; else s_wr = n;
+        if (sdir == PC_SP_DMA_READ) {
+            s_rd = n;
+        } else {
+            s_wr = n;
+        }
         REG32(lenreg_va) = 0;
         REG32(SP_STATUS) &= ~SP_STATUS_BUSY_MASK;
     }
@@ -1086,10 +1147,14 @@ int pc_spdma_state_rw(int save, void *buf, unsigned int *io_len)
     } spdma_wire_t;
     unsigned int need = (unsigned int)sizeof(spdma_wire_t);
     if (!buf) {
-        if (io_len) *io_len = need;
+        if (io_len) {
+            *io_len = need;
+        }
         return 0;
     }
-    if (!io_len || *io_len < need) return -1;
+    if (!io_len || *io_len < need) {
+        return -1;
+    }
     spdma_wire_t w;
     pthread_mutex_lock(&s_lock);
     if (save) {

@@ -39,7 +39,7 @@ extern void heap_free(void *ptr);
 extern u8 drive_ring_post_read(void *async_reply, s32 fd, s32 offset, s32 size, void *buf);
 extern void scene_mutex_lock(void);
 extern void scene_mutex_unlock(void);
-extern void dl_face_packet_emit();
+extern void dl_face_packet_emit(Rs3dDlFaceEmitCtx *pFaceCtx, u32 **ppDlOutWord, u32 faceFlagsWord, s32 *pFaceCountWord, u8 *pOutFlagType4Byte, u8 *pOutFlagHiByte, s32 vertSlotIdxWord);
 extern void wpctx_mask_bit_clear_count_inc(Rs3dWpMaskClearCtx *ctx, u16 idx);
 extern u8 g_gfx_lowres_mode_flag;
 extern u32 g_mesh_face_idx_cursor;
@@ -226,7 +226,9 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
     u32 slots[16];
     void *bufs[16];
 #ifdef PC_PORT
-    SubInfo *info = 0; /* [pc_port H10/T251] guest-heap info (was host stack; (u32)&info[i] truncates host-stack VA) */
+    /* N64 stack lives in 32-bit KSEG0 RDRAM so (u32)&info[i] round-trips; on 64-bit PC
+     * host stacks sit above 4 GiB, so allocate info on the 32-bit guest heap instead. */
+    SubInfo *info = 0;
 #else
     SubInfo info[4];
 #endif
@@ -250,6 +252,7 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
     }
 
 #ifndef PC_PORT
+    /* On N64 info is stack-allocated above; on PC it is allocated and zeroed below. */
     mem_zero_dcache(info, 0x20);
 #endif
     vtx_idx_bytes = vtx_cnt * 2;
@@ -259,7 +262,8 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
         return 0;
     }
 #ifdef PC_PORT
-    info = F5_PTR(SubInfo, heap_alloc(0x20, 0)); /* [pc_port H10/T251] */
+    /* Guest-heap allocation counterpart to N64 stack SubInfo info[4] (see declaration above). */
+    info = F5_PTR(SubInfo, heap_alloc(0x20, 0));
     if (info == 0) {
         heap_free((void *)g_mesh_vtx_color_uv_buf);
         return 0;
@@ -368,7 +372,8 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
     }
     heap_free((void *)g_mesh_vtx_color_uv_buf);
 #ifdef PC_PORT
-    heap_free(info); /* [pc_port H10/T251] retail stack free */
+    /* Free guest-heap SubInfo allocated above (stack-resident on N64). */
+    heap_free(info);
 #endif
     return 1;
 }
@@ -419,7 +424,16 @@ void dl_face_packet_emit(Rs3dDlFaceEmitCtx *pFaceCtx, u32 **ppDlOutWord, u32 fac
     off_uv = off_idx + ((u32)(count + 1) >> 1);
     total_words = off_uv + count;
 #ifdef PC_PORT
-    { u32 _addr252 = (u32)(unsigned int)(void *)out; u32 _lim252 = (_addr252 < 0x40070568u) ? 0xFFFFFFFFu : ((_addr252 < 0x40074568u) ? 0x40074568u : 0x40076558u); if (_addr252 + (u32)total_words * 4u > _lim252) { g_mesh_face_idx_cursor += count; return; } } /* [pc_port H11/T252] DL region bound (phase4r R-4q-1 GT: 55KB DL overflow byte-wrote rs3d_draw_slot_idx+2, LE-amplified index exited mirror; retail BE -5121 in-BSS tolerated) */
+    /* On N64 big-endian, a 55 KB DL overflow wrote a harmless negative index into adjacent BSS;
+     * on little-endian PC that overflow amplifies out of the RDRAM mirror, so bound writes here. */
+    {
+        u32 dlAddr = F5_PTR_ADDR(out);
+        u32 dlLim = (dlAddr < 0x40070568u) ? 0xFFFFFFFFu : ((dlAddr < 0x40074568u) ? 0x40074568u : 0x40076558u);
+        if (dlAddr + (u32)total_words * 4u > dlLim) {
+            g_mesh_face_idx_cursor += count;
+            return;
+        }
+    }
 #endif
     out[0] = hi | 0x854;
     out[1] = (off_idx << 18) | off_uv | (total_words << 24) | 0x3000;
@@ -716,6 +730,8 @@ void *select_sector_resolution(Rs3dSectorCtx *ctx, Rs3dCamArgs *cam, F5Vec3f *ca
             if (sec->flags & 2)
             {
 #ifdef PC_PORT
+              /* Big-endian N64 stores the low byte of the u32 alpha word at +3 (pOutA->a);
+               * little-endian x86-64 stores it at offset 0 ((u8)stk_outA). */
               obj->alpha = (u8)stk_outA;
 #else
               obj->alpha = pOutA->a;
@@ -732,6 +748,8 @@ void *select_sector_resolution(Rs3dSectorCtx *ctx, Rs3dCamArgs *cam, F5Vec3f *ca
             else
             {
 #ifdef PC_PORT
+              /* Big-endian N64 stores the low byte of the u32 alpha word at +3 (pOutB->a);
+               * little-endian x86-64 stores it at offset 0 ((u8)stk_outB). */
               obj->alpha = (u8)stk_outB;
 #else
               obj->alpha = pOutB->a;
@@ -1053,7 +1071,12 @@ s32 is_world_sphere_in_view_frustum(f32 *worldPosVec, f32 radiusFloat) {
 /* --- member 7: wpctx_mask_bit_clear_count_inc --- */
    
 
-void wpctx_mask_bit_clear_count_inc(Rs3dWpMaskClearCtx *ctx, u16 idx) { u32 i = idx; if (ctx->mask_words[i >> 5] & (1 << (i & 0x1F))) { ctx->mask_words[i >> 5] ^= (1 << (i & 0x1F)); ctx->count++; } }
+void wpctx_mask_bit_clear_count_inc(Rs3dWpMaskClearCtx *ctx, u16 idx) {
+    u32 i = idx; if (ctx->mask_words[i >> 5] & (1 << (i & 0x1F))) {
+        ctx->mask_words[i >> 5] ^= (1 << (i & 0x1F));
+        ctx->count++;
+    }
+}
 
 /* --- member 8: world_view_params_init --- */
 /* @rodata_f32 0x42340000=kRodata_world_view_params_init_45_f32 0x42f00000=kRodata_world_view_params_init_120_f32 0x3f800000=kRodata_world_view_params_init_one_f32 0x41000000=kRodata_world_view_params_init_8_f32 0x42fde800=kRodata_world_view_params_init_126p953_f32 */

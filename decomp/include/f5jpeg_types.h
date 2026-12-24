@@ -169,8 +169,12 @@ typedef struct JpegCtx {
     /* 0x7E0 */ u8 dither[0x800][3];
 } JpegCtx; /* sizeof == 0x1FE0 (8160 B) */
 
-typedef struct { u8 app0_sig_bytes[2]; } App0Sig;
-typedef struct { u8 jfif_sig_bytes[5]; } JfifSig;
+typedef struct {
+    u8 app0_sig_bytes[2];
+} App0Sig;
+typedef struct {
+    u8 jfif_sig_bytes[5];
+} JfifSig;
 
 #ifdef __mips__
 /* Compile-time MIPS32 ABI layout verification (all 38 checks) */

@@ -55,10 +55,16 @@ extern "C" int pc_spdma_task_snapshot(int, uint32_t *, uint32_t *, uint32_t *);
 static inline int setenv(const char *name_, const char *value_, int overwrite_)
 {
     char buf_[1024];
-    if (!name_ || !value_) return -1;
-    if (!overwrite_ && std::getenv(name_)) return 0;
+    if (!name_ || !value_) {
+        return -1;
+    }
+    if (!overwrite_ && std::getenv(name_)) {
+        return 0;
+    }
     size_t ln_ = std::strlen(name_), lv_ = std::strlen(value_);
-    if (ln_ + lv_ + 2u > sizeof buf_) return -1;
+    if (ln_ + lv_ + 2u > sizeof buf_) {
+        return -1;
+    }
     memcpy(buf_, name_, ln_);
     buf_[ln_] = '=';
     memcpy(buf_ + ln_ + 1u, value_, lv_ + 1u);
@@ -179,7 +185,9 @@ bool ensure_gbi()
      * through DMEM+0xFC0, so the live window usually holds the audio
      * (MusyX) header at DL-submit time (spDmaGbi boot evidence).
      * Each distinct (text,data) pair is attempted once. */
-    struct Cand { uint32_t text, data; };
+    struct Cand {
+        uint32_t text, data;
+    };
     Cand cands[10];
     unsigned ncand = 0;
     int snap_count = 0;
@@ -255,7 +263,9 @@ bool ensure_gbi()
             force_done = 0;
             if (e && e[0]) {
                 RT64::GBIUCode uc = RT64::GBIUCode::Unknown;
-                if (!std::strcmp(e, "F3D")) uc = RT64::GBIUCode::F3D;
+                if (!std::strcmp(e, "F3D")) {
+                    uc = RT64::GBIUCode::F3D;
+                }
                 else if (!std::strcmp(e, "F3DEX")) uc = RT64::GBIUCode::F3DEX;
                 else if (!std::strcmp(e, "F3DEX2")) uc = RT64::GBIUCode::F3DEX2;
                 else if (!std::strcmp(e, "F3DZEX2")) uc = RT64::GBIUCode::F3DZEX2;
@@ -267,12 +277,18 @@ bool ensure_gbi()
                         gbi.ucode = uc;
                         RT64::GBI_RDP::setup(&gbi, true);
                         switch (uc) {
-                        case RT64::GBIUCode::F3D: RT64::GBI_F3D::setup(&gbi); break;
-                        case RT64::GBIUCode::F3DEX: RT64::GBI_F3DEX::setup(&gbi); break;
-                        case RT64::GBIUCode::F3DEX2: RT64::GBI_F3DEX2::setup(&gbi); break;
-                        case RT64::GBIUCode::F3DZEX2: RT64::GBI_F3DZEX2::setup(&gbi); break;
-                        case RT64::GBIUCode::F5NABOO: RT64::GBI_F5NABOO::setup(&gbi); break;
-                        default: break;
+                        case RT64::GBIUCode::F3D: RT64::GBI_F3D::setup(&gbi);
+                        break;
+                        case RT64::GBIUCode::F3DEX: RT64::GBI_F3DEX::setup(&gbi);
+                        break;
+                        case RT64::GBIUCode::F3DEX2: RT64::GBI_F3DEX2::setup(&gbi);
+                        break;
+                        case RT64::GBIUCode::F3DZEX2: RT64::GBI_F3DZEX2::setup(&gbi);
+                        break;
+                        case RT64::GBIUCode::F5NABOO: RT64::GBI_F5NABOO::setup(&gbi);
+                        break;
+                        default:
+                            break;
                         }
                     }
                     g_app->interpreter->hleGBI = &gbi;
@@ -399,10 +415,14 @@ bool write_png(const char *path, const uint8_t *rgb, int width, int height)
     fwrite(sig, 1, 8, f);
     uint8_t ihdr[13];
     ihdr[0] = ihdr[1] = ihdr[2] = ihdr[3] = 0;
-    ihdr[3] = (uint8_t)width; ihdr[2] = (uint8_t)(width >> 8);
-    ihdr[1] = (uint8_t)(width >> 16); ihdr[0] = (uint8_t)(width >> 24);
-    ihdr[7] = (uint8_t)height; ihdr[6] = (uint8_t)(height >> 8);
-    ihdr[5] = (uint8_t)(height >> 16); ihdr[4] = (uint8_t)(height >> 24);
+    ihdr[3] = (uint8_t)width;
+    ihdr[2] = (uint8_t)(width >> 8);
+    ihdr[1] = (uint8_t)(width >> 16);
+    ihdr[0] = (uint8_t)(width >> 24);
+    ihdr[7] = (uint8_t)height;
+    ihdr[6] = (uint8_t)(height >> 8);
+    ihdr[5] = (uint8_t)(height >> 16);
+    ihdr[4] = (uint8_t)(height >> 24);
     memcpy(ihdr + 8, "\x08\x02\x00\x00\x00", 5);
     chunk("IHDR", ihdr, 13);
     std::vector<uint8_t> raw((size_t)(width * 3 + 1) * height);
@@ -682,11 +702,17 @@ static void refresh_widescreen_aspect_scale_locked()
         } else if (g_app && g_app->appWindow && g_app->appWindow->sdlWindow) {
             int ww = 0, wh = 0;
             SDL_GetWindowSize(g_app->appWindow->sdlWindow, &ww, &wh);
-            if (ww > 0 && wh > 0) winAspect = float(ww) / float(wh);
+            if (ww > 0 && wh > 0) {
+                winAspect = float(ww) / float(wh);
+            }
         }
         scale = winAspect / (4.0f / 3.0f);
-        if (scale < 1.0f) scale = 1.0f;
-        if (scale > 3.0f) scale = 3.0f;
+        if (scale < 1.0f) {
+            scale = 1.0f;
+        }
+        if (scale > 3.0f) {
+            scale = 3.0f;
+        }
     }
     g_widescreen_aspect_scale.store(scale, std::memory_order_relaxed);
 }
@@ -759,12 +785,16 @@ static void submit_span(const uint32_t *census_words, uint8_t *memory_base,
                 }
                 for (int k = 0; k < 512; k++) {
                     subhist[(q[2 * k] >> 24) & 0xFF]++;
-                    if (q[2 * k] == 0xB8000000u) break;
+                    if (q[2 * k] == 0xB8000000u) {
+                        break;
+                    }
                 }
                 if (g_submitted % 100 == 0 && i + 8 >= dram_len) {
                     std::fprintf(stderr, "[texdiag-sub] after %u submits distinct=%zu subhist:", g_submitted, subseen.size());
                     for (int o = 0; o < 256; o++)
-                        if (subhist[o]) std::fprintf(stderr, " %02x:%u", o, subhist[o]);
+                        if (subhist[o]) {
+                            std::fprintf(stderr, " %02x:%u", o, subhist[o]);
+                        }
                     std::fprintf(stderr, "\n");
                 }
             }
@@ -785,12 +815,16 @@ static void submit_span(const uint32_t *census_words, uint8_t *memory_base,
                 }
                 for (int k = 0; k < 512; k++) {
                     dlhist[(q[2 * k] >> 24) & 0xFF]++;
-                    if (q[2 * k] == 0xB8000000u) break;
+                    if (q[2 * k] == 0xB8000000u) {
+                        break;
+                    }
                 }
                 if (g_submitted % 100 == 0 && i + 8 >= dram_len) {
                     std::fprintf(stderr, "[texdiag-06] after %u submits distinct=%zu hist:", g_submitted, dlseen.size());
                     for (int o = 0; o < 256; o++)
-                        if (dlhist[o]) std::fprintf(stderr, " %02x:%u", o, dlhist[o]);
+                        if (dlhist[o]) {
+                            std::fprintf(stderr, " %02x:%u", o, dlhist[o]);
+                        }
                     std::fprintf(stderr, "\n");
                 }
             }
@@ -859,10 +893,18 @@ static void submit_span(const uint32_t *census_words, uint8_t *memory_base,
                 static double dsum, dmax;
                 double ms = (t1.tv_sec - t0.tv_sec) * 1e3 +
                             (t1.tv_nsec - t0.tv_nsec) * 1e-6;
-                dn++; dsum += ms;
-                if (ms > dmax) dmax = ms;
-                if (ms < 1) db0++; else if (ms < 5) db1++;
-                else if (ms < 20) db2++; else if (ms < 100) db3++;
+                dn++;
+                dsum += ms;
+                if (ms > dmax) {
+                    dmax = ms;
+                }
+                if (ms < 1) {
+                    db0++;
+                } else if (ms < 5) {
+                    db1++;
+                }
+                else if (ms < 20) db2++;
+                else if (ms < 100) db3++;
                 if ((dn % 100u) == 0)
                     std::fprintf(stderr,
                         "[door-diag] walks=%u mean=%.3fms max=%.3fms "
@@ -988,7 +1030,11 @@ int pc_gfx_capture_png(const char *prefix, unsigned seq)
         /* Fast generation-stamped open-addressed color census (replaces
          * 921,600 std::unordered_map inserts per capture while keeping exact
          * distinct_colors and dominant pixel counts). */
-        struct ColorSlot { uint32_t key; uint32_t count; uint32_t gen; };
+        struct ColorSlot {
+            uint32_t key;
+            uint32_t count;
+            uint32_t gen;
+        };
         static std::vector<ColorSlot> color_tab;
         static uint32_t color_gen = 0;
         if (color_tab.empty())
@@ -1015,9 +1061,12 @@ int pc_gfx_capture_png(const char *prefix, unsigned seq)
                 std::vector<ColorSlot> grown(color_tab.size() * 2);
                 size_t gmask = grown.size() - 1;
                 for (const auto &s : color_tab) {
-                    if (s.gen != color_gen) continue;
+                    if (s.gen != color_gen) {
+                        continue;
+                    }
                     size_t idx = ((size_t)s.key * 2654435761u) & gmask;
-                    while (grown[idx].gen == color_gen) idx = (idx + 1) & gmask;
+                    while (grown[idx].gen == color_gen)
+                        idx = (idx + 1) & gmask;
                     grown[idx] = s;
                 }
                 color_tab.swap(grown);
@@ -1031,10 +1080,16 @@ int pc_gfx_capture_png(const char *prefix, unsigned seq)
                 color_tab[idx].count = 1;
                 color_tab[idx].gen = color_gen;
                 distinct++;
-                if (1 > dominant_count) { dominant_count = 1; dominant = key; }
+                if (1 > dominant_count) {
+                    dominant_count = 1;
+                    dominant = key;
+                }
             } else {
                 uint32_t c = ++color_tab[idx].count;
-                if (c > dominant_count) { dominant_count = c; dominant = key; }
+                if (c > dominant_count) {
+                    dominant_count = c;
+                    dominant = key;
+                }
             }
         }
         char path[1024];
@@ -1213,7 +1268,9 @@ uint32_t pc_gfx_window_id(void)
  * widescreen 16:9 preference). Guest VI geometry is untouched. */
 int pc_gfx_set_window_size(int width, int height)
 {
-    if (width <= 0 || height <= 0) return -1;
+    if (width <= 0 || height <= 0) {
+        return -1;
+    }
     SDL_Window *win = nullptr;
     {
         std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
@@ -1221,7 +1278,9 @@ int pc_gfx_set_window_size(int width, int height)
             return -1;
         win = g_app->appWindow->sdlWindow;
     }
-    if (!win) return -1;
+    if (!win) {
+        return -1;
+    }
     bool ok = SDL_SetWindowSize(win, width, height);
     std::fprintf(stderr, "[pc_gfx] set_window_size(%dx%d) ok=%d err=%s\n",
                  width, height, ok ? 1 : 0, ok ? "" : SDL_GetError());
@@ -1230,14 +1289,18 @@ int pc_gfx_set_window_size(int width, int height)
 
 int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, uint16_t width, uint16_t height)
 {
-    if (!g_app || !fb_front_addr || width == 0 || height == 0) return 0;
+    if (!g_app || !fb_front_addr || width == 0 || height == 0) {
+        return 0;
+    }
     const uint32_t fb_front_phys = fb_front_addr & PC_KSEG_PHYS_MASK;
     const uint32_t fb_back_phys = fb_back_addr ? (fb_back_addr & PC_KSEG_PHYS_MASK) : 0u;
     const uint64_t bytes = uint64_t(width) * uint64_t(height) * 2u;
     if (fb_front_phys >= PC_RDRAM_8MB_LIMIT || uint64_t(fb_front_phys) + bytes > PC_RDRAM_8MB_LIMIT)
         return 0;
     uint16_t *dst = static_cast<uint16_t *>(pc_guest_ptr(fb_front_addr));
-    if (!dst) return 0;
+    if (!dst) {
+        return 0;
+    }
     const bool ok = g_app->readbackFramebufferToRDRAM(fb_front_phys, fb_back_phys, width, height, dst);
     std::fprintf(stderr, "[pc_gfx] fb_readback_to_rdram front=0x%x back=0x%x %ux%u ok=%d\n",
                  fb_front_phys, fb_back_phys, (unsigned)width, (unsigned)height, ok ? 1 : 0);
@@ -1248,11 +1311,19 @@ void pc_gfx_set_game_refresh_rate(unsigned hz)
 {
 #ifndef PC_PORT_RT64_OFFLINE
     static std::atomic<unsigned> s_last_hz{0};
-    if (hz == 0) return;
-    if (s_last_hz.load(std::memory_order_relaxed) == hz) return;
-    if (g_gfx_closing.load()) return;
+    if (hz == 0) {
+        return;
+    }
+    if (s_last_hz.load(std::memory_order_relaxed) == hz) {
+        return;
+    }
+    if (g_gfx_closing.load()) {
+        return;
+    }
     std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
-    if (g_gfx_closing.load() || !g_app || !g_app->state) return;
+    if (g_gfx_closing.load() || !g_app || !g_app->state) {
+        return;
+    }
     g_app->state->setRefreshRate(static_cast<uint16_t>(hz));
     s_last_hz.store(hz, std::memory_order_relaxed);
     std::fprintf(stderr, "[pc_gfx] guest logical refresh rate -> %u Hz\n", hz);
@@ -1264,13 +1335,25 @@ void pc_gfx_set_game_refresh_rate(unsigned hz)
 void pc_gfx_apply_fps_config(int physics_fps, int max_fps)
 {
 #ifndef PC_PORT_RT64_OFFLINE
-    if (g_gfx_closing.load()) return;
+    if (g_gfx_closing.load()) {
+        return;
+    }
     std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
-    if (g_gfx_closing.load() || !g_app) return;
-    if (physics_fps <= 30) physics_fps = 30;
-    else physics_fps = 60;
-    if (max_fps < 30) max_fps = 30;
-    if (max_fps > 120) max_fps = 120;
+    if (g_gfx_closing.load() || !g_app) {
+        return;
+    }
+    if (physics_fps <= 30) {
+        physics_fps = 30;
+    }
+    else {
+        physics_fps = 60;
+    }
+    if (max_fps < 30) {
+        max_fps = 30;
+    }
+    if (max_fps > 120) {
+        max_fps = 120;
+    }
     if (max_fps <= physics_fps) {
         g_app->userConfig.refreshRate = RT64::UserConfiguration::RefreshRate::Original;
         g_app->userConfig.refreshRateTarget = max_fps;
@@ -1285,18 +1368,27 @@ void pc_gfx_apply_fps_config(int physics_fps, int max_fps)
                  g_app->userConfig.refreshRateTarget,
                  g_app->detectedRefreshRate());
 #else
-    (void)physics_fps; (void)max_fps;
+    (void)physics_fps;
+    (void)max_fps;
 #endif
 }
 
 void pc_gfx_apply_widescreen_config(int mode)
 {
-    if (mode < 0) mode = 0;
-    if (mode > 2) mode = 2;
+    if (mode < 0) {
+        mode = 0;
+    }
+    if (mode > 2) {
+        mode = 2;
+    }
     g_widescreen_mode.store(mode, std::memory_order_relaxed);
-    if (g_gfx_closing.load()) return;
+    if (g_gfx_closing.load()) {
+        return;
+    }
     std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
-    if (g_gfx_closing.load() || !g_app) return;
+    if (g_gfx_closing.load() || !g_app) {
+        return;
+    }
     if (mode == 1) {
         g_app->userConfig.aspectRatio = RT64::UserConfiguration::AspectRatio::Expand;
         g_app->userConfig.extAspectRatio = RT64::UserConfiguration::AspectRatio::Expand;
@@ -1327,13 +1419,17 @@ float pc_widescreen_aspect_scale(void)
 
 uint64_t pc_gfx_presented_count(void)
 {
-    if (g_gfx_closing.load() || !g_app) return 0ull;
+    if (g_gfx_closing.load() || !g_app) {
+        return 0ull;
+    }
     return g_app->presentedFrameCount();
 }
 
 unsigned pc_gfx_display_refresh_hz(void)
 {
-    if (g_gfx_closing.load() || !g_app) return 0u;
+    if (g_gfx_closing.load() || !g_app) {
+        return 0u;
+    }
     return g_app->detectedRefreshRate();
 }
 
@@ -1368,9 +1464,15 @@ void pc_gfx_tag_texrect_stretch(uint32_t dl_phys, int stretch)
  * of static-archive ordering. Non-GNU fallbacks keep the strong
  * definition in non-interactive builds only. */
 #if defined(__GNUC__) || defined(__clang__)
-extern "C" __attribute__((weak)) void pc_interactive_draw_overlay(void) {}
-extern "C" __attribute__((weak)) int pc_interactive_show_rt64_editor(void) { return 0; }
+extern "C" __attribute__((weak)) void pc_interactive_draw_overlay(void) {
+}
+extern "C" __attribute__((weak)) int pc_interactive_show_rt64_editor(void) {
+    return 0;
+}
 #elif !defined(PC_PORT_INTERACTIVE)
-extern "C" void pc_interactive_draw_overlay(void) {}
-extern "C" int pc_interactive_show_rt64_editor(void) { return 0; }
+extern "C" void pc_interactive_draw_overlay(void) {
+}
+extern "C" int pc_interactive_show_rt64_editor(void) {
+    return 0;
+}
 #endif

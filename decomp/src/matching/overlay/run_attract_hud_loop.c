@@ -104,10 +104,10 @@ void run_attract_hud_loop(void)
   shadow_rec->a = 0xFF;
   shadow_rec->flags |= 0x02400003;
   g_attract_fade_master.w = 0xFF;
-  audio_seq_preload( (void *)ctx_queue_slot_ptr, 0x80);
-  audio_seq_play( (void *)ctx_queue_slot_ptr, 0x80, 0x46);
+  audio_seq_preload((void *)ctx_queue_slot_ptr, 0x80);
+  audio_seq_play((void *)ctx_queue_slot_ptr, 0x80, 0x46);
   phase2_t = 0.0f;
-  audio_seq_preload( (void *)ctx_queue_slot_ptr, 0x81);
+  audio_seq_preload((void *)ctx_queue_slot_ptr, 0x81);
   do
   {
     frame_dt = get_frame_delta_time();
@@ -125,7 +125,7 @@ void run_attract_hud_loop(void)
     desc.layer_head = (u32)(void *) 0;
     if ((elapsed > 15.75f) & (cue_81_sent == 0))
     {
-      audio_seq_play( (void *)ctx_queue_slot_ptr, 0x81, 0x46);
+      audio_seq_play((void *)ctx_queue_slot_ptr, 0x81, 0x46);
       cue_81_sent = 1;
     }
     if ((elapsed > 4.5f) & (cue_snd_sent == 0))

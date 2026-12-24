@@ -33,7 +33,7 @@ extern void hud_slot_item_set();
 extern void sticky_lock_target_set();
 extern u32 world_row_u16_scaled_address();
 extern void sithAI_Stop();
-extern s32 sithAIAwareness_CreateEvent(s32, void *, s32, f32, s32);
+extern s32 sithAIAwareness_CreateEvent(s32, void *, s32, f32, void *);
 extern void sithAIMove_PuppetCallback();
 extern void sithActor_SetHeadPYR();
 extern void sithActor_DestroyActor();

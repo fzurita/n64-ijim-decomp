@@ -238,7 +238,9 @@ static inline uint32_t vm_fetch(CogVmState *vm)
 static inline void vm_push_scalar(CogVmState *vm, uint8_t type, uint32_t val)
 {
     int8_t sp = vm->rec->stack_top;
-    if (sp >= COG_STACK_CAPACITY) return;
+    if (sp >= COG_STACK_CAPACITY) {
+        return;
+    }
     vm->s_types[sp] = type;
     vm->s_vals[sp] = val;
     vm->rec->stack_top = (int8_t)(sp + 1);
@@ -252,7 +254,9 @@ static inline void vm_push_float(CogVmState *vm, float f)
 static inline void vm_push_vec(CogVmState *vm, float x, float y, float z)
 {
     int8_t sp = vm->rec->stack_top;
-    if (sp >= COG_STACK_CAPACITY) return;
+    if (sp >= COG_STACK_CAPACITY) {
+        return;
+    }
     if (sp + 3 > COG_STACK_CAPACITY) {
         /* Matches cog_param_push.s guard (never overruns 16-slot stack). */
         return;
@@ -295,7 +299,9 @@ static inline void vm_pop_raw(CogVmState *vm, uint8_t *out_type, uint32_t *out_v
 /* 0x4102ad24: dereference symbol-ref (COG_TYPE_SYMREF) */
 static inline void vm_deref_sym(CogVmState *vm, uint8_t *type, uint32_t *val)
 {
-    if (*type != COG_TYPE_SYMREF) return;
+    if (*type != COG_TYPE_SYMREF) {
+        return;
+    }
     uint32_t idx = *val;
     uint8_t sym_type = vm->sym_types[idx];
     uint32_t sym_val = vm->sym_vals[idx];
@@ -314,8 +320,12 @@ static int32_t vm_pop_int(CogVmState *vm)
     uint32_t val;
     vm_pop_raw(vm, &type, &val);
     vm_deref_sym(vm, &type, &val);
-    if (type == COG_TYPE_INT) return (int32_t)val;
-    if (type == COG_TYPE_FLOAT) return (int32_t)u32_to_f32(val);
+    if (type == COG_TYPE_INT) {
+        return (int32_t)val;
+    }
+    if (type == COG_TYPE_FLOAT) {
+        return (int32_t)u32_to_f32(val);
+    }
     return -1;
 }
 
@@ -326,8 +336,12 @@ static float vm_pop_float(CogVmState *vm)
     uint32_t val;
     vm_pop_raw(vm, &type, &val);
     vm_deref_sym(vm, &type, &val);
-    if (type == COG_TYPE_FLOAT) return u32_to_f32(val);
-    if (type == COG_TYPE_INT) return (float)(int32_t)val;
+    if (type == COG_TYPE_FLOAT) {
+        return u32_to_f32(val);
+    }
+    if (type == COG_TYPE_INT) {
+        return (float)(int32_t)val;
+    }
     return 0.0f;
 }
 
@@ -371,7 +385,8 @@ static uint32_t vm_pop_arg_by_nibble(CogVmState *vm, uint32_t nib)
         return (uint32_t)vm_pop_int(vm);
     case COG_ARG_FLOAT:
         return f32_to_u32(vm_pop_float(vm));
-    case COG_ARG_THING: {
+    case COG_ARG_THING:
+        {
         int32_t id = vm_pop_int(vm);
         if (((uint32_t)id >> 24) == COG_TEMPLATE_ID_TAG) {
             return (uint32_t)(uintptr_t)alloc_thing_from_world_template_entry(id);
@@ -381,35 +396,40 @@ static uint32_t vm_pop_arg_by_nibble(CogVmState *vm, uint32_t nib)
         }
         return 0u;
     }
-    case COG_ARG_TEMPLATE: {
+    case COG_ARG_TEMPLATE:
+        {
         int32_t id = vm_pop_int(vm);
         if (id >= 0 && (uint32_t)id < world->template_cnt) {
             return (uint32_t)(uintptr_t)sithTemplate_CacheLoadByIndex(id);
         }
         return 0u;
     }
-    case COG_ARG_SECTOR: {
+    case COG_ARG_SECTOR:
+        {
         int32_t id = vm_pop_int(vm);
         if (id >= 0 && (uint32_t)id < world->sector_cnt) {
             return world->sectors_va + (uint32_t)id * COG_STRIDE_SECTOR;
         }
         return 0u;
     }
-    case COG_ARG_SURFACE: {
+    case COG_ARG_SURFACE:
+        {
         int32_t id = vm_pop_int(vm);
         if (id >= 0 && (uint32_t)id < world->surface_cnt) {
             return world->surfaces_va + (uint32_t)id * COG_STRIDE_SURFACE;
         }
         return 0u;
     }
-    case COG_ARG_KEYFRAME: {
+    case COG_ARG_KEYFRAME:
+        {
         int32_t id = vm_pop_int(vm);
         if (id >= 0 && (uint32_t)id < world->keyframe_cnt) {
             return world->keyframes_va + (uint32_t)id * COG_STRIDE_KEYFRAME;
         }
         return 0u;
     }
-    case COG_ARG_COG: {
+    case COG_ARG_COG:
+        {
         int32_t id = vm_pop_int(vm);
         if (id >= 0 && (uint32_t)id < world->cog_cnt) {
             const uint16_t *offs = (const uint16_t *)(uintptr_t)world->cog_offs_va;
@@ -419,7 +439,8 @@ static uint32_t vm_pop_arg_by_nibble(CogVmState *vm, uint32_t nib)
     }
     case COG_ARG_VECTOR:
         return vm_pop_vec(vm);
-    case COG_ARG_MODEL: {
+    case COG_ARG_MODEL:
+        {
         int32_t id = vm_pop_int(vm);
         if (id >= 0 && (uint32_t)id < world->model_cnt) {
             const CogModelMgr *mgr = (const CogModelMgr *)(uintptr_t)world->model_mgr_va;
@@ -428,7 +449,8 @@ static uint32_t vm_pop_arg_by_nibble(CogVmState *vm, uint32_t nib)
         }
         return 0u;
     }
-    case COG_ARG_AICLASS: {
+    case COG_ARG_AICLASS:
+        {
         int32_t id = vm_pop_int(vm);
         if (id >= 0 && (uint32_t)id < world->aiclass_cnt) {
             return world->aiclasses_va + (uint32_t)id * COG_STRIDE_AICLASS;
@@ -474,7 +496,9 @@ static uint32_t g_cog_vm_nest_depth = 0u;
 /* Strong definition overriding weak stub in pc_hle_closure_stubs.c */
 void cog_program_step(void *rec_ptr)
 {
-    if (!rec_ptr) return;
+    if (!rec_ptr) {
+        return;
+    }
 
     uint32_t stack_vals_fallback[COG_STACK_CAPACITY];
     uint8_t  stack_types[COG_STACK_CAPACITY];
@@ -533,29 +557,36 @@ void cog_program_step(void *rec_ptr)
         case COG_OP_NOP_19:
             break;
 
-        case COG_OP_PUSH_INTS: {
+        case COG_OP_PUSH_INTS:
+            {
             uint32_t cnt = w >> 16;
             for (;;) {
                 uint32_t imm = vm_fetch(&vm);
                 vm_push_scalar(&vm, COG_TYPE_INT, imm);
-                if (cnt == 0) break;
+                if (cnt == 0) {
+                    break;
+                }
                 cnt--;
             }
             break;
         }
 
-        case COG_OP_PUSH_FLOATS: {
+        case COG_OP_PUSH_FLOATS:
+            {
             uint32_t cnt = w >> 16;
             for (;;) {
                 uint32_t imm = vm_fetch(&vm);
                 vm_push_scalar(&vm, COG_TYPE_FLOAT, imm);
-                if (cnt == 0) break;
+                if (cnt == 0) {
+                    break;
+                }
                 cnt--;
             }
             break;
         }
 
-        case COG_OP_ARRAY_INDEX: {
+        case COG_OP_ARRAY_INDEX:
+            {
             int32_t idx = vm_pop_int(&vm);
             uint32_t base_sym = vm_pop_symref(&vm);
             if (vm.sym_types[base_sym] == COG_TYPE_VECTOR) {
@@ -565,9 +596,12 @@ void cog_program_step(void *rec_ptr)
             break;
         }
 
-        case COG_OP_CALL_VERB: {
+        case COG_OP_CALL_VERB:
+            {
             uint32_t verb_id = w >> 16;
-            if (verb_id >= COG_VERB_COUNT) break;
+            if (verb_id >= COG_VERB_COUNT) {
+                break;
+            }
             const uint32_t *entry = (const uint32_t *)(uintptr_t)(COG_VERB_TABLE_VA + verb_id * COG_VERB_ENTRY_STRIDE);
             uint64_t sig = ((uint64_t)entry[0] << 32) | (uint64_t)entry[1];
             uint64_t saved_sig = ((int32_t)(w << 16) < 0) ? 0ULL : sig;
@@ -578,7 +612,9 @@ void cog_program_step(void *rec_ptr)
             uint32_t argc = 0;
             while (argc < (uint32_t)COG_STACK_CAPACITY) {
                 uint32_t nib = (uint32_t)(tmp & 0xFu);
-                if (nib == 0u) break;
+                if (nib == 0u) {
+                    break;
+                }
                 tmp >>= 4;
                 args[argc++] = vm_pop_arg_by_nibble(&vm, nib);
             }
@@ -609,7 +645,8 @@ void cog_program_step(void *rec_ptr)
             vm_assign_sym(&vm, (w >> 16) & 0xFFu);
             break;
 
-        case COG_OP_PUSH_VEC_IMM: {
+        case COG_OP_PUSH_VEC_IMM:
+            {
             float x = u32_to_f32(vm_fetch(&vm));
             float y = u32_to_f32(vm_fetch(&vm));
             float z = u32_to_f32(vm_fetch(&vm));
@@ -617,16 +654,33 @@ void cog_program_step(void *rec_ptr)
             break;
         }
 
-        case COG_OP_ADD: { float b = vm_pop_float(&vm); float a = vm_pop_float(&vm); vm_push_float(&vm, a + b); break; }
-        case COG_OP_SUB: { float b = vm_pop_float(&vm); float a = vm_pop_float(&vm); vm_push_float(&vm, a - b); break; }
-        case COG_OP_MUL: { float b = vm_pop_float(&vm); float a = vm_pop_float(&vm); vm_push_float(&vm, a * b); break; }
-        case COG_OP_DIV: {
+        case COG_OP_ADD: {
+            float b = vm_pop_float(&vm);
+            float a = vm_pop_float(&vm);
+            vm_push_float(&vm, a + b);
+            break;
+        }
+        case COG_OP_SUB: {
+            float b = vm_pop_float(&vm);
+            float a = vm_pop_float(&vm);
+            vm_push_float(&vm, a - b);
+            break;
+        }
+        case COG_OP_MUL: {
+            float b = vm_pop_float(&vm);
+            float a = vm_pop_float(&vm);
+            vm_push_float(&vm, a * b);
+            break;
+        }
+        case COG_OP_DIV:
+            {
             float b = vm_pop_float(&vm);
             float a = vm_pop_float(&vm);
             vm_push_float(&vm, (f32_to_u32(b) != 0u) ? (a / b) : 0.0f);
             break;
         }
-        case COG_OP_MOD: {
+        case COG_OP_MOD:
+            {
             float b = vm_pop_float(&vm);
             float a = vm_pop_float(&vm);
             if (f32_to_u32(b) != 0u) {
@@ -638,34 +692,99 @@ void cog_program_step(void *rec_ptr)
             }
             break;
         }
-        case COG_OP_LOGICAL_NOT: { int32_t a = vm_pop_int(&vm); vm_push_scalar(&vm, COG_TYPE_INT, (a == 0) ? 1u : 0u); break; }
-        case COG_OP_NEG: { float a = vm_pop_float(&vm); vm_push_float(&vm, -a); break; }
-        case COG_OP_CMP_GT: { float b = vm_pop_float(&vm); float a = vm_pop_float(&vm); vm_push_scalar(&vm, COG_TYPE_INT, (!(a <= b)) ? COG_BOOL_TRUE : 0u); break; }
-        case COG_OP_CMP_LT: { float b = vm_pop_float(&vm); float a = vm_pop_float(&vm); vm_push_scalar(&vm, COG_TYPE_INT, (a < b) ? COG_BOOL_TRUE : 0u); break; }
-        case COG_OP_CMP_EQ: { float b = vm_pop_float(&vm); float a = vm_pop_float(&vm); vm_push_scalar(&vm, COG_TYPE_INT, (a == b) ? COG_BOOL_TRUE : 0u); break; }
-        case COG_OP_CMP_LE: { float b = vm_pop_float(&vm); float a = vm_pop_float(&vm); vm_push_scalar(&vm, COG_TYPE_INT, (a <= b) ? COG_BOOL_TRUE : 0u); break; }
-        case COG_OP_CMP_GE: { float b = vm_pop_float(&vm); float a = vm_pop_float(&vm); vm_push_scalar(&vm, COG_TYPE_INT, (a >= b) ? COG_BOOL_TRUE : 0u); break; }
-        case COG_OP_LOGICAL_AND: { int32_t b = vm_pop_int(&vm); int32_t a = vm_pop_int(&vm); vm_push_scalar(&vm, COG_TYPE_INT, (a != 0 && b != 0) ? 1u : 0u); break; }
-        case COG_OP_LOGICAL_OR: { int32_t b = vm_pop_int(&vm); int32_t a = vm_pop_int(&vm); vm_push_scalar(&vm, COG_TYPE_INT, ((a | b) != 0) ? 1u : 0u); break; }
-        case COG_OP_CMP_NE: { float b = vm_pop_float(&vm); float a = vm_pop_float(&vm); vm_push_scalar(&vm, COG_TYPE_INT, (!(a == b)) ? COG_BOOL_TRUE : 0u); break; }
-        case COG_OP_BIT_AND: { int32_t b = vm_pop_int(&vm); int32_t a = vm_pop_int(&vm); vm_push_scalar(&vm, COG_TYPE_INT, (uint32_t)(a & b)); break; }
-        case COG_OP_BIT_OR: { int32_t b = vm_pop_int(&vm); int32_t a = vm_pop_int(&vm); vm_push_scalar(&vm, COG_TYPE_INT, (uint32_t)(a | b)); break; }
-
-        case COG_OP_JZ: {
-            int32_t cond = vm_pop_int(&vm);
-            if (cond == 0) vm.pc = (uint16_t)(w >> 16);
+        case COG_OP_LOGICAL_NOT: {
+            int32_t a = vm_pop_int(&vm);
+            vm_push_scalar(&vm, COG_TYPE_INT, (a == 0) ? 1u : 0u);
             break;
         }
-        case COG_OP_JNZ: {
+        case COG_OP_NEG: {
+            float a = vm_pop_float(&vm);
+            vm_push_float(&vm, -a);
+            break;
+        }
+        case COG_OP_CMP_GT: {
+            float b = vm_pop_float(&vm);
+            float a = vm_pop_float(&vm);
+            vm_push_scalar(&vm, COG_TYPE_INT, (!(a <= b)) ? COG_BOOL_TRUE : 0u);
+            break;
+        }
+        case COG_OP_CMP_LT: {
+            float b = vm_pop_float(&vm);
+            float a = vm_pop_float(&vm);
+            vm_push_scalar(&vm, COG_TYPE_INT, (a < b) ? COG_BOOL_TRUE : 0u);
+            break;
+        }
+        case COG_OP_CMP_EQ: {
+            float b = vm_pop_float(&vm);
+            float a = vm_pop_float(&vm);
+            vm_push_scalar(&vm, COG_TYPE_INT, (a == b) ? COG_BOOL_TRUE : 0u);
+            break;
+        }
+        case COG_OP_CMP_LE: {
+            float b = vm_pop_float(&vm);
+            float a = vm_pop_float(&vm);
+            vm_push_scalar(&vm, COG_TYPE_INT, (a <= b) ? COG_BOOL_TRUE : 0u);
+            break;
+        }
+        case COG_OP_CMP_GE: {
+            float b = vm_pop_float(&vm);
+            float a = vm_pop_float(&vm);
+            vm_push_scalar(&vm, COG_TYPE_INT, (a >= b) ? COG_BOOL_TRUE : 0u);
+            break;
+        }
+        case COG_OP_LOGICAL_AND: {
+            int32_t b = vm_pop_int(&vm);
+            int32_t a = vm_pop_int(&vm);
+            vm_push_scalar(&vm, COG_TYPE_INT, (a != 0 && b != 0) ? 1u : 0u);
+            break;
+        }
+        case COG_OP_LOGICAL_OR: {
+            int32_t b = vm_pop_int(&vm);
+            int32_t a = vm_pop_int(&vm);
+            vm_push_scalar(&vm, COG_TYPE_INT, ((a | b) != 0) ? 1u : 0u);
+            break;
+        }
+        case COG_OP_CMP_NE: {
+            float b = vm_pop_float(&vm);
+            float a = vm_pop_float(&vm);
+            vm_push_scalar(&vm, COG_TYPE_INT, (!(a == b)) ? COG_BOOL_TRUE : 0u);
+            break;
+        }
+        case COG_OP_BIT_AND: {
+            int32_t b = vm_pop_int(&vm);
+            int32_t a = vm_pop_int(&vm);
+            vm_push_scalar(&vm, COG_TYPE_INT, (uint32_t)(a & b));
+            break;
+        }
+        case COG_OP_BIT_OR: {
+            int32_t b = vm_pop_int(&vm);
+            int32_t a = vm_pop_int(&vm);
+            vm_push_scalar(&vm, COG_TYPE_INT, (uint32_t)(a | b));
+            break;
+        }
+
+        case COG_OP_JZ:
+            {
             int32_t cond = vm_pop_int(&vm);
-            if (cond != 0) vm.pc = (uint16_t)(w >> 16);
+            if (cond == 0) {
+                vm.pc = (uint16_t)(w >> 16);
+            }
+            break;
+        }
+        case COG_OP_JNZ:
+            {
+            int32_t cond = vm_pop_int(&vm);
+            if (cond != 0) {
+                vm.pc = (uint16_t)(w >> 16);
+            }
             break;
         }
         case COG_OP_JMP:
             vm.pc = (uint16_t)(w >> 16);
             break;
 
-        case COG_OP_RET: {
+        case COG_OP_RET:
+            {
             int8_t depth = rec->call_depth;
             if (depth == 0) {
                 rec->running = 0;
@@ -678,18 +797,26 @@ void cog_program_step(void *rec_ptr)
             break;
         }
 
-        case COG_OP_CALL: {
+        case COG_OP_CALL:
+            {
             rec->pc = vm.pc;
             cog_message_pair_enqueue(rec);
             vm.pc = (uint16_t)(w >> 16);
             break;
         }
 
-        case COG_OP_INC_STACK: { vm_push_float(&vm, vm_pop_float(&vm) + 1.0f); break; }
-        case COG_OP_DEC_STACK: { vm_push_float(&vm, vm_pop_float(&vm) - 1.0f); break; }
+        case COG_OP_INC_STACK: {
+            vm_push_float(&vm, vm_pop_float(&vm) + 1.0f);
+            break;
+        }
+        case COG_OP_DEC_STACK: {
+            vm_push_float(&vm, vm_pop_float(&vm) - 1.0f);
+            break;
+        }
 
         case COG_OP_INC_VAR:
-        case COG_OP_DEC_VAR: {
+        case COG_OP_DEC_VAR:
+            {
             int32_t delta = (op == COG_OP_INC_VAR) ? 1 : -1;
             uint32_t idx = (w >> 16) & 0xFFu;
             uint8_t type = vm.sym_types[idx];
@@ -701,7 +828,8 @@ void cog_program_step(void *rec_ptr)
             break;
         }
 
-        case COG_OP_SET_VAR_IMM32: {
+        case COG_OP_SET_VAR_IMM32:
+            {
             uint32_t idx = (w >> 16) & 0xFFu;
             int32_t imm = (int32_t)vm_fetch(&vm);
             uint8_t type = vm.sym_types[idx];
@@ -713,7 +841,8 @@ void cog_program_step(void *rec_ptr)
             break;
         }
 
-        case COG_OP_SET_VAR_IMM8: {
+        case COG_OP_SET_VAR_IMM8:
+            {
             uint32_t idx = (w >> 16) & 0xFFu;
             int32_t imm = (int32_t)(int8_t)((w >> 8) & 0xFFu);
             uint8_t type = vm.sym_types[idx];
@@ -737,7 +866,8 @@ void cog_program_step(void *rec_ptr)
             vm_push_scalar(&vm, COG_TYPE_INT, 1u << ((w >> 16) & 0x1Fu));
             break;
 
-        case COG_OP_PUSH_INT16_REP: {
+        case COG_OP_PUSH_INT16_REP:
+            {
             int32_t cnt = (int32_t)(int8_t)((w >> 8) & 0xFFu);
             uint32_t val = (uint32_t)(int32_t)(int16_t)(w >> 16);
             do {
@@ -747,7 +877,8 @@ void cog_program_step(void *rec_ptr)
             break;
         }
 
-        case COG_OP_PUSH_4_S8: {
+        case COG_OP_PUSH_4_S8:
+            {
             uint32_t w2 = vm_fetch(&vm);
             vm_push_scalar(&vm, COG_TYPE_INT, (uint32_t)(int32_t)(int8_t)( w2        & 0xFFu));
             vm_push_scalar(&vm, COG_TYPE_INT, (uint32_t)(int32_t)(int8_t)((w2 >>  8) & 0xFFu));
@@ -756,7 +887,8 @@ void cog_program_step(void *rec_ptr)
             break;
         }
 
-        case COG_OP_PUSH_4_SYM: {
+        case COG_OP_PUSH_4_SYM:
+            {
             uint32_t w2 = vm_fetch(&vm);
             vm_push_scalar(&vm, COG_TYPE_SYMREF,  w2        & 0xFFu);
             vm_push_scalar(&vm, COG_TYPE_SYMREF, (w2 >>  8) & 0xFFu);
@@ -800,7 +932,8 @@ void cog_program_step(void *rec_ptr)
             vm_push_scalar(&vm, COG_TYPE_INT, (uint32_t)(int32_t)(int8_t)((w >> 24) & 0xFFu));
             break;
 
-        case COG_OP_ASSIGN_INDEXED: {
+        case COG_OP_ASSIGN_INDEXED:
+            {
             uint8_t val_t;
             uint32_t val_v;
             vm_pop_raw(&vm, &val_t, &val_v);
@@ -815,7 +948,8 @@ void cog_program_step(void *rec_ptr)
             break;
         }
 
-        case COG_OP_STORE_REG: {
+        case COG_OP_STORE_REG:
+            {
             float f = vm_pop_float(&vm);
             COG_GLOBAL_REGS[(w >> 8) & 0xFu] = f;
             break;

@@ -92,13 +92,25 @@ void jonesCog_SaveCfgInventory(s32 unusedSender, s32 cfgField14Value) {
     s32 slot0bValue = CLAMP_READ(0xB, 0, 0xFA);
     s32 slot0cValue = CLAMP_READ(0xC, 0, 0xFA);
     s32 dirty = 0;
-    if (g_engine_game_state.cfg_bytes_u.raw_24[2] != slot26Value) dirty = 1;
+    if (g_engine_game_state.cfg_bytes_u.raw_24[2] != slot26Value) {
+        dirty = 1;
+    }
 
-    if (g_engine_game_state.cfg_bytes_u.raw_24[3] != slot27Value) dirty = 1;
-    if (g_engine_game_state.cfg_bytes_u.raw_24[4] != slot30Value) dirty = 1;
-    if (g_engine_game_state.cfg_bytes_u.raw_24[5] != slot31Value) dirty = 1;
-    if (g_engine_game_state.cfg_bytes_u.raw_24[6] != slot2eValue) dirty = 1;
-    if (g_engine_game_state.cfg_bytes_u.fields.cfg_points != slot24Value) dirty = 1;
+    if (g_engine_game_state.cfg_bytes_u.raw_24[3] != slot27Value) {
+        dirty = 1;
+    }
+    if (g_engine_game_state.cfg_bytes_u.raw_24[4] != slot30Value) {
+        dirty = 1;
+    }
+    if (g_engine_game_state.cfg_bytes_u.raw_24[5] != slot31Value) {
+        dirty = 1;
+    }
+    if (g_engine_game_state.cfg_bytes_u.raw_24[6] != slot2eValue) {
+        dirty = 1;
+    }
+    if (g_engine_game_state.cfg_bytes_u.fields.cfg_points != slot24Value) {
+        dirty = 1;
+    }
     if (dirty || cfgField14Value != g_engine_game_state.cog_state_word) {
         g_engine_game_state.cog_state_word = cfgField14Value;
         g_engine_game_state.cfg_bytes_u.raw_24[2] = slot26Value;

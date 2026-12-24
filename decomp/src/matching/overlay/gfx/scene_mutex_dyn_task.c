@@ -311,12 +311,15 @@ void scene_mutex_unlock(void)
   if ((scene_mutex_owner_tcb_w != F5_RUNNING_THREAD()) || (scene_mutex_depth_w = scene_mutex_depth_w + -1, scene_mutex_depth_w == 0))
   {
 #ifdef PC_PORT
-    scene_mutex_depth_w = 0; /* [pc_port H5] SMP unlock order */
+    /* Single-core N64 MIPS cannot preempt onto another core between osSendMesg and clearing
+     * the owner fields; on multi-core SMP PC hosts clear and fence before waking waiters. */
+    scene_mutex_depth_w = 0;
     scene_mutex_owner_tcb_w = 0;
     __sync_synchronize();
 #endif
     osSendMesg(((s32)&dyn_task_msgq),0,0);
 #ifndef PC_PORT
+    /* N64 clears owner/depth after posting the release message (see SMP guard above). */
     scene_mutex_depth_w = 0;
     scene_mutex_owner_tcb_w = 0;
 #endif

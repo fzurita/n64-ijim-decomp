@@ -116,7 +116,8 @@ typedef enum {
       CODES,
       DRY,
       DONE,
-      BAD}
+      BAD
+  }
 inflate_block_mode;
 struct inflate_blocks_state {
   inflate_block_mode mode;
@@ -147,21 +148,30 @@ struct inflate_blocks_state {
 };
 extern uInt inflate_mask[17];
 extern int inflate_flush ( inflate_blocks_statef *, z_streamp , int);
-struct internal_state {int dummy;};
-struct inflate_codes_state {int dummy;};
+struct internal_state {
+    int dummy;
+};
+struct inflate_codes_state {
+    int dummy;
+};
 extern uInt inflate_mask[17];
 int inflate_flush(s, z, r)
 inflate_blocks_statef *s;
 z_streamp z;
-int r; {
+int r;
+{
   uInt n;
   Bytef *p;
   Bytef *q;
   p = (Bytef *)z->next_out;
   q = F5_PTR_LOAD(&s->read, Bytef);
   n = (uInt)((q <= F5_PTR_LOAD(&s->write, Bytef) ? F5_PTR_LOAD(&s->write, Bytef) : F5_PTR_LOAD(&s->end, Bytef)) - q);
-  if (n > z->avail_out) n = z->avail_out;
-  if (n && r == (-5)) r = 0;
+  if (n > z->avail_out) {
+      n = z->avail_out;
+  }
+  if (n && r == (-5)) {
+      r = 0;
+  }
   z->avail_out -= n;
   z->total_out += n;
   if (s->checkfn != 0)
@@ -175,8 +185,12 @@ int r; {
     if (F5_PTR_LOAD(&s->write, Bytef) == F5_PTR_LOAD(&s->end, Bytef))
       F5_PTR_STORE(&s->write, Bytef, F5_PTR_LOAD(&s->window, Bytef));
     n = (uInt)(F5_PTR_LOAD(&s->write, Bytef) - q);
-    if (n > z->avail_out) n = z->avail_out;
-    if (n && r == (-5)) r = 0;
+    if (n > z->avail_out) {
+        n = z->avail_out;
+    }
+    if (n && r == (-5)) {
+        r = 0;
+    }
     z->avail_out -= n;
     z->total_out += n;
     if (s->checkfn != 0)

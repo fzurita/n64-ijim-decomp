@@ -48,7 +48,7 @@ extern void anim_slot_timed_progress_advance(void *, s32, f32);
 extern u32 world_ptr;
 extern f32 slot_scale_stage_cell;
 extern u32 world_row_u16_scaled_address();
-extern s32 sithPuppet_PlayKey();
+extern s32 sithPuppet_PlayKey(SithPuppetCommitPoolB *pPuppet, SithWpNorm *pTrack, s32 lowPriority, s32 highPriority, s32 keyFlags, void *pfCallback);
 extern F5_PTR_CELL(F5_PTR_CELL(SithThing)) cur_actor_ptr;
 extern void puppet_slot_key_reset(SithPuppetCommitPoolB *, s32);
 extern s32 rdPuppet_AddTrack(SithPuppetCommitPoolB *, SithWpNorm *, s32, s32);
@@ -605,7 +605,8 @@ f32 sithPuppet_UpdateThingMove(SithThing *actor, s32 callbackArgWord) {
     case SITHPLAYERMOVE_RAFT_UNBOARDING_RIGHT:
         F5_PTR(ActorInfo, actor->pSubE0)->submode = 1;
         return moveSpeed;
-    case SITHPLAYERMOVE_JEEP_STILL: {
+    case SITHPLAYERMOVE_JEEP_STILL:
+        {
         f32 yaw = actor->physAngVel.y * 0.0002f;
         if (moveSpeed > 0.001f || (moveSpeed < -0.001f && (input_held_buttons(0) & A_BUTTON))) {
             if (sithPuppet_HasMoveTrack(F5_PTR(SithPuppetMoveAnimSys, actor->puppetEntriesU.pool7850_array), 4)) {
@@ -646,7 +647,8 @@ f32 sithPuppet_UpdateThingMove(SithThing *actor, s32 callbackArgWord) {
     case SITHPLAYERMOVE_CLIMBIDLE:
         next_anim = 0x22;
         break;
-    case SITHPLAYERMOVE_SWIMIDLE: {
+    case SITHPLAYERMOVE_SWIMIDLE:
+        {
         SithPuppetFlagWord *p24 = F5_PTR(SithPuppetFlagWord, actor->inSector.pInSector);
         if (F5_BE_U32_HI16_MASK(p24->w, 0x0102U) != F5_BE_U32_HI16_CONST(0x0002U)) {
             flag_s2 = 1;
@@ -826,7 +828,7 @@ s32 sithPuppet_PlayForceMoveMode(SithThing *pActor, s32 eventSlotIdWord, s32 key
                 }
             }
         }
-        slot = sithPuppet_PlayKey(F5_PTR(SithPuppetCommitPoolA, pActor->puppetEntriesU.pool7850_array), val, val2, val3, flags, keyIdWord);
+        slot = sithPuppet_PlayKey(F5_PTR(SithPuppetCommitPoolB, pActor->puppetEntriesU.pool7850_array), F5_PTR(SithWpNorm, val), val2, val3, flags, F5_PTR(void, keyIdWord));
         if (slot < 0) {
             return -1;
         }
@@ -841,7 +843,7 @@ s32 sithPuppet_PlayForceMoveMode(SithThing *pActor, s32 eventSlotIdWord, s32 key
 /* --- member 6: sithPuppet_PlayKey --- */
 
 
-s32 sithPuppet_PlayKey(SithPuppetCommitPoolB *pPuppet, SithWpNorm *pTrack, s32 lowPriority, s32 highPriority, s32 keyFlags, s32 pfCallback) {
+s32 sithPuppet_PlayKey(SithPuppetCommitPoolB *pPuppet, SithWpNorm *pTrack, s32 lowPriority, s32 highPriority, s32 keyFlags, void *pfCallback) {
     s32 val = 1;
     s32 trackIdx = 0;
 
@@ -863,7 +865,7 @@ s32 sithPuppet_PlayKey(SithPuppetCommitPoolB *pPuppet, SithWpNorm *pTrack, s32 l
         }
     }
     if (pfCallback != 0) {
-        pPuppet->slots[trackIdx].callback_fn_ptr_s32 = pfCallback;
+        pPuppet->slots[trackIdx].callback_fn_ptr_s32 = F5_PTR_ADDR(pfCallback);
     } else {
         pPuppet->slots[trackIdx].callback_fn_ptr_s32 = (s32)sithPuppet_DefaultCallback;
     }
@@ -1003,7 +1005,8 @@ void sithPuppet_StopForceMove(u8 *attach_rec, u8 branch_flag) {
             sithInventory_SetSwimmingInventory(attach_rec, 1);
             break;
 
-        case SITHPLAYERMOVE_CLIMB_TO_HANG: {
+        case SITHPLAYERMOVE_CLIMB_TO_HANG:
+            {
             f32 ret;
             ((SithThing *)attach_rec)->movesizeU.movesize = 0xA3;
             grabPosVec.x = ((SithThing *)attach_rec)->orient.rvec.y;
@@ -1236,7 +1239,8 @@ void sithPuppet_DefaultCallback(SithThing *pPuppetThing, s32 track, s32 markerTy
     case RDKEYMARKER_LEFTFOOT:
     case RDKEYMARKER_RIGHTFOOT:
     case RDKEYMARKER_RUNLEFTFOOT:
-    case RDKEYMARKER_RUNRIGHTFOOT: {
+    case RDKEYMARKER_RUNRIGHTFOOT:
+        {
         SithPuppetAnimTrack *e_base = F5_PTR(SithPuppetAnimTrack, pPuppetThing->puppetEntriesU.puppetEntries);
         s32 e_off = track * 0x64;
         if (!(((SithPuppetAnimTrack *)((u8 *)e_base + e_off))->weight < 0.5f) && !(pPuppetThing->flagsU.flags & SITH_TF_DYING) && pPuppetThing->type != SITH_THING_CORPSE) {
@@ -1314,7 +1318,8 @@ void sithPuppet_DefaultCallback(SithThing *pPuppetThing, s32 track, s32 markerTy
         }
         break;
     }
-    case RDKEYMARKER_SWIMLEFT: {
+    case RDKEYMARKER_SWIMLEFT:
+        {
         SithPuppetAnimTrack *e_base = F5_PTR(SithPuppetAnimTrack, pPuppetThing->puppetEntriesU.puppetEntries);
         s32 e_off = track * 0x64;
         if (!(((SithPuppetAnimTrack *)((u8 *)e_base + e_off))->weight < 0.5f) && pPuppetThing->count_s32 != 0) {
@@ -1329,7 +1334,8 @@ void sithPuppet_DefaultCallback(SithThing *pPuppetThing, s32 track, s32 markerTy
         }
         break;
     }
-    case RDKEYMARKER_SWIMRIGHT: {
+    case RDKEYMARKER_SWIMRIGHT:
+        {
         SithPuppetAnimTrack *e_base = F5_PTR(SithPuppetAnimTrack, pPuppetThing->puppetEntriesU.puppetEntries);
         s32 e_off = track * 0x64;
         if (!(((SithPuppetAnimTrack *)((u8 *)e_base + e_off))->weight < 0.5f) && pPuppetThing->count_s32 != 0) {
@@ -1344,7 +1350,8 @@ void sithPuppet_DefaultCallback(SithThing *pPuppetThing, s32 track, s32 markerTy
         }
         break;
     }
-    case RDKEYMARKER_TREAD: {
+    case RDKEYMARKER_TREAD:
+        {
         SithPuppetAnimTrack *e_base = F5_PTR(SithPuppetAnimTrack, pPuppetThing->puppetEntriesU.puppetEntries);
         s32 e_off = track * 0x64;
         if (!(((SithPuppetAnimTrack *)((u8 *)e_base + e_off))->weight < 0.5f) && pPuppetThing->count_s32 != 0) {
@@ -1359,7 +1366,8 @@ void sithPuppet_DefaultCallback(SithThing *pPuppetThing, s32 track, s32 markerTy
         }
         break;
     }
-    case RDKEYMARKER_DIED: {
+    case RDKEYMARKER_DIED:
+        {
         SithPuppetAnimTrack *e_base = F5_PTR(SithPuppetAnimTrack, pPuppetThing->puppetEntriesU.puppetEntries);
         s32 e_off = track * 0x64;
         if (!(((SithPuppetAnimTrack *)((u8 *)e_base + e_off))->weight < 0.5f)) {
@@ -1587,7 +1595,9 @@ s32 sithPuppet_StopKey(s32 puppetAddrValue, s32 trackIdx, f32 fadeTimeSec)
   s32 trackByteOffset;
   if ((((u32) trackIdx) >= 5U) || ((trackByteOffset = trackIdx * sizeof(RdPuppetTrack), F5_PTR(RdPuppet, puppetAddrValue + trackByteOffset)->tracks[0].u16_array == 0)))
   {
- do { return 0; } while (0);
+ do {
+     return 0;
+ } while (0);
   }
   F5_PTR(RdPuppet, puppetAddrValue + trackByteOffset)->tracks[0].done_callback = 0;
   if (0.0f < fadeTimeSec)
@@ -1653,13 +1663,23 @@ void sithPuppet_ClearMode(SithThing *puppetRecPtr, s32 expectedChannelId, f32 ch
     SithPuppetSubSlot *e0 = F5_PTR(SithPuppetSubSlot, puppetRecPtr->pSubE0);
     s32 idx;
     SithThing *sub;
-    if (e0->event_slot_id_word != expectedChannelId) { return; }
+    if (e0->event_slot_id_word != expectedChannelId) {
+        return;
+    }
     idx = e0->cur_track_slot;
     sub = F5_PTR(SithThing, puppetRecPtr->puppetEntriesU.pool7850_array);
-    if ((u32)idx >= 5U) { return; }
-    if (sub->orient.uvec.puppetChansAt60[idx].count_s32 == 0) { return; }
+    if ((u32)idx >= 5U) {
+        return;
+    }
+    if (sub->orient.uvec.puppetChansAt60[idx].count_s32 == 0) {
+        return;
+    }
     sub->orient.uvec.puppetChansAt60[idx].track_id = 0;
-    if (channelRateFloat > 0.0f) { anim_channel_reverse_start(sub, idx, channelRateFloat); } else { anim_channel_entry_done(sub, idx); }
+    if (channelRateFloat > 0.0f) {
+        anim_channel_reverse_start(sub, idx, channelRateFloat);
+    } else {
+        anim_channel_entry_done(sub, idx);
+    }
 }
 /* --- member 19: sithPuppet_StopMode --- */
 

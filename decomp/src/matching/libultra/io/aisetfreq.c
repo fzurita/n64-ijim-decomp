@@ -570,9 +570,9 @@ s32 osAiSetFrequency(u32 frequency) {
     if (bitRate > 16) {
         bitRate = 16;
     }
-    (*(vu32*)((u32)(AI_DACRATE_REG)|K1BASE)=(u32)(dacRate - 1));
-    (*(vu32*)((u32)(AI_BITRATE_REG)|K1BASE)=(u32)(bitRate - 1));
-    (*(vu32*)((u32)(AI_CONTROL_REG)|K1BASE)=(u32)(1));
+    IO_WRITE(AI_DACRATE_REG, dacRate - 1);
+    IO_WRITE(AI_BITRATE_REG, bitRate - 1);
+    IO_WRITE(AI_CONTROL_REG, 1);
     return osViClock / (s32)dacRate;
 }
 

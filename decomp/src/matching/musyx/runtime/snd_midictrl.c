@@ -214,7 +214,10 @@ u16 _GetInputValue(SYNTH_VOICE *svoice, CTRL_DEST *inp) {
                     vtmp = tmp;
                     break;
                 case CTRL_COMBINE_ADD:
-                    { s32 d = tmp - 0x2000; vtmp = value + d; }
+                    {
+                        s32 d = tmp - 0x2000;
+                        vtmp = value + d;
+                    }
                     vtmp = vtmp < -0x2000 ? -0x2000 : vtmp > 0x1FFF ? 0x1FFF : vtmp;
                     break;
                 case CTRL_COMBINE_MUL:

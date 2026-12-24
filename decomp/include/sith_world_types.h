@@ -544,7 +544,9 @@ struct sSithActorUpdateArg {
 };
 
 
-struct SithPuppetTrackTable { SithPuppetAnimTrack items[1]; };
+struct SithPuppetTrackTable {
+    SithPuppetAnimTrack items[1];
+};
 
 
 struct sSithPuppetEventTable {
@@ -665,7 +667,11 @@ struct SithPlayerTurnThrustSub {
     f32 maxRotVelocity;
 };
 
-struct WaterSurfVecS16 { s16 x; s16 y; s16 z; };
+struct WaterSurfVecS16 {
+    s16 x;
+    s16 y;
+    s16 z;
+};
 
 
 struct sActorDef {
@@ -895,9 +901,14 @@ struct SithThingLookZView {
   f32 def_plane_nrm_x_z;
 };
 
-struct sSithFloorClearanceVec3s { s16 x, y, z; };
+struct sSithFloorClearanceVec3s {
+    s16 x, y, z;
+};
 
-struct sSithFloorClearanceFlags { u8 pad0[2]; u16 flags_u16; };
+struct sSithFloorClearanceFlags {
+    u8 pad0[2];
+    u16 flags_u16;
+};
 
 
 struct sChainNode {
@@ -1418,7 +1429,11 @@ struct sSithActiveChainNodeTable {
     u8 pad634[0x85C - 0x634];
 };
 
-struct SithSwimBubbleState { f32 stream_age; f32 last_spawn_time; s32 bubble_pos_z; };
+struct SithSwimBubbleState {
+    f32 stream_age;
+    f32 last_spawn_time;
+    s32 bubble_pos_z;
+};
 
 struct SithAttachedFxSub {
     u32 flags_u32;
@@ -1625,7 +1640,11 @@ struct sVehicleCfg {
   SithFaceBboxCenter mineCarFxState;
 };
 
-struct sSithJeepFxWheelElem { u8 pad0[0x10]; f32 wheelContactState; u8 pad14[0x20]; };
+struct sSithJeepFxWheelElem {
+    u8 pad0[0x10];
+    f32 wheelContactState;
+    u8 pad14[0x20];
+};
 
 struct sPhysCtx {
   u8 pad00[0xE8];

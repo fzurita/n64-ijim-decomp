@@ -205,10 +205,22 @@ typedef struct LayerRec {
     /* 0x3a */ u8 alpha;
     /* 0x3b */ u8 pad_3b;
 } LayerRec;
-struct ModeCfgWidthView { u8 _pad[8]; s16 width; };
-struct SithDisplayHeightView { u8 _pad[10]; s16 height; };
-struct ModeCfgHeightExtraBView { u8 _pad[64]; u16 height_extra_b; };
-struct ModeCfgHeightExtraAView { u8 _pad[62]; u16 height_extra_a; };
+struct ModeCfgWidthView {
+    u8 _pad[8];
+    s16 width;
+};
+struct SithDisplayHeightView {
+    u8 _pad[10];
+    s16 height;
+};
+struct ModeCfgHeightExtraBView {
+    u8 _pad[64];
+    u16 height_extra_b;
+};
+struct ModeCfgHeightExtraAView {
+    u8 _pad[62];
+    u16 height_extra_a;
+};
 
 /* @rodata_f32 0x3e99999a=kRodata_no_controller_overlay_prepend_0p3_f32 0x3f333333=kRodata_no_controller_overlay_prepend_0p7_f32 0x41200000=kRodata_no_controller_overlay_prepend_10_f32 0x430ccccd=kRodata_no_controller_overlay_prepend_140p8_f32 0x432f3334=kRodata_no_controller_overlay_prepend_175p2_f32 0x43500000=kRodata_no_controller_overlay_prepend_208_f32 0x43600000=kRodata_no_controller_overlay_prepend_224_f32 0x43700000=kRodata_no_controller_overlay_prepend_240_f32 0x437f0000=kRodata_no_controller_overlay_prepend_255_f32 0x43f00000=kRodata_no_controller_overlay_prepend_480_f32 0x44200000=kRodata_no_controller_overlay_prepend_640_f32 0x4f000000=kRodata_no_controller_overlay_prepend_two31_f32,kRodata_no_controller_overlay_prepend_two31_f32_b,kRodata_no_controller_overlay_prepend_two31_f32_c,kRodata_no_controller_overlay_prepend_two31_f32_d */
 

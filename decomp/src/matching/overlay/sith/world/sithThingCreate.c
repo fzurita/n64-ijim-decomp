@@ -101,7 +101,7 @@ void sithThing_Initialize(SithThing *pObj) {
         if (idx != 0) {
             idx--;
             pObj->pAnimTable = (u32)&((u8 *)((WorldCtx *)world_ptr)->sub23_recs)[idx * 35];
-            sub88_child_block_alloc_link((SithThing *)((SithCogWpEdgePair * *)&pObj->aux88U.aux88p));
+            sub88_child_block_alloc_link((SithThing *)((SithCogWpEdgePair **)&pObj->aux88U.aux88p));
             sithPuppet_New(pObj);
         }
     }
@@ -268,7 +268,8 @@ SithThing *sithThing_CreateThing(SithThing *pTemplateThing, SithThing *pMarkerTh
         case RD_THING_SPRITE3:
             sprite_rec_vec3_copy(F5_PTR(SithThingMeshHeader, pTemplateThing->aux88U.aux88p), &vec);
             break;
-        default: {
+        default:
+            {
             f32 z = 0.0f;
             vec.z = z;
             vec.y = z;
@@ -277,21 +278,24 @@ SithThing *sithThing_CreateThing(SithThing *pTemplateThing, SithThing *pMarkerTh
         }
     }
     switch (pMarkerThing->aux90U.aux90 & 7) {
-        case RD_THING_MODEL3: {
+        case RD_THING_MODEL3:
+            {
             SithThingMeshHeader *d = F5_PTR(SithThingMeshHeader, pMarkerThing->aux88U.aux88p);
             v2.x = d->insert_x_q8 * F5_INV_FX8_F;
             v2.y = d->vec_y_flags_view.f8_h * F5_INV_FX8_F;
             v2.z = d->insert_z_q8 * F5_INV_FX8_F;
             break;
         }
-        case RD_THING_SPRITE3: {
+        case RD_THING_SPRITE3:
+            {
             SithThingMeshHeader *d = F5_PTR(SithThingMeshHeader, pMarkerThing->aux88U.aux88p);
             v2.x = d->v_x;
             v2.y = d->v_y;
             v2.z = d->v_z;
             break;
         }
-        default: {
+        default:
+            {
             f32 z = 0.0f;
             v2.z = z;
             v2.y = z;

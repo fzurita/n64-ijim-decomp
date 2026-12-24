@@ -68,9 +68,9 @@ GridNode *grid_node_constructor(char *blendParam0Word, char *blendParam1Word, s3
     node->vtx_rows = node->rows + 1;
     node->num_verts = node->vtx_cols * node->vtx_rows;
 
-    node->verts =(u32)( heap_alloc(node->num_verts * sizeof(F5Vec3f), 0));
-    node->quads =(u32)( heap_alloc(node->num_tiles * sizeof(Quad), 0));
-    node->tile_ids =(u32)( heap_alloc(node->num_tiles * sizeof(u16), 0));
+    node->verts = (u32)(heap_alloc(node->num_verts * sizeof(F5Vec3f), 0));
+    node->quads = (u32)(heap_alloc(node->num_tiles * sizeof(Quad), 0));
+    node->tile_ids = (u32)(heap_alloc(node->num_tiles * sizeof(u16), 0));
 
     mem_zero_dcache(&td, 0x38);
     mem_zero_dcache(&tnb, 0x14);
@@ -120,7 +120,7 @@ GridNode *grid_node_constructor(char *blendParam0Word, char *blendParam1Word, s3
     renderNode->color.a = 0xFF;
     matrix_identity_init(mtxLink->mtx);
     mtxListNode->matrix_buf_or_pal_item_ptr = (u32)mtxLink;
-    mtxLink->link_ptr_0 =(u32)( renderNode);
+    mtxLink->link_ptr_0 = (u32)(renderNode);
 
     q = (F5_PTR_LOAD(&node->quads, Quad));
     for (y = 0; y < node->rows; y++) {

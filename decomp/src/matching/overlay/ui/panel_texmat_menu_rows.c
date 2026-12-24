@@ -218,8 +218,8 @@ void iq_shop_screen_run(void) {
 
     fade_t = 0.0f;
     fade_in = 1;
-    audio_seq_preload( (void *)ctx_queue_slot_ptr, 0x85);
-    audio_seq_play( (void *)ctx_queue_slot_ptr, 0x85, 0x41);
+    audio_seq_preload((void *)ctx_queue_slot_ptr, 0x85);
+    audio_seq_play((void *)ctx_queue_slot_ptr, 0x85, 0x41);
 
     do {
         frame_dt = get_frame_delta_time();
@@ -381,7 +381,7 @@ void iq_shop_screen_run(void) {
                 sndFXSurroundPanning(sndFXStartEx(0x137, 0x41, 0x7F, 0), 0);
                 sndFXSurroundPanning(sndFXStartEx(0x137, 0x46, 0, 0), 0x7F);
                 sndFXSurroundPanning(sndFXStartEx(0x137, 0x46, 0x7F, 0), 0x7F);
-                audio_seq_fade_volume( (void *)ctx_queue_slot_ptr, 0x85, 0, 0.7f);
+                audio_seq_fade_volume((void *)ctx_queue_slot_ptr, 0x85, 0, 0.7f);
                 fade_t = 2.0f;
                 break;
             }
@@ -476,20 +476,48 @@ PanelCtxRec *iq_shop_ctx_create(HudCtx *pFillTemplateObj) {
             ctx->slots[count].alt_dl_inst = (u32)dl_instance_create(0, (*(F5S32Long *)&((WorldCtx *)world_ptr)->mesh_mgr), (F5_PTR_LOAD(&(pFillTemplateObj->msg_slots), HudMsgSlot))[idx].dl_id);
             ctx->slots[count].label = (LayerRec *)text_object_alloc_init(8, 1, -8, 6);
             switch (i) {
-            case TRADING_POST_ITEM_MACHINE_PISTOL_AMMO: val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_05; break;
-            case TRADING_POST_ITEM_SUBMACHINE_GUN_AMMO: val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_08; break;
-            case TRADING_POST_ITEM_COMBAT_RIFLE_AMMO: val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_06; break;
-            case TRADING_POST_ITEM_PISTOL_9MM_AMMO: val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_04; break;
-            case TRADING_POST_ITEM_SHOTGUN_AMMO: val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_09; break;
-            case TRADING_POST_ITEM_SATCHEL_CHARGE: val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_0c; break;
-            case TRADING_POST_ITEM_GRENADE: val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_0b; break;
-            case TRADING_POST_ITEM_BAZOOKA_AMMO: val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_0a; break;
-            case TRADING_POST_ITEM_MEDICINE: val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_31; break;
-            case TRADING_POST_ITEM_FIRST_AID: val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_30; break;
-            case TRADING_POST_ITEM_ANTI_VENOM_KIT: val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_2e; break;
-            case TRADING_POST_ITEM_HEALING_HERB: val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_26; break;
-            case TRADING_POST_ITEM_MEDICINAL_SPRIG: val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_27; break;
-            default: val = 0; break;
+            case TRADING_POST_ITEM_MACHINE_PISTOL_AMMO:
+                val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_05;
+                break;
+            case TRADING_POST_ITEM_SUBMACHINE_GUN_AMMO:
+                val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_08;
+                break;
+            case TRADING_POST_ITEM_COMBAT_RIFLE_AMMO:
+                val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_06;
+                break;
+            case TRADING_POST_ITEM_PISTOL_9MM_AMMO:
+                val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_04;
+                break;
+            case TRADING_POST_ITEM_SHOTGUN_AMMO:
+                val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_09;
+                break;
+            case TRADING_POST_ITEM_SATCHEL_CHARGE:
+                val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_0c;
+                break;
+            case TRADING_POST_ITEM_GRENADE:
+                val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_0b;
+                break;
+            case TRADING_POST_ITEM_BAZOOKA_AMMO:
+                val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_0a;
+                break;
+            case TRADING_POST_ITEM_MEDICINE:
+                val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_31;
+                break;
+            case TRADING_POST_ITEM_FIRST_AID:
+                val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_30;
+                break;
+            case TRADING_POST_ITEM_ANTI_VENOM_KIT:
+                val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_2e;
+                break;
+            case TRADING_POST_ITEM_HEALING_HERB:
+                val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_26;
+                break;
+            case TRADING_POST_ITEM_MEDICINAL_SPRIG:
+                val = (u8)g_engine_game_state.cfg_bytes_u.fields.cfg_slot_27;
+                break;
+            default:
+                val = 0;
+                break;
             }
             ctx->slots[count].prev_val = val;
             ctx->slots[count].cur_val = val;
@@ -500,7 +528,10 @@ PanelCtxRec *iq_shop_ctx_create(HudCtx *pFillTemplateObj) {
     r = angle_sector_index_compute(ctx, &ctx->cursor_frac);
     ctx->cur_idx = r;
     ctx->slots[r].delay_t = 3.0f;
-    { EngineGameState *gs = &g_engine_game_state; ctx->points = ctx->max_points = (*(u16 *)&gs->cfg_bytes_u.fields.cfg_points); }
+    {
+        EngineGameState *gs = &g_engine_game_state;
+        ctx->points = ctx->max_points = (*(u16 *)&gs->cfg_bytes_u.fields.cfg_points);
+    }
     ctx->blink_t = 0.0f;
     ctx->active_row = 1;
     for (i = 0; i < ctx->count; i++) {
@@ -568,7 +599,7 @@ void iq_shop_items_render(PanelCtxRec *pPanelObj, GfxMatrixListNode *pListPair, 
         if (((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->bits_a[((u16)inst->id) >> 5] & (1 << (((u16)inst->id) & 0x1F))) {
             PanelSpinTransformNode *prev = ((PanelSpinTransformNode *)(F5_PTR_LOAD(&(pListPair->next), void)));
             F5_PTR_STORE(&(pListPair->next), void, node);
-            node->prev_ptr =(u32)( prev);
+            node->prev_ptr = (u32)(prev);
         }
 
         sprintf(buf, "%ld", F5_PTR(void, elem->label_str_ptr_u32));
@@ -808,19 +839,45 @@ void iq_shop_purchases_commit(PanelCtxRec *ctx) {
         s32 val = slot->cur_val;
         if (val != slot->prev_val) {
             switch (kind) {
-            case TRADING_POST_ITEM_MACHINE_PISTOL_AMMO: g_engine_game_state.cfg_bytes_u.fields.cfg_slot_05 = (s8)val; break;
-            case TRADING_POST_ITEM_SUBMACHINE_GUN_AMMO: g_engine_game_state.cfg_bytes_u.fields.cfg_slot_08 = (s8)val; break;
-            case TRADING_POST_ITEM_COMBAT_RIFLE_AMMO: g_engine_game_state.cfg_bytes_u.fields.cfg_slot_06 = (s8)val; break;
-            case TRADING_POST_ITEM_PISTOL_9MM_AMMO: g_engine_game_state.cfg_bytes_u.fields.cfg_slot_04 = (s8)val; break;
-            case TRADING_POST_ITEM_SHOTGUN_AMMO: g_engine_game_state.cfg_bytes_u.fields.cfg_slot_09 = (s8)val; break;
-            case TRADING_POST_ITEM_SATCHEL_CHARGE: g_engine_game_state.cfg_bytes_u.fields.cfg_slot_0c = (s8)val; break;
-            case TRADING_POST_ITEM_GRENADE: g_engine_game_state.cfg_bytes_u.fields.cfg_slot_0b = (s8)val; break;
-            case TRADING_POST_ITEM_BAZOOKA_AMMO: g_engine_game_state.cfg_bytes_u.fields.cfg_slot_0a = (s8)val; break;
-            case TRADING_POST_ITEM_MEDICINE: g_engine_game_state.cfg_bytes_u.fields.cfg_slot_31 = (s8)val; break;
-            case TRADING_POST_ITEM_FIRST_AID: g_engine_game_state.cfg_bytes_u.fields.cfg_slot_30 = (s8)val; break;
-            case TRADING_POST_ITEM_ANTI_VENOM_KIT: g_engine_game_state.cfg_bytes_u.fields.cfg_slot_2e = (s8)val; break;
-            case TRADING_POST_ITEM_HEALING_HERB: g_engine_game_state.cfg_bytes_u.fields.cfg_slot_26 = (s8)val; break;
-            case TRADING_POST_ITEM_MEDICINAL_SPRIG: g_engine_game_state.cfg_bytes_u.fields.cfg_slot_27 = (s8)val; break;
+            case TRADING_POST_ITEM_MACHINE_PISTOL_AMMO:
+                g_engine_game_state.cfg_bytes_u.fields.cfg_slot_05 = (s8)val;
+                break;
+            case TRADING_POST_ITEM_SUBMACHINE_GUN_AMMO:
+                g_engine_game_state.cfg_bytes_u.fields.cfg_slot_08 = (s8)val;
+                break;
+            case TRADING_POST_ITEM_COMBAT_RIFLE_AMMO:
+                g_engine_game_state.cfg_bytes_u.fields.cfg_slot_06 = (s8)val;
+                break;
+            case TRADING_POST_ITEM_PISTOL_9MM_AMMO:
+                g_engine_game_state.cfg_bytes_u.fields.cfg_slot_04 = (s8)val;
+                break;
+            case TRADING_POST_ITEM_SHOTGUN_AMMO:
+                g_engine_game_state.cfg_bytes_u.fields.cfg_slot_09 = (s8)val;
+                break;
+            case TRADING_POST_ITEM_SATCHEL_CHARGE:
+                g_engine_game_state.cfg_bytes_u.fields.cfg_slot_0c = (s8)val;
+                break;
+            case TRADING_POST_ITEM_GRENADE:
+                g_engine_game_state.cfg_bytes_u.fields.cfg_slot_0b = (s8)val;
+                break;
+            case TRADING_POST_ITEM_BAZOOKA_AMMO:
+                g_engine_game_state.cfg_bytes_u.fields.cfg_slot_0a = (s8)val;
+                break;
+            case TRADING_POST_ITEM_MEDICINE:
+                g_engine_game_state.cfg_bytes_u.fields.cfg_slot_31 = (s8)val;
+                break;
+            case TRADING_POST_ITEM_FIRST_AID:
+                g_engine_game_state.cfg_bytes_u.fields.cfg_slot_30 = (s8)val;
+                break;
+            case TRADING_POST_ITEM_ANTI_VENOM_KIT:
+                g_engine_game_state.cfg_bytes_u.fields.cfg_slot_2e = (s8)val;
+                break;
+            case TRADING_POST_ITEM_HEALING_HERB:
+                g_engine_game_state.cfg_bytes_u.fields.cfg_slot_26 = (s8)val;
+                break;
+            case TRADING_POST_ITEM_MEDICINAL_SPRIG:
+                g_engine_game_state.cfg_bytes_u.fields.cfg_slot_27 = (s8)val;
+                break;
             }
         }
     }

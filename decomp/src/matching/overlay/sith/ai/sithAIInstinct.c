@@ -408,7 +408,8 @@ s32 sithAIInstinct_SenseDanger(SithAIControlBlock *pLocal, SithAIClass *pInstinc
         return 0;
     }
     switch (event) {
-    case SITHAI_EVENT_HIT_SECTOR: {
+    case SITHAI_EVENT_HIT_SECTOR:
+        {
         if ((f32)rand_next() * 3.051e-05f > pInstinct->sightDistance) {
             return 0;
         }
@@ -420,7 +421,8 @@ s32 sithAIInstinct_SenseDanger(SithAIControlBlock *pLocal, SithAIClass *pInstinc
         return 1;
         break;
     }
-    case SITHAI_EVENT_SOUND: {
+    case SITHAI_EVENT_SOUND:
+        {
         if (pAISector->flags & 4) {
             SithThing *pDanger;
             if (pAISector->dangerLevel <= pInstinct->rank) {
@@ -445,7 +447,8 @@ s32 sithAIInstinct_SenseDanger(SithAIControlBlock *pLocal, SithAIClass *pInstinc
         }
         break;
     }
-    case SITHAI_EVENT_NONE: {
+    case SITHAI_EVENT_NONE:
+        {
         if ((f32)rand_next() * 3.051e-05f > pInstinct->maxStep) {
             return 0;
         }
@@ -1169,7 +1172,10 @@ stop_move:
 s32 sithAIInstinct_Dodge(SithAIControlBlock *pLocal, SithAIClass *pInstinct, SithAIInstinctState *pState, s32 eventType, SithThing *pThing)
 {
   SithVec3Padded lookPosVec;
-  union { SithVec3Padded v; u32 raw[3]; } distToTargetVecU;
+  union {
+      SithVec3Padded v;
+      u32 raw[3];
+  } distToTargetVecU;
   SithVec3Padded heading;
   f32 hitDist;
   f32 dist;
@@ -1487,7 +1493,9 @@ s32 sithAIInstinct_HitAndRun(SithAIControlBlock *pLocal, SithAIClass *pInstinct,
       trigger_head:
       sithAIUtil_AISetMode(pLocal, 0x800);
 
- do { F5_PTR_STORE(&pLocal->pFleeFromThing, void, F5_PTR(SithThing, pLocal->pTargetThing)); } while (0);
+ do {
+     F5_PTR_STORE(&pLocal->pFleeFromThing, void, F5_PTR(SithThing, pLocal->pTargetThing));
+ } while (0);
       goto trigger_tail;
     }
     pState->aParams[0] = next_f8;
@@ -1597,7 +1605,8 @@ s32 sithAIInstinct_RandomMove(SithAIControlBlock *pLocal, SithAIClass *pInstinct
             return 0;
         }
         break;
-    case SITHAI_EVENT_NONE: {
+    case SITHAI_EVENT_NONE:
+        {
         u32 t = ((u32)pInstinct->nextUpdateDelayMsec);
         t += (s32)((f32)t * (((f32)rand_next() * 0.00003051f) - 0.5f));
         pState->msecNextUpdate = (u32)(gate_thresh_f + (f32)t);
@@ -2726,7 +2735,8 @@ s32 sithAIInstinct_SnakeMungeTestCheck(SithThing *pLocal, rdVector3 *pDirVec, f3
                 return 0;
             case SITHAI_PATHCHECK_CLEAR:
                 return 1;
-            default: {
+            default:
+                {
                 f32 dx = vE8.x - vecBuf2.x;
                 f32 dy = vE8.y - vecBuf2.y;
                 len = sqrtf(dx * dx + dy * dy);

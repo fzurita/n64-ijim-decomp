@@ -76,7 +76,7 @@ bool dataInsertKeymap(u16 cid, void *keymapdata) {
     }
 
     synth_keymap_data_table[i].id = cid;
-    synth_keymap_data_table[i].data =(u32)( keymapdata);
+    synth_keymap_data_table[i].data = (u32)(keymapdata);
     synth_keymap_data_table[i].refCount = 1;
     hwEnableIrq();
     return 1;
@@ -137,7 +137,7 @@ bool dataInsertLayer(u16 cid, void *layerdata, u16 size) {
     return 0;
   }
   dataLayerTab[i].id = cid;
-  dataLayerTab[i].data =(u32)( layerdata);
+  dataLayerTab[i].data = (u32)(layerdata);
   dataLayerTab[i].num = size;
   dataLayerTab[i].refCount = 1;
   hwEnableIrq();
@@ -201,7 +201,7 @@ bool dataInsertCurve(u16 cid, void *curvedata
     return 0;
   }
   dataCurveTab[i].id = cid;
-  dataCurveTab[i].data =(u32)( curvedata);
+  dataCurveTab[i].data = (u32)(curvedata);
   dataCurveTab[i].refCount = 1;
   hwEnableIrq();
   return 1;
@@ -249,9 +249,9 @@ bool dataInsertSDir(SDIR_DATA *sdir, void *smp_data) {
       for (n = 0, s = sdir; s->id != INVALID_IDX_U16; ++n, s++)
         ;
 hwDisableIrq();
-      dataSmpSDirs[dataSmpSDirNum].data =(u32)( sdir);
+      dataSmpSDirs[dataSmpSDirNum].data = (u32)(sdir);
       dataSmpSDirs[dataSmpSDirNum].numSmp = n;
-      dataSmpSDirs[dataSmpSDirNum].base =(u32)( smp_data);
+      dataSmpSDirs[dataSmpSDirNum].base = (u32)(smp_data);
       for (j = 0, s = sdir; j < n; ++j, ++s) {
         s->ref_cnt = 0;
       }
@@ -273,7 +273,8 @@ hwDisableIrq();
 bool dataRemoveSDir(struct SDIR_DATA *sdir) {
   long j;
   long index;
-  for (index = 0; index < dataSmpSDirNum && dataSmpSDirs[index].data != sdir; ++index) {}
+  for (index = 0; index < dataSmpSDirNum && dataSmpSDirs[index].data != sdir; ++index) {
+  }
   if (index != dataSmpSDirNum) {
     hwDisableIrq();
     for (j = index + 1; j < dataSmpSDirNum; ++j) {
@@ -326,7 +327,7 @@ bool dataInsertMacro(u16 mid, void *macroaddr) {
       dataMacSubTabmem[i + 1] = dataMacSubTabmem[i];
     }
     dataMacSubTabmem[pos].id = mid;
-    dataMacSubTabmem[pos].data =(u32)( macroaddr);
+    dataMacSubTabmem[pos].data = (u32)(macroaddr);
     dataMacSubTabmem[pos].refCount = 1;
     dataMacMainTab[main].num++;
     dataMacTotal++;
@@ -434,7 +435,7 @@ bool dataAddSampleReference(u16 sid, SDIR_DATA *sdir) {
   for (s = sdir; s->id != INVALID_IDX_U16; ++s) {
     if (s->id == sid) {
       if (s->ref_cnt == 0) {
-        s->addr =(u32)( (void *)((size_t)s->offset + (size_t)F5_PTR(void, dataSmpSDirs[i].base)));
+        s->addr = (u32)((void *)((size_t)s->offset + (size_t)F5_PTR(void, dataSmpSDirs[i].base)));
       }
       ++s->ref_cnt;
       break;
@@ -490,7 +491,7 @@ bool dataInsertFX(u16 gid, struct FX_TAB *fx, u16 fxNum) {
       hwDisableIrq();
       dataFXGroups[dataFXGroupNum].gid = gid;
       dataFXGroups[dataFXGroupNum].fxNum = fxNum;
-      dataFXGroups[dataFXGroupNum].fxTab =(u32)( fx);
+      dataFXGroups[dataFXGroupNum].fxTab = (u32)(fx);
       for (i = 0; i < fxNum; ++i, fx++) {
         fx->vGroup = 31;
       }
@@ -612,7 +613,10 @@ void dataInit(void)
   {
     *dataClearWalkPtr = 0;
     dataClearWalkPtr[1] = 0;
- do { wordsToClear = wordsToClear + (-1); dataClearWalkPtr = dataClearWalkPtr + 2; } while (0);
+ do {
+     wordsToClear = wordsToClear + (-1);
+     dataClearWalkPtr = dataClearWalkPtr + 2;
+ } while (0);
   }
   while ((-1) < wordsToClear);
   return;

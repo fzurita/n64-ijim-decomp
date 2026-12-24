@@ -86,10 +86,16 @@ s32 sithSoundClass_PlayModeRandom(void *soundOwnerPtr, u32 soundRecIdxArg) {
 
 s32 sithSoundClass_PlayModeFirstEx(void *actorPtr, u32 sndIndexWord, f32 volumeFloat) {
  SndTbl *p;
- if (actorPtr == NULL) return -1;
+ if (actorPtr == NULL) {
+     return -1;
+ }
  p = F5_PTR_LOAD(((s8 *)&((SithThing *)actorPtr)->count_s32), SndTbl);
- if (p == NULL || sndIndexWord >= 0x8DU) return -1;
- if (p->a[sndIndexWord] == 0xFFFF) return -1;
+ if (p == NULL || sndIndexWord >= 0x8DU) {
+     return -1;
+ }
+ if (p->a[sndIndexWord] == 0xFFFF) {
+     return -1;
+ }
  return sithSoundClass_PlayModeEntry(actorPtr, sndIndexWord, sithSoundClass_GetModeEntry((u8*)p, sndIndexWord), volumeFloat, 0);
 }
 /* --- member 4: sithSoundClass_PlayModeRandomEx --- */

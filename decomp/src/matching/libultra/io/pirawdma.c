@@ -537,15 +537,20 @@ OSErrorHandler osSetErrorHandler(OSErrorHandler);
 #ident "$Revision: 1.17 $"
 s32 __osPiRawStartDma(s32 direction, u32 devAddr, void* dramAddr, u32 size) {
     register u32 stat;
-    { stat = (*(vu32*)((u32)(PI_STATUS_REG)|K1BASE)); while (stat & ((1 << 1) | (1 << 0))) stat = (*(vu32*)((u32)(PI_STATUS_REG)|K1BASE)); } (void)0;
-    (*(vu32*)((u32)(PI_DRAM_ADDR_REG)|K1BASE)=(u32)(osVirtualToPhysical(dramAddr)));
-    (*(vu32*)((u32)(PI_CART_ADDR_REG)|K1BASE)=(u32)(((u32)((u32)osRomBase | devAddr)&KDM_TO_PHYS_MASK)));
+    {
+        stat = IO_READ(PI_STATUS_REG);
+        while (stat & ((1 << 1) | (1 << 0)))
+            stat = IO_READ(PI_STATUS_REG);
+    }
+    (void)0;
+    IO_WRITE(PI_DRAM_ADDR_REG, osVirtualToPhysical(dramAddr));
+    IO_WRITE(PI_CART_ADDR_REG, ((u32)((u32)osRomBase | devAddr)&KDM_TO_PHYS_MASK));
     switch (direction) {
         case OS_READ:
-            (*(vu32*)((u32)(PI_WR_LEN_REG)|K1BASE)=(u32)(size - 1));
+            IO_WRITE(PI_WR_LEN_REG, size - 1);
             break;
         case OS_WRITE:
-            (*(vu32*)((u32)(PI_RD_LEN_REG)|K1BASE)=(u32)(size - 1));
+            IO_WRITE(PI_RD_LEN_REG, size - 1);
             break;
         default:
             return -1;

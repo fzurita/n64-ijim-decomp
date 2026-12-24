@@ -191,7 +191,8 @@ void sithCog_ProcessCog(SithCogMessageTarget *pCog) {
             sithCogExec_Execute(pCog);
         }
         break;
-    case SITHCOG_STATUS_WAITING_KEYFRAME_TO_STOP: {
+    case SITHCOG_STATUS_WAITING_KEYFRAME_TO_STOP:
+        {
         s32 fc = pCog->target_sig;
         if (!(F5_PTR(SithCogTargetActor, pCog->target_ptr_view.p)->flags_u32 & 2) || F5_PTR(SithCogTargetActor, pCog->target_ptr_view.p)->keyframe_id != fc) {
             sithCogExec_Execute(pCog);
@@ -687,8 +688,7 @@ u32 sithCog_ThingSendMessageEx(CogSendObjRec *obj_ptr, u32 arg_b, s32 kind, u32 
     if (obj_ptr->capture_cog == 0 && obj_ptr->class_cog == 0 && obj_ptr->cog_id == -1) {
         return result_val & -(u32)(kind == SITHCOG_MSG_DAMAGED);
     }
-    return cog_linked_send_by_target(
-        ((WorldCtx *)world_ptr)->cog_links + (u32)F5_PTR_LOAD(F5_PTR_LOAD(&wp_ctx_ptr, F5_PTR_CELL(WpInner)), WpInner)->thing_cog_link_start * 6,
+    return cog_linked_send_by_target(((WorldCtx *)world_ptr)->cog_links + (u32)F5_PTR_LOAD(F5_PTR_LOAD(&wp_ctx_ptr, F5_PTR_CELL(WpInner)), WpInner)->thing_cog_link_start * 6,
         F5_PTR_LOAD(F5_PTR_LOAD(&wp_ctx_ptr, F5_PTR_CELL(WpInner)), WpInner)->thing_cog_link_count,
         obj_ptr->idx,
         3, arg_b, kind, result_val, arg_e, arg_f, arg_g);

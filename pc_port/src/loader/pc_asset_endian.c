@@ -59,7 +59,9 @@ static inline uint32_t rd32be(const uint8_t *src)
 
 static inline void swap16_at(uint8_t *base, size_t sz, size_t off)
 {
-    if (off + 2 > sz) return;
+    if (off + 2 > sz) {
+        return;
+    }
     uint16_t v;
     memcpy(&v, base + off, 2);
     v = __builtin_bswap16(v);
@@ -68,7 +70,9 @@ static inline void swap16_at(uint8_t *base, size_t sz, size_t off)
 
 static inline void swap32_at(uint8_t *base, size_t sz, size_t off)
 {
-    if (off + 4 > sz) return;
+    if (off + 4 > sz) {
+        return;
+    }
     uint32_t v;
     memcpy(&v, base + off, 4);
     v = __builtin_bswap32(v);
@@ -161,22 +165,34 @@ static struct {
 
 static int fd_resolve_path(int32_t fd, char *out, size_t out_sz)
 {
-    if (fd < 0 || fd >= 16) return 0;
+    if (fd < 0 || fd >= 16) {
+        return 0;
+    }
     const pc_drive_handle_t *h = &drive_handle_table[fd];
-    if (!h->active || h->slot_idx < 0 || h->slot_idx >= 2) return 0;
+    if (!h->active || h->slot_idx < 0 || h->slot_idx >= 2) {
+        return 0;
+    }
     const pc_drive_slot_t *ds = &drive_slot_entries[h->slot_idx];
-    if (!ds->active || !ds->image_buf || !h->file) return 0;
-    if (h->file < ds->image_buf) return 0;
+    if (!ds->active || !ds->image_buf || !h->file) {
+        return 0;
+    }
+    if (h->file < ds->image_buf) {
+        return 0;
+    }
     if (s_fd_cache[fd].file == h->file && s_fd_cache[fd].image_buf == ds->image_buf &&
         s_fd_cache[fd].len > 0) {
         size_t n = s_fd_cache[fd].len;
-        if (n >= out_sz) n = out_sz - 1;
+        if (n >= out_sz) {
+            n = out_sz - 1;
+        }
         memcpy(out, s_fd_cache[fd].path, n);
         out[n] = '\0';
         return 1;
     }
     uint32_t idx = (h->file - ds->image_buf) / sizeof(pc_dir_node_t);
-    if (idx >= ds->node_count) return 0;
+    if (idx >= ds->node_count) {
+        return 0;
+    }
 
     const pc_dir_node_t *nodes = (const pc_dir_node_t *)(uintptr_t)ds->image_buf;
     const char *parts[8];
@@ -190,7 +206,9 @@ static int fd_resolve_path(int32_t fd, char *out, size_t out_sz)
             size_t pos = 0;
             for (int d = 0; d < depth; d++) {
                 size_t n = strnlen(parts[d], 16);
-                if (pos + n + 2 >= out_sz) break;
+                if (pos + n + 2 >= out_sz) {
+                    break;
+                }
                 memcpy(out + pos, parts[d], n);
                 pos += n;
                 out[pos++] = '/';
@@ -268,14 +286,18 @@ extern void __real_drive_dma_remainder_chunk_pump(int32_t slot);
 void __wrap_drive_dma_remainder_chunk_pump(int32_t slot)
 {
     __real_drive_dma_remainder_chunk_pump(slot);
-    if (slot < 0 || slot >= 8) return;
+    if (slot < 0 || slot >= 8) {
+        return;
+    }
 
     pc_dma_slot_rec_t rec;
     pthread_mutex_lock(&g_dma_mu);
     rec = g_dma_slots[slot];
     g_dma_slots[slot].buf = NULL;
     pthread_mutex_unlock(&g_dma_mu);
-    if (!rec.buf || rec.len == 0) return;
+    if (!rec.buf || rec.len == 0) {
+        return;
+    }
 
     /* Case A: 8-byte volume header read in drive_mount_load */
     if (rec.len == 8 && drive_dir_table_base && drive_dir_entry_count > 0) {
@@ -324,7 +346,9 @@ void __wrap_drive_dma_remainder_chunk_pump(int32_t slot)
 /* gamesave: PakCfg (32 B) */
 static void swap_gamesave(uint8_t *buf, size_t sz)
 {
-    if (sz < 0x10) return;
+    if (sz < 0x10) {
+        return;
+    }
     /* +0x00 u32 f0 ("NIJE" magic - check if byte or word),
      * +0x04 s32 eeprom_data_size, +0x08 u32 entry_data_size,
      * +0x0C u16 fc, +0x0E u16 entry_count */
@@ -381,7 +405,9 @@ static void swap_sound_sdir(uint8_t *buf, size_t sz)
 /* sound/pool: POOL_DATA header + macro/curve/keymap/layer MEM_DATA chains */
 static void swap_sound_pool(uint8_t *buf, size_t sz)
 {
-    if (sz < 16) return;
+    if (sz < 16) {
+        return;
+    }
     uint32_t macro_off  = rd32be(buf + 0x00);
     uint32_t curve_off  = rd32be(buf + 0x04);
     uint32_t keymap_off = rd32be(buf + 0x08);
@@ -392,8 +418,12 @@ static void swap_sound_pool(uint8_t *buf, size_t sz)
     size_t cur = macro_off;
     while (cur + 4 <= sz) {
         uint32_t nxt = rd32be(buf + cur);
-        if (nxt == 0xFFFFFFFFu) break;
-        if (nxt < 8 || cur + nxt > sz) break;
+        if (nxt == 0xFFFFFFFFu) {
+            break;
+        }
+        if (nxt < 8 || cur + nxt > sz) {
+            break;
+        }
         swap32_at(buf, sz, cur + 0);
         swap16_at(buf, sz, cur + 4);
         swap16_at(buf, sz, cur + 6);
@@ -409,8 +439,12 @@ static void swap_sound_pool(uint8_t *buf, size_t sz)
     cur = curve_off;
     while (cur + 4 <= sz) {
         uint32_t nxt = rd32be(buf + cur);
-        if (nxt == 0xFFFFFFFFu) break;
-        if (nxt < 8 || cur + nxt > sz) break;
+        if (nxt == 0xFFFFFFFFu) {
+            break;
+        }
+        if (nxt < 8 || cur + nxt > sz) {
+            break;
+        }
         swap32_at(buf, sz, cur + 0);
         swap16_at(buf, sz, cur + 4);
         swap16_at(buf, sz, cur + 6);
@@ -424,8 +458,12 @@ static void swap_sound_pool(uint8_t *buf, size_t sz)
     cur = keymap_off;
     while (cur + 4 <= sz) {
         uint32_t nxt = rd32be(buf + cur);
-        if (nxt == 0xFFFFFFFFu) break;
-        if (nxt < 8 || cur + nxt > sz) break;
+        if (nxt == 0xFFFFFFFFu) {
+            break;
+        }
+        if (nxt < 8 || cur + nxt > sz) {
+            break;
+        }
         swap32_at(buf, sz, cur + 0);
         swap16_at(buf, sz, cur + 4);
         swap16_at(buf, sz, cur + 6);
@@ -442,8 +480,12 @@ static void swap_sound_pool(uint8_t *buf, size_t sz)
     cur = layer_off;
     while (cur + 4 <= sz) {
         uint32_t nxt = rd32be(buf + cur);
-        if (nxt == 0xFFFFFFFFu) break;
-        if (nxt < 12 || cur + nxt > sz) break;
+        if (nxt == 0xFFFFFFFFu) {
+            break;
+        }
+        if (nxt < 12 || cur + nxt > sz) {
+            break;
+        }
         uint32_t num = rd32be(buf + cur + 8);
         swap32_at(buf, sz, cur + 0);
         swap16_at(buf, sz, cur + 4);
@@ -451,7 +493,9 @@ static void swap_sound_pool(uint8_t *buf, size_t sz)
         swap32_at(buf, sz, cur + 8);
         for (uint32_t i = 0; i < num; i++) {
             size_t p = cur + 12 + (size_t)i * 12;
-            if (p + 12 > cur + nxt) break;
+            if (p + 12 > cur + nxt) {
+                break;
+            }
             swap16_at(buf, sz, p + 0); /* id */
             /* +2 keyLow, +3 keyHigh, +4 transpose, +5 volume raw */
             swap16_at(buf, sz, p + 6); /* prioOffset */
@@ -466,10 +510,14 @@ static void swap_u16_list_until_ffff(uint8_t *buf, uint8_t *vis, size_t sz, uint
 {
     size_t p = off;
     while (p + 2 <= sz) {
-        if (vis[p]) break;
+        if (vis[p]) {
+            break;
+        }
         uint16_t v = rd16be(buf + p);
         vis[p] = 1;
-        if (v == 0xFFFFu) break;
+        if (v == 0xFFFFu) {
+            break;
+        }
         swap16_at(buf, sz, p);
         p += 2;
     }
@@ -479,13 +527,19 @@ static void swap_u16_list_until_ffff(uint8_t *buf, uint8_t *vis, size_t sz, uint
 static void swap_sound_proj(uint8_t *buf, size_t sz)
 {
     uint8_t *vis = calloc(sz ? sz : 1, 1);
-    if (!vis) return;
+    if (!vis) {
+        return;
+    }
 
     size_t off = 0;
     while (off + 4 <= sz) {
         uint32_t nxt = rd32be(buf + off);
-        if (nxt == 0xFFFFFFFFu) break;
-        if (off + 32 > sz || nxt <= off || nxt > sz) break;
+        if (nxt == 0xFFFFFFFFu) {
+            break;
+        }
+        if (off + 32 > sz || nxt <= off || nxt > sz) {
+            break;
+        }
 
         uint16_t gtype  = rd16be(buf + off + 0x06);
         uint32_t mac_o  = rd32be(buf + off + 0x08);
@@ -516,7 +570,9 @@ static void swap_sound_proj(uint8_t *buf, size_t sz)
                 swap16_at(buf, sz, tbl_o + 2);
                 for (uint32_t i = 0; i < num; i++) {
                     size_t fp = tbl_o + 4 + (size_t)i * 10; /* sizeof(FX_TAB) == 10 */
-                    if (fp + 10 > sz) break;
+                    if (fp + 10 > sz) {
+                        break;
+                    }
                     swap16_at(buf, sz, fp + 0); /* id */
                     swap16_at(buf, sz, fp + 2); /* macro */
                     /* +4..+9: 6 x u8 raw */
@@ -532,13 +588,17 @@ static void swap_sound_proj(uint8_t *buf, size_t sz)
             uint32_t pages[2] = { norm_o, drum_o };
             for (int k = 0; k < 2; k++) {
                 size_t p = pages[k];
-                if (p == 0 || p >= nxt || vis[p]) continue;
+                if (p == 0 || p >= nxt || vis[p]) {
+                    continue;
+                }
                 vis[p] = 1;
                 while (p + 6 <= nxt) {
                     uint8_t idx = buf[p + 4]; /* PAGE_N64.index */
                     swap16_at(buf, sz, p + 0); /* macro */
                     p += 6;
-                    if (idx == PC_SEQ_NOTE_END) break;
+                    if (idx == PC_SEQ_NOTE_END) {
+                        break;
+                    }
                 }
             }
             if (midi_o != 0 && midi_o < nxt && !vis[midi_o]) {
@@ -546,7 +606,9 @@ static void swap_sound_proj(uint8_t *buf, size_t sz)
                 size_t p = midi_o;
                 while (p + 84 <= nxt) {
                     uint16_t sid = rd16be(buf + p);
-                    if (sid == PC_ASSET_END_U16) break;
+                    if (sid == PC_ASSET_END_U16) {
+                        break;
+                    }
                     swap16_at(buf, sz, p + 0); /* songId */
                     swap16_at(buf, sz, p + 2); /* reserved */
                     /* +4..+83: 16 x 5 u8 channel defaults raw */
@@ -562,7 +624,9 @@ static void swap_sound_proj(uint8_t *buf, size_t sz)
 /* sound/s_XXX: MusyX ARR_N64 song file (verified against musyx/runtime/seq.c) */
 static void swap_sound_song(uint8_t *buf, size_t sz)
 {
-    if (sz < 24) return;
+    if (sz < 24) {
+        return;
+    }
     uint32_t tTab   = rd32be(buf + 0x00);
     uint32_t pTab   = rd32be(buf + 0x04);
     /* tmTab (+0x08) points to 38 raw u8 MIDI channel indices — DO NOT swap! */
@@ -571,7 +635,9 @@ static void swap_sound_song(uint8_t *buf, size_t sz)
     swap32_span(buf, sz, 0, 6);
 
     uint8_t *vis = calloc(sz ? sz : 1, 1);
-    if (!vis) return;
+    if (!vis) {
+        return;
+    }
 
     int32_t max_pat = -1;
 
@@ -611,8 +677,12 @@ static void swap_sound_song(uint8_t *buf, size_t sz)
         size_t p = mTrack;
         while (p + 4 <= sz) {
             uint32_t t = rd32be(buf + p);
-            if (t == 0xFFFFFFFFu) break;
-            if (p + 8 > sz) break;
+            if (t == 0xFFFFFFFFu) {
+                break;
+            }
+            if (p + 8 > sz) {
+                break;
+            }
             swap32_at(buf, sz, p + 0);
             swap32_at(buf, sz, p + 4);
             p += 8;
@@ -654,7 +724,9 @@ static void swap_sound_song(uint8_t *buf, size_t sz)
  *        + HmtTable { u16 count, u16 pad, HmtEntry[count] } */
 static void swap_hmt(uint8_t *buf, size_t sz)
 {
-    if (sz < 8) return;
+    if (sz < 8) {
+        return;
+    }
     uint16_t tex_count = rd16be(buf + 0);
     uint32_t hmt_tbl   = rd32be(buf + 4);
     swap16_at(buf, sz, 0);
@@ -664,7 +736,9 @@ static void swap_hmt(uint8_t *buf, size_t sz)
     /* TexRef[tex_count]: 0x14 B each (u16 flags, u16 hmt_idx, char name[16]) */
     for (uint32_t i = 0; i < tex_count; i++) {
         size_t off = 8 + (size_t)i * 0x14;
-        if (off + 0x14 > sz) break;
+        if (off + 0x14 > sz) {
+            break;
+        }
         swap16_at(buf, sz, off + 0);
         swap16_at(buf, sz, off + 2);
         /* +4..+19 name[16] raw */
@@ -677,7 +751,9 @@ static void swap_hmt(uint8_t *buf, size_t sz)
         swap16_at(buf, sz, hmt_tbl + 2);
         for (uint32_t i = 0; i < hc; i++) {
             size_t off = hmt_tbl + 4 + (size_t)i * 0x38;
-            if (off + 0x38 > sz) break;
+            if (off + 0x38 > sz) {
+                break;
+            }
             /* +0x00..+0x27: 10 x u32 (ptrs[8], palette/hmt_tbl_fld, name_ptr) */
             swap32_span(buf, sz, off, 10);
             swap16_at(buf, sz, off + 0x28); /* tile_w */
@@ -693,7 +769,9 @@ static void swap_hmt(uint8_t *buf, size_t sz)
 static void swap_hob_submesh_list(uint8_t *buf, uint8_t *vis, size_t sz, uint32_t off)
 {
     while (off >= 4 && off + 0x2C <= sz) {
-        if (vis[off]) break;
+        if (vis[off]) {
+            break;
+        }
         vis[off] = 1;
         uint32_t next  = rd32be(buf + off + 0x00);
         uint32_t sub5  = rd32be(buf + off + 0x20);
@@ -730,7 +808,9 @@ static void swap_hob_submesh_list(uint8_t *buf, uint8_t *vis, size_t sz, uint32_
                     uint32_t w0   = rd32be(buf + q + 0);
                     uint32_t w1   = rd32be(buf + q + 4);
                     uint32_t step = (w1 & 0x3F000000u) >> 22;
-                    if (step < 12 || q + step > sz) break;
+                    if (step < 12 || q + step > sz) {
+                        break;
+                    }
                     /* Self-describing MeshSubDesc layout (main/gfx/dl_renderer.c dl_mesh_prim_emit):
                      *   vtx_off = (w1 >> 16) & 0xFC  -> u16[nv] vertex indices
                      *   nrm_off = (w1 & 0xFC0) >> 4  -> u16[nn] normal indices (if w0 & 0x40)
@@ -770,22 +850,30 @@ static void swap_hob_submesh_list(uint8_t *buf, uint8_t *vis, size_t sz, uint32_
 static void swap_hob_node_tree(uint8_t *buf, uint8_t *vis, size_t sz, uint32_t off)
 {
     while (off && off + 0x78 <= sz) {
-        if (vis[off]) break;
+        if (vis[off]) {
+            break;
+        }
         vis[off] = 1;
         uint32_t nxt   = rd32be(buf + off + 0x00);
         uint32_t child = rd32be(buf + off + 0x04);
         uint32_t sub   = rd32be(buf + off + 0x0C);
         /* Node: 0x00..0x77 = 30 x u32/f32 words (ptrs, 4x3 mat, flags, pivot, scale, quat, trans) */
         swap32_span(buf, sz, off, 30);
-        if (sub)   swap_hob_submesh_list(buf, vis, sz, sub);
-        if (child) swap_hob_node_tree(buf, vis, sz, child);
+        if (sub) {
+            swap_hob_submesh_list(buf, vis, sz, sub);
+        }
+        if (child) {
+            swap_hob_node_tree(buf, vis, sz, child);
+        }
         off = nxt;
     }
 }
 
 static void swap_hob(uint8_t *buf, size_t sz)
 {
-    if (sz < 8) return;
+    if (sz < 8) {
+        return;
+    }
     uint16_t count    = rd16be(buf + 0);
     uint32_t meta_sz  = rd32be(buf + 4);
     swap16_at(buf, sz, 0);
@@ -793,11 +881,15 @@ static void swap_hob(uint8_t *buf, size_t sz)
     swap32_at(buf, sz, 4);
 
     uint8_t *vis = calloc(sz ? sz : 1, 1);
-    if (!vis) return;
+    if (!vis) {
+        return;
+    }
 
     for (uint32_t i = 0; i < count; i++) {
         size_t moff = 8 + (size_t)i * 0x74;
-        if (moff + 0x74 > sz) break;
+        if (moff + 0x74 > sz) {
+            break;
+        }
         /* +0x00..+0x0F name[16] raw */
         uint32_t p_node = rd32be(buf + moff + 0x10);
         uint32_t p_f14  = rd32be(buf + moff + 0x14);
@@ -835,7 +927,9 @@ static void swap_hob(uint8_t *buf, size_t sz)
                     uint32_t v = rd32be(buf + p);
                     swap32_at(buf, sz, p);
                     p += 4;
-                    if (v == 0) break;
+                    if (v == 0) {
+                        break;
+                    }
                 }
             }
         }
@@ -846,8 +940,12 @@ static void swap_hob(uint8_t *buf, size_t sz)
             size_t p = p_f2c;
             while (p + 4 <= sz) {
                 uint32_t w0 = rd32be(buf + p);
-                if (w0 == 0) break;
-                if (p + 12 > sz) break;
+                if (w0 == 0) {
+                    break;
+                }
+                if (p + 12 > sz) {
+                    break;
+                }
                 swap32_span(buf, sz, p, 3);
                 p += 12;
             }
@@ -940,7 +1038,9 @@ static void swap_level_port(uint8_t *buf, size_t sz)
 /* Single SithThing (0x1FC = 508 B), shared by level/lXX/thng and level/tmpl CacheSlot */
 static void swap_sith_thing_one(uint8_t *buf, size_t sz, size_t off)
 {
-    if (off + 0x1FC > sz) return;
+    if (off + 0x1FC > sz) {
+        return;
+    }
     swap32_at(buf, sz, off + 0x000);        /* flags */
     /* +0x004..+0x009: 6 x u8 (type, state_5, controlType, moveStatus, p_anim_byte, f9) raw */
     swap16_at(buf, sz, off + 0x00A);        /* idx */
@@ -1165,7 +1265,9 @@ static struct {
 static int resload_get_depth(void)
 {
     uintptr_t tid = (uintptr_t)pc_hle_current_thread_va();
-    if (!tid) tid = 1;
+    if (!tid) {
+        tid = 1;
+    }
     for (int i = 0; i < PC_RESLOAD_SLOTS; i++) {
         if (s_resload_depth[i].tid == tid)
             return s_resload_depth[i].depth;
@@ -1176,7 +1278,9 @@ static int resload_get_depth(void)
 static void resload_add_depth(int delta)
 {
     uintptr_t tid = (uintptr_t)pc_hle_current_thread_va();
-    if (!tid) tid = 1;
+    if (!tid) {
+        tid = 1;
+    }
     int empty = -1;
     for (int i = 0; i < PC_RESLOAD_SLOTS; i++) {
         if (s_resload_depth[i].tid == tid) {
@@ -1199,7 +1303,9 @@ static void resload_add_depth(int delta)
 void pc_asset_endian_on_thread_destroy(void *thread_va)
 {
     uintptr_t tid = (uintptr_t)thread_va;
-    if (!tid) return;
+    if (!tid) {
+        return;
+    }
     for (int i = 0; i < PC_RESLOAD_SLOTS; i++) {
         if (s_resload_depth[i].tid == tid) {
             s_resload_depth[i].tid = 0;
@@ -1234,28 +1340,78 @@ static int dispatch_level_res(const char *leaf, uint8_t *buf, size_t sz)
         return 1;
 
     /* Structured mixed-width level tables */
-    if (strcmp(leaf, "wrld") == 0) { swap_level_wrld(buf, sz); return 1; }
-    if (strcmp(leaf, "esrf") == 0) { swap_level_esrf(buf, sz); return 1; }
-    if (strcmp(leaf, "sect") == 0) { swap_level_sect(buf, sz); return 1; }
-    if (strcmp(leaf, "port") == 0) { swap_level_port(buf, sz); return 1; }
-    if (strcmp(leaf, "thng") == 0) { swap_level_thng(buf, sz); return 1; }
-    if (strcmp(leaf, "pthg") == 0) { swap_level_pthg(buf, sz); return 1; }
-    if (strcmp(leaf, "ptry") == 0) { swap_level_ptry(buf, sz); return 1; }
-    if (strcmp(leaf, "ktrk") == 0) { swap_level_ktrk(buf, sz); return 1; }
-    if (strcmp(leaf, "sprt") == 0) { swap_level_sprt(buf, sz); return 1; }
-    if (strcmp(leaf, "sndc") == 0) { swap_level_sndc(buf, sz); return 1; }
-    if (strcmp(leaf, "snde") == 0) { swap_level_snde(buf, sz); return 1; }
-    if (strcmp(leaf, "aicl") == 0) { swap_level_aicl(buf, sz); return 1; }
-    if (strcmp(leaf, "invt") == 0) { swap_level_invt(buf, sz); return 1; }
-    if (strcmp(leaf, "cgsc") == 0) { swap_level_cgsc(buf, sz); return 1; }
-    if (strcmp(leaf, "cogp") == 0) { swap_level_cogp(buf, sz); return 1; }
-    if (strcmp(leaf, "clnk") == 0) { swap_level_clnk(buf, sz); return 1; }
+    if (strcmp(leaf, "wrld") == 0) {
+        swap_level_wrld(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "esrf") == 0) {
+        swap_level_esrf(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "sect") == 0) {
+        swap_level_sect(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "port") == 0) {
+        swap_level_port(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "thng") == 0) {
+        swap_level_thng(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "pthg") == 0) {
+        swap_level_pthg(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "ptry") == 0) {
+        swap_level_ptry(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "ktrk") == 0) {
+        swap_level_ktrk(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "sprt") == 0) {
+        swap_level_sprt(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "sndc") == 0) {
+        swap_level_sndc(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "snde") == 0) {
+        swap_level_snde(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "aicl") == 0) {
+        swap_level_aicl(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "invt") == 0) {
+        swap_level_invt(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "cgsc") == 0) {
+        swap_level_cgsc(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "cogp") == 0) {
+        swap_level_cogp(buf, sz);
+        return 1;
+    }
+    if (strcmp(leaf, "clnk") == 0) {
+        swap_level_clnk(buf, sz);
+        return 1;
+    }
     return 0;
 }
 
 static void pc_asset_swap_by_name(const char *name, uint8_t *buf, size_t sz)
 {
-    if (!name || !buf || sz == 0) return;
+    if (!name || !buf || sz == 0) {
+        return;
+    }
 
     size_t nlen = strlen(name);
     if (strcmp(name, "gamesave") == 0) {
@@ -1332,19 +1488,29 @@ static int pc_decompcharge_on(void)
      * scheduling feedback, not global phase). Opt-in via
      * IJIM_DECOMPCHARGE=1 for continued forensics. */
     static int v = -1;
-    if (v < 0) { const char *e = getenv("IJIM_DECOMPCHARGE"); v = (e && e[0] == '1') ? 1 : 0; }
+    if (v < 0) {
+        const char *e = getenv("IJIM_DECOMPCHARGE");
+        v = (e && e[0] == '1') ? 1 : 0;
+    }
     return v;
 }
 static uint64_t pc_jpegcharge_k(void)
 {
     static uint64_t k = 0;
-    if (!k) { const char *e = getenv("IJIM_JPEGCHARGE_K"); k = e ? strtoull(e, 0, 0) : 6300; } /* calibrated: pc task850 field 877 == rc 877 (rc ENTER-trace tick); K=0 -> 864 */
+    if (!k) {
+        const char *e = getenv("IJIM_JPEGCHARGE_K");
+        k = e ? strtoull(e, 0, 0) : 6300;
+    }
+    /* calibrated: pc task850 field 877 == rc 877 (rc ENTER-trace tick); K=0 -> 864 */
     return k;
 }
 static uint64_t pc_codeccharge_k(void)
 {
     static uint64_t k = 0;
-    if (!k) { const char *e = getenv("IJIM_CODECCHARGE_K"); k = e ? strtoull(e, 0, 0) : 100; }
+    if (!k) {
+        const char *e = getenv("IJIM_CODECCHARGE_K");
+        k = e ? strtoull(e, 0, 0) : 100;
+    }
     return k;
 }
 extern void pc_hle_charge_add(uint64_t ticks);
@@ -1362,7 +1528,9 @@ void __wrap_codec_backref_decompress(void *src, void *dst)
     __real_codec_backref_decompress(src, dst);
     if (decomp_sz && pc_decompcharge_on())
         pc_hle_charge_add((uint64_t)decomp_sz * pc_codeccharge_k() / 1000ull); /* [decompcharge] */
-    if (!dst) return;
+    if (!dst) {
+        return;
+    }
 
     /* Exactly 3 callers exist in the retail game:
      *   1. paged_tex_record_load (src == &g_hud_tex_decomp_scratch_buf): raw BE texels
@@ -1387,19 +1555,25 @@ void __wrap_codec_backref_decompress(void *src, void *dst)
 /* Locate the matching Rs3dOmodHdr in world_ptr->mesh_mgr for a level/ogeo read */
 static const uint8_t *find_omod_hdr_for_ogeo(uint32_t offset, uint32_t size)
 {
-    if (!world_ptr) return NULL;
+    if (!world_ptr) {
+        return NULL;
+    }
     const uint8_t *w = (const uint8_t *)(uintptr_t)world_ptr;
     uint32_t mesh_mgr_va = 0;
     uint16_t count = 0;
     memcpy(&mesh_mgr_va, w + 0x68, 4);
     memcpy(&count, w + 0x48, 2);
-    if (!mesh_mgr_va || count == 0) return NULL;
+    if (!mesh_mgr_va || count == 0) {
+        return NULL;
+    }
 
     const uint8_t *mm = (const uint8_t *)(uintptr_t)mesh_mgr_va;
     uint32_t olst_va = 0, omod_va = 0;
     memcpy(&olst_va, mm + 0x08, 4);
     memcpy(&omod_va, mm + 0x0C, 4);
-    if (!olst_va || !omod_va) return NULL;
+    if (!olst_va || !omod_va) {
+        return NULL;
+    }
 
     const uint16_t *olst = (const uint16_t *)(uintptr_t)olst_va;
     const uint8_t  *omod = (const uint8_t *)(uintptr_t)omod_va;
@@ -1420,19 +1594,25 @@ static const uint8_t *find_omod_hdr_for_ogeo(uint32_t offset, uint32_t size)
  * vertex+normal tail read by mesh_vertex_slot_alloc (rom_block_read_wait). */
 static const uint8_t *find_omod_hdr_for_ogeo_verts(uint32_t offset, uint32_t size)
 {
-    if (!world_ptr) return NULL;
+    if (!world_ptr) {
+        return NULL;
+    }
     const uint8_t *w = (const uint8_t *)(uintptr_t)world_ptr;
     uint32_t mesh_mgr_va = 0;
     uint16_t count = 0;
     memcpy(&mesh_mgr_va, w + 0x68, 4);
     memcpy(&count, w + 0x48, 2);
-    if (!mesh_mgr_va || count == 0) return NULL;
+    if (!mesh_mgr_va || count == 0) {
+        return NULL;
+    }
 
     const uint8_t *mm = (const uint8_t *)(uintptr_t)mesh_mgr_va;
     uint32_t olst_va = 0, omod_va = 0;
     memcpy(&olst_va, mm + 0x08, 4);
     memcpy(&omod_va, mm + 0x0C, 4);
-    if (!olst_va || !omod_va) return NULL;
+    if (!olst_va || !omod_va) {
+        return NULL;
+    }
 
     const uint16_t *olst = (const uint16_t *)(uintptr_t)olst_va;
     const uint8_t  *omod = (const uint8_t *)(uintptr_t)omod_va;
@@ -1481,7 +1661,9 @@ static void swap_level_ogeo_buf(uint8_t *buf, size_t sz, const uint8_t *omod_hdr
                     uint32_t hi16 = rd16be(buf + cur + 2);
                     uint32_t nv = (lo16 | (hi16 << 16)) >> 27;
                     size_t rec_bytes = 4 + (size_t)nv * stride;
-                    if (cur + rec_bytes > sz) rec_bytes = sz - cur;
+                    if (cur + rec_bytes > sz) {
+                        rec_bytes = sz - cur;
+                    }
                     swap16_span(buf, sz, cur, rec_bytes / 2);
                     cur += rec_bytes;
                 }
@@ -1495,7 +1677,9 @@ static void swap_level_ogeo_buf(uint8_t *buf, size_t sz, const uint8_t *omod_hdr
     if ((size_t)vtx_base_w < sz) {
         size_t vtx_bytes = (size_t)num_verts * 6u;
         size_t avail = sz - (size_t)vtx_base_w;
-        if (vtx_bytes > avail) vtx_bytes = avail;
+        if (vtx_bytes > avail) {
+            vtx_bytes = avail;
+        }
         swap16_span(buf, sz, vtx_base_w, vtx_bytes / 2u);
     }
 }
@@ -1600,7 +1784,9 @@ void __wrap_rom_block_read_wait(int32_t romHandle, int32_t romOffsetBytes,
                                 int32_t byteCount, int32_t dstAddr)
 {
     __real_rom_block_read_wait(romHandle, romOffsetBytes, byteCount, dstAddr);
-    if (byteCount <= 0 || dstAddr == 0) return;
+    if (byteCount <= 0 || dstAddr == 0) {
+        return;
+    }
 
     uint8_t *b = (uint8_t *)(uintptr_t)(uint32_t)dstAddr;
     size_t sz = (size_t)byteCount;
@@ -1639,7 +1825,9 @@ void __wrap_rom_block_read_wait(int32_t romHandle, int32_t romOffsetBytes,
             uint16_t num_verts = 0;
             memcpy(&num_verts, omod_hdr + 0x0C, 2);
             size_t vtx_bytes = (size_t)num_verts * 6u;
-            if (vtx_bytes > sz) vtx_bytes = sz;
+            if (vtx_bytes > sz) {
+                vtx_bytes = sz;
+            }
             swap16_span(b, sz, 0, vtx_bytes / 2u);
             return;
         }
@@ -1712,7 +1900,9 @@ static void tilepad_write_tile_locked(const pc_tilepad_grid_t *grid, int col, in
     int total_w = cols * grid->cell_w;
     int total_h = rows * grid->cell_h;
     uint32_t dst_addr = grid->tile_tex_off[row * cols + col];
-    if (!dst_addr || !grid->canvas) return;
+    if (!dst_addr || !grid->canvas) {
+        return;
+    }
     uint16_t *dst16 = (uint16_t *)(uintptr_t)dst_addr;
     int min_x = col * grid->cell_w;
     int max_x = min_x + grid->cell_w - 1;
@@ -1721,21 +1911,33 @@ static void tilepad_write_tile_locked(const pc_tilepad_grid_t *grid, int col, in
 
     for (int ty = 0; ty < grid->pad_h; ty++) {
         int sy0 = min_y + ty - 1;
-        if (sy0 < 0) sy0 = 0;
-        if (sy0 >= total_h) sy0 = total_h - 1;
+        if (sy0 < 0) {
+            sy0 = 0;
+        }
+        if (sy0 >= total_h) {
+            sy0 = total_h - 1;
+        }
         int nrow = sy0 / grid->cell_h;
         int row_base = ty * grid->pad_w;
         int swiz = (ty & 1) * 2;
         for (int tx = 0; tx < grid->pad_w; tx++) {
             int sx = min_x + tx - 1;
             int sy = sy0;
-            if (sx < 0) sx = 0;
-            if (sx >= total_w) sx = total_w - 1;
+            if (sx < 0) {
+                sx = 0;
+            }
+            if (sx >= total_w) {
+                sx = total_w - 1;
+            }
             int ncol = sx / grid->cell_w;
             if (!grid->filled[nrow * cols + ncol]) {
-                if (sx < min_x) sx = min_x;
+                if (sx < min_x) {
+                    sx = min_x;
+                }
                 else if (sx > max_x) sx = max_x;
-                if (sy < min_y) sy = min_y;
+                if (sy < min_y) {
+                    sy = min_y;
+                }
                 else if (sy > max_y) sy = max_y;
             }
             dst16[row_base + (tx ^ swiz)] = grid->canvas[sy * total_w + sx];
@@ -1747,7 +1949,9 @@ static int tilepad_upgrade_and_register_grid(const int16_t *tex_ids, int cols, i
                                              int cell_w, int cell_h, int pad_w, int pad_h)
 {
     int n = cols * rows;
-    if (n <= 0 || n > TILEPAD_MAX_TILES || !texmat_table || !inst_rec_tbl) return 0;
+    if (n <= 0 || n > TILEPAD_MAX_TILES || !texmat_table || !inst_rec_tbl) {
+        return 0;
+    }
 
     uint16_t tmp_inst[TILEPAD_MAX_TILES];
     uint32_t tmp_off[TILEPAD_MAX_TILES];
@@ -1764,7 +1968,9 @@ static int tilepad_upgrade_and_register_grid(const int16_t *tex_ids, int cols, i
         uint8_t *r = irec + (size_t)inst_idx * 0x28u;
         uint32_t rflags;
         memcpy(&rflags, r + 0x00, 4);
-        if ((rflags & 7u) != 2u) return 0;
+        if ((rflags & 7u) != 2u) {
+            return 0;
+        }
         tmp_inst[i] = inst_idx;
         if (!((rflags & 0x2000u) && r[4] == (uint8_t)pad_w && r[5] == (uint8_t)pad_h)) {
             need_alloc++;
@@ -1776,7 +1982,9 @@ static int tilepad_upgrade_and_register_grid(const int16_t *tex_ids, int cols, i
     if (need_alloc > 0) {
         size_t total_bytes = (size_t)need_alloc * tile_stride + 16u;
         void *raw = heap_alloc((int32_t)total_bytes, 0u);
-        if (!raw) return 0;
+        if (!raw) {
+            return 0;
+        }
         memset(raw, 0, total_bytes);
         pool_cursor = ((uint32_t)(uintptr_t)raw + 15u) & ~15u;
     }
@@ -1811,7 +2019,10 @@ static int tilepad_upgrade_and_register_grid(const int16_t *tex_ids, int cols, i
     }
     int slot = -1;
     for (int s = 0; s < TILEPAD_MAX_GRIDS; s++) {
-        if (!g_tilepad_grids[s].in_use) { slot = s; break; }
+        if (!g_tilepad_grids[s].in_use) {
+            slot = s;
+            break;
+        }
     }
     if (slot < 0) {
         slot = g_tilepad_next_slot;
@@ -2001,10 +2212,14 @@ int32_t __wrap_jpeg_decode_tile(void *ctx, uint8_t *dst, uint8_t swizzle)
                             /* Rewrite this tile and any already-filled 8-neighbors with exact 1px overlap. */
                             for (int dy = -1; dy <= 1; dy++) {
                                 int ny = row + dy;
-                                if (ny < 0 || ny >= rows) continue;
+                                if (ny < 0 || ny >= rows) {
+                                    continue;
+                                }
                                 for (int dx = -1; dx <= 1; dx++) {
                                     int nx = col + dx;
-                                    if (nx < 0 || nx >= cols) continue;
+                                    if (nx < 0 || nx >= cols) {
+                                        continue;
+                                    }
                                     if (g->filled[ny * cols + nx]) {
                                         tilepad_write_tile_locked(g, nx, ny);
                                     }
@@ -2023,7 +2238,9 @@ int32_t __wrap_jpeg_decode_tile(void *ctx, uint8_t *dst, uint8_t swizzle)
     if (ret != 0 && ctx != NULL && pc_decompcharge_on()) {
         const uint8_t *c = (const uint8_t *)ctx;
         uint64_t px = (uint64_t)c[0] * (uint64_t)c[1];
-        if (px) pc_hle_charge_add(px * pc_jpegcharge_k() / 1000ull); /* [decompcharge] */
+        if (px) {
+            pc_hle_charge_add(px * pc_jpegcharge_k() / 1000ull); /* [decompcharge] */
+        }
     }
     if (ret != 0 && ctx != NULL && dst != NULL) {
         const uint8_t *c = (const uint8_t *)ctx;
@@ -2053,10 +2270,14 @@ int pc_asset_endian_state_rw(int save, void *buf, unsigned int *io_len)
     } asset_wire_t;
     unsigned int need = (unsigned int)sizeof(asset_wire_t);
     if (!buf) {
-        if (io_len) *io_len = need;
+        if (io_len) {
+            *io_len = need;
+        }
         return 0;
     }
-    if (!io_len || *io_len < need) return -1;
+    if (!io_len || *io_len < need) {
+        return -1;
+    }
     asset_wire_t w;
     pthread_mutex_lock(&g_dma_mu);
     if (save) {

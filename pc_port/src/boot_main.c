@@ -39,9 +39,13 @@
 static int pc_boot_setenv(const char *name_, const char *value_)
 {
     char buf_[1024];
-    if (!name_ || !value_) return -1;
+    if (!name_ || !value_) {
+        return -1;
+    }
     size_t ln_ = strlen(name_), lv_ = strlen(value_);
-    if (ln_ + lv_ + 2u > sizeof buf_) return -1;
+    if (ln_ + lv_ + 2u > sizeof buf_) {
+        return -1;
+    }
     memcpy(buf_, name_, ln_);
     buf_[ln_] = '=';
     memcpy(buf_ + ln_ + 1u, value_, lv_ + 1u);
@@ -238,7 +242,13 @@ static int door_worker_enabled(void)
     }
     return on;
 }
-struct door_req { uint32_t phys; uint32_t len; int sealed; uint32_t head; uint32_t nchunk; };
+struct door_req {
+    uint32_t phys;
+    uint32_t len;
+    int sealed;
+    uint32_t head;
+    uint32_t nchunk;
+};
 static struct door_req g_door_q[16];
 static unsigned g_door_q_head, g_door_q_tail, g_door_q_count;
 static unsigned g_door_dropped, g_door_enqueued;
@@ -270,7 +280,12 @@ static void door_enqueue(struct door_req req)
          * frames while seal edges continued past 641). Default OFF =
          * legacy drop-newest (A/B control). */
         static int drop_oldest = -1;
-        if (drop_oldest < 0) { const char *e = getenv("IJIM_DOOR_DROPOLDEST"); /* [walk438] virtual mode seals frames at forced-field rate, faster than wall-paced walks: prefer newest (drop-oldest) by default there; env overrides either way. Legacy default unchanged. */ extern int pc_hle_virtual_inject_enabled(void); extern int pc_hle_token_enabled(void); drop_oldest = e ? (e[0] == '1') : (pc_hle_virtual_inject_enabled() && pc_hle_token_enabled()); }
+        if (drop_oldest < 0) {
+            const char *e = getenv("IJIM_DOOR_DROPOLDEST");
+            /* [walk438] virtual mode seals frames at forced-field rate, faster than wall-paced walks: prefer newest (drop-oldest) by default there; env overrides either way. Legacy default unchanged. */ extern int pc_hle_virtual_inject_enabled(void);
+            extern int pc_hle_token_enabled(void);
+            drop_oldest = e ? (e[0] == '1') : (pc_hle_virtual_inject_enabled() && pc_hle_token_enabled());
+        }
         if (drop_oldest) {
             g_door_q_head = (g_door_q_head + 1) % 16;
             g_door_q_count--;
@@ -303,23 +318,35 @@ static void door_submit_sealed(uint32_t head, uint32_t nchunk, uint32_t total)
 {
     /* [IJIM_TEXDIAG nabooTexload] chain contiguity census (unchanged). */
     static int s_texdiag = -1;
-    if (s_texdiag < 0) { const char *e = getenv("IJIM_TEXDIAG"); s_texdiag = (e && e[0] == '1') ? 1 : 0; }
+    if (s_texdiag < 0) {
+        const char *e = getenv("IJIM_TEXDIAG");
+        s_texdiag = (e && e[0] == '1') ? 1 : 0;
+    }
     if (s_texdiag && nchunk && head) {
         static unsigned td_chist[256];
-        uint32_t c2 = head; unsigned n2 = 0; uint32_t prev = 0;
+        uint32_t c2 = head;
+        unsigned n2 = 0;
+        uint32_t prev = 0;
         fprintf(stderr, "[texdiag-door] #%u head=0x%08x chunks:", g_dl_door_n_stat, head);
         while (c2 >= 0x80000000u && c2 < 0x81000000u && n2 < 8192u) {
             fprintf(stderr, " 0x%x(+0x%x)", c2, prev ? (c2 - prev) : 0u);
             for (unsigned off = 8; off < 264; off += 8)
                 td_chist[(REG32(c2 + off) >> 24) & 0xFF]++;
             uint32_t nx = REG32(c2);
-            if (nx == head || nx == 0) break;
-            prev = c2; c2 = nx; n2++;
+            if (nx == head || nx == 0) {
+                break;
+            }
+            prev = c2;
+            c2 = nx;
+            n2++;
         }
         fprintf(stderr, "\n");
         if ((g_dl_door_n_stat % 50u) == 49u) {
             fprintf(stderr, "[texdiag-door] true-chunk hist after %u doors:", g_dl_door_n_stat);
-            for (int o = 0; o < 256; o++) if (td_chist[o]) fprintf(stderr, " %02x:%u", o, td_chist[o]);
+            for (int o = 0; o < 256; o++)
+                if (td_chist[o]) {
+                    fprintf(stderr, " %02x:%u", o, td_chist[o]);
+                }
             fprintf(stderr, "\n");
         }
     }
@@ -327,23 +354,35 @@ static void door_submit_sealed(uint32_t head, uint32_t nchunk, uint32_t total)
      * chunk0 cmds vs successor-chunk cmds (op families present only in
      * successors are the stomp-correlate candidates). */
     static int s_chunkhist = -1;
-    if (s_chunkhist < 0) { const char *e = getenv("IJIM_DOOR_CHUNKHIST"); s_chunkhist = (e && e[0] == '1') ? 1 : 0; }
+    if (s_chunkhist < 0) {
+        const char *e = getenv("IJIM_DOOR_CHUNKHIST");
+        s_chunkhist = (e && e[0] == '1') ? 1 : 0;
+    }
     if (s_chunkhist && nchunk && head) {
         static unsigned ch0[256], chS[256];
-        uint32_t cur = head; unsigned ci = 0;
+        uint32_t cur = head;
+        unsigned ci = 0;
         while (cur >= 0x80000000u && cur < 0x81000000u && ci < 8192u) {
             uint32_t nxt = REG32(cur);
             for (unsigned off = 8; off < 264; off += 8)
                 (ci == 0 ? ch0 : chS)[(REG32(cur + off) >> 24) & 0xFF]++;
             ci++;
-            if (!nxt || nxt == head || ci >= nchunk) break;
+            if (!nxt || nxt == head || ci >= nchunk) {
+                break;
+            }
             cur = nxt;
         }
         if ((g_dl_door_n_stat % 100u) == 99u) {
             fprintf(stderr, "[chunkhist] after %u doors chunk0:", g_dl_door_n_stat + 1);
-            for (int o = 0; o < 256; o++) if (ch0[o]) fprintf(stderr, " %02x:%u", o, ch0[o]);
+            for (int o = 0; o < 256; o++)
+                if (ch0[o]) {
+                    fprintf(stderr, " %02x:%u", o, ch0[o]);
+                }
             fprintf(stderr, " | succ:");
-            for (int o = 0; o < 256; o++) if (chS[o]) fprintf(stderr, " %02x:%u", o, chS[o]);
+            for (int o = 0; o < 256; o++)
+                if (chS[o]) {
+                    fprintf(stderr, " %02x:%u", o, chS[o]);
+                }
             fprintf(stderr, "\n");
         }
     }
@@ -369,38 +408,52 @@ static void door_submit_sealed(uint32_t head, uint32_t nchunk, uint32_t total)
         if (spanmode < 0) {
             const char *se = getenv("IJIM_DOOR_SPANMODE");
             spanmode = se ? atoi(se) : 0;
-            if (chunk0) spanmode = 0;
+            if (chunk0) {
+                spanmode = 0;
+            }
         }
         extern volatile uint32_t g_stomp_door_phys, g_stomp_door_len,
             g_stomp_door_head, g_stomp_door_nchunk;
         extern volatile unsigned g_stomp_door_seq, g_stomp_walk_active;
-        g_stomp_door_head = head; g_stomp_door_nchunk = nchunk;
+        g_stomp_door_head = head;
+        g_stomp_door_nchunk = nchunk;
         if (spanmode == 2 && nchunk) {
-            uint32_t cur = head; unsigned ci = 0;
+            uint32_t cur = head;
+            unsigned ci = 0;
             while (cur >= 0x80000000u && cur < 0x81000000u && ci < 8192u) {
                 uint32_t nxt = REG32(cur);
                 g_stomp_door_phys = (cur + 8u) & 0x1FFFFFFFu;
-                g_stomp_door_len = 256u; g_stomp_door_seq++;
+                g_stomp_door_len = 256u;
+                g_stomp_door_seq++;
                 g_stomp_walk_active = 1;
                 pc_gfx_submit_dl(g_stomp_door_phys, 256u);
                 g_stomp_walk_active = 0;
                 ci++;
-                if (!nxt || nxt == head || ci >= nchunk) break;
+                if (!nxt || nxt == head || ci >= nchunk) {
+                    break;
+                }
                 cur = nxt;
             }
         } else if (spanmode == 3 && nchunk) {
             static uint8_t *scratch; /* VA 0x80300000 mirror */
-            if (!scratch) scratch = (uint8_t *)(uintptr_t)0x80300000u;
-            uint32_t cur = head; unsigned ci = 0;
+            if (!scratch) {
+                scratch = (uint8_t *)(uintptr_t)0x80300000u;
+            }
+            uint32_t cur = head;
+            unsigned ci = 0;
             while (cur >= 0x80000000u && cur < 0x81000000u && ci < 8192u) {
                 uint32_t nxt = REG32(cur);
                 memcpy(scratch + ci * 256u, (const volatile void *)(uintptr_t)(cur + 8u), 256);
                 ci++;
-                if (!nxt || nxt == head || ci >= nchunk) break;
+                if (!nxt || nxt == head || ci >= nchunk) {
+                    break;
+                }
                 cur = nxt;
             }
-            g_stomp_door_phys = 0x300000u; g_stomp_door_len = ci * 256u;
-            g_stomp_door_seq++; g_stomp_walk_active = 1;
+            g_stomp_door_phys = 0x300000u;
+            g_stomp_door_len = ci * 256u;
+            g_stomp_door_seq++;
+            g_stomp_walk_active = 1;
             pc_gfx_submit_dl(0x300000u, ci * 256u);
             g_stomp_walk_active = 0;
         } else {
@@ -409,7 +462,8 @@ static void door_submit_sealed(uint32_t head, uint32_t nchunk, uint32_t total)
                 len = 256u + (nchunk - 1u) * 264u;
             g_stomp_door_phys = (head + 8u) & 0x1FFFFFFFu;
             g_stomp_door_len = chunk0 ? 256u : len;
-            g_stomp_door_seq++; g_stomp_walk_active = 1;
+            g_stomp_door_seq++;
+            g_stomp_walk_active = 1;
             pc_gfx_submit_dl(g_stomp_door_phys, chunk0 ? 256u : len);
             g_stomp_walk_active = 0;
         }
@@ -507,7 +561,8 @@ static void stomp_dump_all_threads(void)
 static void stomp_bt_handler(int sig)
 {
     (void)sig;
-    while (__sync_lock_test_and_set(&stomp_bt_lock, 1)) { }
+    while (__sync_lock_test_and_set(&stomp_bt_lock, 1)) {
+    }
     void *frames[32];
     int n = backtrace(frames, 32);
     long tid = (long)syscall(SYS_gettid);
@@ -518,10 +573,15 @@ static void stomp_bt_handler(int sig)
         int fd = (int)syscall(SYS_openat, AT_FDCWD, path, O_RDONLY, 0);
         if (fd >= 0) {
             ssize_t r = syscall(SYS_read, fd, comm, sizeof(comm) - 1);
-            if (r > 0) comm[r] = 0;
+            if (r > 0) {
+                comm[r] = 0;
+            }
             syscall(SYS_close, fd);
         }
-        for (char *p = comm; *p; p++) if (*p == '\n') *p = 0;
+        for (char *p = comm; *p; p++)
+            if (*p == '\n') {
+                *p = 0;
+            }
     }
     char **syms = backtrace_symbols(frames, n);
     char buf[8192];
@@ -537,12 +597,18 @@ static void stomp_dump_all_threads(void)
     /* tgkill every other tid with SIGUSR1, then give handlers time. */
     long self = syscall(SYS_gettid);
     DIR *d = opendir("/proc/self/task");
-    if (!d) return;
+    if (!d) {
+        return;
+    }
     struct dirent *de;
     while ((de = readdir(d)) != NULL) {
-        if (de->d_name[0] < '0' || de->d_name[0] > '9') continue;
+        if (de->d_name[0] < '0' || de->d_name[0] > '9') {
+            continue;
+        }
         long tid = strtol(de->d_name, NULL, 10);
-        if (tid == self) continue;
+        if (tid == self) {
+            continue;
+        }
         tgkill(getpid(), (int)tid, SIGUSR1);
     }
     closedir(d);
@@ -564,38 +630,58 @@ static void sigusr2_handler(int sig)
 static void *stomp_scanner_thread(void *arg)
 {
     (void)arg;
-    uint32_t sbs[32]; unsigned nsb = 0;
+    uint32_t sbs[32];
+    unsigned nsb = 0;
     const char *se = getenv("IJIM_STOMP_SB");
     if (se) {
-        char buf[512]; snprintf(buf, sizeof(buf), "%s", se);
+        char buf[512];
+        snprintf(buf, sizeof(buf), "%s", se);
         for (char *tok = strtok(buf, ","); tok && nsb < 32;
              tok = strtok(NULL, ","))
             sbs[nsb++] = (uint32_t)strtoul(tok, NULL, 0);
     }
     if (!nsb) {
-        sbs[nsb++] = 0x80081db0u; sbs[nsb++] = 0x800821d0u; sbs[nsb++] = 0x8017a5f0u;
+        sbs[nsb++] = 0x80081db0u;
+        sbs[nsb++] = 0x800821d0u;
+        sbs[nsb++] = 0x8017a5f0u;
     }
     int wide = getenv("IJIM_STOMP_WIDE") && getenv("IJIM_STOMP_WIDE")[0] == '1';
     unsigned interval_us = 20;
-    if (getenv("IJIM_STOMP_US")) interval_us = (unsigned)atoi(getenv("IJIM_STOMP_US"));
-    int armed[32]; memset(armed, 1, sizeof(armed));
+    if (getenv("IJIM_STOMP_US")) {
+        interval_us = (unsigned)atoi(getenv("IJIM_STOMP_US"));
+    }
+    int armed[32];
+    memset(armed, 1, sizeof(armed));
     fprintf(stderr, "[stomp] scanner armed n=%u interval=%uus wide=%d sbs:", nsb, interval_us, wide);
-    for (unsigned i = 0; i < nsb; i++) fprintf(stderr, " 0x%x", sbs[i]);
+    for (unsigned i = 0; i < nsb; i++)
+        fprintf(stderr, " 0x%x", sbs[i]);
     fprintf(stderr, "\n");
     unsigned long iter = 0;
-    static uint32_t last_runs[64][2]; unsigned last_nruns = 0;
+    static uint32_t last_runs[64][2];
+    unsigned last_nruns = 0;
     for (;;) {
-        if (!g_run) break;
+        if (!g_run) {
+            break;
+        }
         iter++;
         for (unsigned s = 0; s < nsb; s++) {
             uint32_t sb = sbs[s];
-            unsigned run = 0, best = 0; uint32_t run_at = 0, run_word = 0;
+            unsigned run = 0, best = 0;
+            uint32_t run_at = 0, run_word = 0;
             for (unsigned off = 0; off < 0x54u; off += 4) {
                 uint32_t w = REG32(sb + off);
                 if (stomp_is_pattern(w)) {
-                    if (!run) { run_at = sb + off; run_word = w; }
-                    run++; if (run > best) best = run;
-                } else run = 0;
+                    if (!run) {
+                        run_at = sb + off;
+                        run_word = w;
+                    }
+                    run++;
+                    if (run > best) {
+                        best = run;
+                    }
+                } else {
+                    run = 0;
+                }
             }
             if (best >= 3 && armed[s]) {
                 armed[s] = 0;
@@ -609,19 +695,22 @@ static void *stomp_scanner_thread(void *arg)
                 for (unsigned off = 0; off < 0x54u; off += 4)
                     fprintf(stderr, " %08x", REG32(sb + off));
                 fprintf(stderr, "\n");
-                fflush(stderr); fflush(stdout);
+                fflush(stderr);
+                fflush(stdout);
                 /* In-process attribution (ptrace_scope=1 blocks external
                  * gdb attach): dump every thread's own backtrace via
                  * SIGUSR1 handlers, then census pattern runs over the
                  * heap arena (pattern provenance) in-process. */
                 if (getenv("IJIM_STOMP_FREEZE_FIRST") && getenv("IJIM_STOMP_FREEZE_FIRST")[0] == '1') {
-                    fprintf(stderr, "[stomp] FREEZE_FIRST sigstop\n"); fflush(stderr);
+                    fprintf(stderr, "[stomp] FREEZE_FIRST sigstop\n");
+                    fflush(stderr);
 #ifndef _WIN32
                     raise(SIGSTOP); /* gdb-as-parent dumps stacks+census */
 #else
                     usleep(100000); /* [pcWinDeploy] no SIGSTOP freeze on WIN32 */
 #endif
-                    fprintf(stderr, "[stomp] freeze-first resumed\n"); fflush(stderr);
+                    fprintf(stderr, "[stomp] freeze-first resumed\n");
+                    fflush(stderr);
                 }
                 stomp_dump_all_threads();
                 {
@@ -630,15 +719,20 @@ static void *stomp_scanner_thread(void *arg)
                     while (addr < 0x80200000u) {
                         uint32_t w = REG32(addr);
                         if (stomp_is_pattern(w)) {
-                            uint32_t st = addr; unsigned cnt = 0;
+                            uint32_t st = addr;
+                            unsigned cnt = 0;
                             while (addr < 0x80200000u && stomp_is_pattern(REG32(addr))) {
-                                cnt++; addr += 4;
+                                cnt++;
+                                addr += 4;
                             }
                             if (cnt >= 8)
                                 fprintf(stderr, " [0x%x,0x%x)n=%u", st, addr, cnt);
-                        } else addr += 4;
+                        } else {
+                            addr += 4;
+                        }
                     }
-                    fprintf(stderr, "\n"); fflush(stderr);
+                    fprintf(stderr, "\n");
+                    fflush(stderr);
                 }
                 if (getenv("IJIM_STOMP_FREEZE") && getenv("IJIM_STOMP_FREEZE")[0] == '1')
 #ifndef _WIN32
@@ -658,23 +752,40 @@ static void *stomp_scanner_thread(void *arg)
              * patterned address (>=16-word runs), per-class counts.
              * Tracks whether the patterned region grows/shrinks/moves
              * over submits (builder frontier direction). */
-            uint32_t mn = 0xffffffffu, mx = 0; unsigned nr = 0, nfff = 0, n0001 = 0;
+            uint32_t mn = 0xffffffffu, mx = 0;
+            unsigned nr = 0, nfff = 0, n0001 = 0;
             uint32_t addr = 0x80000000u;
             while (addr < 0x80200000u) {
                 uint32_t w = REG32(addr);
                 if (stomp_is_pattern(w)) {
-                    uint32_t st = addr; unsigned cnt = 0; int is1 = (w == 0x00010001u);
+                    uint32_t st = addr;
+                    unsigned cnt = 0;
+                    int is1 = (w == 0x00010001u);
                     while (addr < 0x80200000u && stomp_is_pattern(REG32(addr))) {
-                        cnt++; addr += 4;
+                        cnt++;
+                        addr += 4;
                     }
                     if (cnt >= 16) {
-                        nr++; if (is1) n0001++; else nfff++;
-                        if (st < mn) mn = st;
-                        if (addr > mx) mx = addr;
+                        nr++;
+                        if (is1) {
+                            n0001++;
+                        }
+                        else {
+                            nfff++;
+                        }
+                        if (st < mn) {
+                            mn = st;
+                        }
+                        if (addr > mx) {
+                            mx = addr;
+                        }
                     }
-                } else addr += 4;
+                } else {
+                    addr += 4;
+                }
             }
-            (void)last_runs; (void)last_nruns;
+            (void)last_runs;
+            (void)last_nruns;
             fprintf(stderr, "[stomp-wide] submits=%u runs=%u fff=%u w0001=%u range=[0x%x,0x%x)\n",
                     pc_gfx_submitted_count(), nr, nfff, n0001, mn, mx);
             fflush(stderr);
@@ -763,7 +874,11 @@ static double wall_elapsed_sec(void)
            (double)(now.tv_nsec - g_boot_wall0.tv_nsec) * 1e-9;
 }
 
-struct pi_pend { int dir; uint32_t dram_raw, cart, len; uint64_t due; };
+struct pi_pend {
+    int dir;
+    uint32_t dram_raw, cart, len;
+    uint64_t due;
+};
 static struct pi_pend g_pi_q[8];
 static int g_pi_q_head, g_pi_q_tail, g_pi_q_count;
 static int g_pi_inflight_dir[2];
@@ -788,9 +903,15 @@ static void virtual_refresh_next_pass_locked(void)
     if (!g_virtual_mode)
         return;
     uint64_t nxt = g_next_field_tick;
-    if (g_ai_due_tick != ~0ull && g_ai_due_tick < nxt) nxt = g_ai_due_tick;
-    if (g_sp_due_tick != ~0ull && g_sp_due_tick < nxt) nxt = g_sp_due_tick;
-    if (g_gate_due_tick && g_gate_due_tick < nxt) nxt = g_gate_due_tick;
+    if (g_ai_due_tick != ~0ull && g_ai_due_tick < nxt) {
+        nxt = g_ai_due_tick;
+    }
+    if (g_sp_due_tick != ~0ull && g_sp_due_tick < nxt) {
+        nxt = g_sp_due_tick;
+    }
+    if (g_gate_due_tick && g_gate_due_tick < nxt) {
+        nxt = g_gate_due_tick;
+    }
     if (g_pi_q_count > 0 && g_pi_q[g_pi_q_head].due < nxt)
         nxt = g_pi_q[g_pi_q_head].due;
     g_next_pass_tick = nxt;
@@ -836,7 +957,9 @@ static void boot_check_vi_report(void)
 /* [tickKick] predicted next service-pass tick (g_next_pass_tick):
  * the virtual tick at which the first post-park pass becomes due —
  * stamp anchor replicating baseline observation semantics. */
-uint64_t pc_ai_predict_pass_tick(void) { return g_next_pass_tick; }
+uint64_t pc_ai_predict_pass_tick(void) {
+    return g_next_pass_tick;
+}
 
 int pc_virtual_service_due(void)
 {
@@ -861,7 +984,10 @@ static int svc_mq_space(const volatile uint32_t *mq)
     uint32_t vc, first, mc, msg;
     if (!mq)
         return 0;
-    vc = mq[2]; first = mq[3]; mc = mq[4]; msg = mq[5];
+    vc = mq[2];
+    first = mq[3];
+    mc = mq[4];
+    msg = mq[5];
     return mc >= 1 && mc <= 1024 && vc <= mc && first < mc && msg != 0 &&
            vc < mc;
 }
@@ -894,7 +1020,10 @@ static void svc_post(void *mq, void *msg, int flags)
         if (g_pend_mq[i] == (uint32_t)(uintptr_t)mq &&
             g_pend_msg[i] == (uint32_t)(uintptr_t)msg) {
             static int spdue_tr3 = -1;
-            if (spdue_tr3 < 0) { const char *e = getenv("IJIM_SPDUE_TRACE"); spdue_tr3 = (e && e[0] == '1'); }
+            if (spdue_tr3 < 0) {
+                const char *e = getenv("IJIM_SPDUE_TRACE");
+                spdue_tr3 = (e && e[0] == '1');
+            }
             if (spdue_tr3)
                 fprintf(stderr, "[spdue] SVCPOST DEDUP-DROP mq=%p msg=%p tick=%llu pend=%d\n",
                         mq, msg, (unsigned long long)pc_hle_virtual_tick(), g_pend_n);
@@ -936,7 +1065,9 @@ static void svc_post(void *mq, void *msg, int flags)
  * restores the legacy instant completion. */
 static uint64_t pc_pi_duration_ticks(uint32_t cart_off, uint32_t len)
 {
-    if (!len) return 0;
+    if (!len) {
+        return 0;
+    }
     const uint32_t page_shift = 7u + 2u;
     const uint32_t page_size = 1u << page_shift;
     const uint32_t page_mask = page_size - 1u;
@@ -945,12 +1076,24 @@ static uint64_t pc_pi_duration_ticks(uint32_t cart_off, uint32_t len)
     uint64_t pages = (last >> page_shift) - (first >> page_shift) + 1u;
     uint64_t buffers = 0, partials = 0;
     if (pages == 1u) {
-        if (len == 128u) buffers = 1u; else partials = len;
+        if (len == 128u) {
+            buffers = 1u;
+        } else {
+            partials = len;
+        }
     } else {
-        if ((first & page_mask) == 0u) buffers += 1u;
-        else partials += page_size - (first & page_mask);
-        if (((last + 2u) & page_mask) == 0u) buffers += 1u;
-        else partials += (last & page_mask) + 2u;
+        if ((first & page_mask) == 0u) {
+            buffers += 1u;
+        }
+        else {
+            partials += page_size - (first & page_mask);
+        }
+        if (((last + 2u) & page_mask) == 0u) {
+            buffers += 1u;
+        }
+        else {
+            partials += (last & page_mask) + 2u;
+        }
         if ((first >> page_shift) + 1u < (last >> page_shift))
             buffers += (pages - 2u) * (page_size / 128u);
     }
@@ -963,7 +1106,10 @@ static uint64_t pc_pi_duration_ticks(uint32_t cart_off, uint32_t len)
 static int pc_pi_timing_on(void)
 {
     static int v = -1;
-    if (v < 0) { const char *e = getenv("IJIM_PI_TIMING"); v = (e && e[0] == '0') ? 0 : 1; }
+    if (v < 0) {
+        const char *e = getenv("IJIM_PI_TIMING");
+        v = (e && e[0] == '0') ? 0 : 1;
+    }
     return v && g_virtual_mode;
 }
 /* (g_pi_q declared above virtual_refresh_next_pass_locked) */
@@ -1015,7 +1161,9 @@ static int pi_do_copy(int dir, uint32_t dram_raw, uint32_t cart, uint32_t len)
 static void service_pi_dma_locked(void)
 {
     static int s_trace_pi = -1;
-    if (s_trace_pi < 0) s_trace_pi = getenv("PC_BOOT_TRACE_PI") ? 1 : 0;
+    if (s_trace_pi < 0) {
+        s_trace_pi = getenv("PC_BOOT_TRACE_PI") ? 1 : 0;
+    }
     const int timing = pc_pi_timing_on();
     if (timing) {
         uint64_t now = pc_hle_virtual_tick();
@@ -1079,10 +1227,15 @@ static void service_pi_dma_locked(void)
             uint64_t base = now;
             if (g_pi_q_count > 0) {
                 int tail = (g_pi_q_tail + 7) & 7;
-                if (g_pi_q[tail].due > base) base = g_pi_q[tail].due;
+                if (g_pi_q[tail].due > base) {
+                    base = g_pi_q[tail].due;
+                }
             }
             struct pi_pend *e = &g_pi_q[g_pi_q_tail];
-            e->dir = dir; e->dram_raw = dram_raw; e->cart = cart; e->len = len;
+            e->dir = dir;
+            e->dram_raw = dram_raw;
+            e->cart = cart;
+            e->len = len;
             e->due = base + pc_pi_duration_ticks(off, len);
             g_pi_q_tail = (g_pi_q_tail + 1) & 7;
             g_pi_q_count++;
@@ -1174,19 +1327,45 @@ void __wrap___osSpSetStatus(uint32_t val)
      * on iteration 1 with zero spinning; 0x0125 (osSpTaskStartGo) clears HALT
      * and schedules deterministic SP completion at now + K/8. */
     uint32_t cur = REG32(SP_STATUS);
-    if (val & 0x0001u) cur &= ~0x0001u; /* CLR_HALT */
-    if (val & 0x0002u) cur |=  0x0001u; /* SET_HALT */
-    if (val & 0x0004u) cur &= ~0x0002u; /* CLR_BROKE */
-    if (val & 0x0020u) cur &= ~0x0020u; /* CLR_SSTEP */
-    if (val & 0x0040u) cur |=  0x0020u; /* SET_SSTEP */
-    if (val & 0x0080u) cur &= ~0x0040u; /* CLR_INTR_BREAK */
-    if (val & 0x0100u) cur |=  0x0040u; /* SET_INTR_BREAK */
-    if (val & 0x0200u) cur &= ~0x0080u; /* CLR_SIG0 (YIELD) */
-    if (val & 0x0400u) cur |=  0x0080u; /* SET_SIG0 (YIELD) */
-    if (val & 0x0800u) cur &= ~0x0100u; /* CLR_SIG1 (YIELDED) */
-    if (val & 0x1000u) cur |=  0x0100u; /* SET_SIG1 (YIELDED) */
-    if (val & 0x2000u) cur &= ~0x0200u; /* CLR_SIG2 (TASKDONE) */
-    if (val & 0x4000u) cur |=  0x0200u; /* SET_SIG2 (TASKDONE) */
+    if (val & 0x0001u) {
+        cur &= ~0x0001u; /* CLR_HALT */
+    }
+    if (val & 0x0002u) {
+        cur |=  0x0001u; /* SET_HALT */
+    }
+    if (val & 0x0004u) {
+        cur &= ~0x0002u; /* CLR_BROKE */
+    }
+    if (val & 0x0020u) {
+        cur &= ~0x0020u; /* CLR_SSTEP */
+    }
+    if (val & 0x0040u) {
+        cur |=  0x0020u; /* SET_SSTEP */
+    }
+    if (val & 0x0080u) {
+        cur &= ~0x0040u; /* CLR_INTR_BREAK */
+    }
+    if (val & 0x0100u) {
+        cur |=  0x0040u; /* SET_INTR_BREAK */
+    }
+    if (val & 0x0200u) {
+        cur &= ~0x0080u; /* CLR_SIG0 (YIELD) */
+    }
+    if (val & 0x0400u) {
+        cur |=  0x0080u; /* SET_SIG0 (YIELD) */
+    }
+    if (val & 0x0800u) {
+        cur &= ~0x0100u; /* CLR_SIG1 (YIELDED) */
+    }
+    if (val & 0x1000u) {
+        cur |=  0x0100u; /* SET_SIG1 (YIELDED) */
+    }
+    if (val & 0x2000u) {
+        cur &= ~0x0200u; /* CLR_SIG2 (TASKDONE) */
+    }
+    if (val & 0x4000u) {
+        cur |=  0x0200u; /* SET_SIG2 (TASKDONE) */
+    }
     cur &= ~0x001Cu; /* DMA/IO busy always 0 (synchronous SP DMA) */
     REG32(SP_STATUS) = cur;
 
@@ -1230,7 +1409,9 @@ void __wrap___osSpSetStatus(uint32_t val)
         if (sp_due_div < 0) {
             const char *e = getenv("IJIM_SP_DUE_DIV");
             sp_due_div = e ? atoi(e) : 8;
-            if (sp_due_div <= 0) sp_due_div = 8;
+            if (sp_due_div <= 0) {
+                sp_due_div = 8;
+            }
         }
         g_sp_due_tick = pc_hle_virtual_tick() +
                         pc_hle_ticks_per_field() / (uint64_t)sp_due_div;
@@ -1453,32 +1634,53 @@ static void pad_script_parse_once(void)
     char *save = NULL;
     for (char *ent = strtok_r(buf, ";", &save); ent;
          ent = strtok_r(NULL, ";", &save)) {
-        while (*ent == ' ' || *ent == '\t') ent++;
+        while (*ent == ' ' || *ent == '\t')
+            ent++;
         char *assign = strchr(ent, '=');
         char *dash = strchr(ent, '-');
-        if (!assign || !dash || dash > assign || n >= 1024) { ok = 0; break; }
-        *dash = '\0'; *assign = '\0';
+        if (!assign || !dash || dash > assign || n >= 1024) {
+            ok = 0;
+            break;
+        }
+        *dash = '\0';
+        *assign = '\0';
         char *p1, *p2, *p3;
         unsigned long long s = strtoull(ent, &p1, 10);
         unsigned long long en = strtoull(dash + 1, &p2, 10);
         unsigned long btn = strtoul(assign + 1, &p3, 0);
-        if (*p1 || *p2 || en < s || btn > 0xFFFFu) { ok = 0; break; }
+        if (*p1 || *p2 || en < s || btn > 0xFFFFu) {
+            ok = 0;
+            break;
+        }
         long sx = 0, sy = 0;
         if (*p3 == ',') {
             char *q;
             sx = strtol(p3 + 1, &q, 10);
-            if (*q != ',') { ok = 0; break; }
+            if (*q != ',') {
+                ok = 0;
+                break;
+            }
             sy = strtol(q + 1, &q, 10);
             if (*q || sx < -128 || sx > 127 || sy < -128 || sy > 127) {
-                ok = 0; break;
+                ok = 0;
+                break;
             }
-        } else if (*p3) { ok = 0; break; }
+        } else if (*p3) {
+            ok = 0;
+            break;
+        }
         for (int i = 0; i < n; i++)
             if (s <= g_pad_script[i].end_field &&
-                en >= g_pad_script[i].start_field) { ok = 0; break; }
-        if (!ok) break;
+                en >= g_pad_script[i].start_field) {
+                    ok = 0;
+                    break;
+                }
+        if (!ok) {
+            break;
+        }
         g_pad_script[n++] = (struct pad_script_entry){
-            s, en, (uint16_t)btn, (int8_t)sx, (int8_t)sy};
+            s, en, (uint16_t)btn, (int8_t)sx, (int8_t)sy
+        };
     }
     if (!ok || n == 0) {
         fprintf(stderr, "[padpresent] IJIM_PAD_SCRIPT REFUSED (malformed "
@@ -1497,7 +1699,9 @@ static void pad_script_parse_once(void)
 /* ch0 button/stick state at the current virtual field. */
 static void pad_ch0_state(uint16_t *btn, int8_t *sx, int8_t *sy)
 {
-    *btn = 0; *sx = 0; *sy = 0;
+    *btn = 0;
+    *sx = 0;
+    *sy = 0;
     pad_script_parse_once();
 #ifdef PC_PORT_INTERACTIVE
     /* [pcInteractive] live latch must remain reachable with NO script
@@ -1543,10 +1747,14 @@ static void pad_ch0_state(uint16_t *btn, int8_t *sx, int8_t *sy)
      * guest-visible ordering). IJIM_PAD_PRESENT=0 still forces absent
      * above in pif_service_buffer. Inert when interactive not armed. */
     if (g_interactive_on) {
-        uint16_t lb; int8_t lx, ly; int have;
+        uint16_t lb;
+        int8_t lx, ly;
+        int have;
         pc_interactive_pad_state(&lb, &lx, &ly, &have);
         if (have) {
-            *btn = lb; *sx = lx; *sy = ly;
+            *btn = lb;
+            *sx = lx;
+            *sy = ly;
             static uint16_t live_last_logged = 0xFFFFu; /* own slot: script path resets g_pad_last_btn_logged per call */
             if (lb != live_last_logged) {
                 live_last_logged = lb;
@@ -1604,16 +1812,31 @@ static void pif_service_buffer(uint8_t *buf)
     int channel = 0;
     while (channel < 5 && off < PIF_RAM_SIZE) {
         uint8_t send = buf[off++];
-        if (send == PIF_TX_END) break;          /* end of packets */
-        if (send == PIF_TX_PAD) continue;       /* alignment padding */
-        if (send == PIF_TX_SKIP_CH || send == PIF_TX_RESET_CH) { channel++; continue; }
-        if (off >= PIF_RAM_SIZE) break;
+        if (send == PIF_TX_END) {
+            break; /* end of packets */
+        }
+        if (send == PIF_TX_PAD) {
+            continue; /* alignment padding */
+        }
+        if (send == PIF_TX_SKIP_CH || send == PIF_TX_RESET_CH) {
+            channel++;
+            continue;
+        }
+        if (off >= PIF_RAM_SIZE) {
+            break;
+        }
         uint8_t recv = buf[off++];
         uint32_t tx = send & PIF_LEN_MASK, rx = recv & PIF_LEN_MASK;
         uint32_t in_off = off, out_off = off + tx;
         off = out_off + rx;
-        if (off > PIF_RAM_SIZE) off = PIF_RAM_SIZE;
-        if (send & PIF_FLAG_MASK) { channel++; continue; } /* skip/reset flags */
+        if (off > PIF_RAM_SIZE) {
+            off = PIF_RAM_SIZE;
+        }
+        if (send & PIF_FLAG_MASK) {
+            channel++;
+            continue;
+        }
+        /* skip/reset flags */
         /* recv region defaults to zeros (absent ch1-3, cart ch4
          * when no EEPROM is enabled, unknown ch0 commands); ch0
          * known commands and the [ws3Saves] ch4 EEPROM fill below. */
@@ -1659,7 +1882,8 @@ static void pif_service_buffer(uint8_t *buf)
                 int ok = pc_persist_eep_read(buf[in_off + 1], data);
                 (void)ok; /* busy/oob already filled 0xFF (ares) */
                 for (uint32_t i = 0; i < rx && i < 8 &&
-                     out_off + i < PIF_RAM_SIZE; i++)
+                     out_off + i < PIF_RAM_SIZE;
+                     i++)
                     buf[out_off + i] = data[i];
             } else if (cmd == JOYBUS_CMD_EEP_WRITE && tx >= 10 && rx >= 1) {
                 if (in_off + 10 <= PIF_RAM_SIZE) {
@@ -1677,9 +1901,15 @@ static void pif_service_buffer(uint8_t *buf)
                  * gamepad.cpp status arm), 0x02 = absent (the
                  * pre-ws3Saves constant, kept when pak disabled). */
                 uint8_t pak_st = pc_persist_pak_enabled() ? JOYBUS_PAK_PRESENT : JOYBUS_PAK_ABSENT;
-                if (out_off < PIF_RAM_SIZE) buf[out_off] = JOYBUS_PAD_TYPE_HI;
-                if (rx > 1 && out_off + 1 < PIF_RAM_SIZE) buf[out_off + 1] = JOYBUS_PAD_TYPE_LO;
-                if (rx > 2 && out_off + 2 < PIF_RAM_SIZE) buf[out_off + 2] = pak_st;
+                if (out_off < PIF_RAM_SIZE) {
+                    buf[out_off] = JOYBUS_PAD_TYPE_HI;
+                }
+                if (rx > 1 && out_off + 1 < PIF_RAM_SIZE) {
+                    buf[out_off + 1] = JOYBUS_PAD_TYPE_LO;
+                }
+                if (rx > 2 && out_off + 2 < PIF_RAM_SIZE) {
+                    buf[out_off + 2] = pak_st;
+                }
                 if (++g_pif_info_ch0 <= 3)
                     if (pc_verbose()) fprintf(stderr, "[padpresent] ch0 INFO #%u -> "
                                     "05 00 %02x (%s)\n",
@@ -1687,7 +1917,8 @@ static void pif_service_buffer(uint8_t *buf)
                             pak_st == JOYBUS_PAK_PRESENT ? "standard pad, pak present"
                                                          : "standard pad, no pak");
             } else if (cmd == JOYBUS_CMD_READ_PAD) {
-                uint16_t btn; int8_t sx, sy;
+                uint16_t btn;
+                int8_t sx, sy;
                 pad_ch0_state(&btn, &sx, &sy);
                 if (rx > 0 && out_off < PIF_RAM_SIZE)
                     buf[out_off] = (uint8_t)(btn >> 8);
@@ -1717,7 +1948,9 @@ static void pif_service_buffer(uint8_t *buf)
             } else if (cmd == JOYBUS_CMD_PAK_WRITE) { /* pak write */
                 if (rx >= 1 && out_off < PIF_RAM_SIZE) {
                     uint32_t len = tx >= 3 ? tx - 3 : 0;
-                    if (len > 32) len = 32;
+                    if (len > 32) {
+                        len = 32;
+                    }
                     uint8_t c = 0;
                     uint8_t wdata[32] = {0};
                     if (len == 32 && in_off + 3 + 32 <= PIF_RAM_SIZE)
@@ -1725,7 +1958,8 @@ static void pif_service_buffer(uint8_t *buf)
                     else if (len == 32) {
                         uint8_t tmp[32] = {0};
                         for (uint32_t i = 0; i < 32 &&
-                             in_off + 3 + i < PIF_RAM_SIZE; i++)
+                             in_off + 3 + i < PIF_RAM_SIZE;
+                             i++)
                             tmp[i] = buf[in_off + 3 + i];
                         c = pif_data_crc(tmp);
                     }
@@ -1828,9 +2062,14 @@ void __wrap_frame_post_seal_gc(uint32_t mode)
                 float tacc = *(const volatile float *)(uintptr_t)0x4004d068u;
                 int32_t sf = *(const volatile int32_t *)(uintptr_t)0x4007da50u;
                 float px, py, pz, vx, vy, vz, fx, fy;
-                memcpy(&px, t + 0x70, 4); memcpy(&py, t + 0x74, 4); memcpy(&pz, t + 0x78, 4);
-                memcpy(&vx, t + 0x188, 4); memcpy(&vy, t + 0x18C, 4); memcpy(&vz, t + 0x190, 4);
-                memcpy(&fx, t + 0x44, 4); memcpy(&fy, t + 0x50, 4);
+                memcpy(&px, t + 0x70, 4);
+                memcpy(&py, t + 0x74, 4);
+                memcpy(&pz, t + 0x78, 4);
+                memcpy(&vx, t + 0x188, 4);
+                memcpy(&vy, t + 0x18C, 4);
+                memcpy(&vz, t + 0x190, 4);
+                memcpy(&fx, t + 0x44, 4);
+                memcpy(&fy, t + 0x50, 4);
                 fprintf(stderr, "[phys-trace] vi=%u mode=%u sf=%d dt=%.6f t=%.4f ms=0x%02x pos=(%.5f,%.5f,%.5f) vel=(%.5f,%.5f,%.5f) fwd=(%.4f,%.4f)\n",
                         g_vi_ticks, mode, sf, dt, tacc, (unsigned)t[7], px, py, pz, vx, vy, vz, fx, fy);
             }
@@ -2046,7 +2285,10 @@ static void poller_service_pass(void)
     g_svc_passes++;
     g_last_pass_tick = pc_hle_virtual_tick();
     /* [tickForce] boundary snapshot at pass entry + env latch */
-    if (g_deliv_bnd < 0) { const char *e = getenv("IJIM_DELIV_BOUNDARY"); g_deliv_bnd = (e && e[0] == '1') ? 1 : 0; }
+    if (g_deliv_bnd < 0) {
+        const char *e = getenv("IJIM_DELIV_BOUNDARY");
+        g_deliv_bnd = (e && e[0] == '1') ? 1 : 0;
+    }
     g_svc_at_boundary = g_virtual_mode &&
         pc_hle_virtual_tick() >= g_next_field_tick;
     if (g_virtual_mode) {
@@ -2083,9 +2325,14 @@ static void poller_service_pass(void)
             if (gap_prev.tv_sec || gap_prev.tv_nsec) {
                 double ms = (now.tv_sec - gap_prev.tv_sec) * 1e3 +
                             (now.tv_nsec - gap_prev.tv_nsec) * 1e-6;
-                gap_n++; gap_sum += ms;
-                if (ms > gap_max) gap_max = ms;
-                if (ms > 5.0) gap_big++;
+                gap_n++;
+                gap_sum += ms;
+                if (ms > gap_max) {
+                    gap_max = ms;
+                }
+                if (ms > 5.0) {
+                    gap_big++;
+                }
                 if ((gap_n % 5000u) == 0)
                     fprintf(stderr,
                             "[door-diag] poller iters=%u mean_gap=%.3fms "
@@ -2255,7 +2502,10 @@ static void poller_service_pass(void)
         {
             static const uint32_t si_kick_regs[2] = {SI_PIF_RD64B_REG, SI_PIF_WR64B_REG};
             static int s_si_svc_dbg = -1;
-            if (s_si_svc_dbg < 0) { const char *e = getenv("IJIM_SVC_DEBUG"); s_si_svc_dbg = (e && e[0] == '1') ? 1 : 0; }
+            if (s_si_svc_dbg < 0) {
+                const char *e = getenv("IJIM_SVC_DEBUG");
+                s_si_svc_dbg = (e && e[0] == '1') ? 1 : 0;
+            }
             for (int s = 0; s < 2; s++) {
                 if (s_si_svc_dbg &&
                     REG32(si_kick_regs[s]) == PC_PIF_RAM_PHYS)
@@ -2381,7 +2631,10 @@ static void poller_service_pass(void)
                                         pc_ai_duration_ticks(pc_hle_ai_reg_last_len());
                         g_ai_kicks++;
                         static int ak_trs = -1;
-                        if (ak_trs < 0) { const char *e = getenv("IJIM_AIKICK_TRACE"); ak_trs = (e && e[0] == '1'); }
+                        if (ak_trs < 0) {
+                            const char *e = getenv("IJIM_AIKICK_TRACE");
+                            ak_trs = (e && e[0] == '1');
+                        }
                         if (ak_trs)
                             fprintf(stderr, "[aikick] STAMP kick=%u stamptick=%llu passttick=%llu drv=%d pass=%u\n",
                                     g_ai_kicks, (unsigned long long)stamp_tick,
@@ -2403,7 +2656,10 @@ static void poller_service_pass(void)
                 /* [tickForce] IJIM_FORCE_TRACE: AI kick coalesce census */
                 {
                     static int ft_ai = -1;
-                    if (ft_ai < 0) { const char *e = getenv("IJIM_FORCE_TRACE"); ft_ai = (e && e[0] == '1'); }
+                    if (ft_ai < 0) {
+                        const char *e = getenv("IJIM_FORCE_TRACE");
+                        ft_ai = (e && e[0] == '1');
+                    }
                     if (ft_ai && g_virtual_mode && g_ai_due_tick != ~0ull)
                         fprintf(stderr, "[force-trace] AI-COALESCE tick=%llu due=%lld kick=%u drv=%d\n",
                                 (unsigned long long)pc_hle_virtual_tick(),
@@ -2413,7 +2669,10 @@ static void poller_service_pass(void)
                      * (pass-side stamp event) — daemon-write vs pass gap. */
                     {
                         static int ak_tr = -1;
-                        if (ak_tr < 0) { const char *e = getenv("IJIM_AIKICK_TRACE"); ak_tr = (e && e[0] == '1'); }
+                        if (ak_tr < 0) {
+                            const char *e = getenv("IJIM_AIKICK_TRACE");
+                            ak_tr = (e && e[0] == '1');
+                        }
                         if (ak_tr && g_virtual_mode)
                             fprintf(stderr, "[aikick] KICK kick=%u tick=%llu field=%llu frac=%llu drv=%d pass=%u coalesce=%d\n",
                                     g_ai_kicks + 1,
@@ -2445,7 +2704,10 @@ static void poller_service_pass(void)
                 /* [tickForce] delivery census */
                 {
                     static int ft_ai2 = -1;
-                    if (ft_ai2 < 0) { const char *e = getenv("IJIM_FORCE_TRACE"); ft_ai2 = (e && e[0] == '1'); }
+                    if (ft_ai2 < 0) {
+                        const char *e = getenv("IJIM_FORCE_TRACE");
+                        ft_ai2 = (e && e[0] == '1');
+                    }
                     if (ft_ai2 && g_virtual_mode) {
                         uint64_t tk = pc_hle_virtual_tick(), kk = pc_hle_ticks_per_field();
                         fprintf(stderr, "[force-trace] DELIV AI post=%u tick=%llu field=%llu frac=%llu due=%llu late=%lld drv=%d pass=%u\n",
@@ -2513,7 +2775,10 @@ static void poller_service_pass(void)
              * tuple + msx latches + ai_done/ring queue valid counts,
              * sampled at pass entry (between guest slices). */
             static int aidone_tr = -1;
-            if (aidone_tr < 0) { const char *e = getenv("IJIM_AIDONE_TRACE"); aidone_tr = (e && e[0] == '1'); }
+            if (aidone_tr < 0) {
+                const char *e = getenv("IJIM_AIDONE_TRACE");
+                aidone_tr = (e && e[0] == '1');
+            }
             if (aidone_tr) {
                 static uint64_t prev_key;
                 const volatile uint8_t *ct3 = (const volatile uint8_t *)(uintptr_t)0x40050e30u;
@@ -2542,8 +2807,14 @@ static void poller_service_pass(void)
                                 *(const volatile uint8_t *)(uintptr_t)0x40065b2c,
                                 lp, pp, aiq, ring, alock, gate, l7p, accum710);
                     }
-                    prev_lp = lp; prev_pp = pp; prev_aiq = aiq; prev_ring = ring;
-                    prev_alock = alock; prev_gate = gate; prev_l7p = l7p; prev_acc = accum710;
+                    prev_lp = lp;
+                    prev_pp = pp;
+                    prev_aiq = aiq;
+                    prev_ring = ring;
+                    prev_alock = alock;
+                    prev_gate = gate;
+                    prev_l7p = l7p;
+                    prev_acc = accum710;
                 }
                 prev_key = key;
             }
@@ -2571,7 +2842,10 @@ static void poller_service_pass(void)
                      * OSTask at DMEM+0xFC0 and first DL pairs at its
                      * ucode_data pointer. */
                     static int s_pass_texdiag = -1;
-        if (s_pass_texdiag < 0) { const char *e = getenv("IJIM_TEXDIAG"); s_pass_texdiag = (e && e[0] == '1') ? 1 : 0; }
+        if (s_pass_texdiag < 0) {
+            const char *e = getenv("IJIM_TEXDIAG");
+            s_pass_texdiag = (e && e[0] == '1') ? 1 : 0;
+        }
         if (s_pass_texdiag) {
                         static unsigned td_task;
                         static unsigned td_hist[256];
@@ -2580,7 +2854,8 @@ static void poller_service_pass(void)
                         uint32_t otype = ot[0], oucode = ot[4], odata = ot[6];
                         if (td_task < 40) {
                             fprintf(stderr, "[texdiag-ostask] #%u words:", g_sp_tasks);
-                            for (int wi = 0; wi < 16; wi++) fprintf(stderr, " %08x", ot[wi]);
+                            for (int wi = 0; wi < 16; wi++)
+                                fprintf(stderr, " %08x", ot[wi]);
                             fprintf(stderr, "\n");
                         }
                         unsigned slot = otype < 8 ? otype : 7;
@@ -2597,14 +2872,22 @@ static void poller_service_pass(void)
                             for (int i = 0; i < 512; i++) {
                                 uint32_t w0 = REG32(dlva + 8u * (unsigned)i);
                                 td_hist[(w0 >> 24) & 0xFF]++;
-                                if (w0 == PC_GBI_ENDDL_WORD) break;
+                                if (w0 == PC_GBI_ENDDL_WORD) {
+                                    break;
+                                }
                             }
                         }
                         if ((td_task++ % 200u) == 199u) {
                             fprintf(stderr, "[texdiag-sp] after %u tasks types:", g_sp_tasks);
-                            for (int t = 0; t < 8; t++) if (td_hist_tasks[t]) fprintf(stderr, " t%d:%u", t, td_hist_tasks[t]);
+                            for (int t = 0; t < 8; t++)
+                                if (td_hist_tasks[t]) {
+                                    fprintf(stderr, " t%d:%u", t, td_hist_tasks[t]);
+                                }
                             fprintf(stderr, " | taskDL op hist:");
-                            for (int o = 0; o < 256; o++) if (td_hist[o]) fprintf(stderr, " %02x:%u", o, td_hist[o]);
+                            for (int o = 0; o < 256; o++)
+                                if (td_hist[o]) {
+                                    fprintf(stderr, " %02x:%u", o, td_hist[o]);
+                                }
                             fprintf(stderr, "\n");
                         }
                     }
@@ -2620,7 +2903,10 @@ static void poller_service_pass(void)
                     if (g_virtual_mode) {
                         static int spdue_tr = -1;
                         uint64_t ntick = pc_hle_virtual_tick();
-                        if (spdue_tr < 0) { const char *e = getenv("IJIM_SPDUE_TRACE"); spdue_tr = (e && e[0] == '1'); }
+                        if (spdue_tr < 0) {
+                            const char *e = getenv("IJIM_SPDUE_TRACE");
+                            spdue_tr = (e && e[0] == '1');
+                        }
                         if (spdue_tr && g_sp_due_tick != ~0ull)
                             fprintf(stderr, "[spdue] COALESCE arm task=%u tick=%llu field=%llu old_due=%llu %s dpc=%d sp_status=0x%08x\n",
                                     g_sp_tasks, (unsigned long long)ntick,
@@ -2639,7 +2925,9 @@ static void poller_service_pass(void)
                             if (sp_due_div < 0) {
                                 const char *e = getenv("IJIM_SP_DUE_DIV");
                                 sp_due_div = e ? atoi(e) : 8;
-                                if (sp_due_div <= 0) sp_due_div = 8;
+                                if (sp_due_div <= 0) {
+                                    sp_due_div = 8;
+                                }
                             }
                             g_sp_due_tick = ntick +
                                 pc_hle_ticks_per_field() / (uint64_t)sp_due_div;
@@ -2681,7 +2969,9 @@ static void poller_service_pass(void)
                             if (sp_due_div_r < 0) {
                                 const char *e = getenv("IJIM_SP_DUE_DIV");
                                 sp_due_div_r = e ? atoi(e) : 8;
-                                if (sp_due_div_r <= 0) sp_due_div_r = 8;
+                                if (sp_due_div_r <= 0) {
+                                    sp_due_div_r = 8;
+                                }
                             }
                             g_sp_due_tick = ntick +
                                 pc_hle_ticks_per_field() / (uint64_t)sp_due_div_r;
@@ -2698,7 +2988,10 @@ static void poller_service_pass(void)
                 /* [tickForce] delivery census */
                 {
                     static int ft_sp = -1;
-                    if (ft_sp < 0) { const char *e = getenv("IJIM_FORCE_TRACE"); ft_sp = (e && e[0] == '1'); }
+                    if (ft_sp < 0) {
+                        const char *e = getenv("IJIM_FORCE_TRACE");
+                        ft_sp = (e && e[0] == '1');
+                    }
                     if (ft_sp && g_virtual_mode) {
                         uint64_t tk = pc_hle_virtual_tick(), kk = pc_hle_ticks_per_field();
                         fprintf(stderr, "[force-trace] DELIV SP task=%u tick=%llu field=%llu frac=%llu due=%llu late=%lld drv=%d pass=%u\n",
@@ -2719,7 +3012,10 @@ static void poller_service_pass(void)
                 uint32_t m = REG32(0x4006acb0u + 4u * 8u + 4u);
                 {
                     static int spdue_tr2 = -1;
-                    if (spdue_tr2 < 0) { const char *e = getenv("IJIM_SPDUE_TRACE"); spdue_tr2 = (e && e[0] == '1'); }
+                    if (spdue_tr2 < 0) {
+                        const char *e = getenv("IJIM_SPDUE_TRACE");
+                        spdue_tr2 = (e && e[0] == '1');
+                    }
                     if (spdue_tr2) {
                         const volatile uint8_t *ct2 = (const volatile uint8_t *)(uintptr_t)0x40050e30u;
                         const volatile uint32_t *qw = q ? (const volatile uint32_t *)(uintptr_t)q : NULL;
@@ -2771,11 +3067,18 @@ static void poller_service_pass(void)
                 static int seal_tr = -1;
                 static uint8_t seal_prev;
                 static unsigned seal_edges, seal_falls;
-                if (seal_tr < 0) { const char *e = getenv("IJIM_SEAL_TRACE"); seal_tr = (e && e[0] == '1'); }
+                if (seal_tr < 0) {
+                    const char *e = getenv("IJIM_SEAL_TRACE");
+                    seal_tr = (e && e[0] == '1');
+                }
                 if (seal_tr && sealed != seal_prev) {
                     const volatile uint8_t *ct = (const volatile uint8_t *)(uintptr_t)0x40050e30u;
                     const volatile uint8_t *fr = (const volatile uint8_t *)(uintptr_t)0x40058f58u;
-                    if (sealed) seal_edges++; else seal_falls++;
+                    if (sealed) {
+                        seal_edges++;
+                    } else {
+                        seal_falls++;
+                    }
                     fprintf(stderr, "[seal] %u->%u tick=%llu virtmode=%d submits=%u edges=%u falls=%u par=%u head0=0x%08x head1=0x%08x b60=%u parkPend=%u rspAct=%u rspSt=%u task2=%u states=%u,%u,%u lim=%d flg=%d,%d,%d addrs=%08x,%08x,%08x accum710=%u gatevc=%u l7pvc=%u alockvc=%u ringvc=%u aiqvc=%u\n",
                             seal_prev, sealed,
                             (unsigned long long)pc_hle_virtual_tick(), g_virtual_mode,
@@ -2900,13 +3203,19 @@ static void poller_service_pass(void)
          * texture record table (inst_rec_tbl @0x40058d4c, InstRec 0x28B,
          * dl_ptr@+0x24) and dump each record's texture-load DL buffer. */
         static int s_pass_texdiag = -1;
-        if (s_pass_texdiag < 0) { const char *e = getenv("IJIM_TEXDIAG"); s_pass_texdiag = (e && e[0] == '1') ? 1 : 0; }
+        if (s_pass_texdiag < 0) {
+            const char *e = getenv("IJIM_TEXDIAG");
+            s_pass_texdiag = (e && e[0] == '1') ? 1 : 0;
+        }
         if (s_pass_texdiag) {
             static unsigned td_stage;
             static struct timespec td_t0;
             struct timespec now;
             clock_gettime(CLOCK_MONOTONIC, &now);
-            if (td_stage == 0) { td_t0 = now; td_stage = 1; }
+            if (td_stage == 0) {
+                td_t0 = now;
+                td_stage = 1;
+            }
             double el = (now.tv_sec - td_t0.tv_sec) + (now.tv_nsec - td_t0.tv_nsec) * 1e-9;
             if ((td_stage == 1 && el > 4.0) || (td_stage == 2 && el > 10.0)) {
                 td_stage++;
@@ -2915,7 +3224,9 @@ static void poller_service_pass(void)
                 for (unsigned i = 0; i < 1024; i++) {
                     uint32_t rp = 0x40058d4cu + i * 0x28u;
                     uint32_t dlp = REG32(rp + 0x24u);
-                    if (dlp < 0x80000000u || dlp >= 0x81000000u) continue;
+                    if (dlp < 0x80000000u || dlp >= 0x81000000u) {
+                        continue;
+                    }
                     nz++;
                     unsigned localfd = 0;
                     for (unsigned k = 0; k < 31; k++) {
@@ -2924,9 +3235,13 @@ static void poller_service_pass(void)
                         if ((w0 >> 24) == GBI_OP_SETTIMG || (w0 >> 24) == GBI_OP_LOADBLOCK ||
                             (w0 >> 24) == GBI_OP_SETTILE || (w0 >> 24) == GBI_OP_LOADTILE ||
                             (w0 >> 24) == GBI_OP_SETTILESIZE) localfd++;
-                        if (w0 == PC_GBI_ENDDL_WORD) break;
+                        if (w0 == PC_GBI_ENDDL_WORD) {
+                            break;
+                        }
                     }
-                    if (localfd) withfd++;
+                    if (localfd) {
+                        withfd++;
+                    }
                     if (nz <= 8) {
                         fprintf(stderr, "[texdiag-instrec] stage%u rec#%u dl_ptr=0x%08x flags=0x%08x tex_off=0x%08x pairs:", td_stage, i, dlp, REG32(rp), REG32(rp + 8));
                         for (unsigned k = 0; k < 16; k++)
@@ -2935,7 +3250,10 @@ static void poller_service_pass(void)
                     }
                 }
                 fprintf(stderr, "[texdiag-instrec] stage%u records_with_dl=%u buffers_with_F2-F5/FD=%u hist:", td_stage, nz, withfd);
-                for (int o = 0; o < 256; o++) if (hist[o]) fprintf(stderr, " %02x:%u", o, hist[o]);
+                for (int o = 0; o < 256; o++)
+                    if (hist[o]) {
+                        fprintf(stderr, " %02x:%u", o, hist[o]);
+                    }
                 fprintf(stderr, "\n");
                 /* RDRAM scan for dl_timg emit constants. */
                 {
@@ -3034,8 +3352,14 @@ int pc_virtual_advance_next_event(void)
 {
     if (!g_run || !g_virtual_mode)
         return 0;
-    { extern void pc_spdma_flush_charge(void); pc_spdma_flush_charge(); }
-    { extern void pc_hle_cpucharge_flush(void); pc_hle_cpucharge_flush(); } /* [cpucharge] */
+    {
+        extern void pc_spdma_flush_charge(void);
+        pc_spdma_flush_charge();
+    }
+    {
+        extern void pc_hle_cpucharge_flush(void);
+        pc_hle_cpucharge_flush();
+    } /* [cpucharge] */
 #ifdef PC_PORT_INTERACTIVE
     /* [pcInteractive] Settings>Pause: freeze virtual advance (guest
      * threads park in token waits; resume flips the atomic). Wall time
@@ -3062,9 +3386,11 @@ int pc_virtual_advance_next_event(void)
         g_boot_wall0.tv_sec += p1.tv_sec - p0.tv_sec;
         g_boot_wall0.tv_nsec += p1.tv_nsec - p0.tv_nsec;
         if (g_boot_wall0.tv_nsec >= 1000000000L) {
-            g_boot_wall0.tv_sec++; g_boot_wall0.tv_nsec -= 1000000000L;
+            g_boot_wall0.tv_sec++;
+            g_boot_wall0.tv_nsec -= 1000000000L;
         } else if (g_boot_wall0.tv_nsec < 0) {
-            g_boot_wall0.tv_sec--; g_boot_wall0.tv_nsec += 1000000000L;
+            g_boot_wall0.tv_sec--;
+            g_boot_wall0.tv_nsec += 1000000000L;
         }
         if (!g_run)
             return 0;
@@ -3102,9 +3428,15 @@ int pc_virtual_advance_next_event(void)
         pthread_mutex_lock(&g_svc_mu);
     uint64_t now = pc_hle_virtual_tick();
     uint64_t dl = g_next_field_tick;
-    if (g_ai_due_tick != ~0ull && g_ai_due_tick < dl) dl = g_ai_due_tick;
-    if (g_sp_due_tick != ~0ull && g_sp_due_tick < dl) dl = g_sp_due_tick;
-    if (g_gate_due_tick && g_gate_due_tick < dl) dl = g_gate_due_tick;
+    if (g_ai_due_tick != ~0ull && g_ai_due_tick < dl) {
+        dl = g_ai_due_tick;
+    }
+    if (g_sp_due_tick != ~0ull && g_sp_due_tick < dl) {
+        dl = g_sp_due_tick;
+    }
+    if (g_gate_due_tick && g_gate_due_tick < dl) {
+        dl = g_gate_due_tick;
+    }
     if (g_pi_q_count > 0 && g_pi_q[g_pi_q_head].due < dl)
         dl = g_pi_q[g_pi_q_head].due;
     if (dl > now)
@@ -3128,7 +3460,9 @@ int pc_virtual_advance_next_event(void)
         static int s_last_mult = 1;
         int mult = 1;
 #ifdef PC_PORT_INTERACTIVE
-        if (g_interactive_on) mult = pc_interactive_speed();
+        if (g_interactive_on) {
+            mult = pc_interactive_speed();
+        }
 #endif
         if (mult != s_last_mult) {
             struct timespec now_ts;
@@ -3207,7 +3541,9 @@ int pc_virtual_advance_next_event(void)
  * passes are serialized by g_svc_mu but the tag must name the CALLING
  * thread's class even if the driver is descheduled mid-call. */
 static __thread int g_svc_driver_ctx;
-int pc_virtual_service_from_driver(void) { return g_svc_driver_ctx; }
+int pc_virtual_service_from_driver(void) {
+    return g_svc_driver_ctx;
+}
 
 void pc_virtual_service_if_due(void)
 {
@@ -3244,11 +3580,15 @@ static void pc_virtual_service_if_due_driver(void)
      * deliveries are ordered purely by (virtual due tick, pass
      * sequence under g_svc_mu); no grant can interleave a pass.
      * IJIM_TOK_HOLD_SVC=0 restores unlock-during-pass legacy. */
-    if (pc_hle_token_lock) pc_hle_token_lock();
+    if (pc_hle_token_lock) {
+        pc_hle_token_lock();
+    }
     g_svc_driver_ctx = 1;
     pc_virtual_service_if_due();
     g_svc_driver_ctx = 0;
-    if (pc_hle_token_unlock) pc_hle_token_unlock();
+    if (pc_hle_token_unlock) {
+        pc_hle_token_unlock();
+    }
 }
 
 /* [tickEpisode] deadline-stepped force (IJIM_FORCE_STEP=1, env-gated
@@ -3275,14 +3615,26 @@ static void pc_virtual_service_if_due_driver(void)
 static void pc_virtual_force_step_field(void)
 {
     static int step = -1;
-    if (step < 0) { const char *e = getenv("IJIM_FORCE_STEP"); step = (e && e[0] == '1'); }
-    if (!step) { pc_hle_virtual_force_field(); return; }
+    if (step < 0) {
+        const char *e = getenv("IJIM_FORCE_STEP");
+        step = (e && e[0] == '1');
+    }
+    if (!step) {
+        pc_hle_virtual_force_field();
+        return;
+    }
     uint64_t k = pc_hle_ticks_per_field();
     uint64_t now = pc_hle_virtual_tick();
     uint64_t dl = g_next_field_tick;
-    if (g_ai_due_tick != ~0ull && g_ai_due_tick < dl) dl = g_ai_due_tick;
-    if (g_sp_due_tick != ~0ull && g_sp_due_tick < dl) dl = g_sp_due_tick;
-    if (g_gate_due_tick && g_gate_due_tick < dl) dl = g_gate_due_tick;
+    if (g_ai_due_tick != ~0ull && g_ai_due_tick < dl) {
+        dl = g_ai_due_tick;
+    }
+    if (g_sp_due_tick != ~0ull && g_sp_due_tick < dl) {
+        dl = g_sp_due_tick;
+    }
+    if (g_gate_due_tick && g_gate_due_tick < dl) {
+        dl = g_gate_due_tick;
+    }
     if (g_pi_q_count > 0 && g_pi_q[g_pi_q_head].due < dl)
         dl = g_pi_q[g_pi_q_head].due;
     if (g_si_repost_until > now && g_si_repost_next != ~0ull &&
@@ -3297,7 +3649,10 @@ static void pc_virtual_force_step_field(void)
         adv = k;
     {
         static int step_tr = -1;
-        if (step_tr < 0) { const char *e = getenv("IJIM_SPDUE_TRACE"); step_tr = (e && e[0] == '1'); }
+        if (step_tr < 0) {
+            const char *e = getenv("IJIM_SPDUE_TRACE");
+            step_tr = (e && e[0] == '1');
+        }
         if (step_tr)
             fprintf(stderr, "[step] tick=%llu dl=%llu adv=%llu sp_due=%llu ai_due=%llu next_field=%llu\n",
                     (unsigned long long)now, (unsigned long long)dl,
@@ -3524,6 +3879,29 @@ static LONG WINAPI win_crash_veh(EXCEPTION_POINTERS *ep)
             (unsigned long long)ep->ContextRecord->Rsi,
             (unsigned long long)ep->ContextRecord->Rdi,
             (unsigned long long)ep->ContextRecord->Rbp);
+    {
+        HMODULE mod = NULL;
+        char mname[512];
+        HMODULE self = GetModuleHandleA(NULL);
+        if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                               GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                               (LPCSTR)(uintptr_t)ep->ContextRecord->Rip, &mod) &&
+            GetModuleFileNameA(mod, mname, sizeof(mname))) {
+            fprintf(stderr, "[pc_win_veh] mod=%s base=0x%016llx rva=0x%llx (self=0x%016llx)\n",
+                    mname,
+                    (unsigned long long)(uintptr_t)mod,
+                    (unsigned long long)(ep->ContextRecord->Rip - (uintptr_t)mod),
+                    (unsigned long long)(uintptr_t)self);
+        }
+        const uint64_t *sp = (const uint64_t *)(uintptr_t)ep->ContextRecord->Rsp;
+        if (sp && !IsBadReadPtr(sp, 128)) {
+            fprintf(stderr, "[pc_win_veh] stack:");
+            for (int i = 0; i < 16; i++) {
+                fprintf(stderr, " %016llx", (unsigned long long)sp[i]);
+            }
+            fprintf(stderr, "\n");
+        }
+    }
     fflush(stderr);
     return EXCEPTION_CONTINUE_SEARCH;
 }
@@ -3594,7 +3972,9 @@ static int boot_state_save(uint8_t **out_buf, size_t *out_len)
         return -1;
     size_t total = sizeof(pc_boot_state_wire_t) + pi_len + vi_len + as_len;
     uint8_t *buf = (uint8_t *)malloc(total);
-    if (!buf) return -1;
+    if (!buf) {
+        return -1;
+    }
 
     pc_boot_state_wire_t w;
     memset(&w, 0, sizeof(w));
@@ -3837,7 +4217,9 @@ int main(int argc, char **argv)
             g_rom = argv[i] + 6;
         else if (!strncmp(argv[i], "--ram=", 6)) {
             int v = atoi(argv[i] + 6);
-            if (v == 4 || v == 8) cli_ram_mb = v;
+            if (v == 4 || v == 8) {
+                cli_ram_mb = v;
+            }
         }
         else if (!strncmp(argv[i], "--physics-fps=", 14)) {
             int v = atoi(argv[i] + 14);
@@ -3852,7 +4234,9 @@ int main(int argc, char **argv)
         }
         else if (!strncmp(argv[i], "--aspect=", 9)) {
             const char *a = argv[i] + 9;
-            if (!strcmp(a, "expand") || !strcmp(a, "wide")) pc_config_mut()->widescreen = 1;
+            if (!strcmp(a, "expand") || !strcmp(a, "wide")) {
+                pc_config_mut()->widescreen = 1;
+            }
             else if (!strcmp(a, "16:9")) pc_config_mut()->widescreen = 2;
             else if (!strcmp(a, "4:3") || !strcmp(a, "original")) pc_config_mut()->widescreen = 0;
         }
@@ -3916,7 +4300,9 @@ int main(int argc, char **argv)
             g_rom = cfg0->rom_path;
         } else if (exe_dir[0]) {
             snprintf(rom_buf, sizeof(rom_buf), "%s/%s", exe_dir, retail);
-            if (stat(rom_buf, &st_try) == 0) g_rom = rom_buf;
+            if (stat(rom_buf, &st_try) == 0) {
+                g_rom = rom_buf;
+            }
         }
         if (!g_rom && stat(retail, &st_try) == 0)
             g_rom = retail;
@@ -3962,7 +4348,9 @@ int main(int argc, char **argv)
     }
     if (pc_guestmem_init() != 0)
         return 1;
-    if (pc_verbose()) printf("[boot] guestmem mirror OK\n");
+    if (pc_verbose()) {
+        printf("[boot] guestmem mirror OK\n");
+    }
 
     pc_elf_section_t secs[16];
     pc_loader_stats_t st;
@@ -4088,7 +4476,10 @@ int main(int argc, char **argv)
     {   /* [ws5Pack] host-window size from config (guest VI untouched). */
         const pc_config_t *cfg2 = pc_config_get();
         int ww = cfg2->width, wh = cfg2->height;
-        if ((ww <= 0 || wh <= 0) && cfg2->widescreen) { ww = 1280; wh = 720; }
+        if ((ww <= 0 || wh <= 0) && cfg2->widescreen) {
+            ww = 1280;
+            wh = 720;
+        }
         if (ww > 0 && wh > 0 &&
             pc_gfx_set_window_size(ww, wh) != 0)
             fprintf(stderr, "[boot] config window size %dx%d not applied "
@@ -4145,12 +4536,15 @@ int main(int argc, char **argv)
          * handlers are always installed (stomp_dump_all_threads
          * tgkills SIGUSR1; unhandled SIGUSR1 would terminate).
          * [pcWinDeploy] WIN32: no signal delivery seam — stubs above. */
-        struct sigaction sa; memset(&sa, 0, sizeof(sa));
-        sa.sa_handler = stomp_bt_handler; sigemptyset(&sa.sa_mask);
+        struct sigaction sa;
+        memset(&sa, 0, sizeof(sa));
+        sa.sa_handler = stomp_bt_handler;
+        sigemptyset(&sa.sa_mask);
         sa.sa_flags = SA_RESTART;
         sigaction(SIGUSR1, &sa, NULL);
         memset(&sa, 0, sizeof(sa));
-        sa.sa_handler = sigusr2_handler; sigemptyset(&sa.sa_mask);
+        sa.sa_handler = sigusr2_handler;
+        sigemptyset(&sa.sa_mask);
         sa.sa_flags = SA_RESTART;
         sigaction(SIGUSR2, &sa, NULL);
 #endif
@@ -4168,7 +4562,9 @@ int main(int argc, char **argv)
     if (shot)
         pc_gfx_capture_png(shot, 0);
 
-    if (pc_verbose()) fprintf(stderr, "[boot] entering boot_config_zero_and_aux_pump_spawn (on <2 GiB stack)\n");
+    if (pc_verbose()) {
+        fprintf(stderr, "[boot] entering boot_config_zero_and_aux_pump_spawn (on <2 GiB stack)\n");
+    }
     {
         extern int pc_hle_run_on_low_stack(void (*fn)(void)) __attribute__((weak));
         if (pc_hle_run_on_low_stack) {
@@ -4242,7 +4638,10 @@ int main(int argc, char **argv)
 #else
             ts.tv_nsec += 50000000L; /* 50 ms wait (woken immediately by g_prog_cv) */
 #endif
-            if (ts.tv_nsec >= 1000000000L) { ts.tv_sec++; ts.tv_nsec -= 1000000000L; }
+            if (ts.tv_nsec >= 1000000000L) {
+                ts.tv_sec++;
+                ts.tv_nsec -= 1000000000L;
+            }
             pthread_mutex_lock(&g_prog_mu);
             if (g_vi_ticks == cur_vi &&
                 !(g_target_vi_fields > 0 && g_vi_ticks >= g_target_vi_fields))

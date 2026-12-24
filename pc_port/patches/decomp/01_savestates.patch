@@ -227,7 +227,7 @@
  
  typedef enum ChapterMapIntroState {
      CHAPTER_MAP_UNFOLD_INTRO = 0,
-@@ -123,6 +124,9 @@
+@@ -126,6 +127,9 @@
          frame_dt = get_frame_delta_time();
          pad_records_pump();
          pad_edge_filter_per_channel();
@@ -331,7 +331,7 @@
  typedef enum TitleMainState {
      TITLE_MAIN_STATE_BROWSE           = 0,
 @@ -352,6 +353,10 @@
-     audio_seq_play( (void *)ctx_queue_slot_ptr, 0x83, 0x50);
+     audio_seq_play((void *)ctx_queue_slot_ptr, 0x83, 0x50);
  
      do {
 +        if (pc_worldsnap_load_pending()) {

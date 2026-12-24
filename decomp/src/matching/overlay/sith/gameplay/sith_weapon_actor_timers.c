@@ -128,7 +128,9 @@ s32 sithCogFunction_FireProjectile(s32 unusedSender, f32 autoAimFovZFloat, f32 a
   s32 projectileThingIdxOrMinus1;
   s32 projectileIdxOrMinus1;
   void *pProjectileThing;
- do { projectileThingIdxOrMinus1 = -1; } while (0);
+ do {
+     projectileThingIdxOrMinus1 = -1;
+ } while (0);
   if (pShooterThing != NULL)
   {
     pProjectileThing = sithWeapon_FireProjectile(pShooterThing, pProjectileTemplateThing, fireSoundHandleU16, puppetSubMode, pFireOffsetVec, pAimErrorVec, extraFloat, fireFlags, autoAimFovXFloat, autoAimFovZFloat);

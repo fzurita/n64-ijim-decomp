@@ -59,21 +59,42 @@ extern int deflateInit_ (z_streamp strm, int level, const char *version, int str
 extern int inflateInit_ (z_streamp strm, const char *version, int stream_size);
 extern int deflateInit2_ (z_streamp strm, int level, int method, int windowBits, int memLevel, int strategy, const char *version, int stream_size);
 extern int inflateInit2_ (z_streamp strm, int windowBits, const char *version, int stream_size);
-struct internal_state {int dummy;};
+struct internal_state {
+    int dummy;
+};
 extern uLongf *get_crc_table (void);
 uLong adler32(adler, buf, len)
     uLong adler;
     const Bytef *buf;
-    uInt len; {
+    uInt len;
+    {
     unsigned long s1 = adler & 0xffff;
     unsigned long s2 = (adler >> 16) & 0xffff;
     int k;
-    if (buf == 0) return 1L;
+    if (buf == 0) {
+        return 1L;
+    }
     while (len > 0) {
         k = len < 5552 ? len : 5552;
         len -= k;
         while (k >= 16) {
-            {s1 += buf[0]; s2 += s1;}; {s1 += buf[0 +1]; s2 += s1;};; {s1 += buf[0 +2]; s2 += s1;}; {s1 += buf[0 +2 +1]; s2 += s1;};;; {s1 += buf[0 +4]; s2 += s1;}; {s1 += buf[0 +4 +1]; s2 += s1;};; {s1 += buf[0 +4 +2]; s2 += s1;}; {s1 += buf[0 +4 +2 +1]; s2 += s1;};;;; {s1 += buf[8]; s2 += s1;}; {s1 += buf[8 +1]; s2 += s1;};; {s1 += buf[8 +2]; s2 += s1;}; {s1 += buf[8 +2 +1]; s2 += s1;};;; {s1 += buf[8 +4]; s2 += s1;}; {s1 += buf[8 +4 +1]; s2 += s1;};; {s1 += buf[8 +4 +2]; s2 += s1;}; {s1 += buf[8 +4 +2 +1]; s2 += s1;};;;;;
+            {
+                s1 += buf[0];
+                s2 += s1;
+            };
+            {
+                s1 += buf[0 +1];
+                s2 += s1;
+            };
+            ;
+            {
+                s1 += buf[0 +2];
+                s2 += s1;
+            };
+            {
+                s1 += buf[0 +2 +1];
+                s2 += s1;
+            };;; {s1 += buf[0 +4]; s2 += s1;}; {s1 += buf[0 +4 +1]; s2 += s1;};; {s1 += buf[0 +4 +2]; s2 += s1;}; {s1 += buf[0 +4 +2 +1]; s2 += s1;};;;; {s1 += buf[8]; s2 += s1;}; {s1 += buf[8 +1]; s2 += s1;};; {s1 += buf[8 +2]; s2 += s1;}; {s1 += buf[8 +2 +1]; s2 += s1;};;; {s1 += buf[8 +4]; s2 += s1;}; {s1 += buf[8 +4 +1]; s2 += s1;};; {s1 += buf[8 +4 +2]; s2 += s1;}; {s1 += buf[8 +4 +2 +1]; s2 += s1;};;;;;
      buf += 16;
             k -= 16;
         }

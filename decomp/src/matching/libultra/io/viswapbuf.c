@@ -15,7 +15,7 @@ void osViSwapBuffer(void *frameBufPtr) {
     s32 saveMask;
 
     saveMask = os_disable_interrupts();
-    F5_PTR_GET(dlctx_ring_cursor_pp, OSViContext)->framep = (F5Ptr32)(u32)(unsigned long)frameBufPtr;
+    F5_PTR_GET(dlctx_ring_cursor_pp, OSViContext)->framep = (F5Ptr32)F5_PTR_ADDR(frameBufPtr);
     F5_PTR_GET(dlctx_ring_cursor_pp, OSViContext)->state |= 0x10;
     os_enable_interrupts(saveMask);
 }

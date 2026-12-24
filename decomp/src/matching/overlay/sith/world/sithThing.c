@@ -1142,7 +1142,8 @@ f32 sithThing_ScaleCombatDamage(SithThing *pThing, SithThing *pHitThing) {
                     break;
                 case SITH_THING_EXPLOSION:
                     break;
-                case SITH_THING_PLAYER: {
+                case SITH_THING_PLAYER:
+                    {
                     s32 val = sithInventory_GetCurrentWeapon(thing);
                     f32 dist2;
                     F5Vec3fPadded vec;

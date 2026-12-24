@@ -50,38 +50,78 @@ void pc_gfx_submit_dl(uint32_t dram_phys, size_t dram_len)
 }
 
 
-unsigned pc_gfx_submitted_count(void) { return g_submitted; }
+unsigned pc_gfx_submitted_count(void) {
+    return g_submitted;
+}
 
 /* [ws2Window] Stub has no window: fullscreen refused loudly by return
  * code (caller logs); window_id 0 = "no window". */
-int pc_gfx_set_fullscreen(int on) { (void)on; return -1; }
-uint32_t pc_gfx_window_id(void) { return 0; }
-int pc_gfx_set_window_size(int width, int height) { (void)width; (void)height; return -1; }
-int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, uint16_t width, uint16_t height) {
-    (void)fb_front_addr; (void)fb_back_addr; (void)width; (void)height;
+int pc_gfx_set_fullscreen(int on) {
+    (void)on;
+    return -1;
+}
+uint32_t pc_gfx_window_id(void) {
     return 0;
 }
-void pc_gfx_set_game_refresh_rate(unsigned hz) { (void)hz; }
-void pc_gfx_apply_fps_config(int physics_fps, int max_fps) { (void)physics_fps; (void)max_fps; }
-void pc_gfx_apply_widescreen_config(int mode) { (void)mode; }
-int pc_widescreen_enabled(void) { return 0; }
-float pc_widescreen_aspect_scale(void) { return 1.0f; }
-uint64_t pc_gfx_presented_count(void) { return g_submitted; }
-unsigned pc_gfx_display_refresh_hz(void) { return 0; }
-void pc_gfx_tag_matrix(uint32_t phys, uint32_t matrix_id) { (void)phys; (void)matrix_id; }
+int pc_gfx_set_window_size(int width, int height) {
+    (void)width;
+    (void)height;
+    return -1;
+}
+int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, uint16_t width, uint16_t height) {
+    (void)fb_front_addr;
+    (void)fb_back_addr;
+    (void)width;
+    (void)height;
+    return 0;
+}
+void pc_gfx_set_game_refresh_rate(unsigned hz) {
+    (void)hz;
+}
+void pc_gfx_apply_fps_config(int physics_fps, int max_fps) {
+    (void)physics_fps;
+    (void)max_fps;
+}
+void pc_gfx_apply_widescreen_config(int mode) {
+    (void)mode;
+}
+int pc_widescreen_enabled(void) {
+    return 0;
+}
+float pc_widescreen_aspect_scale(void) {
+    return 1.0f;
+}
+uint64_t pc_gfx_presented_count(void) {
+    return g_submitted;
+}
+unsigned pc_gfx_display_refresh_hz(void) {
+    return 0;
+}
+void pc_gfx_tag_matrix(uint32_t phys, uint32_t matrix_id) {
+    (void)phys;
+    (void)matrix_id;
+}
 uint32_t pc_gfx_set_camera_segment(uint32_t cam_id, const float *view16, const float *proj16) {
-    (void)cam_id; (void)view16; (void)proj16;
+    (void)cam_id;
+    (void)view16;
+    (void)proj16;
     return 0u;
 }
 void pc_gfx_tag_matrix_split(uint32_t phys, uint32_t matrix_id, uint32_t cam_slot,
                              const float *model16, int is_world_offset) {
-    (void)phys; (void)matrix_id; (void)cam_slot; (void)model16; (void)is_world_offset;
+    (void)phys;
+    (void)matrix_id;
+    (void)cam_slot;
+    (void)model16;
+    (void)is_world_offset;
 }
 void pc_gfx_tag_texrect_stretch(uint32_t dl_phys, int stretch) {
-    (void)dl_phys; (void)stretch;
+    (void)dl_phys;
+    (void)stretch;
 }
 
-void pc_gfx_shutdown(void) {}
+void pc_gfx_shutdown(void) {
+}
 
 /* ---- PNG writer (stored DEFLATE blocks; no zlib link needed) ---- */
 static uint32_t png_crc32(const unsigned char *data, size_t len)
@@ -97,8 +137,10 @@ static uint32_t png_crc32(const unsigned char *data, size_t len)
 
 static void put_be32(unsigned char *dst, uint32_t val)
 {
-    dst[0] = (val >> 24) & U8_MASK; dst[1] = (val >> 16) & U8_MASK;
-    dst[2] = (val >> 8) & U8_MASK;  dst[3] = val & U8_MASK;
+    dst[0] = (val >> 24) & U8_MASK;
+    dst[1] = (val >> 16) & U8_MASK;
+    dst[2] = (val >> 8) & U8_MASK;
+    dst[3] = val & U8_MASK;
 }
 
 static int write_png_rgb565(const char *path, const unsigned char *fb,
@@ -115,7 +157,9 @@ static int write_png_rgb565(const char *path, const unsigned char *fb,
     unsigned char *raw = malloc(raw_len);
     unsigned char *zbuf = malloc(raw_len + 11 + 5 * (raw_len / PNG_ZLIB_MAX_BLOCK + 1));
     if (!raw || !zbuf) {
-        free(raw); free(zbuf); fclose(f);
+        free(raw);
+        free(zbuf);
+        fclose(f);
         return -1;
     }
     for (unsigned y = 0; y < height; y++) {
@@ -136,7 +180,8 @@ static int write_png_rgb565(const char *path, const unsigned char *fb,
     }
     /* zlib stream: header 0x7801, stored blocks, Adler32. */
     size_t zo = 0;
-    zbuf[zo++] = PNG_ZLIB_HEADER_CMF; zbuf[zo++] = PNG_ZLIB_HEADER_FLG;
+    zbuf[zo++] = PNG_ZLIB_HEADER_CMF;
+    zbuf[zo++] = PNG_ZLIB_HEADER_FLG;
     size_t off = 0;
     while (off < raw_len) {
         size_t blk = raw_len - off;
@@ -144,8 +189,10 @@ static int write_png_rgb565(const char *path, const unsigned char *fb,
             blk = PNG_ZLIB_MAX_BLOCK;
         int last = (off + blk == raw_len);
         zbuf[zo++] = last ? 1 : 0;
-        zbuf[zo++] = blk & U8_MASK; zbuf[zo++] = (blk >> 8) & U8_MASK;
-        zbuf[zo++] = (~blk) & U8_MASK; zbuf[zo++] = ((~blk) >> 8) & U8_MASK;
+        zbuf[zo++] = blk & U8_MASK;
+        zbuf[zo++] = (blk >> 8) & U8_MASK;
+        zbuf[zo++] = (~blk) & U8_MASK;
+        zbuf[zo++] = ((~blk) >> 8) & U8_MASK;
         memcpy(zbuf + zo, raw + off, blk);
         zo += blk;
         off += blk;
@@ -156,8 +203,10 @@ static int write_png_rgb565(const char *path, const unsigned char *fb,
         b = (b + a) % PNG_ADLER32_MOD;
     }
     uint32_t adler = (b << 16) | a;
-    zbuf[zo++] = (adler >> 24) & U8_MASK; zbuf[zo++] = (adler >> 16) & U8_MASK;
-    zbuf[zo++] = (adler >> 8) & U8_MASK;  zbuf[zo++] = adler & U8_MASK;
+    zbuf[zo++] = (adler >> 24) & U8_MASK;
+    zbuf[zo++] = (adler >> 16) & U8_MASK;
+    zbuf[zo++] = (adler >> 8) & U8_MASK;
+    zbuf[zo++] = adler & U8_MASK;
 
     unsigned char hdr[25];
     memcpy(hdr, "IHDR", 4);
@@ -165,7 +214,9 @@ static int write_png_rgb565(const char *path, const unsigned char *fb,
     put_be32(hdr + 8, height);
     hdr[12] = 8;  /* bit depth */
     hdr[13] = 2;  /* truecolor RGB */
-    hdr[14] = 0; hdr[15] = 0; hdr[16] = 0;
+    hdr[14] = 0;
+    hdr[15] = 0;
+    hdr[16] = 0;
     unsigned char sz[4];
     put_be32(sz, 13);
     fwrite(sz, 1, 4, f);
@@ -195,7 +246,8 @@ static int write_png_rgb565(const char *path, const unsigned char *fb,
     fwrite("IEND", 1, 4, f);
     put_be32(sz, png_crc32((const unsigned char *)"IEND", 4));
     fwrite(sz, 1, 4, f);
-    free(raw); free(zbuf);
+    free(raw);
+    free(zbuf);
     fclose(f);
     return 0;
 }

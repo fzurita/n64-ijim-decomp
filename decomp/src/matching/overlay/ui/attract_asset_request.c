@@ -111,7 +111,9 @@ void eeprom_save_boot_init(void)
   if (((g_eeprom_async_wait_flag != 0) || (eeprom_save_buffer_load() == 0)) || ((((Rs3dPadCtl *)padctl_ptr)->padctl_ptr_byte) != 0x37))
   {
     eeprom_save_buffer_clear();
- do { g_eeprom_async_wait_flag = 0; } while (0);
+ do {
+     g_eeprom_async_wait_flag = 0;
+ } while (0);
   }
   boot_blank_frames_render(0x20);
   g_engine_game_state.pad_ready_flag = (s8) (pad_is_connected(0) == 0);

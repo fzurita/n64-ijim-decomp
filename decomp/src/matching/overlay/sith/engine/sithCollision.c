@@ -380,9 +380,9 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
                     }
                 }
                 if (sith_collision_collision_table[tA][tB].swap != 0) {
-                    hit = ((s32 (*)(SithCollMoveActor *, SithCollMoveActor *, SithCollSlot *, s32))(u32)sith_collision_collision_table[tA][tB].fn)(other, pThing, slot, 1);
+                    hit = F5_CALL_COLL_PAIR(sith_collision_collision_table[tA][tB].fn, other, pThing, slot, 1);
                 } else {
-                    hit = ((s32 (*)(SithCollMoveActor *, SithCollMoveActor *, SithCollSlot *, s32))(u32)sith_collision_collision_table[tA][tB].fn)(pThing, other, slot, 0);
+                    hit = F5_CALL_COLL_PAIR(sith_collision_collision_table[tA][tB].fn, pThing, other, slot, 0);
                 }
             } else if (slot->flags & 0x20) {
                 u32 off;
@@ -397,7 +397,7 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
                 res = (collVecBuf.v.x == pThing->pos.x && collVecBuf.v.y == pThing->pos.y && collVecBuf.v.z == pThing->pos.z) ? 0 : 1;
                 hit = res;
             } else {
-                s32 (*fn)(SithThing *, s32, SithCollSlot *) = ((s32 (*)(SithThing *, s32, SithCollSlot *))sith_collision_table[pThing->type]);
+                F5CollSurfFn fn = F5_GET_COLL_SURF_FN(sith_collision_table[pThing->type]);
                 s32 idx = slot->pSurfaceCollided;
                 if (fn != NULL) {
                     hit = fn(pThing, idx, slot);
@@ -760,7 +760,9 @@ f32 sithCollision_RaycastSector(SithThing *pSector, SithThing *pThing, rdVector3
 s32 sithCollision_CanThingsCollide(SithThing *pThingA, SithThing *pThingB, s32 collisionFlagsWord) {
     SithThing *own0;
     SithThing *own1;
-    if (pThingA == pThingB) goto ret0;
+    if (pThingA == pThingB) {
+        goto ret0;
+    }
     if (sith_collision_collision_table[pThingA->type][pThingB->type].fn == 0
         || (pThingA->flagsU.flags & SITH_TF_DYING)
         || (pThingB->flagsU.flags & SITH_TF_DYING)) goto ret0;
@@ -783,15 +785,29 @@ s32 sithCollision_CanThingsCollide(SithThing *pThingA, SithThing *pThingB, s32 c
 ret0:
         return 0;
     }
-    if ((pThingA->attachFlags & SITH_ATTACH_TAIL) && (pThingB->attachFlags & SITH_ATTACH_TAIL)) return 0;
+    if ((pThingA->attachFlags & SITH_ATTACH_TAIL) && (pThingB->attachFlags & SITH_ATTACH_TAIL)) {
+        return 0;
+    }
     own0 = F5_PTR(SithThing, pThingA->pAttachedThing);
-    if (((own0 != 0 && (own0->attachFlags & SITH_ATTACH_TAIL)) || (pThingA->attachFlags & SITH_ATTACH_TAIL)) && pThingB->controlType == SITH_CT_AI) return 0;
+    if (((own0 != 0 && (own0->attachFlags & SITH_ATTACH_TAIL)) || (pThingA->attachFlags & SITH_ATTACH_TAIL)) && pThingB->controlType == SITH_CT_AI) {
+        return 0;
+    }
     own1 = F5_PTR(SithThing, pThingB->pAttachedThing);
-    if (((own1 != 0 && (own1->attachFlags & SITH_ATTACH_TAIL)) || (pThingB->attachFlags & SITH_ATTACH_TAIL)) && pThingA->controlType == SITH_CT_AI) return 0;
-    if (((own0 != 0 && (own0->attachFlags & SITH_ATTACH_TAIL)) || (pThingA->attachFlags & SITH_ATTACH_TAIL)) && pThingB->type == SITH_THING_PLAYER && (u32)(pThingB->moveStatusU.moveStatus - 0x57) < 2U) return 0;
-    if (((own1 != 0 && (own1->attachFlags & SITH_ATTACH_TAIL)) || (pThingB->attachFlags & SITH_ATTACH_TAIL)) && pThingA->type == SITH_THING_PLAYER && (u32)(pThingA->moveStatusU.moveStatus - 0x57) < 2U) return 0;
-    if (pThingA->state_5 == SITH_MT_PHYSICS && (pThingA->flags3U.flags3 & (SITH_PF_MINECAR | SITH_PF_JEEP)) && pThingB->moveStatusU.moveStatus == SITHPLAYERMOVE_RUNOVER) return 0;
-    if (pThingB->state_5 == SITH_MT_PHYSICS && (pThingB->flags3U.flags3 & (SITH_PF_MINECAR | SITH_PF_JEEP)) && pThingA->moveStatusU.moveStatus == SITHPLAYERMOVE_RUNOVER) return 0;
+    if (((own1 != 0 && (own1->attachFlags & SITH_ATTACH_TAIL)) || (pThingB->attachFlags & SITH_ATTACH_TAIL)) && pThingA->controlType == SITH_CT_AI) {
+        return 0;
+    }
+    if (((own0 != 0 && (own0->attachFlags & SITH_ATTACH_TAIL)) || (pThingA->attachFlags & SITH_ATTACH_TAIL)) && pThingB->type == SITH_THING_PLAYER && (u32)(pThingB->moveStatusU.moveStatus - 0x57) < 2U) {
+        return 0;
+    }
+    if (((own1 != 0 && (own1->attachFlags & SITH_ATTACH_TAIL)) || (pThingB->attachFlags & SITH_ATTACH_TAIL)) && pThingA->type == SITH_THING_PLAYER && (u32)(pThingA->moveStatusU.moveStatus - 0x57) < 2U) {
+        return 0;
+    }
+    if (pThingA->state_5 == SITH_MT_PHYSICS && (pThingA->flags3U.flags3 & (SITH_PF_MINECAR | SITH_PF_JEEP)) && pThingB->moveStatusU.moveStatus == SITHPLAYERMOVE_RUNOVER) {
+        return 0;
+    }
+    if (pThingB->state_5 == SITH_MT_PHYSICS && (pThingB->flags3U.flags3 & (SITH_PF_MINECAR | SITH_PF_JEEP)) && pThingA->moveStatusU.moveStatus == SITHPLAYERMOVE_RUNOVER) {
+        return 0;
+    }
     return 1;
 }
 
@@ -845,8 +861,8 @@ s32 sithCollision_CheckSearchFilter(void *pThing1, void *pThing2) {
         }
         return 0;
     }
-    fn = (s32 (*)(void *, void *))(u32)sith_collision_collision_table[((SithThing *)pThing1)->type][((SithThing *)pThing2)->type].pSearchFunc;
-    if (fn != (s32 (*)(void *, void *))0) {
+    fn = F5_GET_COLL_SEARCH_FN(sith_collision_collision_table[((SithThing *)pThing1)->type][((SithThing *)pThing2)->type].pSearchFunc);
+    if (fn != NULL) {
         return fn(pThing1, pThing2);
     }
     return 1;
@@ -1008,7 +1024,9 @@ SithCollBestSlotInfo *sithCollision_PopClosest(void)
       f32 d = curSlotPtr->distance;
       if (d < best_d)
       {
- do { best = curSlotPtr; } while (0);
+ do {
+     best = curSlotPtr;
+ } while (0);
         best_d = d;
       }
       else
@@ -1390,7 +1408,10 @@ typedef struct Thing
   u8 padF4[0x10];
   u32 flags_104;
   u8 pad108[0x7C];
-  union { u32 v; f32 f; } phys_flags_u;
+  union {
+      u32 v;
+      f32 f;
+  } phys_flags_u;
   Vec3 vel;
   u8 pad194[0xC];
   Vec3 accel;

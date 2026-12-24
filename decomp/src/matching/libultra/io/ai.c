@@ -513,7 +513,7 @@ extern int __osAtomicDec(unsigned int *p);
 extern u32 __osRdbSend(u8 *buf, u32 size, u32 type);
 #ident "$Revision: 1.17 $"
 s32 __osAiDeviceBusy(void) {
-    register s32 status = (*(vu32*)((u32)(AI_STATUS_REG)|K1BASE));
+    register s32 status = IO_READ(AI_STATUS_REG);
     if (status & (1 << 31)) {
         return 1;
     } else {

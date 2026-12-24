@@ -401,7 +401,8 @@ void sithAIMove_StartQuetzAnim5(F5_PTR_CELL(SithThing) *ctx_pp) {
     pStrike->entries[9].angle2 = src->joint1_yaw;
     { f32 t18 = src->joint2_pitch;
     (*(s32 *)&dst->strike) = 5;
-    pStrike->entries[9].angle3 = t18; }
+    pStrike->entries[9].angle3 = t18;
+}
     pStrike->entries[9].angle4 = src->joint2_yaw;
     pStrike->numSnapShots = 10;
     pStrike->entries[9].angle5 = src->joint28_pitch;

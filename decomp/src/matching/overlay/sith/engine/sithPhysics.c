@@ -29,7 +29,7 @@ extern void sithThing_AttachThingToThingFace(SithThing *, s32, rdVector3 *, s32)
 extern s32 sithSurface_GetSurfaceByPackedID(u32, SithSectorRec *, u32);
 extern s32 rs3d_draw_slot_idx;
 extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
-extern s32 sithAIAwareness_CreateEvent(s32 arg0, rdVector3 *arg1, s32 arg2, f32 arg3, s32 arg4);
+extern s32 sithAIAwareness_CreateEvent(s32 arg0, rdVector3 *arg1, s32 arg2, f32 arg3, void *arg4);
 extern void sithPhysics_ApplyThrust(SithPhysicsAttachObj *pPhysicsObj, f32 deltaTimeFloat);
 extern void sithPhysics_UpdateAttachedThingPhysics(SithThing *pThing, f32 secDeltaTime);
 extern void sithPhysics_UpdateThingPhysics(SithThing *ent, f32 dt);
@@ -275,14 +275,14 @@ void sithPhysics_UpdateThing(SithThing *pThing, f32 secDeltaTime) {
     if (physFlags & 0x04000000) {
         sithPhysics_UpdateJeepPhysics(pThing);
         if (!((sithTime_curFrame + pThing->idx) & 3)) {
-            sithAIAwareness_CreateEvent((s32)F5_PTR(SithPhysicsUpdateFlags, pThing->inSector.pInSector), ((rdVector3 *)&pThing->pos), 2, 4.0f, (s32)pThing);
+            sithAIAwareness_CreateEvent((s32)F5_PTR(SithPhysicsUpdateFlags, pThing->inSector.pInSector), ((rdVector3 *)&pThing->pos), 2, 4.0f, pThing);
         }
         return;
     }
     if ((physFlags & 0x01000000) && (pThing->attachFlags & SITH_ATTACH_SURFACE)) {
         sithPhysics_UpdateMineCarPhysics(pThing);
         if (!((sithTime_curFrame + pThing->idx) & 7)) {
-            sithAIAwareness_CreateEvent((s32)F5_PTR(SithPhysicsUpdateFlags, pThing->inSector.pInSector), ((rdVector3 *)&pThing->pos), 2, 2.0f, (s32)pThing);
+            sithAIAwareness_CreateEvent((s32)F5_PTR(SithPhysicsUpdateFlags, pThing->inSector.pInSector), ((rdVector3 *)&pThing->pos), 2, 2.0f, pThing);
         }
         return;
     }

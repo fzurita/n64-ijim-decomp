@@ -186,7 +186,14 @@ u32 StartLayer(u32 id_prio_max, u16 layerID, u8 key, u8 vol, u8 panning,
       s32 p0;
       p0 = ((mac_id_pm >> 8) & 0xFF);
       p0 += l->prioOffset;
-      if (p0 <= 0xFF) { if (p0 < 0) p0 = 0; pr = p0; } else { pr = 0xFF; }
+      if (p0 <= 0xFF) {
+          if (p0 < 0) {
+              p0 = 0;
+          }
+          pr = p0;
+      } else {
+          pr = 0xFF;
+      }
       mac_id_pm = (id_prio_max & 0xFF);
       mac_id_pm |= ((u32)pr << 8);
       mac_id_pm |= ((u32)l->id << 16);
@@ -251,9 +258,13 @@ u32 synthStartSound(u32 id_prio_max, u8 key, u8 vol, u8 panning, u8 midi, u8 mid
         if ((km[o].panning & 0x80) == 0) {
           p = km[key].panning - 0x40;
           p += panning;
-          if (p < 0) panning = 0;
+          if (p < 0) {
+              panning = 0;
+          }
           else if (p > 0x7f) panning = 0x7f;
-          else panning = p;
+          else {
+              panning = p;
+          }
         } else {
           panning = 0x80;
         }
@@ -805,7 +816,9 @@ void synthVolume(u8 volume, u16 time, u8 vGroup, u8 seqMode, u32 seqId) {
   u32 i;
   u32 ltime;
   u8 type;
-  if (time == 0) ++time;
+  if (time == 0) {
+      ++time;
+  }
   ltime = time;
   sndConvertMs(&ltime);
   switch (vGroup) {
@@ -829,10 +842,18 @@ void synthVolume(u8 volume, u16 time, u8 vGroup, u8 seqMode, u32 seqId) {
       }
     }
     return;
-  case SND_VOLGROUP_USER_MUSIC: type = 2; goto setup_type;
-  case SND_VOLGROUP_USER_FX: type = 3; goto setup_type;
-  case SND_VOLGROUP_DEFAULT_MUSIC: type = 0; goto setup_type;
-  case SND_VOLGROUP_DEFAULT_FX: type = 1; goto setup_type;
+  case SND_VOLGROUP_USER_MUSIC:
+      type = 2;
+      goto setup_type;
+  case SND_VOLGROUP_USER_FX:
+      type = 3;
+      goto setup_type;
+  case SND_VOLGROUP_DEFAULT_MUSIC:
+      type = 0;
+      goto setup_type;
+  case SND_VOLGROUP_DEFAULT_FX:
+      type = 1;
+      goto setup_type;
   setup_type:
     for (i = 0; i < 32; ++i) {
       if (msx_synthMasterFader[i].type == type) {
@@ -862,7 +883,9 @@ void synthPauseVolume(u8 volume, u16 time, u8 vGroup) {
   u32 i;
   u32 ltime;
   u8 type;
-  if (time == 0) ++time;
+  if (time == 0) {
+      ++time;
+  }
   ltime = time;
   sndConvertMs(&ltime);
   switch (vGroup) {
@@ -884,10 +907,18 @@ void synthPauseVolume(u8 volume, u16 time, u8 vGroup) {
       }
     }
     return;
-  case SND_VOLGROUP_USER_MUSIC: type = 2; goto setup_type;
-  case SND_VOLGROUP_USER_FX: type = 3; goto setup_type;
-  case SND_VOLGROUP_DEFAULT_MUSIC: type = 0; goto setup_type;
-  case SND_VOLGROUP_DEFAULT_FX: type = 1; goto setup_type;
+  case SND_VOLGROUP_USER_MUSIC:
+      type = 2;
+      goto setup_type;
+  case SND_VOLGROUP_USER_FX:
+      type = 3;
+      goto setup_type;
+  case SND_VOLGROUP_DEFAULT_MUSIC:
+      type = 0;
+      goto setup_type;
+  case SND_VOLGROUP_DEFAULT_FX:
+      type = 1;
+      goto setup_type;
   setup_type:
     for (i = 0; i < 32; ++i) {
       if (msx_synthMasterFader[i].type == type) {
@@ -917,7 +948,7 @@ void synthInit(u32 mixFrq) {
   msx_synthIdleWaitActive = 0;
   for (i = 0; i < 32; ++i) {
     synthVoice[i].id = INVALID_HANDLE_U32;
-    synthVoice[i].addr =(u32)( NULL);
+    synthVoice[i].addr = (u32)(NULL);
     synthVoice[i].cFlags = 0;
     synthVoice[i].age = 0;
     synthVoice[i].prio = 0;
@@ -991,7 +1022,9 @@ s32 synthSendKeyOff(u32 voiceid) {
 
 
 void synthSetBpm(u32 bpm, u8 set) {
-  if (set == 0xFF) set = 3;
+  if (set == 0xFF) {
+      set = 3;
+  }
   msx_synthTrackTime[set] = ((bpm << 3) * 1536) / 240;
 }
 
@@ -1024,8 +1057,12 @@ u32 synthFXStart(u16 fid, u8 vol, u8 pan, u8 studio) {
   FX_TAB *fx;
   u32 v = INVALID_HANDLE_U32;
   if ((fx = dataGetFX(fid)) != NULL) {
-    if (vol == 0xFF) vol = fx->volume;
-    if (pan == 0xFF) pan = fx->panning;
+    if (vol == 0xFF) {
+        vol = fx->volume;
+    }
+    if (pan == 0xFF) {
+        pan = fx->panning;
+    }
     v = synthStartSound(((u32)fx->macro << 16) | ((u32)fx->priority << 8) | fx->maxVoices,
                             fx->key | 0x80, vol, pan, 0xFF, 0xFF, 0, 0xFF, fx->vGroup, 0, studio);
   }

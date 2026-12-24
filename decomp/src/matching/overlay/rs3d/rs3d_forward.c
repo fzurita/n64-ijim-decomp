@@ -140,7 +140,9 @@ void rot_matrix_to_euler_extract(f32 *m, F5Vec3f *out)
     }
     else
     {
- if ((vy < z0) && (vecBuf0.z < z0)) { angle = -angle; }
+ if ((vy < z0) && (vecBuf0.z < z0)) {
+     angle = -angle;
+ }
     }
     out->z = angle;
     out->y = 0.0f;

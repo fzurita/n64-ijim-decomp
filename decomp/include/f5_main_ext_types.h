@@ -106,7 +106,10 @@ typedef struct ColdTblSpriteRec {
 
 typedef struct ColdTblSpriteObj {
     u8 pad0[0x20];
-    union { u32 first_rec; u16 h; } rec_head_u;
+    union {
+        u32 first_rec;
+        u16 h;
+    } rec_head_u;
 } ColdTblSpriteObj;
 
 

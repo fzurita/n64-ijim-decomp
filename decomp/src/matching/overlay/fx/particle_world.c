@@ -71,8 +71,14 @@ Rs3dLightingPoolObj *lighting_entry_pool_init(u32 poolEntryCount) {
     return obj;
 }
 /* --- member 1: pos_color_node_list_build --- */
-typedef union ParticlePosNodeUnion { Rs3dLightPoolDstNode n; u32 raw[0x50/4]; } ParticlePosNodeUnion;
-typedef union ParticlePosElemUnion { Rs3dLightPoolSrcElem e; u32 raw[0x14/4]; } ParticlePosElemUnion;
+typedef union ParticlePosNodeUnion {
+    Rs3dLightPoolDstNode n;
+    u32 raw[0x50/4];
+} ParticlePosNodeUnion;
+typedef union ParticlePosElemUnion {
+    Rs3dLightPoolSrcElem e;
+    u32 raw[0x14/4];
+} ParticlePosElemUnion;
 
 F5_PTR_CELL(Rs3dLightPoolDstNode) *pos_color_node_list_build(LightPoolListCtx *nodeListObjPtr) {
     s16 n = nodeListObjPtr->count;
@@ -316,7 +322,10 @@ void pulsed_glow_entry_emit(WorldGlowCtx *pGlowEntry) {
 void velocity_glow_trail_emit(WorldGlowCtx *ctx) {
     u8 c2[0x40];
     u8 c1[0x40];
-    struct { F5Vec3f v; u8 pad[0x34]; } trailPosHolder;
+    struct {
+        F5Vec3f v;
+        u8 pad[0x34];
+    } trailPosHolder;
     SithThing *actor;
     f32 velScale;
     s32 active;
@@ -490,10 +499,19 @@ void ambient_particle_orbit_emit_pump(void)
 
 void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
 {
-  struct { F5Vec3f v; u8 pad[0x34]; } srcPosVec;
-  struct { F5Vec3f v; u8 pad[0x34]; } deltaVec;
+  struct {
+      F5Vec3f v;
+      u8 pad[0x34];
+  } srcPosVec;
+  struct {
+      F5Vec3f v;
+      u8 pad[0x34];
+  } deltaVec;
   F5Vec3fPadded blendDeltaVec;
-  struct { F5Vec3f v; u8 pad[0x34]; } srcPosScaled;
+  struct {
+      F5Vec3f v;
+      u8 pad[0x34];
+  } srcPosScaled;
   F5Vec3fPadded dstPosVec;
   LightBlendTarget *entry = F5_PTR_IDX_LOAD((u32)pEntryTables->entry_ptrs, entryIdxWord, LightBlendTarget);
   f32 r = entry->color_r * 0.003921568f;

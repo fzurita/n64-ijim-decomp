@@ -32,6 +32,7 @@ typedef double f64;
  * On LP64 hosts (sizeof(void*) == 8), these read/write exactly 4 bytes (zero-extended
  * to 64-bit pointer) with zero adjacent-word corruption and zero strict-aliasing UB. */
 #if defined(__mips__) || defined(_MIPS_SZPTR)
+#define F5_PTR_ADDR(p)                  ((u32)(p))
 #define F5_PTR(T, h)                    ((T *)(u32)(h))
 #define F5_PTR_AT(T, base, i)           ((T *)(u32)((u32 *)(u32)(base))[(i)])
 #define F5_PTR_CELL(T)                  T *
@@ -50,6 +51,7 @@ typedef double f64;
 #define F5_FPTR_CELL(FnPtrT)            FnPtrT
 #define F5_FPTR_GET(cell, FnPtrT)       (cell)
 #define F5_FPTR_SET(cell, FnPtrT, v)    ((cell) = (v))
+#define F5_FPTR_CAST(fn, FnPtrT)        ((FnPtrT)(u32)(fn))
 #define F5_U32_HI16(p)                  (((u16 *)(p))[0])
 #define F5_U32_LO16(p)                  (((u16 *)(p))[1])
 #define F5_BE_SUBWORD_U16(w_sym, lo_sym) (lo_sym)
@@ -85,10 +87,10 @@ typedef double f64;
 static __inline__ void *_f5_ptr32_load(const void *addr) {
     u32 v;
     __builtin_memcpy(&v, addr, 4);
-    return (void *)(unsigned long)v;
+    return (void *)(unsigned long long)v;
 }
 static __inline__ void *_f5_ptr32_store(void *addr, const void *val) {
-    u32 v = (u32)(unsigned long)val;
+    u32 v = (u32)(unsigned long long)val;
     __builtin_memcpy(addr, &v, 4);
     return (void *)val;
 }
@@ -97,21 +99,22 @@ static __inline__ void *_f5_ptr32_postinc(void *cell, u32 stride) {
     __builtin_memcpy(&old, cell, 4);
     nxt = old + stride;
     __builtin_memcpy(cell, &nxt, 4);
-    return (void *)(unsigned long)old;
+    return (void *)(unsigned long long)old;
 }
 static __inline__ void *_f5_ptr32_add(void *cell, s32 delta) {
     u32 v;
     __builtin_memcpy(&v, cell, 4);
     v = (u32)((s32)v + delta);
     __builtin_memcpy(cell, &v, 4);
-    return (void *)(unsigned long)v;
+    return (void *)(unsigned long long)v;
 }
-#define _F5_ADDR64(x)                   ((sizeof((0, (x))) == 4) ? (unsigned long)(u32)(unsigned long)(x) : (unsigned long)(x))
+#define _F5_ADDR64(x)                   ((sizeof((0, (x))) == 4) ? (unsigned long long)(u32)(unsigned long long)(x) : (unsigned long long)(x))
+#define F5_PTR_ADDR(p)                  ((u32)(unsigned long long)(p))
 #define F5_PTR(T, h)                    ((T *)_F5_ADDR64(h))
-#define F5_PTR_AT(T, base, i)           ((T *)(unsigned long)((const u32 *)_F5_ADDR64(base))[(i)])
+#define F5_PTR_AT(T, base, i)           ((T *)(unsigned long long)((const u32 *)_F5_ADDR64(base))[(i)])
 #define F5_PTR_CELL(T)                  F5Ptr32
-#define F5_PTR_GET(cell, T)             ((T *)(unsigned long)(u32)(cell))
-#define F5_PTR_SET(cell, T, v)          ((T *)(unsigned long)((cell) = (F5Ptr32)(u32)(unsigned long)(v)))
+#define F5_PTR_GET(cell, T)             ((T *)(unsigned long long)(u32)(cell))
+#define F5_PTR_SET(cell, T, v)          ((T *)(unsigned long long)((cell) = (F5Ptr32)(u32)(unsigned long long)(v)))
 #define F5_PTR_POSTINC(cell, T)         ((T *)_f5_ptr32_postinc((void *)&(cell), (u32)sizeof(T)))
 #define F5_PTR_ADD(cell, T, n)          ((T *)_f5_ptr32_add((void *)&(cell), (s32)((n) * (s32)sizeof(T))))
 #define F5_PTR_FIELD_POSTINC(field, T)  ((T *)_f5_ptr32_postinc((void *)&(field), (u32)sizeof(T)))
@@ -119,12 +122,13 @@ static __inline__ void *_f5_ptr32_add(void *cell, s32 delta) {
 #define F5_PTR_ADD_ADDR(addr, T, n)     ((T *)_f5_ptr32_add((void *)_F5_ADDR64(addr), (s32)((n) * (s32)sizeof(T))))
 #define F5_PTR_LOAD(addr, T)            ((T *)_f5_ptr32_load((const void *)_F5_ADDR64(addr)))
 #define F5_PTR_STORE(addr, T, v)        ((T *)_f5_ptr32_store((void *)_F5_ADDR64(addr), (const void *)_F5_ADDR64(v)))
-#define F5_PTR_IDX_LOAD(base, i, T)     ((T *)_f5_ptr32_load((const u8 *)_F5_ADDR64(base) + (long)(i) * 4L))
-#define F5_PTR_IDX_STORE(base, i, T, v) ((T *)_f5_ptr32_store((u8 *)_F5_ADDR64(base) + (long)(i) * 4L, (const void *)_F5_ADDR64(v)))
-#define F5_FPTR_LOAD(addr, FnPtrT)      ((FnPtrT)(unsigned long)_f5_ptr32_load((const void *)_F5_ADDR64(addr)))
+#define F5_PTR_IDX_LOAD(base, i, T)     ((T *)_f5_ptr32_load((const u8 *)_F5_ADDR64(base) + (long long)(i) * 4LL))
+#define F5_PTR_IDX_STORE(base, i, T, v) ((T *)_f5_ptr32_store((u8 *)_F5_ADDR64(base) + (long long)(i) * 4LL, (const void *)_F5_ADDR64(v)))
+#define F5_FPTR_LOAD(addr, FnPtrT)      ((FnPtrT)(unsigned long long)_f5_ptr32_load((const void *)_F5_ADDR64(addr)))
 #define F5_FPTR_CELL(FnPtrT)            F5Ptr32
-#define F5_FPTR_GET(cell, FnPtrT)       ((FnPtrT)(unsigned long)(u32)(cell))
-#define F5_FPTR_SET(cell, FnPtrT, v)    ((FnPtrT)(unsigned long)((cell) = (F5Ptr32)(u32)(unsigned long)(v)))
+#define F5_FPTR_GET(cell, FnPtrT)       ((FnPtrT)(unsigned long long)(u32)(cell))
+#define F5_FPTR_SET(cell, FnPtrT, v)    ((FnPtrT)(unsigned long long)((cell) = (F5Ptr32)(u32)(unsigned long long)(v)))
+#define F5_FPTR_CAST(fn, FnPtrT)        ((FnPtrT)_F5_ADDR64(fn))
 #define F5_U32_HI16(p)                  (((u16 *)(p))[1])
 #define F5_U32_LO16(p)                  (((u16 *)(p))[0])
 #define F5_BE_SUBWORD_U16(w_sym, lo_sym) F5_U32_LO16(&(w_sym))
@@ -166,8 +170,8 @@ static __inline__ void _f5_be32_array_swap(u32 *p, u32 n) {
     }
 }
 #define F5_BE32_ARRAY_SWAP(ptr, n)      _f5_be32_array_swap((u32 *)(ptr), (u32)(n))
-static __inline__ void *_f5_phys0_ptr(unsigned long v) {
-    return (void *)(v ? v : 0x80000000UL);
+static __inline__ void *_f5_phys0_ptr(unsigned long long v) {
+    return (void *)(v ? v : 0x80000000ULL);
 }
 #define F5_PHYS0_PTR(T, p)              ((T *)_f5_phys0_ptr(_F5_ADDR64(p)))
 #define F5_PHYS0_GUARD(T, var)          do { if ((var) == 0) (var) = F5_PTR(T, 0x80000000u); } while (0)
@@ -178,6 +182,29 @@ extern void pc_hle_idle_forever(void);
 extern unsigned int pc_hle_running_thread(void);
 #define F5_RUNNING_THREAD()             pc_hle_running_thread()
 #endif
+
+/* Typed indirect callback invocation helpers (avoid raw inline fn-ptr casts). */
+typedef void (*F5VoidFn)(void);
+typedef s32 (*F5S32Fn)(void);
+typedef s32 (*F5S32FromS32Fn)(s32);
+typedef void (*F5DecodeSubmitFn)(s32, u32, s32, void *);
+typedef void (*F5AnimCbFn)(void *, s32, u8);
+typedef s32 (*F5TimerPollFn)(u32, s32);
+typedef s32 (*F5TimerEventFn)(u32, s32, s32);
+typedef s32 (*F5CollPairFn)(void *, void *, void *, s32);
+typedef s32 (*F5CollSurfFn)(void *, s32, void *);
+typedef s32 (*F5CollSearchFn)(void *, void *);
+
+#define F5_CALL_VOID_FN(fn)                        (F5_FPTR_CAST((fn), F5VoidFn)())
+#define F5_CALL_S32_FN(fn)                         (F5_FPTR_CAST((fn), F5S32Fn)())
+#define F5_CALL_CAPTION_MEASURE(fn, lineY)         (F5_FPTR_CAST((fn), F5S32FromS32Fn)((lineY)))
+#define F5_CALL_DECODE_SUBMIT(fn, src, n, d, ctx)  (F5_FPTR_CAST((fn), F5DecodeSubmitFn)((src), (n), (d), (ctx)))
+#define F5_CALL_ANIM_CB(fn, target, idx, code)     (F5_FPTR_CAST((fn), F5AnimCbFn)((target), (idx), (code)))
+#define F5_CALL_TIMER_POLL(fn, dt, arg)            (F5_FPTR_CAST((fn), F5TimerPollFn)((dt), (arg)))
+#define F5_CALL_TIMER_EVENT(fn, a0, a1, a2)        (F5_FPTR_CAST((fn), F5TimerEventFn)((a0), (a1), (a2)))
+#define F5_CALL_COLL_PAIR(fn, a, b, slot, swap)    (F5_FPTR_CAST((fn), F5CollPairFn)((a), (b), (slot), (swap)))
+#define F5_GET_COLL_SURF_FN(fn)                    (F5_FPTR_CAST((fn), F5CollSurfFn))
+#define F5_GET_COLL_SEARCH_FN(fn)                  (F5_FPTR_CAST((fn), F5CollSearchFn))
 
 #include "f5_constants.h"
 

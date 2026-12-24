@@ -97,7 +97,9 @@ extern int inflate_trees_dynamic ( uInt, uInt, uIntf *, uIntf *, uIntf *, F5_PTR
 extern int inflate_trees_fixed ( uIntf *, uIntf *, F5_PTR_CELL(inflate_huft) *, F5_PTR_CELL(inflate_huft) *);
 extern int inflate_trees_free ( inflate_huft *, z_streamp );
 extern char inflate_copyright[47];
-struct internal_state {int dummy;};
+struct internal_state {
+    int dummy;
+};
 extern int huft_build ( uIntf *, uInt, uInt, uIntf *, uIntf *, F5_PTR_CELL(inflate_huft) *, uIntf *, z_streamp );
 extern voidpf falloc ( voidpf, uInt, uInt);
 extern uInt cplens[31];
@@ -118,7 +120,8 @@ uIntf *d;
 uIntf *e;
 F5_PTR_CELL(inflate_huft) *t;
 uIntf *m;
-z_streamp zs; {
+z_streamp zs;
+{
   uInt a;
   uInt c[15 +1];
   uInt f;
@@ -139,8 +142,24 @@ z_streamp zs; {
   int y;
   uInt z;
   p = c;
-  *p++ = 0; *p++ = 0; *p++ = 0; *p++ = 0; *p++ = 0; *p++ = 0; *p++ = 0; *p++ = 0; *p++ = 0; *p++ = 0; *p++ = 0; *p++ = 0; *p++ = 0; *p++ = 0; *p++ = 0; *p++ = 0;
-  p = b; i = n;
+  *p++ = 0;
+  *p++ = 0;
+  *p++ = 0;
+  *p++ = 0;
+  *p++ = 0;
+  *p++ = 0;
+  *p++ = 0;
+  *p++ = 0;
+  *p++ = 0;
+  *p++ = 0;
+  *p++ = 0;
+  *p++ = 0;
+  *p++ = 0;
+  *p++ = 0;
+  *p++ = 0;
+  *p++ = 0;
+  p = b;
+  i = n;
   do {
     c[*p++]++;
   } while (--i);
@@ -171,11 +190,13 @@ z_streamp zs; {
     return (-3);
   c[i] += y;
   x[1] = j = 0;
-  p = c + 1; xp = x + 2;
+  p = c + 1;
+  xp = x + 2;
   while (--i) {
     *xp++ = (j += *p++);
   }
-  p = b; i = 0;
+  p = b;
+  i = 0;
   do {
     if ((j = *p++) != 0)
       v[x[j]++] = i;
@@ -266,7 +287,8 @@ int inflate_trees_bits(c, bb, tb, z)
 uIntf *c;
 uIntf *bb;
 F5_PTR_CELL(inflate_huft) *tb;
-z_streamp z; {
+z_streamp z;
+{
   int r;
   r = huft_build(c, 19, 19, (uIntf*)0, (uIntf*)0, tb, bb, z);
   if (r == (-3))
@@ -291,7 +313,8 @@ uIntf *bl;
 uIntf *bd;
 F5_PTR_CELL(inflate_huft) *tl;
 F5_PTR_CELL(inflate_huft) *td;
-z_streamp z; {
+z_streamp z;
+{
   int r;
   if ((r = huft_build(c, nl, 257, cplens, cplext, tl, bl, z)) != 0)
   {
@@ -335,7 +358,8 @@ int inflate_trees_fixed(bl, bd, tl, td)
 uIntf *bl;
 uIntf *bd;
 F5_PTR_CELL(inflate_huft) *tl;
-F5_PTR_CELL(inflate_huft) *td; {
+F5_PTR_CELL(inflate_huft) *td;
+{
   if (!fixed_built)
   {
     int k;
@@ -374,7 +398,8 @@ F5_PTR_CELL(inflate_huft) *td; {
 /* zlib v1.0.4: inftrees.c (inflate_trees_free, iso:inflate_trees_free) */
 int inflate_trees_free(t, z)
 inflate_huft *t;
-z_streamp z; {
+z_streamp z;
+{
   register inflate_huft *p, *q, *r;
   p = 0;
   q = t;
@@ -400,7 +425,8 @@ z_streamp z; {
 voidpf falloc(q, n, s)
 voidpf q;
 uInt n;
-uInt s; {
+uInt s;
+{
   ;
   *(intf *)q -= n+s-s;
   return (voidpf)(fixed_mem + *(intf *)q);

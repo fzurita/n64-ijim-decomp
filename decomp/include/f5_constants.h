@@ -373,4 +373,6 @@
 #define F5_TILE_MASK                 0x3FFF
 #define MUSYX_MIDI_NONE              0xFF
 
+#include "n64_hw.h"
+
 #endif /* IJIM_F5_CONSTANTS_H */

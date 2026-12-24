@@ -348,8 +348,8 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
     dt_accum_val_f = 0.0f;
     title_progress_echo_f = 0.0f;
     g_title_thresh_profile_idx = 0;
-    audio_seq_preload( (void *)ctx_queue_slot_ptr, 0x83);
-    audio_seq_play( (void *)ctx_queue_slot_ptr, 0x83, 0x50);
+    audio_seq_preload((void *)ctx_queue_slot_ptr, 0x83);
+    audio_seq_play((void *)ctx_queue_slot_ptr, 0x83, 0x50);
 
     do {
         frame_dt = get_frame_delta_time();
@@ -368,7 +368,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                 if (idle_t >= 34.7653f) {
                     title_timeout_flag = 1;
                     g_engine_game_state.next_state = 4U;
-                    audio_seq_fade_volume( (void *)ctx_queue_slot_ptr, 0x83, 0, 0.5f);
+                    audio_seq_fade_volume((void *)ctx_queue_slot_ptr, 0x83, 0, 0.5f);
                 }
             }
         }
@@ -451,12 +451,12 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                         case TITLE_ACT_OPEN_CREDITS:
                             sndFXStartEx(0x1AA, 0x41, 0x40, 0);
                             g_engine_game_state.next_state = 5U;
-                            audio_seq_fade_volume( (void *)ctx_queue_slot_ptr, 0x83, 0, 0.5f);
+                            audio_seq_fade_volume((void *)ctx_queue_slot_ptr, 0x83, 0, 0.5f);
                             break;
                         case TITLE_ACT_OPEN_MUSEUM:
                             sndFXStartEx(0x1AA, 0x41, 0x40, 0);
                             g_engine_game_state.next_state = 6U;
-                            audio_seq_fade_volume( (void *)ctx_queue_slot_ptr, 0x83, 0, 0.5f);
+                            audio_seq_fade_volume((void *)ctx_queue_slot_ptr, 0x83, 0, 0.5f);
                             break;
                         case TITLE_ACT_BACK:
                             sndFXStartEx(0x16A, 0x50, 0x40, 0);
@@ -710,7 +710,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                             if (char_cursor < 8U) {
                                 s32 idx = char_cursor;
                                 char_cursor = (idx + 1) & 0xFF;
-                                F5_PTR(u8, menu_ctx->name_buf_ptr)[idx] =(u32)( ((u8 *)g_title_letter_wheel_charset)[char_sel]);
+                                F5_PTR(u8, menu_ctx->name_buf_ptr)[idx] = (u32)(((u8 *)g_title_letter_wheel_charset)[char_sel]);
                                 sndFXStartEx(0xC, 0x50, 0x40, 0);
                                 title_menu_labels_layout(menu_ctx, 1U, 0);
                             } else {
@@ -721,7 +721,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                             if (char_cursor != 0) {
                                 sndFXStartEx(0x208, 0x37, 0x40, 0);
                                 char_cursor = (char_cursor - 1) & 0xFF;
-                                F5_PTR(u8, menu_ctx->name_buf_ptr)[char_cursor] =(u32)( 0x2D);
+                                F5_PTR(u8, menu_ctx->name_buf_ptr)[char_cursor] = (u32)(0x2D);
                                 title_menu_labels_layout(menu_ctx, 1U, 0);
                             } else {
                                 sndFXStartEx(0x2F5, 0x50, 0x40, 0);
@@ -987,7 +987,10 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
     scene_teardown_sync(&sf.canvas_state);
 }
 /* --- member 1: title_menu_page_build --- */
-typedef union TitleMenuStateUnion { int state_b8; float f; } TitleMenuStateUnion;
+typedef union TitleMenuStateUnion {
+    int state_b8;
+    float f;
+} TitleMenuStateUnion;
 
 
 TitleMenuCfgScratch *title_menu_page_build(u8 parentIdByte) {
@@ -1007,13 +1010,13 @@ TitleMenuCfgScratch *title_menu_page_build(u8 parentIdByte) {
     idx = 0;
     switch (parentIdByte) {
     case TITLE_PAGE_MAIN:
-        g_title_menu_cfg_scratch.title =(u32)( "");
+        g_title_menu_cfg_scratch.title = (u32)("");
         g_title_menu_cfg_scratch.base_y = 0xAF;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x2C));
+        g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x2C));
         g_title_menu_cfg_scratch.action[idx] = 1;
         g_title_menu_cfg_scratch.param[idx] = 1;
         idx++;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x2D));
+        g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x2D));
         g_title_menu_cfg_scratch.action[idx] = 1;
         g_title_menu_cfg_scratch.param[idx] = 2;
         idx++;
@@ -1022,21 +1025,21 @@ TitleMenuCfgScratch *title_menu_page_build(u8 parentIdByte) {
         break;
 
     case TITLE_PAGE_SELECT_GAME:
-        g_title_menu_cfg_scratch.title =(u32)( str_table_get(0x2F));
+        g_title_menu_cfg_scratch.title = (u32)(str_table_get(0x2F));
         g_title_menu_cfg_scratch.base_y = -0xF;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( "?");
+        g_title_menu_cfg_scratch.label[idx] = (u32)("?");
         g_title_menu_cfg_scratch.action[idx] = 3;
         idx++;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( "?");
+        g_title_menu_cfg_scratch.label[idx] = (u32)("?");
         g_title_menu_cfg_scratch.action[idx] = 8;
         idx++;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( "?");
+        g_title_menu_cfg_scratch.label[idx] = (u32)("?");
         g_title_menu_cfg_scratch.action[idx] = 8;
         idx++;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( "?");
+        g_title_menu_cfg_scratch.label[idx] = (u32)("?");
         g_title_menu_cfg_scratch.action[idx] = 8;
         idx++;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x31));
+        g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x31));
         g_title_menu_cfg_scratch.action[idx] = 5;
         idx++;
         g_title_menu_cfg_scratch.pos[2].x = -0x5A;
@@ -1055,29 +1058,29 @@ TitleMenuCfgScratch *title_menu_page_build(u8 parentIdByte) {
 
     case TITLE_PAGE_OPTIONS:
         g_title_menu_cfg_scratch.parent_id = 0;
-        g_title_menu_cfg_scratch.title =(u32)( str_table_get(0x2D));
+        g_title_menu_cfg_scratch.title = (u32)(str_table_get(0x2D));
         g_title_menu_cfg_scratch.base_y = 0x28;
         g_title_menu_cfg_scratch.title_y = 0xF;
         idx = collect_menu_strings_by_tag(&g_title_menu_cfg_scratch, 2U, (u8) idx);
         y_idx = 4;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x34));
+        g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x34));
         g_title_menu_cfg_scratch.action[idx] = 2;
         g_title_menu_cfg_scratch.param[idx] = 3;
         idx++;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x28));
+        g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x28));
         g_title_menu_cfg_scratch.action[idx] = 2;
         g_title_menu_cfg_scratch.param[idx] = 4;
         idx++;
         if ((*(s32 *)g_game_options_flags) & 0x30) {
-            g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x42));
+            g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x42));
             g_title_menu_cfg_scratch.action[idx] = 0x15;
             idx++;
             y_idx = 5;
         }
-        g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x35));
+        g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x35));
         g_title_menu_cfg_scratch.action[idx] = 9;
         idx++;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x2E));
+        g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x2E));
         g_title_menu_cfg_scratch.action[idx] = 0x13;
         idx++;
         g_title_menu_cfg_scratch.pos[y_idx].y = 0x11;
@@ -1086,23 +1089,23 @@ TitleMenuCfgScratch *title_menu_page_build(u8 parentIdByte) {
 
     case TITLE_PAGE_SOUND_SETTINGS:
         g_title_menu_cfg_scratch.parent_id = 2;
-        g_title_menu_cfg_scratch.title =(u32)( str_table_get(0x33));
+        g_title_menu_cfg_scratch.title = (u32)(str_table_get(0x33));
         g_title_menu_cfg_scratch.base_y = 0x28;
         g_title_menu_cfg_scratch.title_y = 0xF;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x36));
+        g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x36));
         g_title_menu_cfg_scratch.action[idx] = 0x10;
         idx++;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x37));
+        g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x37));
         g_title_menu_cfg_scratch.action[idx] = 0x11;
         idx++;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x38));
+        g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x38));
         g_title_menu_cfg_scratch.action[idx] = 0x12;
         idx++;
         idx = collect_menu_strings_by_tag(&g_title_menu_cfg_scratch, 3U, (u8) idx);
-        g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x35));
+        g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x35));
         g_title_menu_cfg_scratch.action[idx] = 0xA;
         idx++;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x2E));
+        g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x2E));
         g_title_menu_cfg_scratch.action[idx] = 2;
         g_title_menu_cfg_scratch.param[idx] = 2;
         idx++;
@@ -1112,18 +1115,18 @@ TitleMenuCfgScratch *title_menu_page_build(u8 parentIdByte) {
 
     case TITLE_PAGE_PASSCODES:
         g_title_menu_cfg_scratch.parent_id = 2;
-        g_title_menu_cfg_scratch.title =(u32)( str_table_get(0x29));
+        g_title_menu_cfg_scratch.title = (u32)(str_table_get(0x29));
         g_title_menu_cfg_scratch.base_y = -0x19;
         __builtin_memcpy(&data9_block, &data9_block_first, 9);
-        g_title_menu_cfg_scratch.label[idx] =(u32)( (char *)data9_block.raw);
+        g_title_menu_cfg_scratch.label[idx] = (u32)((char *)data9_block.raw);
         g_title_menu_cfg_scratch.action[idx] = 0xF;
         idx++;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( "");
+        g_title_menu_cfg_scratch.label[idx] = (u32)("");
         idx++;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x3B));
+        g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x3B));
         g_title_menu_cfg_scratch.action[idx] = 0xD;
         idx++;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x2E));
+        g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x2E));
         g_title_menu_cfg_scratch.action[idx] = 0xE;
         idx++;
         g_title_menu_cfg_scratch.pos[0].y = 0x1E;
@@ -1133,15 +1136,15 @@ TitleMenuCfgScratch *title_menu_page_build(u8 parentIdByte) {
         break;
 
     case TITLE_PAGE_MUSEUM:
-        g_title_menu_cfg_scratch.title =(u32)( str_table_get(0x41));
-        g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x43));
+        g_title_menu_cfg_scratch.title = (u32)(str_table_get(0x41));
+        g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x43));
         g_title_menu_cfg_scratch.action[idx] = 1;
         g_title_menu_cfg_scratch.param[idx] = 7;
         idx++;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x44));
+        g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x44));
         g_title_menu_cfg_scratch.action[idx] = 0x19;
         idx++;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( str_table_get(0x2E));
+        g_title_menu_cfg_scratch.label[idx] = (u32)(str_table_get(0x2E));
         g_title_menu_cfg_scratch.action[idx] = 0x13;
         idx++;
         g_title_menu_cfg_scratch.title_y = 0x11;
@@ -1149,15 +1152,15 @@ TitleMenuCfgScratch *title_menu_page_build(u8 parentIdByte) {
         break;
 
     case TITLE_PAGE_CONCERT_HALL:
-        g_title_menu_cfg_scratch.title =(u32)( "");
+        g_title_menu_cfg_scratch.title = (u32)("");
         g_title_menu_cfg_scratch.parent_id = 6;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( "prev");
+        g_title_menu_cfg_scratch.label[idx] = (u32)("prev");
         g_title_menu_cfg_scratch.action[idx] = 0x16;
         idx++;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( "song");
+        g_title_menu_cfg_scratch.label[idx] = (u32)("song");
         g_title_menu_cfg_scratch.action[idx] = 0x17;
         idx++;
-        g_title_menu_cfg_scratch.label[idx] =(u32)( "next");
+        g_title_menu_cfg_scratch.label[idx] = (u32)("next");
         g_title_menu_cfg_scratch.action[idx] = 0x18;
         idx++;
         g_title_menu_cfg_scratch.pos[0].x = -0xD7;
@@ -1437,21 +1440,21 @@ void *title_letter_wheel_create(void) {
     matrix_identity_init((s32)blk->mtx_a);
     matrix_identity_init((s32)blk->mtx_b);
 
-    blk->rec_a_link =(u32)( &blk->rec_a_ptr);
-    blk->rec_b_link =(u32)( &blk->rec_b_ptr);
-    blk->rec_a_ptr =(u32)( blk->emit_rec_a);
-    blk->rec_b_ptr =(u32)( &blk->emit_rec_b);
-    blk->rec_copy_ptr_a =(u32)( blk->rec_copy_src_a);
-    blk->norms_ptr_a =(u32)( blk->quad_norms);
-    blk->chan_dirs_ptr =(u32)( blk->chan_dirs);
+    blk->rec_a_link = (u32)(&blk->rec_a_ptr);
+    blk->rec_b_link = (u32)(&blk->rec_b_ptr);
+    blk->rec_a_ptr = (u32)(blk->emit_rec_a);
+    blk->rec_b_ptr = (u32)(&blk->emit_rec_b);
+    blk->rec_copy_ptr_a = (u32)(blk->rec_copy_src_a);
+    blk->norms_ptr_a = (u32)(blk->quad_norms);
+    blk->chan_dirs_ptr = (u32)(blk->chan_dirs);
     blk->mesh_a_flags = 0x06C60182;
-    blk->mesh_a_light_list =(u32)( &caption_mixer_block_construct_ptr_value);
-    blk->rec_copy_ptr_b =(u32)( blk->rec_copy_src_b);
-    blk->norms_ptr_b =(u32)( blk->quad_norms);
+    blk->mesh_a_light_list = (u32)(&caption_mixer_block_construct_ptr_value);
+    blk->rec_copy_ptr_b = (u32)(blk->rec_copy_src_b);
+    blk->norms_ptr_b = (u32)(blk->quad_norms);
     blk->mesh_b_flags = 0x06D60080;
-    blk->entries_a_ptr =(u32)( blk->entries_a);
+    blk->entries_a_ptr = (u32)(blk->entries_a);
     blk->entries_a_count = 0x1D;
-    blk->entries_b_ptr =(u32)( blk->entries_b);
+    blk->entries_b_ptr = (u32)(blk->entries_b);
     blk->entries_b_count = 0x1D;
 
     for (i = 0; i < 0x1D; i++) {
@@ -1683,9 +1686,9 @@ snap_angle:
         rs3d_lo_sub50_block.identity_mat_arr = *(F5Vec3f *)identityMatArr;
         title_letter_wheel_alpha_set(pWheelCtx, alphaFloat);
         savedObjWord = F5_PTR(void, *F5_PTR(s32, ppPrevSlotObj));
-        pWheelCtx->list_next_ptr_u32 =(u32)( (void *) ((&pWheelCtx->list_prev_word_u32)));
+        pWheelCtx->list_next_ptr_u32 = (u32)((void *) ((&pWheelCtx->list_prev_word_u32)));
         (*(s32 *)ppPrevSlotObj) = pWheelCtx;
-        pWheelCtx->list_prev_word_u32 =(u32)( savedObjWord);
+        pWheelCtx->list_prev_word_u32 = (u32)(savedObjWord);
     } else {
         pWheelCtx->prev_char_idx_u8 = 0xFFU;
         pWheelCtx->spin_timer = 0.0f;
@@ -1898,10 +1901,10 @@ FontGridCtx *title_save_slots_grids_create(void) {
             __builtin_memcpy(tex_name, "backdrop/l_blank", 0x11);
         }
         sprintf(grid_name, "backdrop/a_%02ld", i);
-        ctx->nodes[i] =(u32)( grid_node_constructor(tex_name, grid_name, 0x08000000, 0xC0, 0x80, 0x20, 0x20, 0));
+        ctx->nodes[i] = (u32)(grid_node_constructor(tex_name, grid_name, 0x08000000, 0xC0, 0x80, 0x20, 0x20, 0));
     }
     ctx->tail = (u32)(ctx->slot_nodes_buf);
-    ctx->node_list_head =(u32)( &F5_PTR(FontGridNode, ctx->nodes[0])->next);
+    ctx->node_list_head = (u32)(&F5_PTR(FontGridNode, ctx->nodes[0])->next);
     F5_PTR_STORE(&F5_PTR(FontGridNode, ctx->nodes[0])->next, void, &F5_PTR(FontGridNode, ctx->nodes[1])->next);
     F5_PTR_STORE(&F5_PTR(FontGridNode, ctx->nodes[1])->next, void, &F5_PTR(FontGridNode, ctx->nodes[2])->next);
     return ctx;
@@ -1920,7 +1923,7 @@ void title_save_slots_labels_update(TitleSaveSlotCaptionCtx *captionCtx, TitleSa
     for (i = 0; i < 3; i++) {
         u32 idx = (baseSlotIdx + i) % 3;
         void *src = F5_PTR(void, textSlotSrcCtx->slot_src_ptrs[idx]);
-        captionCtx->stage_word_slot[idxs.vals[i]] =(u32)( g_title_save_slot_codes[i].s);
+        captionCtx->stage_word_slot[idxs.vals[i]] = (u32)(g_title_save_slot_codes[i].s);
         if (src != NULL) {
             packed_three_char_code_decode(src, g_title_save_slot_codes[i].s);
         } else {
@@ -2098,7 +2101,7 @@ u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMe
         pMenuCtx->state_code = nextStateCode;
         g_engine_game_state.next_state = nextStateCode;
         g_engine_game_state.sel_pad = pMenuCtx->pad_idx[slot];
-        audio_seq_fade_volume( (void *)ctx_queue_slot_ptr, 0x83, 0, 0.5f);
+        audio_seq_fade_volume((void *)ctx_queue_slot_ptr, 0x83, 0, 0.5f);
         break;
       }
 
@@ -2243,7 +2246,7 @@ u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMe
             pMenuCtx->exit_t = 1.0f;
             g_engine_game_state.sel_pad = pMenuCtx->pad_idx[slot];
             name_table_entry_walk(((char *)g_engine_game_state.name_code), F5_PTR(char, pCaptionCtx->name_buf));
-            audio_seq_fade_volume( (void *)ctx_queue_slot_ptr, 0x83, 0, 0.5f);
+            audio_seq_fade_volume((void *)ctx_queue_slot_ptr, 0x83, 0, 0.5f);
             break;
 
           case SAVE_CAROUSEL_CMD_CONFIRM_NO:

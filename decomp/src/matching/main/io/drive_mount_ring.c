@@ -71,7 +71,7 @@ s32 drive_mount_load(u8 *mountEntryName) {
         d_sz = hdr[1] & 0x7FFFFFFF;
         heap_free(hdr);
         buf = heap_alloc(d_sz, 8);
-        ds->image_buf =(u32)( buf);
+        ds->image_buf = (u32)(buf);
         ds->active = 1;
         ds->mount_prefix = 0;
         ds->node_count = d_sz >> 5;
@@ -155,16 +155,16 @@ s32 drive_ring_post_open(DriveReply *async_reply, s32 drive_idx, char *name, u16
     }
     drive_cmd_stage_records_tbl[slot].op = 0x8000;
     drive_cmd_stage_records_tbl[slot].task = task;
-    drive_cmd_stage_records_tbl[slot].payload.open.entry =(u32)( ent);
+    drive_cmd_stage_records_tbl[slot].payload.open.entry = (u32)(ent);
     drive_cmd_stage_records_tbl[slot].payload.open.drive_idx = drive_idx;
     drive_cmd_stage_records_tbl[slot].payload.open.flags = flags;
     if (async_reply != 0) {
         async_reply->status = 0xFFFF;
-        drive_cmd_stage_records_tbl[slot].reply =(u32)( async_reply);
+        drive_cmd_stage_records_tbl[slot].reply = (u32)(async_reply);
         drive_completion_release(task, drive_ring_handle, &drive_cmd_stage_records_tbl[slot], 1);
         return -1;
     } else {
-        drive_cmd_stage_records_tbl[slot].reply =(u32)( &reply);
+        drive_cmd_stage_records_tbl[slot].reply = (u32)(&reply);
         reply.status = 0x80FF;
         drive_completion_release(task, drive_ring_handle, &drive_cmd_stage_records_tbl[slot], 1);
         return drive_sync_wait_result(task)->u_result.result;
@@ -187,7 +187,7 @@ void drive_ring_post_close(s32 fd) {
     osSendMesg(&drive_task_completion_msgq, 0, 0);
     drive_cmd_stage_records_tbl[slot].op = 0x8001;
     drive_cmd_stage_records_tbl[slot].task = task;
-    drive_cmd_stage_records_tbl[slot].reply =(u32)( &reply);
+    drive_cmd_stage_records_tbl[slot].reply = (u32)(&reply);
     drive_cmd_stage_records_tbl[slot].payload.close_view.drive_cmd_stage_records_tbl_sword32 = fd;
     reply.status = 0x80FF;
     drive_completion_release(task, drive_ring_handle, &drive_cmd_stage_records_tbl[slot], 1);
@@ -212,15 +212,15 @@ u8 drive_ring_post_read(DriveReply *async_reply, s32 fd, s32 offset, s32 size, v
     drive_cmd_stage_records_tbl[slot].payload.read_view.drive_cmd_stage_records_tbl_sword32 = fd;
     drive_cmd_stage_records_tbl[slot].payload.read_view.offset = offset;
     drive_cmd_stage_records_tbl[slot].payload.read_view.size = size;
-    drive_cmd_stage_records_tbl[slot].payload.read_view.buf =(u32)( buf);
+    drive_cmd_stage_records_tbl[slot].payload.read_view.buf = (u32)(buf);
     if (async_reply == 0) {
-        drive_cmd_stage_records_tbl[slot].reply =(u32)( &reply);
+        drive_cmd_stage_records_tbl[slot].reply = (u32)(&reply);
         reply.status = 0x80FF;
         drive_completion_release(task, drive_ring_handle, &drive_cmd_stage_records_tbl[slot], 1);
         return drive_sync_wait_result(task)->u_result.err_view.err_code;
     } else {
         async_reply->status = 0xFFFF;
-        drive_cmd_stage_records_tbl[slot].reply =(u32)( async_reply);
+        drive_cmd_stage_records_tbl[slot].reply = (u32)(async_reply);
         drive_completion_release(task, drive_ring_handle, &drive_cmd_stage_records_tbl[slot], 1);
         return 0;
     }

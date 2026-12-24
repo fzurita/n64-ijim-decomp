@@ -116,8 +116,8 @@ void level_select_screen_run(void)
   level_select_detail_panel_init(&menu, fonts[1], maxLevel);
   level_select_score_panel_build(&menu, fonts[1]);
   rumbleTimer = -1.0f;
-  audio_seq_preload( (void *)ctx_queue_slot_ptr, 0x84);
-  audio_seq_play( (void *)ctx_queue_slot_ptr, 0x84, 0x41);
+  audio_seq_preload((void *)ctx_queue_slot_ptr, 0x84);
+  audio_seq_play((void *)ctx_queue_slot_ptr, 0x84, 0x41);
   fade = 0.0f;
   fadeState = 0;
   menu_cursor_col_w = maxLevel;
@@ -168,7 +168,7 @@ void level_select_screen_run(void)
         sndFXSurroundPanning(sndFXStartEx(0x137, 0x41, 0x7F, 0), 0);
         sndFXSurroundPanning(sndFXStartEx(0x137, 0x46, 0, 0), 0x7F);
         sndFXSurroundPanning(sndFXStartEx(0x137, 0x46, 0x7F, 0), 0x7F);
-        audio_seq_fade_volume( (void *)ctx_queue_slot_ptr, 0x84, 0, 0.7f);
+        audio_seq_fade_volume((void *)ctx_queue_slot_ptr, 0x84, 0, 0.7f);
       }
       else
       {
@@ -179,7 +179,7 @@ void level_select_screen_run(void)
     {
       fade = 2.0f;
       g_engine_game_state.next_state = 3;
-      audio_seq_fade_volume( (void *)ctx_queue_slot_ptr, 0x84, 0, 0.7f);
+      audio_seq_fade_volume((void *)ctx_queue_slot_ptr, 0x84, 0, 0.7f);
       sndFXStartEx(0x16A, 0x50, 0x40, 0);
     }
     if (rumbleTimer > 0.0f)

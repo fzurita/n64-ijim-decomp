@@ -43,52 +43,94 @@ extern s32 consume_stream_counter_clamped_by_remaining();
 extern int stream_dma_enqueue_no_wait();
 
 u32 GeneratePublicID(u32 slot) {
-    u32 i; u32 id; STREAM_SLOT_N64 *s;
+    u32 i;
+    u32 id;
+    STREAM_SLOT_N64 *s;
     do {
         i = 0;
         do {
             s = &msx_strm_slots[i];
-            if (s->state != 0 && i != slot && s->id == msx_strm_next_id) break;
+            if (s->state != 0 && i != slot && s->id == msx_strm_next_id) {
+                break;
+            }
             i++;
         } while (i < 2);
-        if (i == 2) break;
-        if (++msx_strm_next_id == INVALID_HANDLE_U32) msx_strm_next_id = 0;
+        if (i == 2) {
+            break;
+        }
+        if (++msx_strm_next_id == INVALID_HANDLE_U32) {
+            msx_strm_next_id = 0;
+        }
     } while (1);
     { STREAM_SLOT_N64 *dst = msx_strm_slots;
     dst[slot].id = id = msx_strm_next_id;
-    if (++msx_strm_next_id == INVALID_HANDLE_U32) msx_strm_next_id = 0;
-    return id; }
+    if (++msx_strm_next_id == INVALID_HANDLE_U32) {
+        msx_strm_next_id = 0;
+    }
+    return id;
+}
 }
 /* --- member 1: sndStreamAlloc --- */
 /* @rodata_f64 0x41f0000000000000=kRodata_stream_open_for_seek_id_two32_f64 */
 
 u32 sndStreamAlloc(u32 sid, u32 frq, u8 fx, u8 vol, u8 pan, u8 span, u8 prio, u8 studio) {
-    u32 i; STREAM_SLOT_N64 *st; u32 id; u32 val;
-#ifdef PC_PORT
-    if (!msx_strm_active || seek_entry_tbl_pp == 0 || sid >= seek_entry_count_w) return INVALID_HANDLE_U32;
-#else
-    if (!msx_strm_active || sid >= seek_entry_count_w) return INVALID_HANDLE_U32;
-#endif
-    val = (u32)msx_strm_slots; for (i = 0; i < 2; i++) { if (((STREAM_SLOT_N64 *)val)[i].state == 0) break; }
-    if (i == 2) return INVALID_HANDLE_U32;
+    u32 i;
+    STREAM_SLOT_N64 *st;
+    u32 id;
+    u32 val;
+    if (!msx_strm_active || sid >= seek_entry_count_w) {
+        return INVALID_HANDLE_U32;
+    }
+    val = (u32)msx_strm_slots;
+    for (i = 0; i < 2; i++) {
+        if (((STREAM_SLOT_N64 *)val)[i].state == 0) {
+            break;
+        }
+    }
+    if (i == 2) {
+        return INVALID_HANDLE_U32;
+    }
     st = &msx_strm_slots[i];
     osCreateMesgQueue(st->mq, st->msgs, 2);
-    if (frq == 0) { if (F5_U32_B0(&((u32 *)seek_entry_tbl_pp)[sid]) == 0) frq = 0x1F40; else frq = 0x3E80; }
+    if (frq == 0) {
+        if (F5_U32_B0(&((u32 *)seek_entry_tbl_pp)[sid]) == 0) {
+            frq = 0x1F40;
+        } else {
+            frq = 0x3E80;
+        }
+    }
     st->prio = fx;
     st->frq = (f32)frq;
-    st->vol = vol; st->pan = pan; st->span = span; st->fx = prio; st->studio = studio;
-    val = (((frq * 8 / 30) + 0x9F) / 0xA0) * 0xA0; st->bufLen = val;
-    if (pb_disp_flag_w & 1) { st->buf =(u32)( (void *)msx_strm_prealloc[i]); }
+    st->vol = vol;
+    st->pan = pan;
+    st->span = span;
+    st->fx = prio;
+    st->studio = studio;
+    val = (((frq * 8 / 30) + 0x9F) / 0xA0) * 0xA0;
+    st->bufLen = val;
+    if (pb_disp_flag_w & 1) {
+        st->buf = F5_PTR_ADDR(msx_strm_prealloc[i]);
+    } else {
 #ifdef PC_PORT
-    else { u32 sz = hwStreamGetBufSize(st->bufLen); st->buf =(u32)( ((void *(*)(u32, u32))(u32)global_alloc_fptr_w)(sz, 0)); os_inval_dcache(F5_PTR(void, st->buf), sz); }
+        /* On N64 MIPS O32, hwStreamGetBufSize() reads the buffer size left in $a0
+         * by the preceding computation without taking a formal parameter; on x86-64
+         * we pass st->bufLen explicitly so the argument is in the ABI register. */
+        u32 sz = hwStreamGetBufSize(st->bufLen);
 #else
-    else { u32 sz = hwStreamGetBufSize(); st->buf =(u32)( ((void *(*)(u32, u32))(u32)global_alloc_fptr_w)(sz, 0)); os_inval_dcache(F5_PTR(void, st->buf), sz); }
+        u32 sz = hwStreamGetBufSize();
 #endif
-    if (F5_PTR(void, st->buf) == 0) return INVALID_HANDLE_U32;
-    osRecvMesg( (void *)task_dispatch_mutex_handle, 0, 1);
+        st->buf = F5_PTR_ADDR(SAL_GLOBAL_MALLOC(global_alloc_fptr_w, sz, 0));
+        os_inval_dcache(F5_PTR(void, st->buf), sz);
+    }
+    if (F5_PTR(void, st->buf) == 0) {
+        return INVALID_HANDLE_U32;
+    }
+    osRecvMesg((void *)task_dispatch_mutex_handle, 0, 1);
     audio_stream_slot_init(st, ((*(u32 *)&((u32 *)seek_entry_tbl_pp)[sid]) & 0xFFFFFF) + seek_payload_base_w, F5_PTR(void, st->buf), st->bufLen, streamDmaCallback);
-    st->voice = -1; st->state = 1; id = GeneratePublicID(i);
-    osSendMesg( (void *)task_dispatch_mutex_handle, 0, 0);
+    st->voice = -1;
+    st->state = 1;
+    id = GeneratePublicID(i);
+    osSendMesg((void *)task_dispatch_mutex_handle, 0, 0);
     return id;
 }
 
@@ -101,7 +143,9 @@ static __inline__ u32 _FindStream_n64(u32 id) {
   u32 i;
   for (i = 0; i < 2; ++i) {
     STREAM_SLOT_N64 *s = &msx_strm_slots[i];
-    if (s->state != 0 && s->id == id) return i;
+    if (s->state != 0 && s->id == id) {
+        return i;
+    }
   }
   return INVALID_HANDLE_U32;
 }
@@ -110,7 +154,7 @@ void sndStreamFree(u32 stid) {
     if ((stid = _FindStream_n64(stid)) != INVALID_HANDLE_U32) {
       STREAM_SLOT_N64 *st;
       u8 s;
-      osRecvMesg( (void *)task_dispatch_mutex_handle, NULL, 1);
+      osRecvMesg((void *)task_dispatch_mutex_handle, NULL, 1);
       st = &msx_strm_slots[stid];
       s = st->state;
       switch (s) {
@@ -126,7 +170,7 @@ void sndStreamFree(u32 stid) {
         st->state2 = 4;
         break;
       }
-      osSendMesg( (void *)task_dispatch_mutex_handle, NULL, 0);
+      osSendMesg((void *)task_dispatch_mutex_handle, NULL, 0);
     }
   }
 }
@@ -142,7 +186,9 @@ static __inline__ u32 _FindStream_n64_g11(u32 id) {
     u32 i;
     for (i = 0; i < 2; ++i) {
         STREAM_SLOT_N64 *s = &msx_strm_slots[i];
-        if (s->state != 0 && s->id == id) return i;
+        if (s->state != 0 && s->id == id) {
+            return i;
+        }
     }
     return INVALID_HANDLE_U32;
 }
@@ -150,7 +196,7 @@ static __inline__ u32 _FindStream_n64_g11(u32 id) {
 void sndStreamMixParameter(u32 id, u8 vol, u8 pan, u8 span, u8 fx) {
     u32 slot;
     if (msx_strm_active) {
-        osRecvMesg( (void *)task_dispatch_mutex_handle, 0, 1);
+        osRecvMesg((void *)task_dispatch_mutex_handle, 0, 1);
         slot = _FindStream_n64_g11(id);
         if (slot != INVALID_HANDLE_U32) {
             STREAM_SLOT_N64 *st = msx_strm_slots;
@@ -161,7 +207,7 @@ void sndStreamMixParameter(u32 id, u8 vol, u8 pan, u8 span, u8 fx) {
             st[slot].span = span;
             st[slot].vol = vol;
         }
-        osSendMesg( (void *)task_dispatch_mutex_handle, 0, 0);
+        osSendMesg((void *)task_dispatch_mutex_handle, 0, 0);
     }
 }
 
@@ -171,8 +217,11 @@ void sndStreamMixParameter(u32 id, u8 vol, u8 pan, u8 span, u8 fx) {
 
 
 void streamHandle(void) {
-    s32 i; STREAM_SLOT_N64 *st;
-    if (msx_strm_active == 0) return;
+    s32 i;
+    STREAM_SLOT_N64 *st;
+    if (msx_strm_active == 0) {
+        return;
+    }
     osRecvMesg(task_dispatch_mutex_handle, 0, 1);
     for (i = 0; i < 2; i++) {
         st = &msx_strm_slots[i];
@@ -181,26 +230,37 @@ void streamHandle(void) {
             switch (st->state) {
             case STREAM_STATE_STARTING:
                 if (st->decode_state == 2) {
-                    st->played = 0; st->state = 2;
+                    st->played = 0;
+                    st->state = 2;
                     st->totalTime = ((f32)st->total_frames * 160.0f) / st->frq;
                     audio_stream_slot_activate_decode(st);
                     st->voice = hwStreamAllocStudio(st->prio, F5_PTR(void, st->buf), st->bufLen, (u32)st->frq, st->vol, st->pan, st->span, st->fx, st->studio, streamUpdateCallback, i);
                     if (st->voice == -1) {
                         audio_stream_slot_stop_decode(st);
-                        if ((pb_disp_flag_w & 1) == 0) SAL_FREE(msx_hw_hooks, F5_PTR(void, st->buf));
+                        if ((pb_disp_flag_w & 1) == 0) {
+                            SAL_FREE(msx_hw_hooks, F5_PTR(void, st->buf));
+                        }
                         st->state = 0;
                     }
                 }
                 break;
             case STREAM_STATE_PLAYING:
-                if (st->decode_state == 4) { st->state = 3; st->state2 = 4; }
+                if (st->decode_state == 4) {
+                    st->state = 3;
+                    st->state2 = 4;
+                }
                 break;
             case STREAM_STATE_STOPPING:
                 if (st->state2 == 0) {
-                    if ((pb_disp_flag_w & 1) == 0) SAL_FREE(msx_hw_hooks, F5_PTR(void, st->buf));
+                    if ((pb_disp_flag_w & 1) == 0) {
+                        SAL_FREE(msx_hw_hooks, F5_PTR(void, st->buf));
+                    }
                     st->state = 0;
                 } else {
-                    if (st->state2 == 2) { hwStreamUnblockVoice(st->voice); st->voice = -1; }
+                    if (st->state2 == 2) {
+                        hwStreamUnblockVoice(st->voice);
+                        st->voice = -1;
+                    }
                     st->state2--;
                 }
                 break;
@@ -218,7 +278,9 @@ static __inline__ u32 _FindStream_n64_g13(u32 id) {
     u32 i;
     for (i = 0; i < 2; ++i) {
         STREAM_SLOT_N64 *s = &msx_strm_slots[i];
-        if (s->state != 0 && s->id == id) return i;
+        if (s->state != 0 && s->id == id) {
+            return i;
+        }
     }
     return INVALID_HANDLE_U32;
 }
@@ -227,7 +289,7 @@ f32 sndStreamGetPos(u32 id, f32 *timeOut) {
     f32 pos = 0.0f;
     u32 slot;
     if (id != INVALID_HANDLE_U32 && msx_strm_active) {
-        osRecvMesg( (void *)task_dispatch_mutex_handle, 0, 1);
+        osRecvMesg((void *)task_dispatch_mutex_handle, 0, 1);
         slot = _FindStream_n64_g13(id);
         if (slot != INVALID_HANDLE_U32) {
             STREAM_SLOT_N64 *st = msx_strm_slots;
@@ -236,7 +298,7 @@ f32 sndStreamGetPos(u32 id, f32 *timeOut) {
             }
             *timeOut = (msx_strm_slots + slot)->totalTime;
         }
-        osSendMesg( (void *)task_dispatch_mutex_handle, 0, 0);
+        osSendMesg((void *)task_dispatch_mutex_handle, 0, 0);
     }
     return pos;
 }
@@ -254,19 +316,16 @@ u32 streamSetTable(void *dir, void *samples) {
       u32 *tmp;
       msx_strm_dir_rom = (u32)(SAL_TRANS_ADDR(msx_hw_hooks, dir));
       seek_payload_base_w = (u32)(msx_strm_dir_rom);
-      if ((tmp = (u32 *)SAL_MALLOC(msx_hw_hooks, 4, 0)) == NULL) return 0;
+      if ((tmp = (u32 *)SAL_MALLOC(msx_hw_hooks, 4, 0)) == NULL) {
+          return 0;
+      }
       msx_strm_dma(tmp, (void *)msx_strm_dir_rom, 4);
       seek_entry_count_w = F5_BE32(*tmp);
       SAL_FREE(msx_hw_hooks, tmp);
-#ifdef PC_PORT
       if ((seek_entry_tbl_pp = (u32)SAL_MALLOC(msx_hw_hooks, seek_entry_count_w * 4, 0)) == 0) {
-        seek_entry_count_w = 0;
-        return 0;
+          return 0;
       }
-#else
-      if ((seek_entry_tbl_pp = (u32)SAL_MALLOC(msx_hw_hooks, seek_entry_count_w * 4, 0)) == 0) return 0;
-#endif
-      msx_strm_dma( (u32 *)seek_entry_tbl_pp, (u8 *)msx_strm_dir_rom + 4, seek_entry_count_w * 4);
+      msx_strm_dma((u32 *)seek_entry_tbl_pp, (u8 *)msx_strm_dir_rom + 4, seek_entry_count_w * 4);
       F5_BE32_ARRAY_SWAP(F5_PTR(u32, seek_entry_tbl_pp), seek_entry_count_w);
       msx_strm_seek_alloc = 1;
     } else {
@@ -317,14 +376,15 @@ static __inline__ void _streamWaitAllIdle_n64(void);
 static __inline__ void _streamWaitAllIdle_n64(void) {
   s32 i;
   do {
-    for (i = 0; i < 2 && msx_strm_slots[i].state == 0; ++i) {}
+    for (i = 0; i < 2 && msx_strm_slots[i].state == 0; ++i) {
+    }
   } while (i != 2);
 }
 void streamExit(void) {
   s32 i;
   for (i = 0; i < 2; ++i) {
     u8 st;
-    osRecvMesg( (void *)task_dispatch_mutex_handle, NULL, 1);
+    osRecvMesg((void *)task_dispatch_mutex_handle, NULL, 1);
     st = msx_strm_slots[i].state;
     switch (st) {
     case STREAM_STATE_STARTING:
@@ -339,7 +399,7 @@ void streamExit(void) {
       msx_strm_slots[i].state2 = 4;
       break;
     }
-    osSendMesg( (void *)task_dispatch_mutex_handle, NULL, 0);
+    osSendMesg((void *)task_dispatch_mutex_handle, NULL, 0);
   }
   _streamWaitAllIdle_n64();
   msx_strm_active = 0;
@@ -367,13 +427,17 @@ static __inline__ u32 _FindStream_n64_g17(u32 id) {
   u32 i;
   for (i = 0; i < 2; ++i) {
     STREAM_SLOT_N64 *s = &msx_strm_slots[i];
-    if (s->state != 0 && s->id == id) return i;
+    if (s->state != 0 && s->id == id) {
+        return i;
+    }
   }
   return INVALID_HANDLE_U32;
 }
 u32 sndStreamCheck(u32 id) {
   if (msx_strm_active) {
-    if ((id = _FindStream_n64_g17(id)) == INVALID_HANDLE_U32) return 0;
+    if ((id = _FindStream_n64_g17(id)) == INVALID_HANDLE_U32) {
+        return 0;
+    }
     return msx_strm_slots[id].state != 0;
   }
   return 0;
@@ -387,7 +451,8 @@ u32 sndStreamCheck(u32 id) {
 void _streamWaitAllIdle(void) {
   s32 i;
   do {
-    for (i = 0; i < 2 && msx_strm_slots[i].state == 0; ++i) {}
+    for (i = 0; i < 2 && msx_strm_slots[i].state == 0; ++i) {
+    }
   } while (i != 2);
 }
 

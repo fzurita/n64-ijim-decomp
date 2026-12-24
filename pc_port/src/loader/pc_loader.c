@@ -15,7 +15,9 @@
 #endif
 
 
-static uint16_t rd16(const uint8_t *p) { return (uint16_t)((p[0] << 8) | p[1]); }
+static uint16_t rd16(const uint8_t *p) {
+    return (uint16_t)((p[0] << 8) | p[1]);
+}
 static uint32_t rd32(const uint8_t *p)
 {
     return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) |
@@ -30,7 +32,9 @@ static uint32_t rd32(const uint8_t *p)
 uint32_t pc_loader_convert_instance(const char *desc_name, uint32_t guest_va,
                                     uint32_t count)
 {
-    (void)desc_name; (void)guest_va; (void)count;
+    (void)desc_name;
+    (void)guest_va;
+    (void)count;
     return 0;
 }
 
@@ -100,14 +104,19 @@ static void convert_data_section_typed(uint32_t sec_va, size_t sec_sz,
 }
 
 
-typedef struct { uint32_t name_off, type, flags, addr, offset, size, link, info, addralign, entsize; } shdr32_t_fwd;
+typedef struct {
+    uint32_t name_off, type, flags, addr, offset, size, link, info, addralign, entsize;
+} shdr32_t_fwd;
 /* ---------------- guest-VA -> host fnptr table (runtime join) ----------
  * Guest side: ELF32-BE .symtab text symbols (value = guest VA).
  * Host side: our own ELF64 symtab (/proc/self/exe) FUNC/GLOBAL symbols.
  * Join by name. No link-time symbol references: the table pulls no
  * archive members (the Phase-2b weak-ref attempt collided with
  * data_symbols.S absolute binds — see FINDINGS). */
-typedef struct { uint32_t va; uintptr_t host; } fnrow_t;
+typedef struct {
+    uint32_t va;
+    uintptr_t host;
+} fnrow_t;
 static fnrow_t *g_fnrows;
 static uint32_t g_fncount, g_fntotal;
 
@@ -117,7 +126,10 @@ static int cmp_fnrow(const void *a, const void *b)
     return (x > y) - (x < y);
 }
 
-typedef struct { const char *name; uintptr_t addr; } hostsym_t;
+typedef struct {
+    const char *name;
+    uintptr_t addr;
+} hostsym_t;
 static int cmp_hostsym(const void *a, const void *b)
 {
     return strcmp(((const hostsym_t *)a)->name, ((const hostsym_t *)b)->name);
@@ -128,8 +140,14 @@ static uintptr_t hostsym_lookup(hostsym_t *t, uint32_t n, const char *name)
     while (lo < hi) {
         uint32_t m = (lo + hi) / 2;
         int c = strcmp(name, t[m].name);
-        if (c == 0) return t[m].addr;
-        if (c < 0) hi = m; else lo = m + 1;
+        if (c == 0) {
+            return t[m].addr;
+        }
+        if (c < 0) {
+            hi = m;
+        } else {
+            lo = m + 1;
+        }
     }
     return 0;
 }
@@ -151,19 +169,33 @@ static hostsym_t *read_host_syms(uint32_t *out_n)
      * (name-sorted global symbols, img intentionally leaked). */
     char exepath[1024];
     DWORD plen = GetModuleFileNameA(NULL, exepath, sizeof(exepath));
-    if (!plen || plen >= sizeof(exepath)) return NULL;
+    if (!plen || plen >= sizeof(exepath)) {
+        return NULL;
+    }
     FILE *f = fopen(exepath, "rb");
-    if (!f) return NULL;
+    if (!f) {
+        return NULL;
+    }
     fseek(f, 0, SEEK_END);
     long sz = ftell(f);
     fseek(f, 0, SEEK_SET);
     uint8_t *img = malloc((size_t)sz);
-    if (!img || fread(img, 1, (size_t)sz, f) != (size_t)sz) { fclose(f); free(img); return NULL; }
+    if (!img || fread(img, 1, (size_t)sz, f) != (size_t)sz) {
+        fclose(f);
+        free(img);
+        return NULL;
+    }
     fclose(f);
-    if (sz < 64 || memcmp(img, "MZ", 2) != 0) { free(img); return NULL; }
+    if (sz < 64 || memcmp(img, "MZ", 2) != 0) {
+        free(img);
+        return NULL;
+    }
     uint32_t peoff;
     memcpy(&peoff, img + 0x3C, 4);
-    if ((long)peoff + 24 > sz || memcmp(img + peoff, "PE\0\0", 4) != 0) { free(img); return NULL; }
+    if ((long)peoff + 24 > sz || memcmp(img + peoff, "PE\0\0", 4) != 0) {
+        free(img);
+        return NULL;
+    }
     const uint8_t *coff = img + peoff + 4;
     uint16_t nsects;
     uint32_t symoff, nsyms;
@@ -186,9 +218,14 @@ static hostsym_t *read_host_syms(uint32_t *out_n)
         memcpy(&b32, opt + 28, 4);
         imgbase = b32;
         memcpy(&imgsize, opt + 56, 4);
-    } else { free(img); return NULL; }
+    } else {
+        free(img);
+        return NULL;
+    }
     uint64_t rtbase = (uint64_t)(uintptr_t)GetModuleHandleA(NULL);
-    if (rtbase) imgbase = rtbase;
+    if (rtbase) {
+        imgbase = rtbase;
+    }
     g_host_img_lo = imgbase;
     g_host_img_hi = imgbase + imgsize;
     if (!symoff || !nsyms || (long)(symoff + (size_t)nsyms * 18) > sz) {
@@ -207,7 +244,8 @@ static hostsym_t *read_host_syms(uint32_t *out_n)
         uint32_t value;
         int16_t sected;
         uint8_t sclass = s[16], naux = s[17];
-        memcpy(&value, s + 8, 4); memcpy(&sected, s + 12, 2);
+        memcpy(&value, s + 8, 4);
+        memcpy(&sected, s + 12, 2);
         const char *name = NULL;
         memcpy(&nameoff32, s, 4);
         if (nameoff32 == 0) {
@@ -227,7 +265,10 @@ static hostsym_t *read_host_syms(uint32_t *out_n)
         if (is_ext && sected >= 1 && sected <= (int16_t)nsects && name && name[0]) {
             uint32_t sec_rva = 0;
             memcpy(&sec_rva, sec_hdrs + (size_t)(sected - 1) * 40u + 12u, 4);
-            if (n == cap) { cap = cap ? cap * 2 : 4096; tab = realloc(tab, cap * sizeof(*tab)); }
+            if (n == cap) {
+                cap = cap ? cap * 2 : 4096;
+                tab = realloc(tab, cap * sizeof(*tab));
+            }
             tab[n].name = name;
             tab[n].addr = (uintptr_t)(imgbase + (uint64_t)sec_rva + (uint64_t)value);
             n++;
@@ -237,24 +278,36 @@ static hostsym_t *read_host_syms(uint32_t *out_n)
     if (pc_verbose()) fprintf(stderr, "[pc_loader] host COFF symtab: %u external symbols "
                     "(imagebase=0x%llx)\n", n,
             (unsigned long long)imgbase);
-    if (tab) qsort(tab, n, sizeof(*tab), cmp_hostsym);
+    if (tab) {
+        qsort(tab, n, sizeof(*tab), cmp_hostsym);
+    }
     *out_n = n;
     (void)img; /* intentionally not freed: names point into it */
     return tab;
 #else
     FILE *f = fopen("/proc/self/exe", "rb");
-    if (!f) return NULL;
+    if (!f) {
+        return NULL;
+    }
     fseek(f, 0, SEEK_END);
     long sz = ftell(f);
     fseek(f, 0, SEEK_SET);
     uint8_t *img = malloc((size_t)sz);
-    if (!img || fread(img, 1, (size_t)sz, f) != (size_t)sz) { fclose(f); free(img); return NULL; }
+    if (!img || fread(img, 1, (size_t)sz, f) != (size_t)sz) {
+        fclose(f);
+        free(img);
+        return NULL;
+    }
     fclose(f);
-    if (sz < 64 || memcmp(img, "\177ELF\002\001", 6) != 0) { free(img); return NULL; }
+    if (sz < 64 || memcmp(img, "\177ELF\002\001", 6) != 0) {
+        free(img);
+        return NULL;
+    }
     uint64_t shoff;
     memcpy(&shoff, img + 40, 8);
     uint16_t shentsize, shnum, shstrndx;
-    memcpy(&shentsize, img + 58, 2); memcpy(&shnum, img + 60, 2);
+    memcpy(&shentsize, img + 58, 2);
+    memcpy(&shnum, img + 60, 2);
     memcpy(&shstrndx, img + 62, 2);
     (void)shstrndx;
     hostsym_t *tab = NULL;
@@ -263,13 +316,18 @@ static hostsym_t *read_host_syms(uint32_t *out_n)
         const uint8_t *p = img + shoff + (size_t)i * shentsize;
         uint32_t type, link;
         uint64_t off, size, entsize;
-        memcpy(&type, p + 4, 4); memcpy(&off, p + 24, 8);
-        memcpy(&size, p + 32, 8); memcpy(&link, p + 40, 4);
+        memcpy(&type, p + 4, 4);
+        memcpy(&off, p + 24, 8);
+        memcpy(&size, p + 32, 8);
+        memcpy(&link, p + 40, 4);
         memcpy(&entsize, p + 56, 8);
-        if (type != 2 || entsize == 0) continue; /* SHT_SYMTAB */
+        if (type != 2 || entsize == 0) {
+            continue; /* SHT_SYMTAB */
+        }
         const uint8_t *sp = img + shoff + (size_t)link * shentsize;
         uint64_t stroff, strsize;
-        memcpy(&stroff, sp + 24, 8); memcpy(&strsize, sp + 32, 8);
+        memcpy(&stroff, sp + 24, 8);
+        memcpy(&strsize, sp + 32, 8);
         const char *str = (const char *)img + stroff;
         uint64_t cnt = size / entsize;
         for (uint64_t k = 0; k < cnt; k++) {
@@ -278,15 +336,26 @@ static hostsym_t *read_host_syms(uint32_t *out_n)
             uint8_t info;
             uint16_t shndx;
             uint64_t value;
-            memcpy(&nameoff, s, 4); info = s[4]; memcpy(&shndx, s + 6, 2);
+            memcpy(&nameoff, s, 4);
+            info = s[4];
+            memcpy(&shndx, s + 6, 2);
             memcpy(&value, s + 8, 8);
-            if (nameoff == 0 || value == 0) continue;
+            if (nameoff == 0 || value == 0) {
+                continue;
+            }
             /* Never treat SHN_ABS (guest mirror data binds) or SHN_UNDEF as
              * host code functions. */
-            if (shndx == 0 || shndx == 0xFFF1u) continue;
+            if (shndx == 0 || shndx == 0xFFF1u) {
+                continue;
+            }
             int bind = info >> 4;
-            if (bind != 1 && bind != 2) continue; /* GLOBAL/WEAK */
-            if (n == cap) { cap = cap ? cap * 2 : 4096; tab = realloc(tab, cap * sizeof(*tab)); }
+            if (bind != 1 && bind != 2) {
+                continue; /* GLOBAL/WEAK */
+            }
+            if (n == cap) {
+                cap = cap ? cap * 2 : 4096;
+                tab = realloc(tab, cap * sizeof(*tab));
+            }
             tab[n].name = str + nameoff;
             tab[n].addr = (uintptr_t)value;
             n++;
@@ -294,8 +363,12 @@ static hostsym_t *read_host_syms(uint32_t *out_n)
         (void)strsize;
         break; /* first symtab (host exe has one) */
     }
-    if (pc_verbose()) fprintf(stderr, "[pc_loader] host symtab: %u global symbols\n", n);
-    if (tab) qsort(tab, n, sizeof(*tab), cmp_hostsym);
+    if (pc_verbose()) {
+        fprintf(stderr, "[pc_loader] host symtab: %u global symbols\n", n);
+    }
+    if (tab) {
+        qsort(tab, n, sizeof(*tab), cmp_hostsym);
+    }
     *out_n = n;
     /* img intentionally not freed: host sym names point into it and the
      * table lives for the whole process (built once at boot). */
@@ -309,8 +382,14 @@ static void fnptr_build(const uint8_t *img, const shdr32_t_fwd *sh, int shnum,
 {
     int symtab = -1;
     for (int i = 0; i < shnum; i++)
-        if (sh[i].type == 2) { symtab = i; break; } /* SHT_SYMTAB */
-    if (symtab < 0) return;
+        if (sh[i].type == 2) {
+            symtab = i;
+            break;
+        }
+        /* SHT_SYMTAB */
+    if (symtab < 0) {
+        return;
+    }
     const uint8_t *str = img + sh[sh[symtab].link].offset;
     uint32_t nsyms = sh[symtab].size / 16;
     uint32_t hcount = 0;
@@ -320,14 +399,23 @@ static void fnptr_build(const uint8_t *img, const shdr32_t_fwd *sh, int shnum,
     for (uint32_t k = 0; k < nsyms; k++) {
         const uint8_t *sym = img + sh[symtab].offset + (size_t)k * 16;
         uint32_t noff = rd32(sym), val = rd32(sym + 4);
-        if (noff == 0 || val == 0) continue;
+        if (noff == 0 || val == 0) {
+            continue;
+        }
         int in_text = 0;
         for (uint32_t r = 0; r < nranges; r++)
-            if (val >= ranges[2 * r] && val < ranges[2 * r] + ranges[2 * r + 1]) { in_text = 1; break; }
-        if (!in_text) continue;
+            if (val >= ranges[2 * r] && val < ranges[2 * r] + ranges[2 * r + 1]) {
+                in_text = 1;
+                break;
+            }
+        if (!in_text) {
+            continue;
+        }
         g_fntotal++;
         uintptr_t h = host ? hostsym_lookup(host, hcount, (const char *)str + noff) : 0;
-        if (!h) continue;
+        if (!h) {
+            continue;
+        }
 #ifdef _WIN32
         /* [pcWinDeploy] PE image lives at ImageBase (0x140000000 class);
          * the POSIX law (<0x40000000) becomes "inside our own image". */
@@ -345,7 +433,10 @@ static void fnptr_build(const uint8_t *img, const shdr32_t_fwd *sh, int shnum,
             abort();
         }
 #endif
-        if (g_fncount == cap) { cap *= 2; g_fnrows = realloc(g_fnrows, cap * sizeof(fnrow_t)); }
+        if (g_fncount == cap) {
+            cap *= 2;
+            g_fnrows = realloc(g_fnrows, cap * sizeof(fnrow_t));
+        }
         g_fnrows[g_fncount].va = val;
         g_fnrows[g_fncount].host = h;
         g_fncount++;
@@ -360,14 +451,26 @@ void *pc_fnptr_lookup(uint32_t guest_va)
     uint32_t lo = 0, hi = g_fncount;
     while (lo < hi) {
         uint32_t m = (lo + hi) / 2;
-        if (g_fnrows[m].va == guest_va) return (void *)g_fnrows[m].host;
-        if (g_fnrows[m].va < guest_va) lo = m + 1; else hi = m;
+        if (g_fnrows[m].va == guest_va) {
+            return (void *)g_fnrows[m].host;
+        }
+        if (g_fnrows[m].va < guest_va) {
+            lo = m + 1;
+        } else {
+            hi = m;
+        }
     }
     return 0;
 }
-uint32_t pc_fnptr_table_count(void) { return g_fncount; }
-uint32_t pc_fnptr_table_resolved(void) { return g_fncount; }
-uint32_t pc_fnptr_table_total(void) { return g_fntotal; }
+uint32_t pc_fnptr_table_count(void) {
+    return g_fncount;
+}
+uint32_t pc_fnptr_table_resolved(void) {
+    return g_fncount;
+}
+uint32_t pc_fnptr_table_total(void) {
+    return g_fntotal;
+}
 
 /* ---------------- ELF load ---------------------------------------------- */
 
@@ -437,7 +540,9 @@ int pc_loader_load_elf(const char *elf_path, pc_elf_section_t *secs,
 
     FILE *f = fopen(elf_path, "rb");
     if (!f) {
-        if (pc_verbose()) fprintf(stderr, "[pc_loader] open %s: %s\n", elf_path, strerror(errno));
+        if (pc_verbose()) {
+            fprintf(stderr, "[pc_loader] open %s: %s\n", elf_path, strerror(errno));
+        }
         return -1;
     }
     fseek(f, 0, SEEK_END);
@@ -445,13 +550,17 @@ int pc_loader_load_elf(const char *elf_path, pc_elf_section_t *secs,
     fseek(f, 0, SEEK_SET);
     uint8_t *img = malloc((size_t)fsz);
     if (!img || fread(img, 1, (size_t)fsz, f) != (size_t)fsz) {
-        if (pc_verbose()) fprintf(stderr, "[pc_loader] read %s failed\n", elf_path);
+        if (pc_verbose()) {
+            fprintf(stderr, "[pc_loader] read %s failed\n", elf_path);
+        }
         fclose(f);
         return -1;
     }
     fclose(f);
     if (fsz < 52 || memcmp(img, "\177ELF\001\002", 6) != 0) {
-        if (pc_verbose()) fprintf(stderr, "[pc_loader] %s: not ELF32-BE\n", elf_path);
+        if (pc_verbose()) {
+            fprintf(stderr, "[pc_loader] %s: not ELF32-BE\n", elf_path);
+        }
         free(img);
         return -1;
     }
@@ -463,18 +572,27 @@ int pc_loader_load_elf(const char *elf_path, pc_elf_section_t *secs,
     shdr32_t_fwd *sh = calloc(shnum, sizeof(shdr32_t_fwd));
     for (int i = 0; i < shnum; i++) {
         const uint8_t *p = img + shoff + (size_t)i * shentsize;
-        sh[i].name_off = rd32(p); sh[i].type = rd32(p + 4);
-        sh[i].flags = rd32(p + 8); sh[i].addr = rd32(p + 12);
-        sh[i].offset = rd32(p + 16); sh[i].size = rd32(p + 20);
-        sh[i].link = rd32(p + 24); sh[i].info = rd32(p + 28);
+        sh[i].name_off = rd32(p);
+        sh[i].type = rd32(p + 4);
+        sh[i].flags = rd32(p + 8);
+        sh[i].addr = rd32(p + 12);
+        sh[i].offset = rd32(p + 16);
+        sh[i].size = rd32(p + 20);
+        sh[i].link = rd32(p + 24);
+        sh[i].info = rd32(p + 28);
         sh[i].entsize = rd32(p + 36);
     }
     const uint8_t *shstr = img + sh[shstrndx].offset;
     {
-        uint32_t tr[16]; uint32_t nr = 0;
+        uint32_t tr[16];
+        uint32_t nr = 0;
         for (int i = 0; i < shnum && nr < 8; i++) {
             const char *nm = sh_name(shstr, sh[i].name_off);
-            if (strstr(nm, ".text")) { tr[2*nr] = sh[i].addr; tr[2*nr+1] = sh[i].size; nr++; }
+            if (strstr(nm, ".text")) {
+                tr[2*nr] = sh[i].addr;
+                tr[2*nr+1] = sh[i].size;
+                nr++;
+            }
         }
         fnptr_build(img, sh, shnum, tr, nr);
     }
@@ -595,7 +713,9 @@ static void fnptr_build_embedded(void)
         const char *nm = pc_embedded_fns[k].name;
         g_fntotal++;
         uintptr_t h = host ? hostsym_lookup(host, hcount, nm) : 0;
-        if (!h) continue;
+        if (!h) {
+            continue;
+        }
 #ifdef _WIN32
         if ((uint64_t)h < g_host_img_lo || (uint64_t)h >= g_host_img_hi) {
             fprintf(stderr, "[pc_loader] FATAL: host fnptr %s (guest 0x%08x) "
@@ -611,7 +731,10 @@ static void fnptr_build_embedded(void)
             abort();
         }
 #endif
-        if (g_fncount == cap) { cap *= 2; g_fnrows = realloc(g_fnrows, cap * sizeof(fnrow_t)); }
+        if (g_fncount == cap) {
+            cap *= 2;
+            g_fnrows = realloc(g_fnrows, cap * sizeof(fnrow_t));
+        }
         g_fnrows[g_fncount].va = val;
         g_fnrows[g_fncount].host = h;
         g_fncount++;
@@ -634,7 +757,10 @@ int pc_loader_load_embedded(const uint8_t *rom, size_t rom_size,
 {
     memset(stats, 0, sizeof(*stats));
 #ifndef PC_EMBEDDED_ELF
-    (void)rom; (void)rom_size; (void)secs; (void)max_secs;
+    (void)rom;
+    (void)rom_size;
+    (void)secs;
+    (void)max_secs;
     return -1;
 #else
     if (!rom || rom_size == 0) {

@@ -34,7 +34,8 @@ void aux88_link_record_init(Rs3dAuxLinkInitArg *pLinkRec, SithThing *pLinkTarget
 
     mode_low = mode & 7;
     switch (mode_low) {
-        case RD_THING_MODEL3: {
+        case RD_THING_MODEL3:
+            {
             WorldMeshMgr *w68 = F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr);
             s32 next = ((s32)w68->base) + F5_PTR(u16, w68->indices)[prev];
             pLinkRec->mode = (rand_next() & 0x18) | 1;

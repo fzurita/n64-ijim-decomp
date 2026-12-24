@@ -153,7 +153,9 @@ typedef struct {
     u32 evtQueue;
     u32 acsQueue;
 #ifdef PC_PORT
-    u32 dma; /* [pc_port H1] 4B guest layout (sizeof(OSDevMgr)==28) */
+    /* N64 MIPS is ILP32 (4-byte function pointers, sizeof(OSDevMgr) == 28);
+     * on 64-bit PC hosts store 32-bit guest VA handles to preserve RDRAM struct layout. */
+    u32 dma;
     u32 edma;
 #else
     s32 (*dma)(s32, u32, void *, u32);
@@ -542,6 +544,22 @@ s32 __osEPiRawWriteIo(OSPiHandle *, u32 , u32);
 s32 __osEPiRawReadIo(OSPiHandle *, u32 , u32 *);
 s32 __osEPiRawStartDma(OSPiHandle *, s32 , u32 , void *, u32 );
 OSMesgQueue *osPiGetCmdQueue(void);
+#ifdef PC_PORT
+/* On N64 MIPS (ILP32), OSDevMgr.dma/edma are native function-pointer fields;
+ * on 64-bit PC hosts OSDevMgr stores 32-bit guest VA handles (F5Ptr32) so the
+ * struct stays byte-identical to N64 RDRAM and calls dispatch through a cast. */
+typedef s32 (*PiDevMgrDmaFn)(s32, u32, void *, u32);
+typedef s32 (*PiDevMgrEdmaFn)(OSPiHandle *, s32, u32, void *, u32);
+#define PI_DEVMGR_DMA(dm, dir, dev, dram, sz) \
+    (((PiDevMgrDmaFn)(unsigned long long)(dm)->dma)((dir), (dev), (void *)(u32)(dram), (sz)))
+#define PI_DEVMGR_EDMA(dm, h, dir, dev, dram, sz) \
+    (((PiDevMgrEdmaFn)(unsigned long long)(dm)->edma)((OSPiHandle *)(u32)(h), (dir), (dev), (void *)(u32)(dram), (sz)))
+#else
+#define PI_DEVMGR_DMA(dm, dir, dev, dram, sz) \
+    ((dm)->dma((dir), (dev), (void *)(u32)(dram), (sz)))
+#define PI_DEVMGR_EDMA(dm, h, dir, dev, dram, sz) \
+    ((dm)->edma((OSPiHandle *)(u32)(h), (dir), (dev), (void *)(u32)(dram), (sz)))
+#endif
 void __osDevMgrMain(void* args) {
     OSIoMesg* mb;
     OSMesg em;
@@ -586,7 +604,7 @@ void __osDevMgrMain(void* args) {
                     __osEPiRawWriteIo((OSPiHandle *)(u32)mb->piHandle, LEO_BM_CTL_REG, info->bmCtlShadow | LEO_BM_CTL_CLR_MECHA);
                 }
                 blockInfo->errStatus = 4;
-                (*(vu32*)((u32)(PI_STATUS_REG)|K1BASE)=(u32)((1 << 1)));
+                IO_WRITE(PI_STATUS_REG, (1 << 1));
                 __osSetGlobalIntMask(OS_IM_PI | 0x00000800);
             }
             osSendMesg((OSMesgQueue *)(u32)mb->hdr.retQueue, mb, 0);
@@ -602,35 +620,19 @@ void __osDevMgrMain(void* args) {
             switch (mb->hdr.type) {
                 case OS_MESG_TYPE_DMAREAD:
                     osRecvMesg((OSMesgQueue *)(u32)dm->acsQueue, &dummy, 1);
-#ifdef PC_PORT
-                    ret = ((s32 (*)(s32, u32, void *, u32))(unsigned long)dm->dma)(0, mb->devAddr, (void *)(u32)mb->dramAddr, mb->size);
-#else
-                    ret = dm->dma(0, mb->devAddr, (void *)(u32)mb->dramAddr, mb->size);
-#endif
+                    ret = PI_DEVMGR_DMA(dm, 0, mb->devAddr, mb->dramAddr, mb->size);
                     break;
                 case OS_MESG_TYPE_DMAWRITE:
                     osRecvMesg((OSMesgQueue *)(u32)dm->acsQueue, &dummy, 1);
-#ifdef PC_PORT
-                    ret = ((s32 (*)(s32, u32, void *, u32))(unsigned long)dm->dma)(1, mb->devAddr, (void *)(u32)mb->dramAddr, mb->size);
-#else
-                    ret = dm->dma(1, mb->devAddr, (void *)(u32)mb->dramAddr, mb->size);
-#endif
+                    ret = PI_DEVMGR_DMA(dm, 1, mb->devAddr, mb->dramAddr, mb->size);
                     break;
                 case OS_MESG_TYPE_EDMAREAD:
                     osRecvMesg((OSMesgQueue *)(u32)dm->acsQueue, &dummy, 1);
-#ifdef PC_PORT
-                    ret = ((s32 (*)(OSPiHandle *, s32, u32, void *, u32))(unsigned long)dm->edma)((OSPiHandle *)(u32)mb->piHandle, 0, mb->devAddr, (void *)(u32)mb->dramAddr, mb->size);
-#else
-                    ret = dm->edma((OSPiHandle *)(u32)mb->piHandle, 0, mb->devAddr, (void *)(u32)mb->dramAddr, mb->size);
-#endif
+                    ret = PI_DEVMGR_EDMA(dm, mb->piHandle, 0, mb->devAddr, mb->dramAddr, mb->size);
                     break;
                 case OS_MESG_TYPE_EDMAWRITE:
                     osRecvMesg((OSMesgQueue *)(u32)dm->acsQueue, &dummy, 1);
-#ifdef PC_PORT
-                    ret = ((s32 (*)(OSPiHandle *, s32, u32, void *, u32))(unsigned long)dm->edma)((OSPiHandle *)(u32)mb->piHandle, 1, mb->devAddr, (void *)(u32)mb->dramAddr, mb->size);
-#else
-                    ret = dm->edma((OSPiHandle *)(u32)mb->piHandle, 1, mb->devAddr, (void *)(u32)mb->dramAddr, mb->size);
-#endif
+                    ret = PI_DEVMGR_EDMA(dm, mb->piHandle, 1, mb->devAddr, mb->dramAddr, mb->size);
                     break;
                 case OS_MESG_TYPE_LOOPBACK:
                     osSendMesg((OSMesgQueue *)(u32)mb->hdr.retQueue, mb, 0);

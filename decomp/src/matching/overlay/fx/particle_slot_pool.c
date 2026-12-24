@@ -227,7 +227,10 @@ void particle_pool_tick(ParticlePoolTbl *particlePoolPtr, u32 *liveHeadSlotPtr) 
             if (t < 0.0f) {
                 particle_slot_expire_release(particlePoolPtr, e);
             } else {
-                { typedef s32 (*_f5_fn_t)(void *, void *); fn = F5_FPTR_LOAD(&e->tick_cb, _f5_fn_t); }
+                {
+                    typedef s32 (*_f5_fn_t)(void *, void *);
+                    fn = F5_FPTR_LOAD(&e->tick_cb, _f5_fn_t);
+                }
                 if (fn != NULL) {
                     fn(e, e->state_buf);
                 }

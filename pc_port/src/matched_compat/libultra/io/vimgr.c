@@ -688,26 +688,42 @@ int pc_state_vimgr_rw(int save, void *buf, unsigned int *io_len)
         sizeof(viEventBuf) + sizeof(viRetraceMsg) + sizeof(viCounterMsg) +
         sizeof(s_vimgr_retrace));
     if (!buf) {
-        if (io_len) *io_len = need;
+        if (io_len) {
+            *io_len = need;
+        }
         return 0;
     }
-    if (!io_len || *io_len < need) return -1;
+    if (!io_len || *io_len < need) {
+        return -1;
+    }
     unsigned char *p = (unsigned char *)buf;
     if (save) {
-        __builtin_memcpy(p, &viThread, sizeof(viThread)); p += sizeof(viThread);
-        __builtin_memcpy(p, viThreadStack, sizeof(viThreadStack)); p += sizeof(viThreadStack);
-        __builtin_memcpy(p, &viEventQueue, sizeof(viEventQueue)); p += sizeof(viEventQueue);
-        __builtin_memcpy(p, viEventBuf, sizeof(viEventBuf)); p += sizeof(viEventBuf);
-        __builtin_memcpy(p, &viRetraceMsg, sizeof(viRetraceMsg)); p += sizeof(viRetraceMsg);
-        __builtin_memcpy(p, &viCounterMsg, sizeof(viCounterMsg)); p += sizeof(viCounterMsg);
+        __builtin_memcpy(p, &viThread, sizeof(viThread));
+        p += sizeof(viThread);
+        __builtin_memcpy(p, viThreadStack, sizeof(viThreadStack));
+        p += sizeof(viThreadStack);
+        __builtin_memcpy(p, &viEventQueue, sizeof(viEventQueue));
+        p += sizeof(viEventQueue);
+        __builtin_memcpy(p, viEventBuf, sizeof(viEventBuf));
+        p += sizeof(viEventBuf);
+        __builtin_memcpy(p, &viRetraceMsg, sizeof(viRetraceMsg));
+        p += sizeof(viRetraceMsg);
+        __builtin_memcpy(p, &viCounterMsg, sizeof(viCounterMsg));
+        p += sizeof(viCounterMsg);
         __builtin_memcpy(p, &s_vimgr_retrace, sizeof(s_vimgr_retrace));
     } else {
-        __builtin_memcpy(&viThread, p, sizeof(viThread)); p += sizeof(viThread);
-        __builtin_memcpy(viThreadStack, p, sizeof(viThreadStack)); p += sizeof(viThreadStack);
-        __builtin_memcpy(&viEventQueue, p, sizeof(viEventQueue)); p += sizeof(viEventQueue);
-        __builtin_memcpy(viEventBuf, p, sizeof(viEventBuf)); p += sizeof(viEventBuf);
-        __builtin_memcpy(&viRetraceMsg, p, sizeof(viRetraceMsg)); p += sizeof(viRetraceMsg);
-        __builtin_memcpy(&viCounterMsg, p, sizeof(viCounterMsg)); p += sizeof(viCounterMsg);
+        __builtin_memcpy(&viThread, p, sizeof(viThread));
+        p += sizeof(viThread);
+        __builtin_memcpy(viThreadStack, p, sizeof(viThreadStack));
+        p += sizeof(viThreadStack);
+        __builtin_memcpy(&viEventQueue, p, sizeof(viEventQueue));
+        p += sizeof(viEventQueue);
+        __builtin_memcpy(viEventBuf, p, sizeof(viEventBuf));
+        p += sizeof(viEventBuf);
+        __builtin_memcpy(&viRetraceMsg, p, sizeof(viRetraceMsg));
+        p += sizeof(viRetraceMsg);
+        __builtin_memcpy(&viCounterMsg, p, sizeof(viCounterMsg));
+        p += sizeof(viCounterMsg);
         __builtin_memcpy(&s_vimgr_retrace, p, sizeof(s_vimgr_retrace));
     }
     *io_len = need;

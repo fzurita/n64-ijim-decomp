@@ -71,7 +71,8 @@ void sithAIUtil_AISetMode(void *pLocal, u32 mode) {
         ((SithAIControlBlock *)pLocal)->modeU.mode |= SITHAI_MODE_MOVING;
         ((SithAIControlBlock *)pLocal)->submodeU.submode |= 0x4000U;
         break;
-    case SITHAI_MODE_SEARCHING: {
+    case SITHAI_MODE_SEARCHING:
+        {
         u32 mode_bits = ((SithAIControlBlock *)pLocal)->modeU.mode | SITHAI_MODE_SEARCHING;
         mode_bits &= ~0x80200U;
         mode_bits &= ~0x4002U;
@@ -82,7 +83,8 @@ void sithAIUtil_AISetMode(void *pLocal, u32 mode) {
         sithActor_SetHeadPYR(F5_PTR(void, ((SithAIControlBlock *)pLocal)->pOwner), &def_plane_org_x);
         return;
     }
-    case SITHAI_MODE_ATTACKING: {
+    case SITHAI_MODE_ATTACKING:
+        {
         u32 mode_bits = ((SithAIControlBlock *)pLocal)->modeU.mode | (SITHAI_MODE_ATTACKING | SITHAI_MODE_ACTIVE);
         mode_bits &= ~0x80004U;
         mode_bits &= ~0x10000800U;
@@ -90,7 +92,8 @@ void sithAIUtil_AISetMode(void *pLocal, u32 mode) {
         ((SithAIControlBlock *)pLocal)->modeU.mode = mode_bits;
         break;
     }
-    case SITHAI_MODE_HUNTING: {
+    case SITHAI_MODE_HUNTING:
+        {
         u32 mode_bits = ((SithAIControlBlock *)pLocal)->modeU.mode | mode;
         mode_bits &= ~0x10000800U;
         mode_bits &= ~0x140U;
@@ -98,7 +101,8 @@ void sithAIUtil_AISetMode(void *pLocal, u32 mode) {
         ((SithAIControlBlock *)pLocal)->modeU.mode = mode_bits;
         break;
     }
-    case SITHAI_MODE_FLEEINGTOWAYPOINT: {
+    case SITHAI_MODE_FLEEINGTOWAYPOINT:
+        {
         u32 mode_bits = ((SithAIControlBlock *)pLocal)->modeU.mode | SITHAI_MODE_FLEEING;
         mode_bits |= mode;
         mode_bits &= ~4U;
@@ -111,7 +115,8 @@ void sithAIUtil_AISetMode(void *pLocal, u32 mode) {
         ((SithAIControlBlock *)pLocal)->modeU.mode = mode_bits;
         break;
     }
-    case SITHAI_MODE_FLEEING: {
+    case SITHAI_MODE_FLEEING:
+        {
         u32 mode_bits = ((SithAIControlBlock *)pLocal)->modeU.mode | SITHAI_MODE_FLEEING;
         mode_bits &= ~4U;
         mode_bits &= ~0x80200U;
@@ -123,7 +128,8 @@ void sithAIUtil_AISetMode(void *pLocal, u32 mode) {
         ((SithAIControlBlock *)pLocal)->submodeU.submode &= ~1U;
         break;
     }
-    case SITHAI_MODE_BLOCK: {
+    case SITHAI_MODE_BLOCK:
+        {
         u32 mode_bits = ((SithAIControlBlock *)pLocal)->modeU.mode | (SITHAI_MODE_SEARCHING | SITHAI_MODE_NOCHECKFORCLIFF | SITHAI_MODE_BLOCK);
         mode_bits &= ~0x80200U;
         mode_bits &= ~0x4002U;
@@ -944,7 +950,13 @@ s32 sithAIUtil_MakeRandPoint(SithAIControlBlock *pLocal, rdVector3 *pPos, u32 fl
                     pDir->x = randDirVec.x;
                     pDir->y = randDirVec.y;
                     pDir->z = randDirVec.z;
-                    { f32 v = *pDownCos; if (v < 0.0f) v = -v; *pDownCos = v; }
+                    {
+                        f32 v = *pDownCos;
+                        if (v < 0.0f) {
+                            v = -v;
+                        }
+                        *pDownCos = v;
+                    }
                 }
             } else {
                 bHasRandDir = 0;
@@ -1705,8 +1717,12 @@ void sithAIUtil_AIPlaySoundMode(int *arg_base_1,u32 event_code_idx)
 
 {
   if ((arg_base_1 != (int *)0x0) && (*arg_base_1 != 0)) {
-    if (event_code_idx < 0x6e) goto do_render;
-    if (event_code_idx >= 0x83) goto do_render;
+    if (event_code_idx < 0x6e) {
+        goto do_render;
+    }
+    if (event_code_idx >= 0x83) {
+        goto do_render;
+    }
     if (sithAI_HasInstinct(arg_base_1, 0xe) != 0) {
       sithAI_EmitEvent(arg_base_1, 0x400000, event_code_idx);
       return;
@@ -1726,10 +1742,18 @@ void sithAIUtil_AIPlaySoundMode_return_tail(void) {
 /* --- member 29: sithAIUtil_SetWeaponFireFlags --- */
 void sithAIUtil_SetWeaponFireFlags(u32 weaponNumWord, u32 *fireFlagsPtrWord) {
     switch (weaponNumWord) {
-        case SITHAI_WEAPON_FIRE1: *fireFlagsPtrWord |= 0x40; break;
-        case SITHAI_WEAPON_FIRE2: *fireFlagsPtrWord |= 0x80; break;
-        case SITHAI_WEAPON_FIRE3: *fireFlagsPtrWord |= 0x100; break;
-        case SITHAI_WEAPON_FIRE4: *fireFlagsPtrWord |= 0x200; break;
+        case SITHAI_WEAPON_FIRE1:
+            *fireFlagsPtrWord |= 0x40;
+            break;
+        case SITHAI_WEAPON_FIRE2:
+            *fireFlagsPtrWord |= 0x80;
+            break;
+        case SITHAI_WEAPON_FIRE3:
+            *fireFlagsPtrWord |= 0x100;
+            break;
+        case SITHAI_WEAPON_FIRE4:
+            *fireFlagsPtrWord |= 0x200;
+            break;
     }
 }
 

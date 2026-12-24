@@ -181,7 +181,10 @@ s32 flags_s32;
     u8 pad_4[0x69];
     s8 aim_distance_s8;
     u8 pad_5[0x12];
-    union { s32 i; u8 b[4]; } phys_flags;
+    union {
+        s32 i;
+        u8 b[4];
+    } phys_flags;
     f32 vel_x;
     f32 vel_y;
     f32 vel_z;
@@ -362,7 +365,9 @@ u8 pad0[0xC];
 
 
 struct sSithAiWpTriRef {
-u32 flags; u16 v0; u16 pad6;
+u32 flags;
+u16 v0;
+u16 pad6;
 };
 
 
@@ -403,6 +408,7 @@ union
     struct 
     {
 #ifdef PC_PORT
+      /* Big-endian N64 orders bytes b0..b3 MSB-to-LSB within the u32; little-endian x86-64 reverses them. */
       u8 b3;
       u8 b2;
       u8 b1;
@@ -527,7 +533,10 @@ u8 pad0[0x4];
     rdVector3 sp_x;
     rdVector3 util_4_rd_vector3;
     u8 pad138[0x4C];
-    union { s32 i; f32 f; } focus_flags_view;
+    union {
+        s32 i;
+        f32 f;
+    } focus_flags_view;
     rdVector3 velocity;
 };
 

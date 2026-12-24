@@ -169,7 +169,7 @@ s32 sithWhip_StartWhipSwing(SithThing *pThing)
     ((SithThing *)whip_target_thing_ptr)->pCaptureCog = (u32)worldEntryPtrWord;
     sithCog_SendMessageEx(worldEntryPtrWord, SITHCOG_MSG_USER0, 3, ((SithThing *)whip_target_thing_ptr)->idx, 3, pThing->idx, 0, 0, 0, 0, 0);
     sithPuppet_PlayMode(pThing, SITHPUPPETSUBMODE_WHIPSWING, sithPlayerControls_PuppetCallback, 0.0f);
-    sithPuppet_PlayForceMoveMode( (SithThing *)whip_target_thing_ptr, SITHPUPPETSUBMODE_WHIPSWING, 0, 0.0f);
+    sithPuppet_PlayForceMoveMode((SithThing *)whip_target_thing_ptr, SITHPUPPETSUBMODE_WHIPSWING, 0, 0.0f);
     return 1;
   }
   return 0;
@@ -221,14 +221,14 @@ void sithWhip_ProcessWhipClimbMove(SithThing *jump_rec, f32 dt) {
                         sithPuppet_PlayMode(jump_rec, SITHPUPPETSUBMODE_WHIPCLIMBDISMOUNT, (void *)&sithWhip_ClimbDismountPuppetCallback, 0.0f);
                         sithSoundClass_PlayModeFirst(jump_rec, SITHSOUNDCLASS_CLIMBDOWNONTO);
                         if (whip_target_thing_ptr != 0) {
-                            sithPuppet_PlayForceMoveMode( (void *)whip_target_thing_ptr, SITHPUPPETSUBMODE_WHIPCLIMBDISMOUNT, 0, 0.0f);
+                            sithPuppet_PlayForceMoveMode((void *)whip_target_thing_ptr, SITHPUPPETSUBMODE_WHIPCLIMBDISMOUNT, 0, 0.0f);
                         }
                         whip_climb_mode_flags = 0;
                     } else {
                         f32 fadeZero = 0.0f;
                         jump_rec->movesizeU.movesize_s = 0xA3;
                         if (whip_target_thing_ptr != 0) {
-                            sithThing_RemoveThing( (void *)whip_target_thing_ptr);
+                            sithThing_RemoveThing((void *)whip_target_thing_ptr);
                             whip_target_thing_ptr = 0;
                         }
                         sithPuppet_StopMode(jump_rec, SITHPUPPETSUBMODE_WHIPCLIMBIDLE, fadeZero);

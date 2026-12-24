@@ -187,17 +187,29 @@ void dual_color_add_clamp(Rs3dTintBlendInstEntry *instEntry, u8 *dualSrcColBytes
         r = (dualSrcColBytes[5] + dualSrcColBytes[8]) * 2;
         g = (dualSrcColBytes[6] + dualSrcColBytes[9]) * 2;
         b = (dualSrcColBytes[7] + dualSrcColBytes[0xA]) * 2;
-        if (r > 0xFF) r = 0xFF;
-        if (g > 0xFF) g = 0xFF;
-        if (b > 0xFF) b = 0xFF;
+        if (r > 0xFF) {
+            r = 0xFF;
+        }
+        if (g > 0xFF) {
+            g = 0xFF;
+        }
+        if (b > 0xFF) {
+            b = 0xFF;
+        }
         if (tintColRecPtr != NULL && (tintColRecPtr->flags & 1)) {
             u8 *c = tintColRecPtr->col;
             r += tintColRecPtr->col[0];
             g += c[1];
             b += c[2];
-            if (r > 0xFF) r = 0xFF;
-            if (g > 0xFF) g = 0xFF;
-            if (b > 0xFF) b = 0xFF;
+            if (r > 0xFF) {
+                r = 0xFF;
+            }
+            if (g > 0xFF) {
+                g = 0xFF;
+            }
+            if (b > 0xFF) {
+                b = 0xFF;
+            }
         }
     }
     dstColBytes[0] = r;

@@ -69,7 +69,10 @@ typedef struct {
     uint8_t kind; /* 0=text 1=data 2=bss */
     char name[32];
 } pc_embedded_section_t;
-typedef struct { uint32_t guest_va; const char *name; } pc_embedded_fn_t;
+typedef struct {
+    uint32_t guest_va;
+    const char *name;
+} pc_embedded_fn_t;
 extern const unsigned int pc_embedded_blob_len;
 extern const char pc_embedded_elf_sha256[];
 extern const pc_embedded_section_t pc_embedded_sections[];

@@ -207,7 +207,10 @@ static int init_common(struct z_stream_s *strm, const char *version, int stream_
     if (!version || (stream_size != (int)PC_ZSTREAM_SIZE &&
                      stream_size != (int)sizeof(z_stream)))
         return Z_VERSION_ERROR;
-    if (host_init() != 0) { fprintf(stderr, "[pc_hle_zlib] host_init FAILED\n"); return Z_STREAM_ERROR; }
+    if (host_init() != 0) {
+        fprintf(stderr, "[pc_hle_zlib] host_init FAILED\n");
+        return Z_STREAM_ERROR;
+    }
     pc_zslot_t *s = slot_alloc(g, is_deflate);
     if (!s)
         return Z_MEM_ERROR;
