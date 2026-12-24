@@ -1181,6 +1181,8 @@ typedef struct SithHeadAttachEntry {
 } SithHeadAttachEntry;
 
 #ifdef __mips__
+/* Compile-time MIPS32 ABI size/offset verification for N64 matching builds;
+ * skipped on 64-bit PC hosts where pointer fields and endianness layouts differ. */
 #define F5OVL_OFF_(T, f) ((u32)&(((T *)0)->f))
 #define F5OVL_CHK_(n, c) extern char f5ovl_chk_##n[(c) ? 1 : -1]
 F5OVL_CHK_(sz_F5Vec3f, sizeof(F5Vec3f) == 12);
@@ -1869,21 +1871,20 @@ typedef struct Rs3dDrawSlot {
         u8 kind;
         u32 flags_w;
     } hit_kind_view;
+    /* 0x04 */ union {
+        u32 flags_u32;
+        struct {
 #if defined(__mips__) || defined(_MIPS_SZPTR)
-    /* 0x04 */ union {
-        u32 flags_u32; struct {
+            /* Big-endian N64 stores the high halfword (flags_u16) at +0 and low halfword at +2;
+             * little-endian x86-64 hosts place the low halfword first and high halfword second. */
             u16 flags_u16;
             u16 surface_items_14_word;
-        } h;
-    } sector_id_view;
 #else
-    /* 0x04 */ union {
-        u32 flags_u32; struct {
             u16 surface_items_14_word;
             u16 flags_u16;
+#endif
         } h;
     } sector_id_view;
-#endif
     /* 0x08 */ union {
         u32 actor;
         s32 actor_s;

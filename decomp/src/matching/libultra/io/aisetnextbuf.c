@@ -16,13 +16,12 @@ extern s32 __osAiDeviceBusy();
 extern s32 osVirtualToPhysical();
 extern u8 __osAiSetNextBuffer_hdwrBugFlag;
 #ifdef __sgi
+/* N64 MIPS accesses AI hardware registers directly at fixed KSEG1 MMIO addresses;
+ * native PC builds cannot dereference raw KSEG1 pointers and link host MMIO symbols instead. */
 #define OS_AI_DRAM_ADDR_REG (*(volatile u32 *)AI_DRAM_ADDR_K1)
-#else
-extern volatile u32 OS_AI_DRAM_ADDR_REG;
-#endif
-#ifdef __sgi
 #define OS_AI_LEN_REG (*(volatile u32 *)AI_LEN_K1)
 #else
+extern volatile u32 OS_AI_DRAM_ADDR_REG;
 extern volatile u32 OS_AI_LEN_REG;
 #endif
 s32 osAiSetNextBuffer(s32 dramAddrWord, s32 dmaLenBytes) {

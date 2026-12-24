@@ -1483,6 +1483,8 @@ struct Rs3dGroupRec {
 
 struct Rs3dPadStatePollBytes {
 #if defined(__mips__) || defined(_MIPS_SZPTR)
+    /* Big-endian N64 stores the low byte of the 32-bit word at +4..+7 at offset +7;
+     * little-endian x86-64 hosts store that low byte at offset +4. */
     u8 pad0[7];
     u8 fld_7;
 #else
@@ -2391,6 +2393,8 @@ struct Rs3dPadEnt {
   u32 cfg_word18_u32;
   u32 cfg_word1c_u32;
 #if defined(__mips__) || defined(_MIPS_SZPTR)
+  /* Big-endian N64 stores each 16-bit packed save field high-byte first;
+   * little-endian x86-64 hosts reverse the hi/lo bytes when aliasing the swapped halfwords. */
   u8 level_health_hi;
   u8 level_health_lo;
   u8 quick_slots_hi;

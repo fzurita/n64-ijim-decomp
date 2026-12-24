@@ -711,6 +711,8 @@ struct sSithCollSlot {
     /* 0x01 */ u8 popped_flag;
     /* 0x02 */ u16 to_thing_u16;
 #if defined(__mips__) || defined(_MIPS_SZPTR)
+    /* Big-endian N64 stores the high halfword (flags_u16) at +0x04 and low halfword (portal_off) at +0x06;
+     * little-endian x86-64 hosts swap the two halfwords within the 32-bit word. */
     /* 0x04 */ u16 flags_u16;
     /* 0x06 */ u16 portal_off;
 #else
