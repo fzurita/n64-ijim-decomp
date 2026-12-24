@@ -674,56 +674,56 @@ void sithSoundMixer_FadePitch(s32 channelId, f32 pitch, f32 secRamp) {
 
 void sithSoundMixer_CalcCameraRelativeSoundMix(F5Vec3f *pSrcPos, f32 baseVol, f32 minDist, f32 maxDist, f32 *pOutVol, s16 *pOutPan1, s16 *pOutPan2)
 {
-  SithVec3Padded v0;
-  SithVec3Padded v1;
+  SithVec3Padded vec;
+  SithVec3Padded vec2;
   f32 distBeyondMin;
   float dotPartialZ;
   SithVec3Padded v2;
   f32 d;
-  v0.x = pSrcPos->x - F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->lookPos.x;
-  v0.y = pSrcPos->y - F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->lookPos.y;
-  v0.z = pSrcPos->z - F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->lookPos.z;
+  vec.x = pSrcPos->x - F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->lookPos.x;
+  vec.y = pSrcPos->y - F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->lookPos.y;
+  vec.z = pSrcPos->z - F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->lookPos.z;
   v2.x = F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->orient.r0[0];
   v2.y = F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->orient.r1[0];
   v2.z = F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->orient.r2[0];
-  v1.x = F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->orient.r0[1];
-  v1.y = F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->orient.r1[1];
-  v1.z = F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->orient.r2[1];
-  d = vec3_normalize(&v0);
+  vec2.x = F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->orient.r0[1];
+  vec2.y = F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->orient.r1[1];
+  vec2.z = F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->orient.r2[1];
+  d = vec3_normalize(&vec);
   dotPartialZ = 64.0f;
-  dotPartialZ = v0.z * v2.z;
+  dotPartialZ = vec.z * v2.z;
   {
-    f32 d1 = ((v0.x * v2.x) + (v0.y * v2.y)) + dotPartialZ;
-    f32 d2 = -(((v0.x * v1.x) + (v0.y * v1.y)) + (v0.z * v1.z));
-    s32 s1 = (s32) ((d1 * 64.0f) + 64.0f);
-    s32 s2;
-    *pOutPan1 = (s16) s1;
-    if ((s16) s1 >= 0)
+    f32 d1 = ((vec.x * v2.x) + (vec.y * v2.y)) + dotPartialZ;
+    f32 d2 = -(((vec.x * vec2.x) + (vec.y * vec2.y)) + (vec.z * vec2.z));
+    s32 val = (s32) ((d1 * 64.0f) + 64.0f);
+    s32 val2;
+    *pOutPan1 = (s16) val;
+    if ((s16) val >= 0)
     {
-      if ((s16) s1 >= 0x80)
+      if ((s16) val >= 0x80)
       {
-        s1 = 0x7F;
+        val = 0x7F;
       }
     }
     else
     {
-      s1 = 0;
+      val = 0;
     }
-    *pOutPan1 = (s16) s1;
-    s2 = (s32) ((d2 * 64.0f) + 64.0f);
-    *pOutPan2 = (s16) s2;
-    if ((s16) s2 >= 0)
+    *pOutPan1 = (s16) val;
+    val2 = (s32) ((d2 * 64.0f) + 64.0f);
+    *pOutPan2 = (s16) val2;
+    if ((s16) val2 >= 0)
     {
-      if ((s16) s2 >= 0x80)
+      if ((s16) val2 >= 0x80)
       {
-        s2 = 0x7F;
+        val2 = 0x7F;
       }
     }
     else
     {
-      s2 = 0;
+      val2 = 0;
     }
-    *pOutPan2 = (s16) s2;
+    *pOutPan2 = (s16) val2;
   }
   d -= minDist;
   distBeyondMin = d;
@@ -1012,13 +1012,13 @@ void sithSoundMixer_FlushPendingFades(f32 deltaTimeFloat) {
     s32 i;
     for (i = 0; i < 64; i++) {
         AudioChanSlot *e = &sithSound_aChannelSlots[i];
-        s32 a0 = e->chan_id;
-        if (a0 != -1 && e->fade_pending != 0) {
-            f32 f0 = e->fade_dur;
-            if (f0 == 0.0f) {
-                sithSoundMixer_FadeVolume(a0, e->fade_vol, deltaTimeFloat);
+        s32 val = e->chan_id;
+        if (val != -1 && e->fade_pending != 0) {
+            f32 valF = e->fade_dur;
+            if (valF == 0.0f) {
+                sithSoundMixer_FadeVolume(val, e->fade_vol, deltaTimeFloat);
             } else {
-                sithSoundMixer_FadeVolume(a0, e->fade_vol, f0);
+                sithSoundMixer_FadeVolume(val, e->fade_vol, valF);
             }
         }
         e->fade_pending = 0;

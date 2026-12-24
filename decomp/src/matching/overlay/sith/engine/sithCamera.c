@@ -379,7 +379,7 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
             } else {
                 f32 e8_sub;
                 f32 add_z;
-                u8 t7;
+                u8 thingType;
                 f32 radius;
                 if (sithCamera_bTargetLockActive != 0) {
                     pPlayerCtrl->followFlags &= ~(SITHCAMERA_FOLLOW_TARGETLOCK | SITHCAMERA_FOLLOW_CUSTOM_LOOK_ACTIVE);
@@ -421,8 +421,8 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
         sithCamera_ApplyLookPosAndFOV(pPlayerCtrl);
         sithCamera_targetFollowDist = vec3_length(&sithCamera_vecExtCameraOffset);
         {
-            u8 t7 = act->type7;
-            if (((((t7 == 0xC) || (t7 == 0x1F) || (t7 == 0x52)) && (sithCamera_followOffsetMode == 0))) || (sithCamera_bTargetLockActive != 0)) {
+            u8 thingType = act->type7;
+            if (((((thingType == 0xC) || (thingType == 0x1F) || (thingType == 0x52)) && (sithCamera_followOffsetMode == 0))) || (sithCamera_bTargetLockActive != 0)) {
                 sithCamera_targetPitchDeg = math_scalar_util(sithCamera_presetLookPitchSin) * F5_RAD2DEG_F;
             } else {
                 sithCamera_targetPitchDeg = (math_scalar_util_1(sithCamera_vecExtCameraOffset.z, sithCamera_vecExtCameraOffset.y) * F5_RAD2DEG_F) - 180.0f;
@@ -459,12 +459,12 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
             g_sithCamera_focusZoomScale = 1.0f;
         }
         {
-            f32 t2;
+            f32 timeVal;
             if ((pPlayerCtrl->smoothFocusPos.x != _sf.focusTargetPos.x) || (pPlayerCtrl->smoothFocusPos.y != _sf.focusTargetPos.y) || (pPlayerCtrl->smoothFocusPos.z != _sf.focusTargetPos.z)) {
-                t2 = (frame_dt < 0.25f) ? (frame_dt * 4.0f) : 1.0f;
-                pPlayerCtrl->smoothFocusPos.x += (_sf.focusTargetPos.x - pPlayerCtrl->smoothFocusPos.x) * t2;
-                pPlayerCtrl->smoothFocusPos.y += (_sf.focusTargetPos.y - pPlayerCtrl->smoothFocusPos.y) * t2;
-                pPlayerCtrl->smoothFocusPos.z += (_sf.focusTargetPos.z - pPlayerCtrl->smoothFocusPos.z) * t2;
+                timeVal = (frame_dt < 0.25f) ? (frame_dt * 4.0f) : 1.0f;
+                pPlayerCtrl->smoothFocusPos.x += (_sf.focusTargetPos.x - pPlayerCtrl->smoothFocusPos.x) * timeVal;
+                pPlayerCtrl->smoothFocusPos.y += (_sf.focusTargetPos.y - pPlayerCtrl->smoothFocusPos.y) * timeVal;
+                pPlayerCtrl->smoothFocusPos.z += (_sf.focusTargetPos.z - pPlayerCtrl->smoothFocusPos.z) * timeVal;
                 if ((act->type7 == 0xE) && (pPlayerCtrl->smoothFocusPos.z < _sf.focusTargetPos.z)) {
                     pPlayerCtrl->smoothFocusPos.z = _sf.focusTargetPos.z;
                 }
@@ -472,10 +472,10 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
             {
                 f32 denom = ((pPlayerCtrl->followFlags & SITHCAMERA_FOLLOW_PATH_AVOID) || (act->attachFlags & SITH_ATTACH_THINGFACE)) ? 0.1f : 0.25f;
                 f32 inv_d = 1.0f / denom;
-            u8 t7;
-            t2 = (frame_dt < denom) ? (frame_dt * inv_d) : (denom * inv_d);
-            pPlayerCtrl->smoothCamPos.x += (_sf.followAnchorPos.x - pPlayerCtrl->smoothCamPos.x) * t2;
-            pPlayerCtrl->smoothCamPos.y += (_sf.followAnchorPos.y - pPlayerCtrl->smoothCamPos.y) * t2;
+            u8 thingType;
+            timeVal = (frame_dt < denom) ? (frame_dt * inv_d) : (denom * inv_d);
+            pPlayerCtrl->smoothCamPos.x += (_sf.followAnchorPos.x - pPlayerCtrl->smoothCamPos.x) * timeVal;
+            pPlayerCtrl->smoothCamPos.y += (_sf.followAnchorPos.y - pPlayerCtrl->smoothCamPos.y) * timeVal;
             if ((act->type7 == 0x1F) || (act->type7 == 0x52)) {
             } else if (act->type7 == 0x1A) {
             } else if (act->type7 == 0x57) {
@@ -496,12 +496,12 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
                                 blend_alpha = s;
                             }
                             td = ((denom - 1.2f) * blend_alpha) + 1.2f;
-                            t2 = (frame_dt < td) ? (frame_dt / td) : (td / td);
+                            timeVal = (frame_dt < td) ? (frame_dt / td) : (td / td);
                         }
                     }
                 }
             }
-                pPlayerCtrl->smoothCamPos.z += (_sf.followAnchorPos.z - pPlayerCtrl->smoothCamPos.z) * t2;
+                pPlayerCtrl->smoothCamPos.z += (_sf.followAnchorPos.z - pPlayerCtrl->smoothCamPos.z) * timeVal;
             }
         }
         sithCamera_vecFollowAnchor.x = pPlayerCtrl->smoothCamPos.x;
@@ -786,8 +786,8 @@ decel_u130:
             pitch_deg = (inv_dist_w != 0.0f) ? (math_scalar_util(dz / inv_dist_w) * -F5_RAD2DEG_F) : 0.0f;
         }
         {
-            u8 t7 = act->type7;
-            if ((t7 == 0x1F) || (t7 == 0x52)) {
+            u8 thingType = act->type7;
+            if ((thingType == 0x1F) || (thingType == 0x52)) {
                 pitch_deg += 20.0f;
                 pitch_deg = (pitch_deg < -30.0f) ? -30.0f : pitch_deg;
             }
@@ -1477,21 +1477,21 @@ apply_look_offset:
 
 
 SithCameraCtrlSlot *sithCamera_InitExternalCameraSlot(void) {
-    SithCameraCtrlSlot *s1 = &camera_control_slot_table[1];
+    SithCameraCtrlSlot *cameraCtrlSlot = &camera_control_slot_table[1];
     SithThing *sub;
 
-    s1->init_pos_vec.x = camera_control_slot_table[7].init_pos_vec.x;
-    s1->init_pos_vec.y = camera_control_slot_table[7].init_pos_vec.y;
-    s1->init_pos_vec.z = camera_control_slot_table[7].init_pos_vec.z;
-    s1->camera_slot_base_ptr_f5_vec3f.x = s1->init_pos_vec.x;
-    s1->camera_slot_base_ptr_f5_vec3f.y = s1->init_pos_vec.y;
-    s1->camera_slot_base_ptr_f5_vec3f.z = s1->init_pos_vec.z;
+    cameraCtrlSlot->init_pos_vec.x = camera_control_slot_table[7].init_pos_vec.x;
+    cameraCtrlSlot->init_pos_vec.y = camera_control_slot_table[7].init_pos_vec.y;
+    cameraCtrlSlot->init_pos_vec.z = camera_control_slot_table[7].init_pos_vec.z;
+    cameraCtrlSlot->camera_slot_base_ptr_f5_vec3f.x = cameraCtrlSlot->init_pos_vec.x;
+    cameraCtrlSlot->camera_slot_base_ptr_f5_vec3f.y = cameraCtrlSlot->init_pos_vec.y;
+    cameraCtrlSlot->camera_slot_base_ptr_f5_vec3f.z = cameraCtrlSlot->init_pos_vec.z;
     sub = F5_PTR(SithThing, (F5_PTR_LOAD((&player_ctrl_ptr), SithPlayerControlBlock))->pPrimaryFocusThing);
-    s1->lat_w_40078da_x.x = sub->pos.x;
-    s1->lat_w_40078da_x.y = sub->pos.y;
-    s1->lat_w_40078da_x.z = sub->pos.z;
-    s1->focus_interp_state = 0;
-    s1->pos_interp_state = 0;
+    cameraCtrlSlot->lat_w_40078da_x.x = sub->pos.x;
+    cameraCtrlSlot->lat_w_40078da_x.y = sub->pos.y;
+    cameraCtrlSlot->lat_w_40078da_x.z = sub->pos.z;
+    cameraCtrlSlot->focus_interp_state = 0;
+    cameraCtrlSlot->pos_interp_state = 0;
     sithCamera_vecExtCameraDefaultOffset.x = camera_default_look_target_vec3.x;
     sithCamera_vecExtCameraDefaultOffset.y = camera_default_look_target_vec3.y;
     sithCamera_vecExtCameraDefaultOffset.z = camera_default_look_target_vec3.z;
@@ -1499,14 +1499,14 @@ SithCameraCtrlSlot *sithCamera_InitExternalCameraSlot(void) {
     sithCamera_vecExtCameraLookOffset.y = def_plane_org_x.y;
     sithCamera_vecExtCameraLookOffset.z = def_plane_org_x.z;
     sithCamera_secLookOffsetTranslateDelta = 0.0f;
-    sithCamera_camSpot.x = s1->init_pos_vec.x;
-    sithCamera_camSpot.y = s1->init_pos_vec.y;
-    sithCamera_camSpot.z = s1->init_pos_vec.z;
-    sithCamera_camLookSpot.x = s1->lat_w_40078da_x.x;
-    sithCamera_camLookSpot.y = s1->lat_w_40078da_x.y;
-    sithCamera_camLookSpot.z = s1->lat_w_40078da_x.z;
+    sithCamera_camSpot.x = cameraCtrlSlot->init_pos_vec.x;
+    sithCamera_camSpot.y = cameraCtrlSlot->init_pos_vec.y;
+    sithCamera_camSpot.z = cameraCtrlSlot->init_pos_vec.z;
+    sithCamera_camLookSpot.x = cameraCtrlSlot->lat_w_40078da_x.x;
+    sithCamera_camLookSpot.y = cameraCtrlSlot->lat_w_40078da_x.y;
+    sithCamera_camLookSpot.z = cameraCtrlSlot->lat_w_40078da_x.z;
     ctrl_state_active_latch_b = 1;
-    return s1;
+    return cameraCtrlSlot;
 }
 /* --- member 10: sithCamera_EnterFirstPerson --- */
 /* retail_fp_rodata constants (from retail ROM):
@@ -1677,13 +1677,13 @@ void sithCamera_UpdateFollowMode(void *followThingPtr) {
 void sithCamera_UpdateFollowPath(SithPlayerControlBlock *pCamCtrl)
 {
   f32 pathStepMtx[16];
-  s32 s3;
-  f32 f22;
+  s32 val;
+  f32 dist;
   f32 dx;
   f32 dy;
   void *a0p;
   u32 flags;
-  s3 = 0;
+  val = 0;
   sithCamera_recenterDelayTimer -= frame_dt;
   if (sithCamera_recenterDelayTimer < 0.0f)
   {
@@ -1781,7 +1781,7 @@ void sithCamera_UpdateFollowPath(SithPlayerControlBlock *pCamCtrl)
   else
   {
     s32 step_ok = sithCamera_TestCandidateOffset(pCamCtrl->curPitch, pCamCtrl->curYaw, pCamCtrl->smoothDist, pathStepMtx);
-    f22 = g_sithCollision_lastProbeDist;
+    dist = g_sithCollision_lastProbeDist;
     if ((step_ok == 0) && (!(input_held_buttons(0) & Z_TRIG)))
     {
       flags = ((u32)pCamCtrl->followFlags);
@@ -1889,34 +1889,34 @@ void sithCamera_UpdateFollowPath(SithPlayerControlBlock *pCamCtrl)
           else
             if (!(((u32)pCamCtrl->followFlags) & 0x2000))
           {
-            if (f22 < region_dist_f)
+            if (dist < region_dist_f)
             {
               camera_cinematic_current_point_vec3.x = pCamCtrl->lookPos.x;
               camera_cinematic_current_point_vec3.y = pCamCtrl->lookPos.y;
               camera_cinematic_current_point_vec3.z = pCamCtrl->lookPos.z;
-              s3 = 1;
-              f22 = region_dist_f;
+              val = 1;
+              dist = region_dist_f;
               sithCamera_raycastClipResult = ((s32)pCamCtrl->hdlC8);
             }
           }
           else
           {
-            s3 = 1;
+            val = 1;
           }
         }
         else
         {
           if (sithCamera_bRecenterPending != 0)
           {
-            s3 = 1;
+            val = 1;
           }
           sithCamera_bRecenterPending = 1;
         }
       }
     }
-    region_dist_f = f22;
+    region_dist_f = dist;
     pCamCtrl->followFlags &= ~SITHCAMERA_FOLLOW_RESTORE_SNAP;
-    if ((((u32)pCamCtrl->followFlags) & 0x400) && (s3 == 0))
+    if ((((u32)pCamCtrl->followFlags) & 0x400) && (val == 0))
     {
       camera_cinematic_current_point_vec3.x = pCamCtrl->lookPos.x;
       camera_cinematic_current_point_vec3.y = pCamCtrl->lookPos.y;
@@ -2209,9 +2209,9 @@ void sithCamera_SetPitchDeg(SithPlayerControlBlock *cam, f32 field_value)
 
 f32 sithCamera_GetTargetYawDeg(SithPlayerControlBlock *cameraCtxPtr)
 {
-  SithThing *a1 = F5_PTR(SithThing, cameraCtxPtr->pPrimaryFocusThing);
+  SithThing *thing = F5_PTR(SithThing, cameraCtxPtr->pPrimaryFocusThing);
   u8 camModeByte;
-  camModeByte = a1->moveStatusU.moveStatus;
+  camModeByte = thing->moveStatusU.moveStatus;
   if (cameraCtxPtr->followFlags & SITHCAMERA_FOLLOW_CUSTOM_LOOK_ACTIVE)
   {
     sithCamera_vecTargetForward.x = cameraCtxPtr->lookVec.x;
@@ -2227,9 +2227,9 @@ f32 sithCamera_GetTargetYawDeg(SithPlayerControlBlock *cameraCtxPtr)
   }
   else
   {
-    sithCamera_vecTargetForward.x = a1->orient.rvec.y;
-    sithCamera_vecTargetForward.y = a1->orient.lvec.y;
-    sithCamera_vecTargetForward.z = a1->orient.uvec.y;
+    sithCamera_vecTargetForward.x = thing->orient.rvec.y;
+    sithCamera_vecTargetForward.y = thing->orient.lvec.y;
+    sithCamera_vecTargetForward.z = thing->orient.uvec.y;
   }
   return math_scalar_util_1(sithCamera_vecTargetForward.x, sithCamera_vecTargetForward.y) * F5_RAD2DEG_F;
 }

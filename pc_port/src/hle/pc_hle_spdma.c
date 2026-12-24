@@ -511,15 +511,15 @@ static void msx_update_base_vol(int32_t *base_vol, uint32_t voice_mask,
 
 static void msx_init_subframes_v2(msx_state_t *st)
 {
-    int16_t v0 = msx_clamp_s16(st->base_vol[0]);
-    int16_t v1 = msx_clamp_s16(st->base_vol[1]);
-    int16_t v2 = msx_clamp_s16(st->base_vol[2]);
-    int16_t v3 = msx_clamp_s16(st->base_vol[3]);
+    int16_t vol_l   = msx_clamp_s16(st->base_vol[0]);
+    int16_t vol_r   = msx_clamp_s16(st->base_vol[1]);
+    int16_t vol_cc0 = msx_clamp_s16(st->base_vol[2]);
+    int16_t vol_e50 = msx_clamp_s16(st->base_vol[3]);
     for (unsigned i = 0; i < MSX_FRAMES; ++i) {
-        st->left[i]  = v0;
-        st->right[i] = v1;
-        st->cc0[i]   = v2;
-        st->e50[i]   = v3;
+        st->left[i]  = vol_l;
+        st->right[i] = vol_r;
+        st->cc0[i]   = vol_cc0;
+        st->e50[i]   = vol_e50;
     }
 }
 
@@ -689,12 +689,12 @@ static void msx_sfx_stage_v2(msx_state_t *st, uint32_t sfx_ptr_va, uint16_t idx)
     }
 
     for (unsigned i = 0; i < MSX_FRAMES; ++i) {
-        int16_t v  = subframe[i];
-        int16_t v1 = (int16_t)(((int64_t)v * (int64_t)sfx_gains[0]) >> 16);
-        int16_t v2 = (int16_t)(((int64_t)v * (int64_t)sfx_gains[1]) >> 16);
-        st->left[i]  = msx_clamp_s16((int32_t)st->left[i]  + v1);
-        st->right[i] = msx_clamp_s16((int32_t)st->right[i] + v1);
-        st->cc0[i]   = msx_clamp_s16((int32_t)st->cc0[i]   + v2);
+        int16_t sample   = subframe[i];
+        int16_t wet_main = (int16_t)(((int64_t)sample * (int64_t)sfx_gains[0]) >> 16);
+        int16_t wet_aux  = (int16_t)(((int64_t)sample * (int64_t)sfx_gains[1]) >> 16);
+        st->left[i]  = msx_clamp_s16((int32_t)st->left[i]  + wet_main);
+        st->right[i] = msx_clamp_s16((int32_t)st->right[i] + wet_main);
+        st->cc0[i]   = msx_clamp_s16((int32_t)st->cc0[i]   + wet_aux);
     }
 
     memcpy(buffer, st->subframe_740_last4, 4u * sizeof(int16_t));
@@ -773,10 +773,10 @@ static void msx_interleave_stage_v2(msx_state_t *st, uint16_t mask_16,
             s_msx_out_frames++;
             if (l != 0 || r != 0) {
                 has_nz = 1;
-                int32_t a1 = l < 0 ? -(int32_t)l : (int32_t)l;
-                int32_t a2 = r < 0 ? -(int32_t)r : (int32_t)r;
-                if (a1 > s_msx_maxabs) s_msx_maxabs = a1;
-                if (a2 > s_msx_maxabs) s_msx_maxabs = a2;
+                int32_t abs_l = l < 0 ? -(int32_t)l : (int32_t)l;
+                int32_t abs_r = r < 0 ? -(int32_t)r : (int32_t)r;
+                if (abs_l > s_msx_maxabs) s_msx_maxabs = abs_l;
+                if (abs_r > s_msx_maxabs) s_msx_maxabs = abs_r;
                 s_msx_nonzero_frames++;
             }
         }
@@ -914,15 +914,23 @@ int pc_spdma_exec_audio_task(uint32_t data_ptr, uint32_t data_size)
     return 1;
 }
 unsigned pc_spdma_musyx_nonzero_frames(void) { return s_msx_nonzero_frames; }
+typedef enum MsxStatKind {
+    MSX_STAT_TASKS       = 0,
+    MSX_STAT_SUBS        = 1,
+    MSX_STAT_PCM_SUBS    = 2,
+    MSX_STAT_ADPCM_SUBS  = 3,
+    MSX_STAT_STUDIO_SUBS = 4
+} MsxStatKind;
+
 unsigned pc_spdma_musyx_stats(unsigned kind)
 {
-    switch (kind) {
-    case 0: return s_msx_tasks;
-    case 1: return s_msx_subs;
-    case 2: return s_msx_pcm_subs;
-    case 3: return s_msx_adpcm_subs;
-    case 4: return s_msx_studio_subs;
-    default: return s_msx_refused;
+    switch ((MsxStatKind)kind) {
+    case MSX_STAT_TASKS:       return s_msx_tasks;
+    case MSX_STAT_SUBS:        return s_msx_subs;
+    case MSX_STAT_PCM_SUBS:    return s_msx_pcm_subs;
+    case MSX_STAT_ADPCM_SUBS:  return s_msx_adpcm_subs;
+    case MSX_STAT_STUDIO_SUBS: return s_msx_studio_subs;
+    default:                   return s_msx_refused;
     }
 }
 

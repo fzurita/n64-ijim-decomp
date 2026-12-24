@@ -52,11 +52,20 @@ extern int pc_hle_token_enabled(void) __attribute__((weak));
 extern int pc_hle_virtual_inject_enabled(void) __attribute__((weak));
 extern uint64_t pc_hle_ticks_per_field(void) __attribute__((weak));
 
+#define N64_COUNT_PER_FIELD       781250ull /* 93.75 MHz / 2 / 60 Hz */
+#define N64_COUNT_PER_US_NUM      46875ull  /* 93.75 MHz / 2 = 46.875 counts/us */
+#define N64_COUNT_PER_US_DEN      1000ull
+
+typedef enum FcsrRoundMode {
+    FCSR_RM_NEAREST   = 0,
+    FCSR_RM_ZERO      = 1,
+    FCSR_RM_PLUS_INF  = 2,
+    FCSR_RM_MINUS_INF = 3
+} FcsrRoundMode;
+
 uint32_t pc_hle_count(void)
 {
-    /* [tick-stage2] virtual Count (see header). 781250 counts per
-     * VI field = 93.75e6/2/60. Opt-in via IJIM_VIRTUAL_INJECT=1
-     * (tickStage2-fix): default = legacy wall clock (stage-1). */
+    /* [tick-stage2] virtual Count (see header). Opt-in via IJIM_VIRTUAL_INJECT=1. */
     if (pc_hle_virtual_tick && pc_hle_ticks_per_field &&
         pc_hle_token_enabled && pc_hle_token_enabled() &&
         pc_hle_virtual_inject_enabled && pc_hle_virtual_inject_enabled()) {
@@ -64,11 +73,10 @@ uint32_t pc_hle_count(void)
             pc_hle_virtual_tick_bump();
         uint64_t tick = pc_hle_virtual_tick();
         uint64_t k = pc_hle_ticks_per_field();
-        return (uint32_t)((tick * 781250ull) / k);
+        return (uint32_t)((tick * N64_COUNT_PER_FIELD) / k);
     }
-    /* 93.75 MHz / 2 (Count halves cycles) = 46.875 counts per microsecond. */
     uint64_t us = pc_hle_now_us();
-    return (uint32_t)((us * 46875ull) / 1000ull);
+    return (uint32_t)((us * N64_COUNT_PER_US_NUM) / N64_COUNT_PER_US_DEN);
 }
 
 uint32_t pc_hle_status_get(void) { return g_status; }
@@ -106,12 +114,12 @@ uint32_t pc_hle_fcr31_exchange(uint32_t new_value)
 {
     uint32_t old = g_fcr31;
     g_fcr31 = new_value;
-    /* FCSR bits 1:0 = rounding mode: 0=RN 1=RZ 2=RP 3=RM (matches FE_*). */
-    switch (new_value & 3u) {
-    case 0: fesetround(FE_TONEAREST); break;
-    case 1: fesetround(FE_TOWARDZERO); break;
-    case 2: fesetround(FE_UPWARD); break;
-    default: fesetround(FE_DOWNWARD); break;
+    /* FCSR bits 1:0 = rounding mode (matches FE_*). */
+    switch ((FcsrRoundMode)(new_value & 3u)) {
+    case FCSR_RM_NEAREST:  fesetround(FE_TONEAREST); break;
+    case FCSR_RM_ZERO:     fesetround(FE_TOWARDZERO); break;
+    case FCSR_RM_PLUS_INF: fesetround(FE_UPWARD); break;
+    default:               fesetround(FE_DOWNWARD); break;
     }
     return old;
 }

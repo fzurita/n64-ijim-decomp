@@ -120,8 +120,8 @@ s32 target_pos_quad_node_build(Rs3dLoTrailTargetQuadArg *pTargetQuadObj) {
     Rs3dQuadPosView *p19 = &pTargetQuadObj->start_pos;
     Rs3dLoTrailQuadOutNode *out;
     s32 a4;
-    s32 a3;
-    s32 a2;
+    s32 val;
+    s32 dist;
     s32 r;
     s32 g;
     s32 b;
@@ -171,23 +171,23 @@ s32 target_pos_quad_node_build(Rs3dLoTrailTargetQuadArg *pTargetQuadObj) {
     if (a4 == 0) {
         a4 = 1;
     }
-    a3 = (s32)(p20->width_b * 2048.0f);
-    if (a3 == 0) {
-        a3 = 1;
+    val = (s32)(p20->width_b * 2048.0f);
+    if (val == 0) {
+        val = 1;
     }
-    a2 = (s32)(p20->length * 256.0f + 1.0f);
-    out->v0_x = -a3;
+    dist = (s32)(p20->length * 256.0f + 1.0f);
+    out->v0_x = -val;
     out->v0_y = 0;
-    out->v0_z = a2;
+    out->v0_z = dist;
     out->v1_x = -a4;
     out->v1_y = 0;
     out->v1_z = 0;
     out->v2_x = a4;
     out->v2_y = 0;
     out->v2_z = 0;
-    out->v3_x = a3;
+    out->v3_x = val;
     out->v3_y = 0;
-    out->v3_z = a2;
+    out->v3_z = dist;
 
     {
         RgbTailRecord *c = F5_PTR(RgbTailRecord, pTargetQuadObj->rgb_tail_rec8_ptr);

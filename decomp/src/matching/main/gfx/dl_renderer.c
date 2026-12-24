@@ -1746,9 +1746,9 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
     f32 z1;
     f32 c0;
     f32 c1;
-    f32 f0;
+    f32 valF;
     f32 diff;
-    f32 f1;
+    f32 valF2;
 
     {
         F5_PTR_CELL(Gfx) *wm = &dl_capacity_watermark;
@@ -1850,7 +1850,7 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
     } else {
         c0 = z0;
     }
-    f0 = (c0 + 1.0f) * 0.5f;
+    valF = (c0 + 1.0f) * 0.5f;
 
     if (coldtbl_ptr.grad_end < g_dl_cam_near_z) {
         z1 = g_dl_cam_near_z * 256.0f;
@@ -1865,16 +1865,16 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
     } else {
         c1 = z1;
     }
-    f1 = (c1 + 1.0f) * 0.5f;
+    valF2 = (c1 + 1.0f) * 0.5f;
 
-    if ((f1 <= f0) || (f1 - f0 < 0.0001f)) {
-        f0 = f1 - 0.0001f;
+    if ((valF2 <= valF) || (valF2 - valF < 0.0001f)) {
+        valF = valF2 - 0.0001f;
     }
-    diff = f1 - f0;
+    diff = valF2 - valF;
 
     {
         f32 inv1 = 0.5f / diff;
-        f32 inv2 = (0.5f - f0) / diff;
+        f32 inv2 = (0.5f - valF) / diff;
         Gfx *p0 = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
         Gfx *p1;
         p0->words.dl_cmd_word = F5_MW_FOG_MUL;
@@ -2324,9 +2324,9 @@ GfxThreadEntryLoop5 *dl_tri_quad_vertex_slot_emit(GfxThreadEntryLoop5 *pDlCursor
     if (!(pGeom->flags & 0x100000)) {
         u32 fc = pGeom->render_flags;
         if (!(fc & 4) && (flags0 & 0x40)) {
-            u32 f8 = pGeom->flags;
+            u32 flags2 = pGeom->flags;
             if (flags0 & 0x20) {
-                if (f8 & 2) {
+                if (flags2 & 2) {
                     for (i = 0; i < n_verts; i++) {
                         Vec3f *src = F5_PTR(Vec3f, (pNormIdx[i] * 12) + pGeom->norms);
                         u8 slot = vtx_slots[i];
@@ -2364,7 +2364,7 @@ GfxThreadEntryLoop5 *dl_tri_quad_vertex_slot_emit(GfxThreadEntryLoop5 *pDlCursor
                     }
                 }
             } else {
-                if (f8 & 2) {
+                if (flags2 & 2) {
                     Vec3f *src = F5_PTR(Vec3f, (*pNormIdx * 12) + pGeom->norms);
                     u8 slot = vtx_slots[0];
                     u8 *dst0;
@@ -2387,10 +2387,10 @@ GfxThreadEntryLoop5 *dl_tri_quad_vertex_slot_emit(GfxThreadEntryLoop5 *pDlCursor
                     dst0[3] = (u8) (slot * 8);
                 } else {
                     u16 *src = F5_PTR(u16, (*pNormIdx * 8) + pGeom->norms);
-                    u16 s0 = src[0];
+                    u16 halfVal = src[0];
                     u8 slot = vtx_slots[0];
                     u8 *dst0 = norm_ptrs[0];
-                    dst0[0] = (u8) clamp_n16(s0);
+                    dst0[0] = (u8) clamp_n16(halfVal);
                     dst0[1] = (u8) clamp_n16(src[1]);
                     dst0[2] = (u8) clamp_n16(src[2]);
                     dst0[3] = (u8) (slot * 8);
@@ -2505,9 +2505,9 @@ GfxThreadEntryLoop5 *dl_tri_quad_vertex_slot_emit(GfxThreadEntryLoop5 *pDlCursor
                     } else {
                         s32 off = nidx * 2;
                         u16 *src = F5_PTR(u16, ((*(u16 *)&((u8 *)pNormIdx)[off]) * 8) + pGeom->norms);
-                        u16 s0 = src[0];
+                        u16 halfVal = src[0];
                         u8 slot = vtx_slots[i];
-                        dst[0] = clamp_n16(s0);
+                        dst[0] = clamp_n16(halfVal);
                         dst[1] = clamp_n16(src[1]);
                         dst[2] = clamp_n16(src[2]);
                         dst[3] = (s8) (slot * 8);
@@ -3879,7 +3879,7 @@ void dl_quad_emit(s16 x0, s16 y0, s16 x1, s16 y1, f32 sx, f32 sy, s32 flags) {
     s16 clip_w = (s16)(coldtbl_ptr.w << 2);
     s16 clip_h = (s16)(coldtbl_ptr.h << 2);
     s32 u0;
-    s32 v0;
+    s32 val;
     u32 *gfx;
 
     if (x1 < 0 || y1 < 0) {
@@ -3916,7 +3916,7 @@ void dl_quad_emit(s16 x0, s16 y0, s16 x1, s16 y1, f32 sx, f32 sy, s32 flags) {
         } else {
             res = (s16)((-y0 * 8) / sy);
         }
-        v0 = res;
+        val = res;
         y0 = 0;
     } else {
         s32 res;
@@ -3926,7 +3926,7 @@ void dl_quad_emit(s16 x0, s16 y0, s16 x1, s16 y1, f32 sx, f32 sy, s32 flags) {
         } else {
             res = 0;
         }
-        v0 = res;
+        val = res;
     }
 
     if (x1 > clip_w) {
@@ -3969,7 +3969,7 @@ void dl_quad_emit(s16 x0, s16 y0, s16 x1, s16 y1, f32 sx, f32 sy, s32 flags) {
         gfx[0] = hi | lo;
     }
     gfx[1] = ((x0 & 0xFFF) << 12) | (y0 & 0xFFF);
-    gfx[2] = (u0 << 16) | (v0 & 0xFFFF);
+    gfx[2] = (u0 << 16) | (val & 0xFFFF);
     gfx[3] = ((flags & 0x2000) ? ((u32)(-1024.0f / sx) << 16) : ((u32)(1024.0f / sx) << 16))
            | ((flags & 0x4000) ? ((u32)(-1024.0f / sy) & 0xFFFF) : ((u32)(1024.0f / sy) & 0xFFFF));
     ((u32 *)(&dl_write_cursor_ptr))[0] += 0x10;
@@ -6394,28 +6394,28 @@ Gfx *dl_chunk_new(F5_PTR_CELL(Gfx) *end_out) {
 
 
 void vi_mode_apply_with_coldtbl(
-    s16 a0, s16 a1, u16 a2, u16 a3,
-    s32 a4, s32 a5, s32 a6, s32 a7,
-    s32 a8, s32 a9, s32 a10, s32 a11,
-    s32 a12, u32 a13, u8 a14,
-    u16 a15, u16 a16, u16 a17, u16 a18, u16 a19, s32 a20) {
+    s16 width, s16 height, u16 vTop, u16 vBot,
+    s32 fbPtrsAddr, s32 depthBufAddr, s32 dlArenaAddr, s32 dlArenaSize,
+    s32 coldTblAddr, s32 texPoolSize, s32 vtxPoolSize, s32 mtxPoolSize,
+    s32 auxPoolSize, u32 modeFlags, u8 fieldOffsetWord,
+    u16 cfgParam0, u16 cfgParam1, u16 cfgParam2, u16 cfgParam3, u16 cfgParam4, s32 cfgExtra) {
     u8 bit12;
     g_dl_viewport.vp.vtrans[2] = 0x1FF;
     g_dl_viewport.vp.vscale[2] = 0x1FF;
     mix_tweak_word_pair_zero();
-    bit12 = (a13 >> 12) & 1;
+    bit12 = (modeFlags >> 12) & 1;
     coldtbl_ptr.sealed_frame_pending = 0;
     coldtbl_ptr.cblift_mode = bit12;
     coldtbl_ptr.pos_scale_en = bit12;
     vi_mode_record_setup(
-        a0, a1, (u16)a2, (u16)a3,
-        (a13 >> 2) & 1, (a13 >> 3) & 1, (a13 >> 4) & 1,
-        (a13 >> 5) & 1, (a13 >> 6) & 1, (a13 >> 7) & 1,
-        (a13 >> 8) & 1, F5_PTR(void, a4), a14, 0);
+        width, height, (u16)vTop, (u16)vBot,
+        (modeFlags >> 2) & 1, (modeFlags >> 3) & 1, (modeFlags >> 4) & 1,
+        (modeFlags >> 5) & 1, (modeFlags >> 6) & 1, (modeFlags >> 7) & 1,
+        (modeFlags >> 8) & 1, F5_PTR(void, fbPtrsAddr), fieldOffsetWord, 0);
     coldtbl_init_caller(
-        a0, a1, (s16)a2, (s16)a3,
-        a5, F5_PTR(void, a6), a7, F5_PTR(void, a8), a9, a10, a11, a12, a13,
-        a15, a16, a17, a18, a19, a20);
+        width, height, (s16)vTop, (s16)vBot,
+        depthBufAddr, F5_PTR(void, dlArenaAddr), dlArenaSize, F5_PTR(void, coldTblAddr), texPoolSize, vtxPoolSize, mtxPoolSize, auxPoolSize, modeFlags,
+        cfgParam0, cfgParam1, cfgParam2, cfgParam3, cfgParam4, cfgExtra);
     g_vi_coldtbl_work_buf_ptr = heap_alloc(0x1280, 0x80);
 }
 
@@ -6423,29 +6423,29 @@ void vi_mode_apply_with_coldtbl(
 
 
 void vi_mode_reinit_with_coldtbl(
-    s16 a0, s16 a1, u16 a2, u16 a3,
-    s32 a4, s32 a5, s32 a6, s32 a7,
-    s32 a8, s32 a9, s32 a10, s32 a11,
-    s32 a12, u32 a13, u8 a14,
-    u16 a15, u16 a16, u16 a17, u16 a18, u16 a19, s32 a20) {
+    s16 width, s16 height, u16 vTop, u16 vBot,
+    s32 fbPtrsAddr, s32 depthBufAddr, s32 dlArenaAddr, s32 dlArenaSize,
+    s32 coldTblAddr, s32 texPoolSize, s32 vtxPoolSize, s32 mtxPoolSize,
+    s32 auxPoolSize, u32 modeFlags, u8 fieldOffsetWord,
+    u16 cfgParam0, u16 cfgParam1, u16 cfgParam2, u16 cfgParam3, u16 cfgParam4, s32 cfgExtra) {
     u8 bit12;
     present_barrier_and_frame_record_drain();
     fb_display_mode_reinit_cycle();
     dc0_lock_round();
     mix_tweak_word_pair_zero();
-    bit12 = (a13 >> 12) & 1;
+    bit12 = (modeFlags >> 12) & 1;
     coldtbl_ptr.sealed_frame_pending = 0;
     coldtbl_ptr.cblift_mode = bit12;
     coldtbl_ptr.pos_scale_en = bit12;
     vi_mode_record_setup(
-        a0, a1, (u16)a2, (u16)a3,
-        (a13 >> 2) & 1, (a13 >> 3) & 1, (a13 >> 4) & 1,
-        (a13 >> 5) & 1, (a13 >> 6) & 1, (a13 >> 7) & 1,
-        (a13 >> 8) & 1, F5_PTR(void, a4), a14, 1);
+        width, height, (u16)vTop, (u16)vBot,
+        (modeFlags >> 2) & 1, (modeFlags >> 3) & 1, (modeFlags >> 4) & 1,
+        (modeFlags >> 5) & 1, (modeFlags >> 6) & 1, (modeFlags >> 7) & 1,
+        (modeFlags >> 8) & 1, F5_PTR(void, fbPtrsAddr), fieldOffsetWord, 1);
     coldtbl_init_caller(
-        a0, a1, (s16)a2, (s16)a3,
-        a5, F5_PTR(void, a6), a7, F5_PTR(void, a8), a9, a10, a11, a12, a13,
-        a15, a16, a17, a18, a19, a20);
+        width, height, (s16)vTop, (s16)vBot,
+        depthBufAddr, F5_PTR(void, dlArenaAddr), dlArenaSize, F5_PTR(void, coldTblAddr), texPoolSize, vtxPoolSize, mtxPoolSize, auxPoolSize, modeFlags,
+        cfgParam0, cfgParam1, cfgParam2, cfgParam3, cfgParam4, cfgExtra);
 }
 
 /* --- member 50: dc0_retry_wait --- */
@@ -6709,24 +6709,24 @@ void coldtbl_f64_slots_zero_all(void) {
 
 Gfx *seal_tail_consumer(Gfx *dlEmitChanArg, MeshDesc *sealArgPtrArg) {
     if (F5_PTR(struct LightNode, sealArgPtrArg->light_list) != 0 || g_dl_segment_light_list != 0) {
-        XformRec *s2 = &F5_PTR_LOAD(&xform_rec_array_base_pp, XformRec)[sealArgPtrArg->xform_idx & 0xFFF];
-        XformRec *s1;
+        XformRec *xform = &F5_PTR_LOAD(&xform_rec_array_base_pp, XformRec)[sealArgPtrArg->xform_idx & 0xFFF];
+        XformRec *xform2;
         F5_PTR_CELL(void) *cur;
         if (sealArgPtrArg->render_flags & 0x102) {
-            s1 = &F5_PTR_LOAD(&xform_rec_array_base_pp, XformRec)[sealArgPtrArg->xform_idx2];
+            xform2 = &F5_PTR_LOAD(&xform_rec_array_base_pp, XformRec)[sealArgPtrArg->xform_idx2];
         } else {
-            s1 = 0;
+            xform2 = 0;
         }
         if (!(sealArgPtrArg->render_flags & 0x800)) {
             cur = (F5_PTR_CELL(void) *)g_dl_segment_light_list;
             while (cur != 0) {
-                xform_rec_vec3_transform(cur, s2, s1);
+                xform_rec_vec3_transform(cur, xform, xform2);
                 cur = (F5_PTR_CELL(void) *)F5_PTR_LOAD(cur, void);
             }
         }
         cur = (F5_PTR_CELL(void) *)F5_PTR(struct LightNode, sealArgPtrArg->light_list);
         while (cur != 0) {
-            xform_rec_vec3_transform(cur, s2, s1);
+            xform_rec_vec3_transform(cur, xform, xform2);
             cur = (F5_PTR_CELL(void) *)F5_PTR_LOAD(cur, void);
         }
     }

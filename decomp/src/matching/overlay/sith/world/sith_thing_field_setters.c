@@ -210,13 +210,13 @@ void sithCogFunctionThing_ThingLight(s32 unusedArg0, f32 transitionTimeFloat, f3
 s32 sithCogFunctionThing_MakeCamera2LikeCamera1(s32 unusedArg0, SithThing *pLookTargetObj, SithThing *pCameraPosObj) {
     SithVec3Padded cameraPosVec;
     SithVec3Padded lookTargetPosVec;
-    SithThing *a3 = F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing);
-    s32 a0;
-    s32 v0, v0_2;
-    SithThing *a1;
-    if (a3 != NULL) {
-        a0 = a3->inSector.sectorIndex;
-        if (a0 != 0) {
+    SithThing *thing = F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing);
+    s32 idx;
+    s32 idx2, v0_2;
+    SithThing *thing2;
+    if (thing != NULL) {
+        idx = thing->inSector.sectorIndex;
+        if (idx != 0) {
             if (pLookTargetObj == NULL || pCameraPosObj == NULL) return 0;
             cameraPosVec.x = sithCamera_camSpot;
             cameraPosVec.y = *((f32 *)&sithCamera_camSpot + 1);
@@ -224,10 +224,10 @@ s32 sithCogFunctionThing_MakeCamera2LikeCamera1(s32 unusedArg0, SithThing *pLook
             lookTargetPosVec.x = sithCamera_camLookSpot;
             lookTargetPosVec.y = *((f32 *)&sithCamera_camLookSpot + 1);
             lookTargetPosVec.z = *((f32 *)&sithCamera_camLookSpot + 2);
-            v0 = sithCollision_FindSectorAtThing(a0, (s32)&a3->pos, (s32)&cameraPosVec, 0.0f);
-            if (v0 == 0) return 0;
-            a1 = F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing);
-            v0_2 = sithCollision_FindSectorAtThing(a1->inSector.sectorIndex, (s32)&a1->pos, (s32)&lookTargetPosVec, 0.0f);
+            idx2 = sithCollision_FindSectorAtThing(idx, (s32)&thing->pos, (s32)&cameraPosVec, 0.0f);
+            if (idx2 == 0) return 0;
+            thing2 = F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing);
+            v0_2 = sithCollision_FindSectorAtThing(thing2->inSector.sectorIndex, (s32)&thing2->pos, (s32)&lookTargetPosVec, 0.0f);
             if (v0_2 == 0) return 0;
             pCameraPosObj->pos.x = cameraPosVec.x;
             pCameraPosObj->pos.y = cameraPosVec.y;
@@ -235,7 +235,7 @@ s32 sithCogFunctionThing_MakeCamera2LikeCamera1(s32 unusedArg0, SithThing *pLook
             pLookTargetObj->pos.x = lookTargetPosVec.x;
             pLookTargetObj->pos.y = lookTargetPosVec.y;
             pLookTargetObj->pos.z = lookTargetPosVec.z;
-            sithThing_SetSector(pCameraPosObj, ((u32)v0), 1);
+            sithThing_SetSector(pCameraPosObj, ((u32)idx2), 1);
             sithThing_SetSector(pLookTargetObj, ((u32)v0_2), 1);
             return 1;
         }
@@ -2138,10 +2138,10 @@ void sithCogFunctionThing_StopThing(s32 unusedSender, void *pThing) {
 
 void sithCogFunctionThing_StopKey(s32 unusedArg0, f32 stopTimeFloat, u32 trackIndexValue, SithThing *thing) {
     if (thing != NULL) {
-        s32 a0 = thing->puppetEntriesU.stop_key_s32;
-        if ((a0 != 0) & (stopTimeFloat >= 0.0f)) {
+        s32 val = thing->puppetEntriesU.stop_key_s32;
+        if ((val != 0) & (stopTimeFloat >= 0.0f)) {
             if (trackIndexValue < 4) {
-                sithPuppet_StopKey(a0, trackIndexValue, stopTimeFloat);
+                sithPuppet_StopKey(val, trackIndexValue, stopTimeFloat);
             }
         }
     }

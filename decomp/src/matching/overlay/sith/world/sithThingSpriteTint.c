@@ -32,77 +32,77 @@ extern void mem_zero_dcache();
 extern s32 sithSector_GetSectorIndex(s32);
 
 void sithFX_UpdateSpriteTintPulse(SithThing *pActor) {
-    SithActorCombatState *s1 = ((SithSpriteTintPulseState *)&pActor->flags2U.flags2);
-    SithThing *s0;
-    SithSpriteTintPulseSub *s3;
-    SithSpriteTintAgeSub *s4;
+    SithActorCombatState *actorState = ((SithSpriteTintPulseState *)&pActor->flags2U.flags2);
+    SithThing *thing;
+    SithSpriteTintPulseSub *spriteTintPulseSub;
+    SithSpriteTintAgeSub *spriteTintAgeSub;
 
     if ((pActor->aux90U.aux90 & 7) != 4) {
         sithThing_DestroyThing(pActor);
         return;
     }
-    s0 = ((SithThing *)pActor->flags2U.flags2);
-    s3 = F5_PTR(SithSpriteTintPulseSub, pActor->aux88U.aux88p);
-    s4 = F5_PTR(SithSpriteTintAgeSub, s1->linked_thing_or_deadline_word);
-    if (s0 != 0 && s0->type != SITH_THING_FREE) {
-        get_node_world_matrix_via_link_chain_to_dst(s0, s1->color_bytes_view.b.b4, ((u8 *)&pActor->orient));
+    thing = ((SithThing *)pActor->flags2U.flags2);
+    spriteTintPulseSub = F5_PTR(SithSpriteTintPulseSub, pActor->aux88U.aux88p);
+    spriteTintAgeSub = F5_PTR(SithSpriteTintAgeSub, actorState->linked_thing_or_deadline_word);
+    if (thing != 0 && thing->type != SITH_THING_FREE) {
+        get_node_world_matrix_via_link_chain_to_dst(thing, actorState->color_bytes_view.b.b4, ((u8 *)&pActor->orient));
         {
-            s32 unk24 = s0->inSector.sectorIndex;
-            f32 f2 = pActor->orient.dvec.x;
-            f32 f4 = pActor->orient.dvec.y;
-            f32 f6 = pActor->orient.dvec.z;
+            s32 idx = thing->inSector.sectorIndex;
+            f32 valF3 = pActor->orient.dvec.x;
+            f32 valF = pActor->orient.dvec.y;
+            f32 valF2 = pActor->orient.dvec.z;
             f32 zero = 0.0f;
             pActor->orient.dvec.z = zero;
             pActor->orient.dvec.y = zero;
             pActor->orient.dvec.x = zero;
-            pActor->pos.x = f2;
-            pActor->pos.y = f4;
-            pActor->pos.z = f6;
-            sithThing_SetSector(pActor, unk24, 1);
+            pActor->pos.x = valF3;
+            pActor->pos.y = valF;
+            pActor->pos.z = valF2;
+            sithThing_SetSector(pActor, idx, 1);
         }
-        if (s0->type == SITH_THING_PLAYER) {
-            f32 f2 = (f32)(s0->alpha * s3->alpha_byte) / 65025.0f;
-            s1->pos.z = f2;
-            if (s3->mode_code_u8 == 0x7C) {
-                s1->pos.z = f2 * ((SithSpriteTintWorld *)((WorldCtx *)world_ptr)->glow_sub)->pos_z;
+        if (thing->type == SITH_THING_PLAYER) {
+            f32 valF3 = (f32)(thing->alpha * spriteTintPulseSub->alpha_byte) / 65025.0f;
+            actorState->pos.z = valF3;
+            if (spriteTintPulseSub->mode_code_u8 == 0x7C) {
+                actorState->pos.z = valF3 * ((SithSpriteTintWorld *)((WorldCtx *)world_ptr)->glow_sub)->pos_z;
             }
         }
     }
-    switch (s3->mode_code_u8) {
+    switch (spriteTintPulseSub->mode_code_u8) {
         case SITH_SPRITE_TINT_RAINBOW_GLOW_3C:
         case SITH_SPRITE_TINT_RAINBOW_GLOW_3E:
         case SITH_SPRITE_TINT_RAINBOW_GLOW_3F:
         case SITH_SPRITE_TINT_RAINBOW_GLOW_40:
         case SITH_SPRITE_TINT_RAINBOW_GLOW_41: {
             f32 s = math_sin(time_accum_f * 1.6f) * 0.15f + 0.8f;
-            f32 s2;
-            s1->pos.x = s3->pos_x * s;
-            s1->pos.y = s3->height * s;
-            s2 = math_sin((f32)((f64)time_accum_f * 2.3)) * 0.1f + 0.8f;
-            s1->pos.z *= s2;
-            rgb_selector_blend_calc(&s1->color_bytes_view.b.b4 + 2, float_fmod_wrap(time_accum_f * 25.0f, 360.0f), 0.6f, 1.0f);
+            f32 angle;
+            actorState->pos.x = spriteTintPulseSub->pos_x * s;
+            actorState->pos.y = spriteTintPulseSub->height * s;
+            angle = math_sin((f32)((f64)time_accum_f * 2.3)) * 0.1f + 0.8f;
+            actorState->pos.z *= angle;
+            rgb_selector_blend_calc(&actorState->color_bytes_view.b.b4 + 2, float_fmod_wrap(time_accum_f * 25.0f, 360.0f), 0.6f, 1.0f);
             break;
         }
         case SITH_SPRITE_TINT_FLAME_FLICKER: {
             f32 r1 = ((f32)rand_next() * 3.051e-05f) * 0.1f + 0.7f;
-            f32 v = s3->pos_x * r1;
+            f32 v = spriteTintPulseSub->pos_x * r1;
             f32 r2;
             f32 s10;
-            f32 s2;
-            s1->pos.y = v;
-            s1->pos.x = v;
+            f32 angle;
+            actorState->pos.y = v;
+            actorState->pos.x = v;
             r2 = ((f32)rand_next() * 3.051e-05f) * 0.3f + 0.7f;
-            s1->pos.z *= r2;
+            actorState->pos.z *= r2;
             s10 = math_sin(time_accum_f * 1.5f) * 10.0f + 40.0f;
-            s2 = math_sin(time_accum_f * 3.0f) * 0.2f + 0.6f;
-            rgb_selector_blend_calc(&s1->color_bytes_view.b.b4 + 2, s10, s2, 1.0f);
+            angle = math_sin(time_accum_f * 3.0f) * 0.2f + 0.6f;
+            rgb_selector_blend_calc(&actorState->color_bytes_view.b.b4 + 2, s10, angle, 1.0f);
             break;
         }
     }
-    if (s4 != 0) {
-        s4->ageSec += frame_dt;
-        if (s4->ageSec > 15.0f) {
-            record_table16_insert(s4);
+    if (spriteTintAgeSub != 0) {
+        spriteTintAgeSub->ageSec += frame_dt;
+        if (spriteTintAgeSub->ageSec > 15.0f) {
+            record_table16_insert(spriteTintAgeSub);
             F5_PTR_STORE(&pActor->head_pyr_vec_x.y, SithSpriteTintAgeSub, 0);
         }
     }
@@ -116,12 +116,12 @@ s32 sithFX_UpdateDistanceFadeAlpha(SithThing *actorPtr)
   SithVec3Padded distVec;
   float radiusClampMax;
   f32 dist2;
-  f32 f6;
-  f32 f2;
-  f32 f8;
+  f32 valF;
+  f32 valF2;
+  f32 dist;
   f32 f2_2;
   f32 fadeAlpha;
-  SithThing *s0;
+  SithThing *thing;
   fadeSub = ((SithActorDistanceFadeState *)&actorPtr->flags2U.flags2);
   if (fadeSub->pos.z < 0.005f)
   {
@@ -133,30 +133,30 @@ s32 sithFX_UpdateDistanceFadeAlpha(SithThing *actorPtr)
   dist2 = ((distVec.x * distVec.x) + (distVec.y * distVec.y)) + (distVec.z * distVec.z);
   if (fadeSub->pos.x > fadeSub->pos.y)
   {
-    f6 = fadeSub->pos.x * 4.0f;
+    valF = fadeSub->pos.x * 4.0f;
   }
   else
   {
-    f6 = fadeSub->pos.y * 4.0f;
+    valF = fadeSub->pos.y * 4.0f;
   }
-  if (f6 < 0.01f)
+  if (valF < 0.01f)
   {
-    f2 = 0.01f;
+    valF2 = 0.01f;
   }
   else
-    if (!(f6 > 10.0f))
+    if (!(valF > 10.0f))
   {
-    f2 = f6;
+    valF2 = valF;
   }
   else
   {
     radiusClampMax = 10.0f;
-    f2 = radiusClampMax;
+    valF2 = radiusClampMax;
   }
-  f6 = f2;
-  f8 = f6 * g_sithRender_fadeEndDistScale;
-  f2_2 = f6 * g_sithRender_fadeStartDistScale;
-  if (dist2 > f8)
+  valF = valF2;
+  dist = valF * g_sithRender_fadeEndDistScale;
+  f2_2 = valF * g_sithRender_fadeStartDistScale;
+  if (dist2 > dist)
   {
     fadeAlpha = 0.0f;
   }
@@ -167,29 +167,29 @@ s32 sithFX_UpdateDistanceFadeAlpha(SithThing *actorPtr)
   }
   else
   {
-    fadeAlpha = 1.0f - ((dist2 - f2_2) / (f8 - f2_2));
+    fadeAlpha = 1.0f - ((dist2 - f2_2) / (dist - f2_2));
   }
   if (fadeAlpha <= 0.0f)
   {
     return 0;
   }
   fadeSub->turnRate = fadeAlpha;
-  s0 = F5_PTR(SithThing, fadeSub->linked_thing_or_deadline_word);
-  if (s0 == 0)
+  thing = F5_PTR(SithThing, fadeSub->linked_thing_or_deadline_word);
+  if (thing == 0)
   {
     if (g_sys_bLowMemSkipFx != 0)
     {
       return 0;
     }
-    s0 = texture_quad_instance_construct(actorPtr->aux88U.aux88);
-    fadeSub->linked_thing_or_deadline_word = (u32)(s0);
-    if (s0 == 0)
+    thing = texture_quad_instance_construct(actorPtr->aux88U.aux88);
+    fadeSub->linked_thing_or_deadline_word = (u32)(thing);
+    if (thing == 0)
     {
       return 1;
     }
   }
   sprite_billboard_node_update(actorPtr);
-  s0->light_color_vec_flt = 0;
+  thing->light_color_vec_flt = 0;
   return 1;
 }
 /* --- member 2: sithFX_UpdateAnimMoveSequencer --- */

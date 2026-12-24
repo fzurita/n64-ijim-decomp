@@ -163,7 +163,7 @@
 +    }
      rec->tex_off = texDataOffArg;
      if (F5_PTR(void, rec->dl_ptr) != 0) {
-         u8 *f24 = F5_PTR(void, rec->dl_ptr);
+         u8 *ptr2 = F5_PTR(void, rec->dl_ptr);
 --- a/overlay/ui/hud_value_health_render.c
 +++ b/overlay/ui/hud_value_health_render.c
 @@ -1311,7 +1311,7 @@

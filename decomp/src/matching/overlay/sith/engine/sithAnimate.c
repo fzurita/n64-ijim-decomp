@@ -122,10 +122,10 @@ void sithAnimate_UpdateLightAnim(SithActiveAnimEntry *pTintObj) {
         r = t * (pTintObj->end - pTintObj->start) + pTintObj->start;
         *(f32 *)(sub + 4) = r;
     } else {
-        SithSectorTintBytes *s8 = F5_PTR(SithSectorTintBytes, pTintObj->control_ptr_view.sith_player_control_block_ptr);
-        s8->diff_x = (u32)r;
-        s8->diff_y = (u32)g;
-        s8->diff_z = (u32)b;
+        SithSectorTintBytes *sectorTintBytes = F5_PTR(SithSectorTintBytes, pTintObj->control_ptr_view.sith_player_control_block_ptr);
+        sectorTintBytes->diff_x = (u32)r;
+        sectorTintBytes->diff_y = (u32)g;
+        sectorTintBytes->diff_z = (u32)b;
     }
 
     if (t >= 1.0f) {
@@ -207,18 +207,18 @@ void sithAnimate_UpdateSpriteSizeAnim(SithActiveAnimEntry *pAnim) {
 
 
 void sithAnimate_UpdateThingMovePosAnim(SithActiveAnimEntry *pAnimSlot) {
-    SithThing *v0 = F5_PTR(SithThing, pAnimSlot->sub);
-    f32 f6;
-    f32 f4;
-    SithThing *a0;
+    SithThing *thing = F5_PTR(SithThing, pAnimSlot->sub);
+    f32 idx;
+    f32 valF;
+    SithThing *thing2;
 
-    pAnimSlot->pos_x.x = pAnimSlot->dest_pos_vec.x - v0->pos.x;
-    pAnimSlot->pos_x.y = pAnimSlot->dest_pos_vec.y - v0->pos.y;
-    pAnimSlot->pos_x.z = pAnimSlot->dest_pos_vec.z - v0->pos.z;
-    f6 = vec3_normalize(((rdVector3 *)&pAnimSlot->pos_x));
-    if (((f6 < 0.0f) ? (-f6 > 1e-5f) : (f6 > 1e-5f)) && f6 != 0.0f) {
+    pAnimSlot->pos_x.x = pAnimSlot->dest_pos_vec.x - thing->pos.x;
+    pAnimSlot->pos_x.y = pAnimSlot->dest_pos_vec.y - thing->pos.y;
+    pAnimSlot->pos_x.z = pAnimSlot->dest_pos_vec.z - thing->pos.z;
+    idx = vec3_normalize(((rdVector3 *)&pAnimSlot->pos_x));
+    if (((idx < 0.0f) ? (-idx > 1e-5f) : (idx > 1e-5f)) && idx != 0.0f) {
         if (((pAnimSlot->time_left < 0.0f) ? (-pAnimSlot->time_left > 1e-5f) : (pAnimSlot->time_left > 1e-5f)) && pAnimSlot->time_left != 0.0f) {
-            if (sithCollision_MoveThing(F5_PTR(SithThing, pAnimSlot->sub), ((rdVector3 *)&pAnimSlot->pos_x), (f6 / pAnimSlot->time_left) * frame_dt, 0) != 0.0f) {
+            if (sithCollision_MoveThing(F5_PTR(SithThing, pAnimSlot->sub), ((rdVector3 *)&pAnimSlot->pos_x), (idx / pAnimSlot->time_left) * frame_dt, 0) != 0.0f) {
                 f32 v;
                 pAnimSlot->time_left = pAnimSlot->time_left - frame_dt;
                 if (pAnimSlot->time_left < 0.0f) {
@@ -231,21 +231,21 @@ void sithAnimate_UpdateThingMovePosAnim(SithActiveAnimEntry *pAnimSlot) {
             }
         }
     }
-    a0 = F5_PTR(SithThing, pAnimSlot->sub);
-    if (a0->flagsU.flags & SITH_TF_COGLINKED) {
-        sithCog_ThingSendMessageEx(a0, 0, 0xB, 0, 0, 0, 0);
+    thing2 = F5_PTR(SithThing, pAnimSlot->sub);
+    if (thing2->flagsU.flags & SITH_TF_COGLINKED) {
+        sithCog_ThingSendMessageEx(thing2, 0, 0xB, 0, 0, 0, 0);
     }
-    a0 = F5_PTR(SithThing, pAnimSlot->sub);
-    if (a0->type == SITH_THING_PLAYER || a0->type == SITH_THING_ACTOR) {
-        a0->puppet_mode_view.p_thing_sbyte = 0;
+    thing2 = F5_PTR(SithThing, pAnimSlot->sub);
+    if (thing2->type == SITH_THING_PLAYER || thing2->type == SITH_THING_ACTOR) {
+        thing2->puppet_mode_view.p_thing_sbyte = 0;
     }
     if (((u32)pAnimSlot->flags) & 0x10000) {
         anim_task_register(0, tex_inst_rec_ptr_by_entry_get(pAnimSlot->control_ptr_view.h.task_register_u16), 0.0f, 0);
     }
     if (((u32)pAnimSlot->flags) & 0x40000000) {
-        a0 = F5_PTR(SithThing, pAnimSlot->sub);
-        if (a0 != 0 && a0->state_5 == SITH_MT_PHYSICS) {
-            a0->flags3U.flags3 &= ~SITH_PF_NOUPDATE;
+        thing2 = F5_PTR(SithThing, pAnimSlot->sub);
+        if (thing2 != 0 && thing2->state_5 == SITH_MT_PHYSICS) {
+            thing2->flags3U.flags3 &= ~SITH_PF_NOUPDATE;
         }
     }
     sithAnimate_FreeAnim(pAnimSlot);
@@ -378,10 +378,10 @@ void sithAnimate_UpdatePullItemAnim(SithActiveAnimEntry *pAnim)
       }
       if (((u32)pFinishedAnim->flags) & 0x40000000)
       {
-        SithThing *a0 = F5_PTR(SithThing, pFinishedAnim->sub);
-        if ((a0 != 0) && (a0->state_5 == SITH_MT_PHYSICS))
+        SithThing *thing2 = F5_PTR(SithThing, pFinishedAnim->sub);
+        if ((thing2 != 0) && (thing2->state_5 == SITH_MT_PHYSICS))
         {
-          a0->flags3U.flags3 &= ~SITH_PF_NOUPDATE;
+          thing2->flags3U.flags3 &= ~SITH_PF_NOUPDATE;
         }
       }
       sithAnimate_FreeAnim(pFinishedAnim);
@@ -476,10 +476,10 @@ void sithAnimate_UpdatePushItemAnim(SithActiveAnimEntry *pAnimSlot)
       }
       if (((u32)p->flags) & 0x40000000)
       {
-        SithThing *a0 = F5_PTR(SithThing, p->sub);
-        if ((a0 != 0) && (a0->state_5 == SITH_MT_PHYSICS))
+        SithThing *thing2 = F5_PTR(SithThing, p->sub);
+        if ((thing2 != 0) && (thing2->state_5 == SITH_MT_PHYSICS))
         {
-          a0->flags3U.flags3 &= ~SITH_PF_NOUPDATE;
+          thing2->flags3U.flags3 &= ~SITH_PF_NOUPDATE;
         }
       }
       sithAnimate_FreeAnim(p);

@@ -278,8 +278,8 @@ s32 fb_mode_cursor_reserve(u32 *pOutAvailPair, u32 *pOutAvail, s16 fbWidth, s16 
     u32 a_10;
     u32 a_14;
     u32 a_18;
-    u32 t0;
-    u32 t1;
+    u32 count;
+    u32 val;
     ModeCfg *cfg;
 
     sz = (u32)(fbWidth * fbHeight) * 2;
@@ -291,7 +291,7 @@ s32 fb_mode_cursor_reserve(u32 *pOutAvailPair, u32 *pOutAvail, s16 fbWidth, s16 
     end = dslot_dev_base_w;
     fb0_base_w.pool_end = end - sz2;
 
-    t0 = (u32)cfg->xform_count_word << 6;
+    count = (u32)cfg->xform_count_word << 6;
     a_10 = (cfg->arena_bytes + 0xF) & ~0xF;
     a_18 = (cfg->fb_offset + 0xF) & ~0xF;
     a_14 = (cfg->pal_delta + 0xF) & ~0xF;
@@ -306,10 +306,10 @@ s32 fb_mode_cursor_reserve(u32 *pOutAvailPair, u32 *pOutAvail, s16 fbWidth, s16 
         rem = end - 0x100000;
     }
 
-    t1 = fb0_base_w.fb_bases[0] - sz;
-    fb0_base_w.fb_bases[1] = t1;
+    val = fb0_base_w.fb_bases[0] - sz;
+    fb0_base_w.fb_bases[1] = val;
     if (((ModeCfg *)mode_starter_fptr_pp)->fb2_enable != 0) {
-        fb0_base_w.fb_bases[2] = t1 - sz;
+        fb0_base_w.fb_bases[2] = val - sz;
     } else {
         fb0_base_w.fb_bases[2] = 0;
     }
@@ -323,20 +323,20 @@ s32 fb_mode_cursor_reserve(u32 *pOutAvailPair, u32 *pOutAvail, s16 fbWidth, s16 
         }
     }
 
-    if (t0 < cur) {
+    if (count < cur) {
         fb0_base_w.stream_pair_0 = rem;
-        rem += t0;
-        cur -= t0;
+        rem += count;
+        cur -= count;
     } else {
-        avail -= t0;
+        avail -= count;
         fb0_base_w.stream_pair_0 = avail;
     }
-    if (t0 < cur) {
+    if (count < cur) {
         fb0_base_w.stream_pair_1 = rem;
-        rem += t0;
-        cur -= t0;
+        rem += count;
+        cur -= count;
     } else {
-        avail -= t0;
+        avail -= count;
         fb0_base_w.stream_pair_1 = avail;
     }
     if (a_10 < cur) {
@@ -383,7 +383,7 @@ void vi_retrace_boot_gate_release_thread_entry(void) {
     s32 buf0;
     s32 buf1;
     s16 y;
-    u32 t0;
+    u32 val;
     f32 elapsed;
 
     osCreateMesgQueue((s32)&vi_retrace_event_port, (s32)&vi_retrace_event_msgq_buf, 1);
@@ -402,9 +402,9 @@ void vi_retrace_boot_gate_release_thread_entry(void) {
                 mem_fill_byte_fast(buf0 + (w * (h - y - 1) * 2), 0, w * 2);
                 mem_fill_byte_fast(buf1 + (w * (h - y - 1) * 2), 0, w * 2);
                 osInvalDCache();
-                t0 = (u32)osGetTime();
+                val = (u32)osGetTime();
                 do {
-                    elapsed = (f32)(u32)((u32)osGetTime() - t0) / (f32)g_vi_ticks_per_frame;
+                    elapsed = (f32)(u32)((u32)osGetTime() - val) / (f32)g_vi_ticks_per_frame;
                 } while (!((0.45f / (f32)(h >> 1)) <= elapsed));
         }
     }
@@ -433,8 +433,8 @@ void boot_devinit_latches_and_vi_period_seed(void) {
     s32 siIoWord;
     s32 piIoWord;
     u32 val;
-    s32 *v0;
-    s32 *v1;
+    s32 *ptr;
+    s32 *ptr2;
     s32 *v2;
 
     g_boot_os_finalrom_flag = 1;
@@ -442,16 +442,16 @@ void boot_devinit_latches_and_vi_period_seed(void) {
     __osSetFpcCsr(0x01000800);
     while (__osSiRawReadIo(0x1FC007FC, &siIoWord) != 0) {}
     while (__osSiRawWriteIo(0x1FC007FC, siIoWord | 8) != 0) {}
-    v0 = (s32 *)(K0BASE | 128);
-    v0[0] = __osExceptionPreamble[0];
-    v0[1] = __osExceptionPreamble[1];
-    v0[2] = __osExceptionPreamble[2];
-    v0[3] = __osExceptionPreamble[3];
-    v1 = (s32 *)(K0BASE | 0x100);
-    v1[0] = __osExceptionPreamble[0];
-    v1[1] = __osExceptionPreamble[1];
-    v1[2] = __osExceptionPreamble[2];
-    v1[3] = __osExceptionPreamble[3];
+    ptr = (s32 *)(K0BASE | 128);
+    ptr[0] = __osExceptionPreamble[0];
+    ptr[1] = __osExceptionPreamble[1];
+    ptr[2] = __osExceptionPreamble[2];
+    ptr[3] = __osExceptionPreamble[3];
+    ptr2 = (s32 *)(K0BASE | 0x100);
+    ptr2[0] = __osExceptionPreamble[0];
+    ptr2[1] = __osExceptionPreamble[1];
+    ptr2[2] = __osExceptionPreamble[2];
+    ptr2[3] = __osExceptionPreamble[3];
     v2 = (s32 *)(K0BASE | 0x180);
     v2[0] = __osExceptionPreamble[0];
     v2[1] = __osExceptionPreamble[1];

@@ -130,12 +130,12 @@ void particle_slot_spawn(SithThing *src_ctx, Rs3dLoObjCtx *obj_ctx, f32 scale_in
             sub->particle_pool_word = ((Rs3dLoPoolHdr *)((WorldCtx *)world_ptr)->particle_pool)->blood_tex_id;
         }
         {
-            f32 s2;
+            f32 scale;
             RgbTailRecord *rec5;
-            s2 = 8.5f * scale_f;
+            scale = 8.5f * scale_f;
             rec5 = F5_PTR(RgbTailRecord, obj_ctx->rgb_tail_rec8_ptr);
-            sub->scale_y = s2;
-            sub->scale_x = s2;
+            sub->scale_y = scale;
+            sub->scale_x = scale;
             sub->color_r = rec5->r;
         }
         sub->color_g = F5_PTR(RgbTailRecord, obj_ctx->rgb_tail_rec8_ptr)->g;

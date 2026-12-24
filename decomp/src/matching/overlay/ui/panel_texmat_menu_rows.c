@@ -399,8 +399,8 @@ void iq_shop_screen_run(void) {
 
         {
             LayerRec *pts = (F5_PTR_LOAD(&(ctx->pts_layer), LayerRec));
-            const char *s0 = str_table_get(0x68);
-            sprintf(buf, "%s %ld %s", s0, ctx->points, str_table_get(0x69));
+            const char *bytePtr = str_table_get(0x68);
+            sprintf(buf, "%s %ld %s", bytePtr, ctx->points, str_table_get(0x69));
             text_string_layout_build(buf, 0.5f, 1.037f, hud->layout_ctx, (F5_PTR_LOAD(&(ctx->pts_layer), LayerRec)), 1);
             pts->r = (u8)(u32)(alpha * 224.0f);
             pts->g = (u8)(u32)(alpha * 208.0f);
@@ -525,7 +525,7 @@ void iq_shop_items_render(PanelCtxRec *pPanelObj, GfxMatrixListNode *pListPair, 
         PanelSpinTransformNode *node;
         void *mat;
         PanelItemDef *tbl;
-        f32 f20;
+        f32 scale2;
         LayerRec *tobj;
 
         iq_shop_carousel_item_render(pPanelObj, pListPair, i, alphaFloat);
@@ -539,15 +539,15 @@ void iq_shop_items_render(PanelCtxRec *pPanelObj, GfxMatrixListNode *pListPair, 
         v98.z = (f32)(s16)tbl->tex_idx;
         rs3d_forward_then_zero_trio(mat, &v98);
 
-        f20 = tbl->scale * 0.175f;
+        scale2 = tbl->scale * 0.175f;
         if (elem->item_kind_u8 == 7) {
-            f20 *= 0.8f;
+            scale2 *= 0.8f;
         }
         if (elem->item_kind_u8 >= 8) {
-            f20 *= 0.9f;
+            scale2 *= 0.9f;
         }
-        f20 += math_sin(elem->spin_phase * F5_PI_F) * 0.15f;
-        matrix_scale_mul(mat, f20, f20, f20);
+        scale2 += math_sin(elem->spin_phase * F5_PI_F) * 0.15f;
+        matrix_scale_mul(mat, scale2, scale2, scale2);
 
         if (0.0f < elem->spin_phase) {
             f32 v = elem->spin_phase + frame_dt * 1.2f;

@@ -1074,11 +1074,11 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
     }
     for (j = 0; j < cnt; j++)
     {
-      f32 f0 = (i == chan) ? (pCamCtx->ring_scroll_pos[i]) : (0.0f);
+      f32 valF = (i == chan) ? (pCamCtx->ring_scroll_pos[i]) : (0.0f);
       id = F5_PTR(Rs3dLoSlotHandle, pCamCtx->slots[i].handles[j])->instance_create;
       if ((sub68->bits_a[id >> 5] & (1 << (id & 0x1F))) != 0)
       {
-        inv_ring_item_render(pCamCtx, pDrawNode, i, j, f0);
+        inv_ring_item_render(pCamCtx, pDrawNode, i, j, valF);
       }
     }
 
@@ -2062,33 +2062,33 @@ void options_menu_rows_build(HudCtx *ctx, u32 mode_idx) {
 
 Rs3dLoCaptionCtx *options_volume_slider_ctx_create(HudCtx *pCaptionSrcCtx) {
     Rs3dLoCaptionCtx *ctx = (Rs3dLoCaptionCtx *)heap_alloc(0x84, 0);
-    LayerRec *s4;
+    LayerRec *layer;
     LayerRec *s40;
     f32 sx, sy, ox;
     mem_zero_dcache(ctx, 0x84);
     ctx->slider_tex_id = tex_desc_load_register("slider_rectangle", 0, 0);
     sx = ((f32)((s16)canvas_display_mode_cfg_block.w) * 0.9f) / 416.0f;
-    s4 = &ctx->bar_layer;
+    layer = &ctx->bar_layer;
     s40 = &ctx->track_layer;
-    s4->scale_x = sx;
+    layer->scale_x = sx;
     s40->scale_x = sx;
     sy = ((f32)((s16)canvas_display_mode_cfg_block.h) * 1.3f) / 448.0f;
     s40->flags |= 3;
-    F5_PTR_STORE(&(s4->tile_table), void, &ctx->slider_tex_id);
+    F5_PTR_STORE(&(layer->tile_table), void, &ctx->slider_tex_id);
     F5_PTR_STORE(&(s40->tile_table), void, &ctx->slider_tex_id);
-    s4->scale_y = sy;
-    s4->w = 1;
+    layer->scale_y = sy;
+    layer->w = 1;
     s40->w = 1;
     ox = s40->scale_x * -64.0f;
-    s4->h = 1;
+    layer->h = 1;
     s40->h = 1;
-    s4->flags |= 0x283;
+    layer->flags |= 0x283;
     s40->scale_y = sy;
-    s4->pos_x = ox;
+    layer->pos_x = ox;
     s40->pos_x = ox;
-    s4->shadow_dx = 0x1B;
-    s4->shadow_dy = 0x18;
-    s4->alpha = 0x80;
+    layer->shadow_dx = 0x1B;
+    layer->shadow_dy = 0x18;
+    layer->alpha = 0x80;
     *(Rs3dLoRgba *)&ctx->track_layer.r = caption_mixer_const_c_w;
     *(Rs3dLoRgba *)&ctx->bar_layer.r = caption_mixer_const_a_w;
     ctx->off_label_node = (u32)text_object_alloc_init(4, 1, -0xA, 0xA);
@@ -2302,9 +2302,9 @@ void options_volume_slider_render(Rs3dLoCamScaledLinkCtx *pCamCtx, WorldCtx *pCa
         Rs3dLoCamElem *prev;
         Rs3dLoCamElem *e3;
         Rs3dLoCamElem *e2;
-        u8 a2;
-        Rs3dLoCamElem *t2;
-        Rs3dLoCamElem *t3;
+        u8 alpha2;
+        Rs3dLoCamElem *camElem;
+        Rs3dLoCamElem *camElem2;
         f32 y2;
 
         e1->scale = (((((f32)scaleByte / 127.0f) * 0.9f) * (f32)((s16)canvas_display_mode_cfg_block.w)) / 416.0f);
@@ -2321,21 +2321,21 @@ void options_volume_slider_render(Rs3dLoCamScaledLinkCtx *pCamCtx, WorldCtx *pCa
             F5_PTR_STORE(&pCamList->head_base, Rs3dLoCamElem, e1);
         }
         e3 = F5_PTR(Rs3dLoCamElem, hud->elem3);
-        a2 = e1->alpha;
+        alpha2 = e1->alpha;
         e2 = F5_PTR(Rs3dLoCamElem, hud->elem2);
-        e3->alpha = a2;
-        e2->alpha = a2;
+        e3->alpha = alpha2;
+        e2->alpha = alpha2;
         e2->x = ((f32)((s16)canvas_display_mode_cfg_block.w) * -76.0f) / 400.0f;
         e3->x = ((f32)((s16)canvas_display_mode_cfg_block.w) * 82.0f) / 400.0f;
         y2 = elemYFloat + (((f32)((s16)canvas_display_mode_cfg_block.h) * 17.0f) / 448.0f);
         {
             Rs3dLoCamElem *prev2;
-            t2 = F5_PTR(Rs3dLoCamElem, hud->elem2);
+            camElem = F5_PTR(Rs3dLoCamElem, hud->elem2);
             prev2 = F5_PTR(Rs3dLoCamElem, pCamList->head_base);
-            t3 = F5_PTR(Rs3dLoCamElem, hud->elem3);
-            t2->next = (u32)prev2;
-            t3->next = (u32)t2;
-            F5_PTR_STORE(&pCamList->head_base, Rs3dLoCamElem, t3);
+            camElem2 = F5_PTR(Rs3dLoCamElem, hud->elem3);
+            camElem->next = (u32)prev2;
+            camElem2->next = (u32)camElem;
+            F5_PTR_STORE(&pCamList->head_base, Rs3dLoCamElem, camElem2);
         }
         e3->y = y2;
         e2->y = y2;

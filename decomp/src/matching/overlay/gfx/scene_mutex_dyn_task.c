@@ -86,27 +86,27 @@ void sector_tiles_load_new(WpAsyncTaskCtx *pTileLoadCtx) {
 
 
 void sector_tile_window_update(WpCtx *pWpCtx, u16 tileWindowIdxWord) {
-    Rs3dLoSectorTileWindowSub *s0 = F5_PTR(Rs3dLoSectorTileWindowSub, pWpCtx->dyn_task_ctx);
+    Rs3dLoSectorTileWindowSub *sectorTileWindowSub = F5_PTR(Rs3dLoSectorTileWindowSub, pWpCtx->dyn_task_ctx);
     u8 *src;
     s32 i;
 
     if (!(((ModeTableEntry *)mode_desc_tbl_pp)->mode_flags & 8) || g_sith_mempakExpansionEnabled != 0) {
-        u8 *p120 = s0->buf120;
+        u8 *p120 = sectorTileWindowSub->buf120;
         if (tileWindowIdxWord != pWpCtx->sector_idx) {
-            c_memcpy(p120, rom_block_cache_fetch_lru(pWpCtx->rom_cache, tileWindowIdxWord), s0->copy_len);
+            c_memcpy(p120, rom_block_cache_fetch_lru(pWpCtx->rom_cache, tileWindowIdxWord), sectorTileWindowSub->copy_len);
         }
         src = p120;
     } else {
-        src = s0->buf240;
+        src = sectorTileWindowSub->buf240;
     }
     g_sys_bLowMemForceEvict = ((u32)coldtbl_record_bytes_total() <= 0x17BFFU || F5_PTR(Rs3dLoTileWindowWorldCtx, ((WorldCtx *)world_ptr)->atlas_ctx)->bytes_total_u8 != 0 || pWpCtx->free_cnt < 6U);
     g_sys_bLowMemSkipFx = ((u32)coldtbl_record_bytes_total() <= 0x17BFFU || F5_PTR(Rs3dLoTileWindowWorldCtx, ((WorldCtx *)world_ptr)->atlas_ctx)->bytes_total_u8 != 0 || level_change_state_w < 6);
     for (i = 0; i < 0xC0; i++) {
-        s32 idx = s0->scan_idx + i;
+        s32 idx = sectorTileWindowSub->scan_idx + i;
         s32 byte_idx;
         if ((i & 7) == 0) {
             s32 b = idx >> 3;
-            if (s0->bits[b] == 0 || src[b] == 0xFF) {
+            if (sectorTileWindowSub->bits[b] == 0 || src[b] == 0xFF) {
                 i += 7;
                 continue;
             }
@@ -114,20 +114,20 @@ void sector_tile_window_update(WpCtx *pWpCtx, u16 tileWindowIdxWord) {
         byte_idx = idx >> 3;
         {
             s32 bit = idx & 7;
-            if (!((src[byte_idx] >> bit) & 1) && ((s0->bits[byte_idx] >> bit) & 1)) {
-                if ((s32)(s0->id_u16 - s0->tile_stamps[idx]) >= 0x709 || g_sys_bLowMemForceEvict != 0) {
+            if (!((src[byte_idx] >> bit) & 1) && ((sectorTileWindowSub->bits[byte_idx] >> bit) & 1)) {
+                if ((s32)(sectorTileWindowSub->id_u16 - sectorTileWindowSub->tile_stamps[idx]) >= 0x709 || g_sys_bLowMemForceEvict != 0) {
                     tile_slot_release_notify(pWpCtx, idx);
                 }
             }
         }
     }
-    s0->scan_idx += 0xC0;
-    if (s0->scan_idx >= (s32)F5_PTR(WpResCountHdr, pWpCtx->wp08ca0_or_res_count_ptr)->count) {
-        s0->scan_idx = 0;
+    sectorTileWindowSub->scan_idx += 0xC0;
+    if (sectorTileWindowSub->scan_idx >= (s32)F5_PTR(WpResCountHdr, pWpCtx->wp08ca0_or_res_count_ptr)->count) {
+        sectorTileWindowSub->scan_idx = 0;
     }
-    s0->id_u16 += 1;
-    if (s0->id_u16 == 0) {
-        mem_zero_dcache(s0->tile_stamps, F5_PTR(WpResCountHdr, pWpCtx->wp08ca0_or_res_count_ptr)->count * 2);
+    sectorTileWindowSub->id_u16 += 1;
+    if (sectorTileWindowSub->id_u16 == 0) {
+        mem_zero_dcache(sectorTileWindowSub->tile_stamps, F5_PTR(WpResCountHdr, pWpCtx->wp08ca0_or_res_count_ptr)->count * 2);
     }
 }
 /* --- member 2: mesh_stream_worker --- */

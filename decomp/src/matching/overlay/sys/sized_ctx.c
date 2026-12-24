@@ -27,13 +27,13 @@ extern s32 sithWorld_FindKeyEntry(Rs3dLoTileArg *);
 
 u16 *geo_cell_alloc_dispatch(Rs3dLoTileCellAllocCtx *pGeoCtx, s32 cellIdxWord) {
     u8 slot;
-    s32 s3;
+    s32 val;
     u32 allocSizeWords;
     u32 cellSizeWord;
     SithSectorRec *pCell;
     u32 mask;
-    s32 s2;
-    u16 *s0;
+    s32 val2;
+    u16 *halfPtr;
     u32 i;
 
     if ((slot = pGeoCtx->cell_to_slot[cellIdxWord]) != 0xFF) {
@@ -41,7 +41,7 @@ u16 *geo_cell_alloc_dispatch(Rs3dLoTileCellAllocCtx *pGeoCtx, s32 cellIdxWord) {
         return (u16 *)(pGeoCtx->data_base + pGeoCtx->span_start[slot] * 0x10);
     }
 
-    s3 = 0;
+    val = 0;
     pCell = &F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[cellIdxWord];
     mask = 0;
     slot = 0;
@@ -80,45 +80,45 @@ u16 *geo_cell_alloc_dispatch(Rs3dLoTileCellAllocCtx *pGeoCtx, s32 cellIdxWord) {
                 F5_PTR(LruRing, F5_PTR_LOAD(&(pGeoCtx->lru_ring), F5_PTR_CELL(LruRing)))->count -= 1;
             } else {
                 ring_head_update((F5_PTR_LOAD(&(pGeoCtx->lru_ring), F5_PTR_CELL(LruRing))), slot);
-                s3 = 1;
+                val = 1;
                 break;
             }
         } while (1);
     }
 
-    s2 = heap_hdr_span_scan(pGeoCtx->free_tbl, allocSizeWords);
-    if (s2 == -1) {
+    val2 = heap_hdr_span_scan(pGeoCtx->free_tbl, allocSizeWords);
+    if (val2 == -1) {
         goto evict;
     }
 
     pGeoCtx->slot_to_cell[slot] = (u16)cellIdxWord;
     pGeoCtx->cell_to_slot[cellIdxWord] = slot;
-    pGeoCtx->span_start[slot] = (u16)s2;
+    pGeoCtx->span_start[slot] = (u16)val2;
     pGeoCtx->span_words[slot] = (u16)allocSizeWords;
-    if (s3 == 0) {
+    if (val == 0) {
         pGeoCtx->mask[slot >> 5] |= 1U << (slot & 0x1F);
         ring_slot_stamp_set((F5_PTR_LOAD(&(pGeoCtx->lru_ring), F5_PTR_CELL(LruRing))), slot);
     }
 
     {
         u32 rom_off = (pCell->romOffWordsLo | ((pCell->cellSizeOffHi & 0x8000) << 1)) * 2;
-        s0 = (u16 *)(pGeoCtx->data_base + s2 * 0x10);
+        halfPtr = (u16 *)(pGeoCtx->data_base + val2 * 0x10);
         rom_block_read_wait(
             F5_PTR(WpAsyncTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->rom_read_ctx,
             rom_off,
             cellSizeWord * 2,
-            s0
+            halfPtr
         );
     }
 
-    s2 = pCell->idxRelocBase;
+    val2 = pCell->idxRelocBase;
     for (i = 0; i < cellSizeWord; i++) {
-        u16 v = s0[i];
-        s0[i] = ((v & 0x7FFF) + s2) | (v & 0x8000);
+        u16 v = halfPtr[i];
+        halfPtr[i] = ((v & 0x7FFF) + val2) | (v & 0x8000);
     }
 
     geo_cell_span_byte_stamp(pCell, slot);
-    return s0;
+    return halfPtr;
 }
 /* --- member 1: sized_ctx_construct --- */
 

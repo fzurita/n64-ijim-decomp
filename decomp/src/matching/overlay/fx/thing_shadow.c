@@ -327,7 +327,7 @@ void thing_shadow_quad_build(SithThing *pThing, Rs3dLoObjWrap *pShadowWrap, f32 
     F5Vec3fPadded v50;
     F5Vec3fPadded v90;
     F5Vec3fPadded vD0;
-    f32 f12;
+    f32 valF;
     Rs3dLoShadowGroupSub *p1;
     f32 *m;
     f32 dot;
@@ -368,19 +368,19 @@ void thing_shadow_quad_build(SithThing *pThing, Rs3dLoObjWrap *pShadowWrap, f32 
     m[11] = pThing->pos.z - dot;
 
     if (shadowModeByte == 0) {
-        f12 = (pThing->pos.z - sithPhysics_GetThingHeight(pThing) - m[11]) * 10.0f;
-        f12 = (f12 < 0.1f) ? 1.0f : ((f12 > 1.1f) ? 0.0f : (1.0f - (f12 - 0.1f)));
+        valF = (pThing->pos.z - sithPhysics_GetThingHeight(pThing) - m[11]) * 10.0f;
+        valF = (valF < 0.1f) ? 1.0f : ((valF > 1.1f) ? 0.0f : (1.0f - (valF - 0.1f)));
     } else {
-        f32 f0;
-        f12 = (pThing->pos.z - sithPhysics_GetThingHeight(pThing) - m[11]) * 10.0f;
-        f0 = f12 * 0.7f - 0.05f;
-        if (f0 < 0.0f) {
-            f0 = 0.0f;
-        } else if (f0 > 0.9f) {
-            f0 = 0.9f;
+        f32 valF2;
+        valF = (pThing->pos.z - sithPhysics_GetThingHeight(pThing) - m[11]) * 10.0f;
+        valF2 = valF * 0.7f - 0.05f;
+        if (valF2 < 0.0f) {
+            valF2 = 0.0f;
+        } else if (valF2 > 0.9f) {
+            valF2 = 0.9f;
         }
-        f12 = f0;
-        scale *= 1.0f - f12 * 0.3f;
+        valF = valF2;
+        scale *= 1.0f - valF * 0.3f;
     }
 
     v50.x *= scale;
@@ -400,7 +400,7 @@ void thing_shadow_quad_build(SithThing *pThing, Rs3dLoObjWrap *pShadowWrap, f32 
     m[5] = vD0.y;
     m[8] = vD0.z;
 
-    F5_PTR(Rs3dLoShadowGroupSub, pShadowWrap->shadow_group_ptr)->p_thing = (u8)(u32)((f32)pThing->alpha * 0.65f * f12 * (f32)pThing->shadowAlpha * F5_INV_U8_F);
+    F5_PTR(Rs3dLoShadowGroupSub, pShadowWrap->shadow_group_ptr)->p_thing = (u8)(u32)((f32)pThing->alpha * 0.65f * valF * (f32)pThing->shadowAlpha * F5_INV_U8_F);
     if (F5_PTR(Rs3dLoShadowGroupSub, pShadowWrap->shadow_group_ptr)->p_thing != 0) {
         Rs3dLoShadowGroupSub *old = F5_PTR_LOAD(F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dLoShadowGroupSub)), Rs3dLoShadowGroupSub);
         F5_PTR_STORE(F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dLoShadowGroupSub)), Rs3dLoShadowGroupSub, p1);
@@ -519,7 +519,7 @@ void walk_shadow_pair_build(SithThing *pThing, s32 *pRecTableBase, Rs3dLoShadowS
 
 
 s32 shadow_surface_cast(SithThing *pEnt, f32 *pOutNormalArr, f32 *pOutVertPosArr, f32 extraDistFloat) {
-    F5Vec3fPadded sp20_s;
+    F5Vec3fPadded vec;
     s32 ret;
 
     if ((pEnt->inSector.sectorIndex) == 0) {
@@ -540,10 +540,10 @@ s32 shadow_surface_cast(SithThing *pEnt, f32 *pOutNormalArr, f32 *pOutVertPosArr
     } else {
         f32 dist = sithPhysics_GetThingHeight(pEnt) + extraDistFloat;
         Rs3dLoHitRec *rec;
-        sp20_s.x = 0.0f;
-        sp20_s.y = 0.0f;
-        sp20_s.z = -1.0f;
-        sithCollision_SearchForCollisions((pEnt->inSector.sectorIndex), 0, ((F5Vec3f *)&pEnt->pos), ((F5Vec3f *)&sp20_s.x), dist, 0, 0x812);
+        vec.x = 0.0f;
+        vec.y = 0.0f;
+        vec.z = -1.0f;
+        sithCollision_SearchForCollisions((pEnt->inSector.sectorIndex), 0, ((F5Vec3f *)&pEnt->pos), ((F5Vec3f *)&vec.x), dist, 0, 0x812);
         while ((rec = sithCollision_PopStack()) != 0) {
             if (rec->flags_u8 & 2) {
                 u16 *vp2;

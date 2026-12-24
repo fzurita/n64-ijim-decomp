@@ -377,7 +377,7 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
 
 
 void dl_face_packet_emit(Rs3dLoDlFaceEmitCtx *pFaceCtx, u32 **ppDlOutWord, u32 faceFlagsWord, s32 *pFaceCountWord, u8 *pOutFlagType4Byte, u8 *pOutFlagHiByte, s32 vertSlotIdxWord) {
-    s32 *s0 = F5_PTR(s32, pFaceCtx->vtx_slot_table) + (vertSlotIdxWord * 2);
+    s32 *ptr = F5_PTR(s32, pFaceCtx->vtx_slot_table) + (vertSlotIdxWord * 2);
     u32 count = (faceFlagsWord >> 13) & 0x3F;
     s32 idx;
     s32 flag;
@@ -393,9 +393,9 @@ void dl_face_packet_emit(Rs3dLoDlFaceEmitCtx *pFaceCtx, u32 **ppDlOutWord, u32 f
     u16 *p_uv;
     u32 i;
 
-    if (*s0 & 0x100) {
-        idx = sithSurface_getDefaultMaterialIndex(s0);
-        flag = (sithSurface_GetFaceGeoMode(s0) == 0);
+    if (*ptr & 0x100) {
+        idx = sithSurface_getDefaultMaterialIndex(ptr);
+        flag = (sithSurface_GetFaceGeoMode(ptr) == 0);
     } else {
         idx = faceFlagsWord & 0x7FF;
         flag = 0;

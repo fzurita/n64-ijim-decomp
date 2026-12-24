@@ -109,9 +109,9 @@ s32 sithAIInstinct_Listen(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Si
     f32 firstTargetDistFloat;
     f32 secondTargetDistFloat;
     s32 targetFoundFlagWord;
-    SithThing *s4;
-    SithAiListenAlertState *s2;
-    f32 f22;
+    SithThing *thing;
+    SithAiListenAlertState *listenAlertState;
+    f32 valF;
 
     if (!(pLocal->modeU.mode & SITHAI_MODE_SEARCHING)) {
         return 0;
@@ -120,9 +120,9 @@ s32 sithAIInstinct_Listen(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Si
         return 0;
     }
 
-    s4 = F5_PTR(SithThing, pLocal->pOwner);
-    f22 = 0.0f;
-    s2 = ((SithAiListenAlertState *)&pLocal->awareness);
+    thing = F5_PTR(SithThing, pLocal->pOwner);
+    valF = 0.0f;
+    listenAlertState = ((SithAiListenAlertState *)&pLocal->awareness);
 
     switch (eventType) {
     case SITHAI_EVENT_HIT_SECTOR:
@@ -136,14 +136,14 @@ s32 sithAIInstinct_Listen(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Si
             pState->lastAlertTime = 0.1f;
         }
         if (pThing != 0) {
-            SithThing *s0;
+            SithThing *thing3;
             thingVec.m[0] = pThing->pos.x;
             thingVec.m[1] = pThing->pos.y;
             thingVec.m[2] = pThing->pos.z;
-            s0 = sithThing_GetThingParent(pThing);
+            thing3 = sithThing_GetThingParent(pThing);
             if (eventType == 1) {
                 if ((f32)rand_next() * 0.00003051f > pInstinct->rank) {
-                    sithAIMove_AISetLookThing(pLocal, s0);
+                    sithAIMove_AISetLookThing(pLocal, thing3);
                     return 0;
                 }
                 if (pLocal->modeU.mode & (SITHAI_MODE_INSTINCTUSEWPNTS | SITHAI_MODE_HUNTING)) {
@@ -154,18 +154,18 @@ s32 sithAIInstinct_Listen(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Si
                     }
                     break;
                 }
-                sithAIMove_AISetLookThing(pLocal, s0);
-                sithAIMove_AISetMovePos(pLocal, ((rdVector3 *)&s0->pos), 1.7f);
+                sithAIMove_AISetLookThing(pLocal, thing3);
+                sithAIMove_AISetMovePos(pLocal, ((rdVector3 *)&thing3->pos), 1.7f);
                 return 1;
             }
             if (eventType == 4) {
-                if (s0->type == SITH_THING_PLAYER) {
+                if (thing3->type == SITH_THING_PLAYER) {
                     sithAIMove_StopAIMovement(pLocal);
-                    sithAIMove_AISetLookPosEyeLevel(pLocal, ((rdVector3 *)&s0->pos));
+                    sithAIMove_AISetLookPosEyeLevel(pLocal, ((rdVector3 *)&thing3->pos));
                     return 0;
                 }
                 if ((f32)rand_next() * 0.00003051f > pInstinct->rank) {
-                    sithAIMove_AISetLookThing(pLocal, s0);
+                    sithAIMove_AISetLookThing(pLocal, thing3);
                     return 0;
                 }
                 if (pLocal->modeU.mode & (SITHAI_MODE_INSTINCTUSEWPNTS | SITHAI_MODE_HUNTING)) {
@@ -173,10 +173,10 @@ s32 sithAIInstinct_Listen(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Si
                     return 0;
                 }
                 {
-                    SithThing *v0 = F5_PTR(SithThing, pLocal->pOwner);
-                    toDest.m[0] = v0->pos.x - s0->pos.x;
-                    toDest.m[1] = v0->pos.y - s0->pos.y;
-                    toDest.m[2] = v0->pos.z - s0->pos.z;
+                    SithThing *thing2 = F5_PTR(SithThing, pLocal->pOwner);
+                    toDest.m[0] = thing2->pos.x - thing3->pos.x;
+                    toDest.m[1] = thing2->pos.y - thing3->pos.y;
+                    toDest.m[2] = thing2->pos.z - thing3->pos.z;
                     vec3_normalize((rdVector3 *)&toDest);
                     if (toDest.m[0] * pLocal->moveDirection.x + toDest.m[1] * pLocal->moveDirection.y + toDest.m[2] * pLocal->moveDirection.z < 0.0f) {
                         f32 scl = pInstinct->maxStep;
@@ -200,57 +200,57 @@ s32 sithAIInstinct_Listen(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Si
         }
         return 0;
     case SITHAI_EVENT_SOUND:
-        if (s4->flags2U.flags2 & SITH_AF_DEAF) {
+        if (thing->flags2U.flags2 & SITH_AF_DEAF) {
             return 0;
         }
-        if (!(s2->processID & 1)) {
+        if (!(listenAlertState->processID & 1)) {
             return 0;
         }
         if ((f32)rand_next() * 0.00003051f < pInstinct->alignment) {
-            s32 s7 = 0;
-            SithThing *s0 = F5_PTR(sSithLoTargetEnt, s2->s_sith_lo_target_ent_ptr);
-            s32 s6 = 0;
+            s32 val = 0;
+            SithThing *thing3 = F5_PTR(sSithLoTargetEnt, listenAlertState->s_sith_lo_target_ent_ptr);
+            s32 val2 = 0;
             s32 fp = 0;
             targetFoundFlagWord = 0;
-            if (s0 != 0 && (s0->flags2U.flags2 & SITH_AF_INVISIBLE)) {
+            if (thing3 != 0 && (thing3->flags2U.flags2 & SITH_AF_INVISIBLE)) {
                 return 0;
             }
             {
-                rdVector3 *s3 = ((rdVector3 *)&s4->pos);
-                s32 s5 = sithAIUtil_GetDistanceToTargetPos(s4, s3, &s2->alert_pos_x, -1.0f, F5_PTR(SithAIClass, pLocal->ai_class_or_instinct_recs_ptr)->maxStep, 0, &firstProbePosVec, &firstTargetDistFloat);
+                rdVector3 *s3 = ((rdVector3 *)&thing->pos);
+                s32 dist = sithAIUtil_GetDistanceToTargetPos(thing, s3, &listenAlertState->alert_pos_x, -1.0f, F5_PTR(SithAIClass, pLocal->ai_class_or_instinct_recs_ptr)->maxStep, 0, &firstProbePosVec, &firstTargetDistFloat);
                 if (firstTargetDistFloat <= F5_PTR(SithAIClass, pLocal->ai_class_or_instinct_recs_ptr)->sightDistance) {
-                    s32 a0;
-                    if (s0 != 0 && s0->type != SITH_THING_FREE) {
-                        a0 = sithAIUtil_GetDistanceToTargetPos(s4, s3, ((rdVector3 *)&s0->pos), -1.0f, F5_PTR(SithAIClass, pLocal->ai_class_or_instinct_recs_ptr)->maxStep, 0, &secondProbePosVec, &secondTargetDistFloat);
+                    s32 val3;
+                    if (thing3 != 0 && thing3->type != SITH_THING_FREE) {
+                        val3 = sithAIUtil_GetDistanceToTargetPos(thing, s3, ((rdVector3 *)&thing3->pos), -1.0f, F5_PTR(SithAIClass, pLocal->ai_class_or_instinct_recs_ptr)->maxStep, 0, &secondProbePosVec, &secondTargetDistFloat);
                     } else {
-                        a0 = 3;
+                        val3 = 3;
                     }
-                    if (s0 != 0 && s0->type != SITH_THING_FREE && (pLocal->modeU.mode & (SITHAI_MODE_INSTINCTUSEWPNTS | SITHAI_MODE_HUNTING))) {
+                    if (thing3 != 0 && thing3->type != SITH_THING_FREE && (pLocal->modeU.mode & (SITHAI_MODE_INSTINCTUSEWPNTS | SITHAI_MODE_HUNTING))) {
                         targetFoundFlagWord = 1;
-                    } else if (a0 == 0) {
-                        pLocal->alertPos.x = s0->pos.x;
-                        pLocal->alertPos.y = s0->pos.y;
-                        pLocal->alertPos.z = s0->pos.z;
-                        s7 = 1;
-                        s6 = 1;
-                        f22 = s2->listenLevel;
-                    } else if (s5 == 0) {
-                        pLocal->alertPos.x = s2->alert_pos_x.x;
-                        pLocal->alertPos.y = s2->alert_pos_x.y;
-                        pLocal->alertPos.z = s2->alert_pos_x.z;
-                        s7 = 1;
-                        s6 = 1;
-                        f22 = s2->listenLevel;
-                    } else if (s0 != 0) {
+                    } else if (val3 == 0) {
+                        pLocal->alertPos.x = thing3->pos.x;
+                        pLocal->alertPos.y = thing3->pos.y;
+                        pLocal->alertPos.z = thing3->pos.z;
+                        val = 1;
+                        val2 = 1;
+                        valF = listenAlertState->listenLevel;
+                    } else if (dist == 0) {
+                        pLocal->alertPos.x = listenAlertState->alert_pos_x.x;
+                        pLocal->alertPos.y = listenAlertState->alert_pos_x.y;
+                        pLocal->alertPos.z = listenAlertState->alert_pos_x.z;
+                        val = 1;
+                        val2 = 1;
+                        valF = listenAlertState->listenLevel;
+                    } else if (thing3 != 0) {
                         if (!(pLocal->modeU.mode & SITHAI_MODE_HUNTING)) {
-                            f22 = s2->listenLevel;
+                            valF = listenAlertState->listenLevel;
                             fp = 1;
-                            s6 = 1;
+                            val2 = 1;
                         }
                     }
-                    if ((fp | s7) || (s6 | targetFoundFlagWord)) {
-                        if (s0 != 0 && s0->type != SITH_THING_FREE) {
-                            s32 b1 = (*F5_PTR(u16, s0->inSector.pInSector) & 2) != 0;
+                    if ((fp | val) || (val2 | targetFoundFlagWord)) {
+                        if (thing3 != 0 && thing3->type != SITH_THING_FREE) {
+                            s32 b1 = (*F5_PTR(u16, thing3->inSector.pInSector) & 2) != 0;
                             s32 b2 = (*((u16 *)F5_PTR(SithThing, pLocal->pOwner)->inSector.pInSector) & 2) != 0;
                             if (b1 && !b2) {
                                 return 0;
@@ -259,17 +259,17 @@ s32 sithAIInstinct_Listen(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Si
                                 return 0;
                             }
                         }
-                        if (pState->lastAlertTime < f22) {
-                            pState->lastAlertTime = f22;
+                        if (pState->lastAlertTime < valF) {
+                            pState->lastAlertTime = valF;
                         }
                         sithAIUtil_AIPlaySoundMode(pLocal, 0x6E);
                         if (fp != 0) {
                             sithAIMove_StopAIMovement(pLocal);
                         }
-                        if (s7 != 0 && (f32)rand_next() * 0.00003051f <= pInstinct->rank) {
+                        if (val != 0 && (f32)rand_next() * 0.00003051f <= pInstinct->rank) {
                             sithAIMove_AISetMovePos(pLocal, ((rdVector3 *)&pLocal->alertPos), 0.75f);
                         }
-                        if (s6 != 0) {
+                        if (val2 != 0) {
                             sithAIMove_AISetLookPosEyeLevel(pLocal, ((rdVector3 *)&pLocal->alertPos));
                         }
                         if (targetFoundFlagWord != 0) {
@@ -502,18 +502,18 @@ s32 sithAIInstinct_HoverDrift(SithAIControlBlock *pLocal, SithAIClass *pInstinct
 s32 sithAIInstinct_Talk(SithAIControlBlock *pLocal, SithAIClass *pInstinct, SithAIInstinctState *pState, u32 eventType, SithThing *pObjectWord)
 {
   SithThing *a4 = pObjectWord;
-  f32 f20 = pInstinct->rank;
-  f32 f4 = pInstinct->alignment;
-  f32 f6 = -1.0f;
+  f32 valF = pInstinct->rank;
+  f32 valF2 = pInstinct->alignment;
+  f32 valF3 = -1.0f;
   u32 bit1 = 0;
   s32 ret = 0;
   s32 ok = 0;
-  f32 f2 = pInstinct->maxStep;
+  f32 valF4 = pInstinct->maxStep;
   SithThing *inner = F5_PTR(SithThing, pLocal->pOwner);
   u32 mask0;
-  if (f2 != 0.0f)
+  if (valF4 != 0.0f)
   {
-    f6 = pState->aParams[0] + f2;
+    valF3 = pState->aParams[0] + valF4;
   }
   switch (eventType)
   {
@@ -523,12 +523,12 @@ s32 sithAIInstinct_Talk(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sith
       mask0 = 0x100000;
       if (pLocal->modeU.mode & mask0)
       {
-        f20 += f20;
-        f4 *= 0.5f;
+        valF += valF;
+        valF2 *= 0.5f;
       }
-      f4 *= 1000.0f;
-      pState->msecNextUpdate = (u32) (gate_thresh_f + ((f32) ((s32) f4)));
-      if (time_accum_f < f6)
+      valF2 *= 1000.0f;
+      pState->msecNextUpdate = (u32) (gate_thresh_f + ((f32) ((s32) valF2)));
+      if (time_accum_f < valF3)
       {
         return 0;
       }
@@ -547,7 +547,7 @@ s32 sithAIInstinct_Talk(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sith
       }
       {
         f32 scale = 3.051e-05f;
-        if ((((f32) rand_next()) * scale) < f20)
+        if ((((f32) rand_next()) * scale) < valF)
         {
           f32 ratio = inner->health / inner->maxHealth;
           u32 flg = pLocal->modeU.mode;
@@ -622,7 +622,7 @@ s32 sithAIInstinct_Talk(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sith
     {
       return 0;
     }
-      if (time_accum_f < f6)
+      if (time_accum_f < valF3)
     {
       return 0;
     }
@@ -632,7 +632,7 @@ s32 sithAIInstinct_Talk(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sith
     }
       if ((a4->type == SITH_THING_PLAYER) || (a4->type == SITH_THING_ACTOR))
     {
-      if ((((f32) rand_next()) * 3.051e-05f) < f20)
+      if ((((f32) rand_next()) * 3.051e-05f) < valF)
       {
         ok = sithSoundClass_PlayModeRandom(F5_PTR(SithThing, pLocal->pOwner), 0x6F);
       }
@@ -640,7 +640,7 @@ s32 sithAIInstinct_Talk(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sith
       break;
 
     case SITHAI_EVENT_TALK:
-      if (time_accum_f < f6)
+      if (time_accum_f < valF3)
     {
       return 0;
     }
@@ -706,7 +706,7 @@ s32 sithAIInstinct_RandomTurn(SithAIControlBlock *pLocal, SithAIClass *pInstinct
 
 
 s32 sithAIInstinct_Jump(SithAIControlBlock *pLocal, SithAIClass *pInstinct, SithAIInstinctState *pState, u32 eventTypeWord) {
-    SithVec3Padded v1;
+    SithVec3Padded vec;
     SithVec3Padded curjumpPos;
     u8 flag;
     SithThing *sub;
@@ -734,17 +734,17 @@ s32 sithAIInstinct_Jump(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sith
     switch (eventTypeWord) {
     case SITHAI_EVENT_TOUCHED:
     case SITHAI_EVENT_HIT_WALL:
-        v1.x = sub->pos.x + def_plane_nrm_x.x * pInstinct->rank;
-        v1.y = sub->pos.y + def_plane_nrm_x.y * pInstinct->rank;
-        v1.z = sub->pos.z + def_plane_nrm_x.z * pInstinct->rank;
-        res = sithCollision_FindSectorAtThing(res, (s32)((rdVector3 *)&sub->pos), (s32)&v1, 0.0f);
+        vec.x = sub->pos.x + def_plane_nrm_x.x * pInstinct->rank;
+        vec.y = sub->pos.y + def_plane_nrm_x.y * pInstinct->rank;
+        vec.z = sub->pos.z + def_plane_nrm_x.z * pInstinct->rank;
+        res = sithCollision_FindSectorAtThing(res, (s32)((rdVector3 *)&sub->pos), (s32)&vec, 0.0f);
         if (res == 0) {
             return 0;
         }
-        curjumpPos.x = v1.x + pLocal->moveDirection.x * 0.1f;
-        curjumpPos.y = v1.y + pLocal->moveDirection.y * 0.1f;
-        curjumpPos.z = v1.z;
-        res = sithCollision_FindSectorAtThing(res, (s32)&v1, (s32)&curjumpPos, 0.0f);
+        curjumpPos.x = vec.x + pLocal->moveDirection.x * 0.1f;
+        curjumpPos.y = vec.y + pLocal->moveDirection.y * 0.1f;
+        curjumpPos.z = vec.z;
+        res = sithCollision_FindSectorAtThing(res, (s32)&vec, (s32)&curjumpPos, 0.0f);
         if (res == 0) {
             return 0;
         }
@@ -1174,23 +1174,23 @@ s32 sithAIInstinct_Dodge(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sit
   union { SithVec3Padded v; u32 raw[3]; } distToTargetVecU;
   SithVec3Padded heading;
   f32 hitDist;
-  f32 f20;
-  f32 f22;
-  f32 f26;
-  f32 f28;
-  f32 f30;
-  f32 s6;
-  s32 s1;
-  s32 s5;
+  f32 dist;
+  f32 valF;
+  f32 valF2;
+  f32 valF3;
+  f32 valF4;
+  f32 valF5;
+  s32 val;
+  s32 val2;
   s32 flags;
   f32 min_d;
   f32 max_d;
   SithThing *src;
   SithThing *tgt;
-  s6 = 1.5f;
-  f26 = -1.0f;
-  f28 = 0.0f;
-  s5 = 0;
+  valF5 = 1.5f;
+  valF2 = -1.0f;
+  valF3 = 0.0f;
+  val2 = 0;
   if (eventType == 0)
   {
     return 0;
@@ -1209,16 +1209,16 @@ s32 sithAIInstinct_Dodge(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sit
   }
   min_d = pInstinct->alignment + 0.03f;
   max_d = pInstinct->rank + 0.03f;
-  f22 = min_d + ((((f32) rand_next()) * 3.051e-05f) * (max_d - min_d));
-  f30 = pInstinct->fltArg10;
-  f20 = pInstinct->heardDistance;
+  valF = min_d + ((((f32) rand_next()) * 3.051e-05f) * (max_d - min_d));
+  valF4 = pInstinct->fltArg10;
+  dist = pInstinct->heardDistance;
   if (pInstinct->maxStep != 0.0f)
   {
-    s6 = pInstinct->maxStep;
+    valF5 = pInstinct->maxStep;
   }
   if (pInstinct->sightDistance != 0.0f)
   {
-    f26 = pState->aParams[0] + pInstinct->sightDistance;
+    valF2 = pState->aParams[0] + pInstinct->sightDistance;
   }
   if (eventType == 0x1000)
   {
@@ -1237,7 +1237,7 @@ s32 sithAIInstinct_Dodge(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sit
     }
     if (!(src->flags2U.flags2 & SITH_AF_DELAYFIRE))
     {
-      if (time_accum_f < f26)
+      if (time_accum_f < valF2)
       {
         return 0;
       }
@@ -1246,12 +1246,12 @@ s32 sithAIInstinct_Dodge(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sit
         return 0;
       }
     }
-    s5 = 1;
+    val2 = 1;
     if (sithAIUtil_GetDistanceToTarget(F5_PTR(SithThing, pLocal->pOwner), &F5_PTR(SithThing, pLocal->pOwner)->pos, sithThing_GetThingParent(pThing), F5_PTR(SithAIClass, pLocal->ai_class_or_instinct_recs_ptr)->heardDistance, F5_PTR(SithAIClass, pLocal->ai_class_or_instinct_recs_ptr)->maxStep, 0, &distToTargetVecU.v, &hitDist) != 0)
     {
       return 0;
     }
-    if (hitDist < f20)
+    if (hitDist < dist)
     {
       return 0;
     }
@@ -1259,18 +1259,18 @@ s32 sithAIInstinct_Dodge(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sit
     {
       if (sithAIMove_StartSpecialMove(pLocal, 0x101) == 0)
       {
-        s1 = 0x8001;
+        val = 0x8001;
         goto fire;
       }
       goto finish;
     }
-    s1 = 0x8001;
+    val = 0x8001;
     goto fire;
   }
   else
     if (eventType == 1)
   {
-    if (time_accum_f < f26)
+    if (time_accum_f < valF2)
     {
       return 0;
     }
@@ -1294,10 +1294,10 @@ s32 sithAIInstinct_Dodge(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sit
     }
     if ((tgt->controlType == SITH_CT_AI) && (F5_PTR(SithAIControlBlock, tgt->pAIControl) != 0))
     {
-      s1 = 0x9001;
+      val = 0x9001;
       distToTargetVecU.v.x = ((SithThing *)F5_PTR(SithAIControlBlock, tgt->pAIControl)->pTargetThing)->pos.x - tgt->pos.x;
       distToTargetVecU.v.y = ((SithThing *)F5_PTR(SithAIControlBlock, tgt->pAIControl)->pTargetThing)->pos.y - tgt->pos.y;
-      f22 = 1.0f;
+      valF = 1.0f;
       distToTargetVecU.v.z = ((SithThing *)F5_PTR(SithAIControlBlock, tgt->pAIControl)->pTargetThing)->pos.z - tgt->pos.z;
       vec3_normalize(&distToTargetVecU.v);
       pLocal->pFleeFromThing = (u32)tgt;
@@ -1307,12 +1307,12 @@ s32 sithAIInstinct_Dodge(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sit
     {
       return 0;
     }
-    if (hitDist < f20)
+    if (hitDist < dist)
     {
       return 0;
     }
-    f28 = 60.0f;
-    s1 = 0x8002;
+    valF3 = 60.0f;
+    val = 0x8002;
     goto fire;
   }
   else
@@ -1361,7 +1361,7 @@ s32 sithAIInstinct_Dodge(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sit
         return 0;
       }
     }
-    s5 = 1;
+    val2 = 1;
     if (tgt->flags3U.flags3_s & (SITH_PF_VEHICLE_MASK | SITH_PF_NEAR_WATER_SURFACE))
     {
       f32 pr;
@@ -1371,8 +1371,8 @@ s32 sithAIInstinct_Dodge(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sit
         return 0;
       }
       pr = pInstinct->fltArg9;
-      f22 = 0.5f;
-      s1 = 0x8001;
+      valF = 0.5f;
+      val = 0x8001;
       if (pr == 0.0f)
       {
         pr = 0.98f;
@@ -1383,7 +1383,7 @@ s32 sithAIInstinct_Dodge(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sit
       }
       if ((((f32) rand_next()) * 3.051e-05f) < pr)
       {
-        s1 = 0x9001;
+        val = 0x9001;
         pLocal->pFleeFromThing = (u32)tgt;
         goto fire;
       }
@@ -1392,7 +1392,7 @@ s32 sithAIInstinct_Dodge(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sit
     }
     else
     {
-      if (time_accum_f < f26)
+      if (time_accum_f < valF2)
       {
         return 0;
       }
@@ -1401,8 +1401,8 @@ s32 sithAIInstinct_Dodge(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sit
         return 0;
       }
       sithAIUtil_AIPlaySoundMode(pLocal, 0x72);
-      f28 = 45.0f;
-      s1 = 0xC002;
+      valF3 = 45.0f;
+      val = 0xC002;
       pLocal->pFleeFromThing = (u32)tgt;
       goto fire;
     }
@@ -1415,18 +1415,18 @@ s32 sithAIInstinct_Dodge(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sit
   fire:
   pLocal->pFleeFromThing = 0;
 
-  if (sithAIUtil_MakePathPos(pLocal, &F5_PTR(SithThing, pLocal->pOwner)->pos, f30, f22, f28, s1, &distToTargetVecU.v, &lookPosVec) == 0)
+  if (sithAIUtil_MakePathPos(pLocal, &F5_PTR(SithThing, pLocal->pOwner)->pos, valF4, valF, valF3, val, &distToTargetVecU.v, &lookPosVec) == 0)
   {
     return 0;
   }
   sithAIMove_AISetLookPosEyeLevel(pLocal, &lookPosVec);
-  sithAIMove_AISetMoveTargetPos(pLocal, &lookPosVec, s6);
+  sithAIMove_AISetMoveTargetPos(pLocal, &lookPosVec, valF5);
   finish:
   pLocal->modeU.mode_s |= SITHAI_MODE_DODGING;
 
   sithAIUtil_AIClearMode(pLocal, 0x04000000);
   pState->aParams[0] = time_accum_f;
-  return s5;
+  return val2;
   clear_flag10:
   pLocal->modeU.mode_s = flags & (~0x10);
 
@@ -1564,7 +1564,7 @@ s32 sithAIInstinct_RandomMove(SithAIControlBlock *pLocal, SithAIClass *pInstinct
     f32 min_v;
     f32 max_v;
     f32 val;
-    f32 f20;
+    f32 valF;
     s32 mask;
 
     if (!(pLocal->modeU.mode & SITHAI_MODE_ATTACKING)) {
@@ -1629,21 +1629,21 @@ s32 sithAIInstinct_RandomMove(SithAIControlBlock *pLocal, SithAIClass *pInstinct
     min_v = pInstinct->sightDistance;
     max_v = pInstinct->heardDistance;
     val = min_v + ((f32)rand_next() * 0.00003051f) * (max_v - min_v);
-    f20 = pInstinct->fov;
+    valF = pInstinct->fov;
     dir_vec.x = -pLocal->toTarget.x;
     dir_vec.y = -pLocal->toTarget.y;
     dir_vec.z = -pLocal->toTarget.z;
     mask = pInstinct->intArg9 ? 0x808006 : 0x808002;
-    if (f20 < 0.0f) {
+    if (valF < 0.0f) {
         mask |= 0x4000;
     }
 
-    if (sithAIUtil_MakePathPos(pLocal, &F5_PTR(SithThing, pLocal->pOwner)->pos.x, min_d, dist, f20, mask, &dir_vec, &out_vec) != 0) {
-        SithThing *t2 = F5_PTR(SithThing, pLocal->pTargetThing);
-        if (t2 != NULL) {
-            pState->aParams[0] = t2->pos.x;
-            pState->aParams[1] = t2->pos.y;
-            pState->aParams[2] = t2->pos.z;
+    if (sithAIUtil_MakePathPos(pLocal, &F5_PTR(SithThing, pLocal->pOwner)->pos.x, min_d, dist, valF, mask, &dir_vec, &out_vec) != 0) {
+        SithThing *thing = F5_PTR(SithThing, pLocal->pTargetThing);
+        if (thing != NULL) {
+            pState->aParams[0] = thing->pos.x;
+            pState->aParams[1] = thing->pos.y;
+            pState->aParams[2] = thing->pos.z;
             pState->aParams[3] = 1.0f;
         } else {
             pState->aParams[3] = 0.0f;
@@ -1800,15 +1800,15 @@ s32 sithAIInstinct_HumanCombatMove(SithAIControlBlock *pLocal, SithAIClass *pIns
         f32 min_d = pInstinct->maxStep + 0.03f;
         f32 max_d = pInstinct->sightDistance + 0.03f;
         s32 mask;
-        f32 f20;
-        f32 f26;
+        f32 dist;
+        f32 valF;
         s32 sel;
         f32 f10_arg;
         s32 cmd;
         probeDist = min_d + ((((f32) rand_next()) * 3.051e-05f) * (max_d - min_d));
         mask = (s32) pState->aParams[2];
-        f20 = pInstinct->heardDistance;
-        f26 = pInstinct->fov;
+        dist = pInstinct->heardDistance;
+        valF = pInstinct->fov;
         if (mask != 0)
         {
           if (mask & 1)
@@ -1854,7 +1854,7 @@ s32 sithAIInstinct_HumanCombatMove(SithAIControlBlock *pLocal, SithAIClass *pIns
 
         workingDirVec.y = pLocal->toTarget.y;
         workingDirVec.z = pLocal->toTarget.z;
-        f20 = f26;
+        dist = valF;
         f10_arg = 0.0f;
         cmd = 0x8001;
         goto do_probe;
@@ -1879,7 +1879,7 @@ s32 sithAIInstinct_HumanCombatMove(SithAIControlBlock *pLocal, SithAIClass *pIns
 
         if (pInstinct->attackDelayMsec != 0)
         {
-          f20 += (((f32) rand_next()) * 3.051e-05f) * (f26 - f20);
+          dist += (((f32) rand_next()) * 3.051e-05f) * (valF - dist);
           f10_arg = 30.0f;
           cmd = 0xC002;
           workingDirVec.x = pLocal->toTarget.x;
@@ -1907,7 +1907,7 @@ s32 sithAIInstinct_HumanCombatMove(SithAIControlBlock *pLocal, SithAIClass *pIns
             workingDirVec.z = sub->pos.z + workingDirVec.z;
             sithAIMove_AISetLookPosEyeLevel(pLocal, (rdVector3 *) (&workingDirVec));
           }
-          sithAIMove_AISetMoveTargetPos(pLocal, &lookPosVec, f20);
+          sithAIMove_AISetMoveTargetPos(pLocal, &lookPosVec, dist);
           return 0;
         }
 
@@ -2000,21 +2000,21 @@ s32 sithAIInstinct_Roam(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sith
     SithVec3Padded targetPosVec;
     SithVec3Padded headingVec;
     SithVec3Padded movePos;
-    f32 f26 = 0.75f;
-    s32 s4 = 0;
-    f32 f20;
-    f32 f22;
-    f32 f24;
+    f32 valF = 0.75f;
+    s32 val = 0;
+    f32 valF2;
+    f32 valF3;
+    f32 valF4;
     f32 d;
-    f32 f0;
+    f32 dist;
     void *dst;
-    u32 f8 = pLocal->modeU.mode;
+    u32 flags2 = pLocal->modeU.mode;
 
-    if (f8 & 0xA12) {
+    if (flags2 & 0xA12) {
         return 0;
     }
     if (eventType == 0x100) {
-        if (pThing != 0 && (f8 & 4) && !(pThing & 4)) {
+        if (pThing != 0 && (flags2 & 4) && !(pThing & 4)) {
             pState->msecNextUpdate = (u32)(gate_thresh_f + (f32)pInstinct->nextUpdateDelayMsec);
             return 0;
         }
@@ -2023,15 +2023,15 @@ s32 sithAIInstinct_Roam(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sith
         return 0;
     }
 
-    f20 = pInstinct->rank;
-    f22 = (f32)F5_PTR(SithThing, pLocal->pOwner)->movesizeU.movesize * F5_INV_FX12_F + 0.03f;
+    valF2 = pInstinct->rank;
+    valF3 = (f32)F5_PTR(SithThing, pLocal->pOwner)->movesizeU.movesize * F5_INV_FX12_F + 0.03f;
     d = (f32)rand_next() * 3.05100002151e-05f;
-    f24 = f22 + d * ((f20 < 0.0f ? -f20 : f20) - f22);
-    f0 = pInstinct->sightDistance;
-    if (f0 != 0.0f) {
-        f26 = f0;
+    valF4 = valF3 + d * ((valF2 < 0.0f ? -valF2 : valF2) - valF3);
+    dist = pInstinct->sightDistance;
+    if (dist != 0.0f) {
+        valF = dist;
     }
-    if (f20 > 0.0f) {
+    if (valF2 > 0.0f) {
         targetPosVec.x = pLocal->homePos.x;
         targetPosVec.y = pLocal->homePos.y;
         targetPosVec.z = pLocal->homePos.z;
@@ -2042,7 +2042,7 @@ s32 sithAIInstinct_Roam(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sith
         targetPosVec.z = p->pos.z;
     }
     if (pInstinct->maxStep != 0.0f) {
-        s4 = 1;
+        val = 1;
     }
 
     switch (eventType) {
@@ -2057,9 +2057,9 @@ s32 sithAIInstinct_Roam(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sith
             headingVec.x = -headingVec.x;
             headingVec.y = -headingVec.y;
             headingVec.z = -headingVec.z;
-            if (sithAIUtil_MakePathPos(pLocal, ((SithVec3Padded *)&F5_PTR(SithThing, pLocal->pOwner)->pos), f22, f24, 45.0f, flags, &headingVec, &movePos) != 0) {
+            if (sithAIUtil_MakePathPos(pLocal, ((SithVec3Padded *)&F5_PTR(SithThing, pLocal->pOwner)->pos), valF3, valF4, 45.0f, flags, &headingVec, &movePos) != 0) {
                 sithAIMove_StopAIMovement(pLocal);
-                if (sithAIMove_AISetMovePos(pLocal, &movePos, f26) != 0) {
+                if (sithAIMove_AISetMovePos(pLocal, &movePos, valF) != 0) {
                     sithAIMove_AISetLookPosEyeLevel(pLocal, &movePos);
                     goto ret1;
                 }
@@ -2072,29 +2072,29 @@ s32 sithAIInstinct_Roam(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Sith
             }
         case SITHAI_EVENT_NONE:
             pState->msecNextUpdate = (u32)(gate_thresh_f + (f32)pInstinct->nextUpdateDelayMsec);
-            if ((pLocal->modeU.mode & SITHAI_MODE_INSTINCTUSEWPNTS) && sithAIUtil_AIMoveToNextWpnt(pLocal, f26, 0.0f, 1) != 0) {
+            if ((pLocal->modeU.mode & SITHAI_MODE_INSTINCTUSEWPNTS) && sithAIUtil_AIMoveToNextWpnt(pLocal, valF, 0.0f, 1) != 0) {
                 return 0;
             }
-            if (f20 > 0.0f) {
+            if (valF2 > 0.0f) {
                 SithThing *p = F5_PTR(SithThing, pLocal->pOwner);
                 f32 dx = p->pos.x - pLocal->homePos.x;
                 f32 dy = p->pos.y - pLocal->homePos.y;
                 f32 dz = p->pos.z - pLocal->homePos.z;
-                if (f20 < sqrtf(dx * dx + dy * dy + dz * dz)) {
+                if (valF2 < sqrtf(dx * dx + dy * dy + dz * dz)) {
                     sithAIMove_AISetLookPosEyeLevel(pLocal, ((SithVec3Padded *)&pLocal->homePos));
-                    sithAIMove_AISetMovePos(pLocal, ((SithVec3Padded *)&pLocal->homePos), f26);
+                    sithAIMove_AISetMovePos(pLocal, ((SithVec3Padded *)&pLocal->homePos), valF);
                     return 0;
                 }
             }
         try_pred:
-            if (sithAIUtil_MakeRoamPos(pLocal, &targetPosVec, f22, f24, s4, 2, &movePos) != 0) {
-                if (sithAIMove_AISetMovePos(pLocal, &movePos, f26) != 0) {
+            if (sithAIUtil_MakeRoamPos(pLocal, &targetPosVec, valF3, valF4, val, 2, &movePos) != 0) {
+                if (sithAIMove_AISetMovePos(pLocal, &movePos, valF) != 0) {
                     sithAIMove_AISetLookPosEyeLevel(pLocal, &movePos);
                     goto ret1;
                 }
             }
             dst = ((SithVec3Padded *)&pLocal->homePos);
-            if (sithAIMove_AISetMovePos(pLocal, dst, f26) == 0) {
+            if (sithAIMove_AISetMovePos(pLocal, dst, valF) == 0) {
                 return 0;
             }
             dst = ((SithVec3Padded *)&pLocal->homePos);
@@ -2643,7 +2643,7 @@ s32 sithAIInstinct_WallCrawl(SithAIControlBlock *pLocal, s32 pInstinct, SithAIIn
 
 after_switch:
     if (((pLocal->submodeU.submode & 4) == 0) & (pSurfaceWord != 0)) {
-        f32 v1[16];
+        f32 valF[16];
         f32 v2[16];
         u32 idx;
         SithWpNorm *tris;
@@ -2653,16 +2653,16 @@ after_switch:
         v2[2] = sub->orient.uvec.y;
         idx = pSurfaceWord->z & 0x3FFF;
         tris = F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals);
-        v1[0] = (f32)tris[idx].x * 6.1035156e-05f;
-        v1[1] = (f32)tris[idx].y * 6.1035156e-05f;
-        v1[2] = (f32)tris[idx].z * 6.1035156e-05f;
-        if (v2[0] * v1[0] + v2[1] * v1[1] + v2[2] * v1[2] >= 0.0f) {
+        valF[0] = (f32)tris[idx].x * 6.1035156e-05f;
+        valF[1] = (f32)tris[idx].y * 6.1035156e-05f;
+        valF[2] = (f32)tris[idx].z * 6.1035156e-05f;
+        if (v2[0] * valF[0] + v2[1] * valF[1] + v2[2] * valF[2] >= 0.0f) {
             return 1;
         }
         pLocal->submodeU.submode |= 4;
-        pLocal->savedMovePos.x = v1[0];
-        pLocal->savedMovePos.y = v1[1];
-        pLocal->savedMovePos.z = v1[2];
+        pLocal->savedMovePos.x = valF[0];
+        pLocal->savedMovePos.y = valF[1];
+        pLocal->savedMovePos.z = valF[2];
         if (sithAIMove_StartSpecialMove((s32)pLocal, 0x40) == 0) {
             sithThing_AttachThingToSurface((s32)sub, (s32)pSurfaceWord, 1);
         }
@@ -2674,7 +2674,7 @@ after_switch:
 
 s32 sithAIInstinct_SnakeMungeTestCheck(SithThing *pLocal, rdVector3 *pDirVec, f32 moveDistFloat, f32 *pOutPosArr) {
     SithThing *p = pLocal->flagsU.flags;
-    f32 f22 = 0.0f;
+    f32 valF = 0.0f;
     SithVec3Padded v28;
     SithVec3Padded v68;
     SithVec3Padded vA8;
@@ -2683,7 +2683,7 @@ s32 sithAIInstinct_SnakeMungeTestCheck(SithThing *pLocal, rdVector3 *pDirVec, f3
 
     active_chain_node_record_table_build(p);
     if (((sSithAiPushState *)p->pUserBlock)->mode_code_u8 != 0) {
-        f22 = ((sSithAiPushState *)p->pUserBlock)->pushDist;
+        valF = ((sSithAiPushState *)p->pUserBlock)->pushDist;
     }
 
     {
@@ -2700,8 +2700,8 @@ s32 sithAIInstinct_SnakeMungeTestCheck(SithThing *pLocal, rdVector3 *pDirVec, f3
     vE8.x = p->pos.x;
     vE8.y = p->pos.y;
     vE8.z = p->pos.z;
-    vE8.z += (g_sithAIInstinct_snakePathStepHeight - sithPhysics_GetThingHeight(p)) + 0.002f - f22;
-    v28.z += (g_sithAIInstinct_snakePathStepHeight - sithPhysics_GetThingHeight(p)) + 0.002f - f22;
+    vE8.z += (g_sithAIInstinct_snakePathStepHeight - sithPhysics_GetThingHeight(p)) + 0.002f - valF;
+    v28.z += (g_sithAIInstinct_snakePathStepHeight - sithPhysics_GetThingHeight(p)) + 0.002f - valF;
     v68.x = vE8.x;
     v68.y = vE8.y;
     v68.z = vE8.z;

@@ -71,7 +71,7 @@ void sithPathMove_FollowNextPath(SithThing *pActor) {
 void sithPathMove_RotateToPYR(SithThing *pThing, rdVector3 *goalPYR, f32 rotateTime) {
     f32 diff[16];
     f32 euler[16];
-    SithPathPyrState *s0 = ((SithPathPyrState *)&pThing->flags3U.flags3);
+    SithPathPyrState *pathPyrState = ((SithPathPyrState *)&pThing->flags3U.flags3);
 
     rot_matrix_to_euler_extract(((u8 *)&pThing->orient), euler);
     diff[0] = goalPYR->x - euler[0];
@@ -90,21 +90,21 @@ void sithPathMove_RotateToPYR(SithThing *pThing, rdVector3 *goalPYR, f32 rotateT
         diff[2] = 0.0f;
     }
     if (diff[0] != 0.0f || diff[1] != 0.0f || diff[2] != 0.0f) {
-        s0->rotRate = 1.0f / rotateTime;
-        c_memcpy(s0->c_memcpy_u8, ((u8 *)&pThing->orient), 0x30);
-        s0->rot_off_x = s0->rot_off_y = s0->rot_off_z = 0.0f;
-        s0->rot_delta_x = diff[0];
-        s0->rotDeltaY = diff[1];
-        s0->rotDeltaZ = diff[2];
+        pathPyrState->rotRate = 1.0f / rotateTime;
+        c_memcpy(pathPyrState->c_memcpy_u8, ((u8 *)&pThing->orient), 0x30);
+        pathPyrState->rot_off_x = pathPyrState->rot_off_y = pathPyrState->rot_off_z = 0.0f;
+        pathPyrState->rot_delta_x = diff[0];
+        pathPyrState->rotDeltaY = diff[1];
+        pathPyrState->rotDeltaZ = diff[2];
         {
             s32 sx = (s32)(goalPYR->x * 256.0f);
             s32 sy = (s32)(goalPYR->y * 256.0f);
             s32 sz = (s32)(goalPYR->z * 256.0f);
-            s0->motionFlags = (s0->motionFlags | 2) & 0xEF;
-            s0->rotProgress = 0.0f;
-            s0->goal_pitch_q8 = sx;
-            s0->goalYawQ8 = sy;
-            s0->goalRollQ8 = sz;
+            pathPyrState->motionFlags = (pathPyrState->motionFlags | 2) & 0xEF;
+            pathPyrState->rotProgress = 0.0f;
+            pathPyrState->goal_pitch_q8 = sx;
+            pathPyrState->goalYawQ8 = sy;
+            pathPyrState->goalRollQ8 = sz;
         }
     }
 }
@@ -227,24 +227,24 @@ void sithPathMove_UpdateMove(SithThing *pThing) {
 
 
 void sithPathMove_SkipToFrame(SithThing *pThing, s32 frame, f32 velocity) {
-    SithPathVelState *s0 = ((SithPathVelState *)&pThing->flags3U.flags3);
+    SithPathVelState *pathVelState = ((SithPathVelState *)&pThing->flags3U.flags3);
     u8 flags;
 
-    s0->cur_frame = (s8)frame;
-    s0->to_pos_s8 = (s8)frame;
-    s0->move_vel = velocity;
-    flags = s0->move_flags & 0xFB;
-    s0->move_flags = flags;
+    pathVelState->cur_frame = (s8)frame;
+    pathVelState->to_pos_s8 = (s8)frame;
+    pathVelState->move_vel = velocity;
+    flags = pathVelState->move_flags & 0xFB;
+    pathVelState->move_flags = flags;
     if (sithCog_cutsceneSkipCountdown != -1 || (F5_PHYS0_PTR(ActorInputModeLatch, g_sithCog_pUiControlCog)->cutscene_skip_latch != 0 && F5_PHYS0_PTR(ActorInputModeLatch, g_sithCog_pUiControlCog)->mode_code_u8 == 0x1D)) {
-        s0->move_flags = flags | 0x40;
+        pathVelState->move_flags = flags | 0x40;
     } else {
-        s0->move_flags &= 0xBF;
+        pathVelState->move_flags &= 0xBF;
     }
-    if (!(s0->move_flags & 0x40)) {
+    if (!(pathVelState->move_flags & 0x40)) {
         sithSoundClass_PlayModeFirst(pThing, 3);
         sithSoundClass_PlayModeFirst(pThing, 5);
     }
-    sithPathMove_MoveToPos(pThing, s0->to_pos_s32 + s0->to_pos_s8 * 0x18);
+    sithPathMove_MoveToPos(pThing, pathVelState->to_pos_s32 + pathVelState->to_pos_s8 * 0x18);
 }
 /* --- member 5: sithPathMove_MoveToFrame --- */
 /* match_v100: prof=gcc295_fpfix_o2_r4k_asn64 */
@@ -328,7 +328,7 @@ f32 sithPathMove_MoveToPos(void *thingPtrWord, void *targetPosFramePtr) {
 void sithPathMove_Update(s32 pThing) {
     void *pPathMoveState;
 
-    pPathMoveState = F5_PTR(void, pThing + 0x184);
+    pPathMoveState = &F5_PTR(SithThing, pThing)->flags3U;
     if (((struct sSithPathMoveToFrameState *)pPathMoveState)->path_move_state & 2) {
         sithPathMove_UpdateRotate(F5_PTR(SithThing, pThing));
     }
@@ -344,7 +344,7 @@ void sithPathMove_Update(s32 pThing) {
 void sithPathMove_SendMessageBlocked(u32 *flags_rec)
 
 {
-  if ((*flags_rec & 0x400) != 0) {
+  if ((*flags_rec & SITH_TF_COGLINKED) != 0) {
     sithCog_ThingSendMessageEx(flags_rec,0,5,0,0,0,0);
   }
   return;
@@ -356,7 +356,7 @@ void sithPathMove_UpdatePath(s32 pThing)
 {
   u8 pathModeByteScratch;
   void *pPathMoveState;
-  pPathMoveState = F5_PTR(void, pThing + 0x184);
+  pPathMoveState = &F5_PTR(SithThing, pThing)->flags3U;
   ;
   if (((struct sSithPathVelState *)pPathMoveState)->move_flags & 4)
   {
@@ -397,7 +397,7 @@ s32 sithPathMove_PathMovePause(s32 pThing) {
     u8 pathModeByte;
     void *pPathMoveState;
 
-    pPathMoveState = F5_PTR(void, pThing + 0x184);
+    pPathMoveState = &F5_PTR(SithThing, pThing)->flags3U;
     pathModeByte = ((struct sSithPathMoveToFrameState *)pPathMoveState)->path_move_state;
     if (!(pathModeByte & 3)) {
         return 0;
@@ -414,7 +414,7 @@ s32 sithPathMove_PathMoveResume(s32 pThing) {
     u8 pathModeByte;
     void *pPathMoveState;
 
-    pPathMoveState = F5_PTR(void, pThing + 0x184);
+    pPathMoveState = &F5_PTR(SithThing, pThing)->flags3U;
     pathModeByte = ((struct sSithPathMoveToFrameState *)pPathMoveState)->path_move_state;
     if (!(pathModeByte & 0x80)) {
         return 0;
@@ -430,21 +430,21 @@ s32 sithPathMove_PathMoveResume(s32 pThing) {
 
 void sithPathMove_Create(SithPathFrameHolder *dstPathThingPtr, SithPathFrameHolder *srcPathThingPtr, void *xformCtxPtr) {
     f32 xformOffsetVec[16];
-    SithPathFrameTable *s0 = &srcPathThingPtr->entry4870_ptr;
-    SithPathFrameTable *s3 = &dstPathThingPtr->entry4870_ptr;
+    SithPathFrameTable *pathTbl = &srcPathThingPtr->entry4870_ptr;
+    SithPathFrameTable *pathTbl2 = &dstPathThingPtr->entry4870_ptr;
     SithPathFrameEntry *p;
     u32 i;
 
-    p = (SithPathFrameEntry *)heap_alloc(s0->numFrames * 0x18, 0);
-    s3->ptr = (u32)p;
-    c_memcpy(p, F5_PTR(SithPathFrameEntry, srcPathThingPtr->entry4870_ptr.ptr), s0->numFrames * 0x18);
-    s3->numFrames = s3->sizeFrames = s0->numFrames;
-    for (i = 0; i < (u32)s3->numFrames; i++) {
-        SithPathFrameEntry *e = &F5_PTR(SithPathFrameEntry, s3->ptr)[i];
+    p = (SithPathFrameEntry *)heap_alloc(pathTbl->numFrames * 0x18, 0);
+    pathTbl2->ptr = (u32)p;
+    c_memcpy(p, F5_PTR(SithPathFrameEntry, srcPathThingPtr->entry4870_ptr.ptr), pathTbl->numFrames * 0x18);
+    pathTbl2->numFrames = pathTbl2->sizeFrames = pathTbl->numFrames;
+    for (i = 0; i < (u32)pathTbl2->numFrames; i++) {
+        SithPathFrameEntry *e = &F5_PTR(SithPathFrameEntry, pathTbl2->ptr)[i];
         xform_euler_wrap_trio(xformOffsetVec, xformCtxPtr, e->pyr);
         e->x += xformOffsetVec[0];
         e->y += xformOffsetVec[1];
         e->z += xformOffsetVec[2];
     }
-    s3->curFrame = 1;
+    pathTbl2->curFrame = 1;
 }

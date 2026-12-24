@@ -66,10 +66,10 @@ extern s32 sithCollision_ThingCollisionHandler(void *, void *, s32, u8);
 extern s32 sithCollision_HandleThingHitSurface(s32, s32 *, s32);
 
 void sithActor_Update(SithThing *pThing, u32 msecDeltaTime) {
-    SithAiActorUpdateRec *s2 = ((SithAiActorUpdateRec *)&pThing->flags2U.flags2);
-    SithThing *s4 = ((SithThing *)&pThing->flags3U.flags3);
+    SithAiActorUpdateRec *actorUpdateRec = ((SithAiActorUpdateRec *)&pThing->flags2U.flags2);
+    SithThing *thing = ((SithThing *)&pThing->flags3U.flags3);
     u8 *aux88 = &pThing->aux88U.aux88b;
-    SithThing *s0;
+    SithThing *thing2;
 
     if (aux88[0x0B] != 0) {
         f32 v = (f32)aux88[0x0B] - frame_dt * 800.0f;
@@ -79,12 +79,12 @@ void sithActor_Update(SithThing *pThing, u32 msecDeltaTime) {
         aux88[0x0B] = (u8)(u32)v;
     }
 
-    s0 = F5_PTR(SithAiActorSectorState, s2->pJointCtx);
-    if (s0 != 0) {
+    thing2 = F5_PTR(SithAiActorSectorState, actorUpdateRec->pJointCtx);
+    if (thing2 != 0) {
         f32 x;
         f32 y;
         f32 z;
-        get_node_world_matrix_via_link_chain_to_dst(s0, s2->to_dst_u8, ((u8 *)&pThing->orient));
+        get_node_world_matrix_via_link_chain_to_dst(thing2, actorUpdateRec->to_dst_u8, ((u8 *)&pThing->orient));
         x = pThing->orient.dvec.x;
         y = pThing->orient.dvec.y;
         z = pThing->orient.dvec.z;
@@ -97,35 +97,35 @@ void sithActor_Update(SithThing *pThing, u32 msecDeltaTime) {
         pThing->pos.x = x;
         pThing->pos.y = y;
         pThing->pos.z = z;
-        sithThing_SetSector(pThing, (F5_PTR_LOAD(&s0->inSector.pInSector, SithSectorRec)), 1);
+        sithThing_SetSector(pThing, (F5_PTR_LOAD(&thing2->inSector.pInSector, SithSectorRec)), 1);
     }
 
-    if (s2->voice_channel != -1) {
+    if (actorUpdateRec->voice_channel != -1) {
         sithVoice_UpdateLipSync(pThing);
     }
-    if ((s2->flags_u32 & 0x40) || (pThing->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING))) {
+    if ((actorUpdateRec->flags_u32 & 0x40) || (pThing->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING))) {
         return;
     }
 
-    if (!(s4->flagsU.flags & SITH_TF_SEEN) && ((F5_PTR_LOAD(&pThing->inSector.pInSector, SithSectorRec))->flags & 2)) {
-        s2->endurance += (f32)msecDeltaTime;
-        if (s2->endurance >= 60000.0f) {
+    if (!(thing->flagsU.flags & SITH_TF_SEEN) && ((F5_PTR_LOAD(&pThing->inSector.pInSector, SithSectorRec))->flags & 2)) {
+        actorUpdateRec->endurance += (f32)msecDeltaTime;
+        if (actorUpdateRec->endurance >= 60000.0f) {
             sithThing_DamageThing(pThing, pThing, frame_dt * 100.0f, 0x40);
-            s2->endurance = 60000.0f;
+            actorUpdateRec->endurance = 60000.0f;
         }
         return;
     }
 
-    if (s2->endurance > 0.0f) {
-        if (!(s4->flagsU.flags & SITH_TF_SUBMERGED)) {
-            if (s2->endurance > 15000.0f) {
+    if (actorUpdateRec->endurance > 0.0f) {
+        if (!(thing->flagsU.flags & SITH_TF_SUBMERGED)) {
+            if (actorUpdateRec->endurance > 15000.0f) {
                 if (((sithTime_curFrame + pThing->idx) & 7) == 0) {
                     sithSoundClass_PlayModeRandom(pThing, 0x69);
                 }
             }
-            s2->endurance -= (f32)(msecDeltaTime * 6);
-            if (s2->endurance < 0.0f || s2->endurance > 60000.0f) {
-                s2->endurance = 0.0f;
+            actorUpdateRec->endurance -= (f32)(msecDeltaTime * 6);
+            if (actorUpdateRec->endurance < 0.0f || actorUpdateRec->endurance > 60000.0f) {
+                actorUpdateRec->endurance = 0.0f;
             }
         } else {
             if ((u32)(pThing->moveStatusU.moveStatus - 0x46) >= 4U) {
@@ -447,13 +447,13 @@ void sithActor_KillActor(void *pThing, s32 pSrcThing, s32 damageTypeWord) {
             if (subFlags184Word & 0x02000000) {
                 if ((((SithActorCombatState *)pActorSub104)->pos.x) >= 100000.0f) {
                     sithPuppet_PlayForceMoveMode(pThing, 0x15, &sithVehicleControls_PuppetCallback, 0);
-                    ((SithThing *)((s8 *)pActorSub104 - 0x104))->puppet_mode_view.mode_code_u8_field_155 = 1;
+                    SITH_THING_FROM_ACTOR_SUB(pActorSub104)->puppet_mode_view.mode_code_u8_field_155 = 1;
                 } else {
                     sithPuppet_PlayForceMoveMode(pThing, 0x14, NULL, 0);
                 }
             } else if (subFlags184Word & 0x04000000) {
                 sithPuppet_PlayForceMoveMode(pThing, 0x14, &sithVehicleControls_PuppetCallback, 0);
-                ((SithThing *)((s8 *)pActorSub104 - 0x104))->puppet_mode_view.mode_code_u8_field_155 = 1;
+                SITH_THING_FROM_ACTOR_SUB(pActorSub104)->puppet_mode_view.mode_code_u8_field_155 = 1;
             } else {
                 if (damageTypeWord == 0x40000000) {
                     pSubObjE0 = F5_PTR(void, ((SithThing *)pThing)->pSubE0);
@@ -473,8 +473,8 @@ void sithActor_KillActor(void *pThing, s32 pSrcThing, s32 damageTypeWord) {
                 sithAI_Stop(pThing);
             }
             if ((((SithActorCombatState *)pActorSub104)->flags_view.flags) & 0x20) {
-                if (((SithThing *)((s8 *)pActorSub104 - 0x104))->explodeTemplateIdx != 0) {
-                    sithThing_CreateFromTemplate(sithTemplate_CacheLoadByIndex(((SithThing *)((s8 *)pActorSub104 - 0x104))->explodeTemplateIdx - 1), &((SithThing *)pThing)->pos, &((SithThing *)pThing)->orient, (((SithThing *)pThing)->inSector.sectorIndex), 0);
+                if (SITH_THING_FROM_ACTOR_SUB(pActorSub104)->explodeTemplateIdx != 0) {
+                    sithThing_CreateFromTemplate(sithTemplate_CacheLoadByIndex(SITH_THING_FROM_ACTOR_SUB(pActorSub104)->explodeTemplateIdx - 1), &((SithThing *)pThing)->pos, &((SithThing *)pThing)->orient, (((SithThing *)pThing)->inSector.sectorIndex), 0);
                     sithThing_DestroyThing(pThing);
                     return;
                 }
@@ -560,10 +560,10 @@ f32 sithActor_DamageRaftActor(void *pActor, s32 pPerpetrator, f32 damageFloat, s
   {
     return 0.0f;
   }
-  raftDamageFloat = ((SithThing *)((s8 *)actorInfoBytesPtr - 0x104))->endurance;
+  raftDamageFloat = SITH_THING_FROM_ACTOR_SUB(actorInfoBytesPtr)->endurance;
   if (!((100000.0f) <= raftDamageFloat))
   {
-    ((SithThing *)((s8 *)actorInfoBytesPtr - 0x104))->endurance = (f32) (raftDamageFloat + damageFloat);
+    SITH_THING_FROM_ACTOR_SUB(actorInfoBytesPtr)->endurance = (f32) (raftDamageFloat + damageFloat);
     if (damageTypeArg & 0x800000)
     {
       sithSoundClass_PlayModeFirst(pActor, 0x41);
@@ -572,7 +572,7 @@ f32 sithActor_DamageRaftActor(void *pActor, s32 pPerpetrator, f32 damageFloat, s
     {
       sithSoundClass_PlayModeFirst(pActor, 0x59);
     }
-    raftDamageFloat = ((SithThing *)((s8 *)actorInfoBytesPtr - 0x104))->endurance;
+    raftDamageFloat = SITH_THING_FROM_ACTOR_SUB(actorInfoBytesPtr)->endurance;
     if ((100000.0f) <= raftDamageFloat)
     {
       sithActor_KillActor(pActor, pPerpetrator, damageTypeArg);

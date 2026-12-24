@@ -460,7 +460,7 @@ s32 credits_scroll_lines_update(CreditsScrollCtx *pSpriteCtx, f32 frameDeltaFloa
     u16 lineLenArr[32];
     f32 lineYArr[16];
 
-    f32 f22 = 0.0f;
+    f32 valF = 0.0f;
     u8 *p;
     u8 c;
     u8 col;
@@ -517,7 +517,7 @@ s32 credits_scroll_lines_update(CreditsScrollCtx *pSpriteCtx, f32 frameDeltaFloa
             if (-170.0f <= cur_y && cur_y <= 170.0f) {
                 on_screen = 1;
                 if (!first) {
-                    f22 = cur_y;
+                    valF = cur_y;
                     first = 1;
                 }
             } else {
@@ -536,12 +536,12 @@ s32 credits_scroll_lines_update(CreditsScrollCtx *pSpriteCtx, f32 frameDeltaFloa
     }
 
     caption_metrics_configure(0x10, 0, 0);
-    dispatch_caption_records(3, F5_PTR(u8, pSpriteCtx->line_buf_0), 0, -7.0f, f22);
+    dispatch_caption_records(3, F5_PTR(u8, pSpriteCtx->line_buf_0), 0, -7.0f, valF);
     entry = &F5_PTR(rdFace, F5_PTR(CtxInner, g_caption_ctx_table[3])->face_list_ptr_u32)[0];
     entry->sy = 0.5f;
     entry->sx = 0.5f;
     caption_metrics_configure(1, 0, 0);
-    dispatch_caption_records(3, F5_PTR(u8, pSpriteCtx->line_buf_1), 1, 7.0f, f22);
+    dispatch_caption_records(3, F5_PTR(u8, pSpriteCtx->line_buf_1), 1, 7.0f, valF);
     entry = &F5_PTR(rdFace, F5_PTR(CtxInner, g_caption_ctx_table[3])->face_list_ptr_u32)[1];
     entry->sy = 0.5f;
     entry->sx = 0.5f;

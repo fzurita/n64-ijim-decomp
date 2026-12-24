@@ -953,24 +953,30 @@ static void swap_sith_thing_one(uint8_t *buf, size_t sz, size_t off)
      *                         +0x140..+0x14B 3x f32 fireOffset, +0x14C u16 explodeTemplateIdx,
      *                         +0x14E s16 slotId, +0x150 u32 parent, +0x156 s16 aiArmedModeState,
      *                         +0x15C..+0x16F 5x f32 secWeapon timers */
+    enum {
+        ASSET_THING_WEAPON    = 3,
+        ASSET_THING_EXPLOSION = 6,
+        ASSET_THING_PARTICLE  = 11,
+        ASSET_THING_SPRITE    = 13
+    };
     switch (buf[off + 4]) {
-    case 3: /* SITH_THING_WEAPON */
+    case ASSET_THING_WEAPON:
         swap32_span(buf, sz, off + 0x104, 9);   /* +0x104..+0x127 */
         swap16_at(buf, sz, off + 0x128);        /* explodeTemplateIdx */
         /* +0x12A ricochetCount (u8), +0x12B pad raw */
         swap32_span(buf, sz, off + 0x12C, 3);   /* +0x12C..+0x137 */
         break;
-    case 6: /* SITH_THING_EXPLOSION */
+    case ASSET_THING_EXPLOSION:
         swap16_span(buf, sz, off + 0x104, 2);   /* flags_u16, child_template_id_u16 */
         swap32_span(buf, sz, off + 0x108, 17);  /* +0x108..+0x14B: timers, damage, from/to pos, ptr */
         swap16_span(buf, sz, off + 0x14C, 18);  /* +0x14C..+0x16F: sprite_tmpl, sub_actor, child_tmpls[16] */
         break;
-    case 11: /* SITH_THING_PARTICLE */
+    case ASSET_THING_PARTICLE:
         swap32_span(buf, sz, off + 0x104, 7);   /* +0x104..+0x11F */
         /* +0x120 particleStyle (u8) raw */
         swap32_span(buf, sz, off + 0x124, 5);   /* +0x124..+0x137 */
         break;
-    case 13: /* SITH_THING_SPRITE */
+    case ASSET_THING_SPRITE:
         swap32_at(buf, sz, off + 0x104);        /* pOwnerThing */
         /* +0x108..+0x10F jointIdx / RGBA color bytes raw */
         swap32_span(buf, sz, off + 0x110, 10);  /* +0x110..+0x137 */

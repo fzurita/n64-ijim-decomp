@@ -766,12 +766,12 @@ void sithThing_AttachThingToClimbSurface(SithThing *pThing, s8 *pSurfBytes)
 void sithThing_AttachThingToThingFace(SithThing *pThing, s32 attachWord, rdVector3 *pFaceVertsVec, u8 bNoImpactFlagByte) {
     SithVec3Padded thingDeltaVec;
     SithVec3Padded localDeltaVec;
-    s32 s5 = 1;
+    s32 val = 1;
     u16 bc = pThing->attachFlags;
     SithThing *other = &F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[(u32)(attachWord & 0x0FFF0000) >> 16];
 
     if (bc != 0) {
-        s5 = 0;
+        val = 0;
         if ((bc & 2) && &F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[(u32)(pThing->surfIdxU.surfIdx_s & 0x0FFF0000) >> 16] == other && pThing->surfIdxU.surfIdx_s == attachWord) {
             return;
         }
@@ -803,7 +803,7 @@ void sithThing_AttachThingToThingFace(SithThing *pThing, s32 attachWord, rdVecto
             sithCog_ThingSendMessageEx(other, pThing, 6, 0, 0, 0, 0);
         }
     }
-    if (s5 != 0 && bNoImpactFlagByte == 0) {
+    if (val != 0 && bNoImpactFlagByte == 0) {
         f32 dot = -(pThing->physVelX * pFaceVertsVec->x + pThing->physVelY * pFaceVertsVec->y + pThing->physVelZ * pFaceVertsVec->z);
         if ((pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_FALLING || pThing->attachFlags == 0) && dot >= 1.45f) {
             if (dot >= 1.65f) {
@@ -1086,124 +1086,124 @@ void sithThing_ExitWater(s8 *pThing, u8 bNoSplash) {
 
 
 f32 sithThing_ScaleCombatDamage(SithThing *pThing, SithThing *pHitThing) {
-    SithAIControlBlock *s4;
-    SithThingCombatDamageView *a1;
-    f32 f22;
+    SithAIControlBlock *aiCtrl;
+    SithThingCombatDamageView *thingCombatDamageView;
+    f32 valF;
     f32 scale;
-    SithThing *s0;
+    SithThing *thing;
 
     if (pThing == 0) {
         return 0.0f;
     }
-    s4 = 0;
-    a1 = ((SithThingCombatDamageView *)&pThing->flags2U.flags2);
+    aiCtrl = 0;
+    thingCombatDamageView = ((SithThingCombatDamageView *)&pThing->flags2U.flags2);
     switch (pThing->type) {
         case SITH_THING_WEAPON:
-            f22 = a1->weaponDamage;
+            valF = thingCombatDamageView->weaponDamage;
             break;
         case SITH_THING_EXPLOSION:
-            f22 = a1->explosionDamage;
+            valF = thingCombatDamageView->explosionDamage;
             break;
         default:
-            f22 = 0.0f;
+            valF = 0.0f;
             break;
     }
-    if (f22 == 0.0f) {
-        return f22;
+    if (valF == 0.0f) {
+        return valF;
     }
-    s0 = pThing;
-    while (F5_PTR(SithThing, s0->pParentThing) != 0) {
-        s0 = F5_PTR(SithThing, s0->pParentThing);
+    thing = pThing;
+    while (F5_PTR(SithThing, thing->pParentThing) != 0) {
+        thing = F5_PTR(SithThing, thing->pParentThing);
     }
-    if (s0 == 0) {
-        return f22;
+    if (thing == 0) {
+        return valF;
     }
     if (pHitThing == 0) {
-        return f22;
+        return valF;
     }
     switch (pHitThing->controlType) {
         case SITH_CT_PLAYER:
             break;
         case SITH_CT_AI:
-            s4 = F5_PTR(SithAIControlBlock, pHitThing->pAIControl);
+            aiCtrl = F5_PTR(SithAIControlBlock, pHitThing->pAIControl);
             break;
         default:
-            return f22;
+            return valF;
     }
     switch (pHitThing->type) {
         case SITH_THING_ACTOR:
-            switch (s0->type) {
+            switch (thing->type) {
                 case SITH_THING_ACTOR:
-                    if (a1->id_s32 != 0x40 && a1->id_s32 != 0x80) {
-                        if (s0->flags2U.flags2 & SITH_AF_FULLDAMAGE) {
-                            return f22;
+                    if (thingCombatDamageView->id_s32 != 0x40 && thingCombatDamageView->id_s32 != 0x80) {
+                        if (thing->flags2U.flags2 & SITH_AF_FULLDAMAGE) {
+                            return valF;
                         }
                         scale = 0.5f;
-                        f22 *= scale;
+                        valF *= scale;
                     }
                     break;
                 case SITH_THING_EXPLOSION:
                     break;
                 case SITH_THING_PLAYER: {
-                    s32 s1 = sithInventory_GetCurrentWeapon(s0);
-                    f32 f26;
+                    s32 val = sithInventory_GetCurrentWeapon(thing);
+                    f32 dist2;
                     F5Vec3fPadded vec;
                     f32 dist;
-                    f32 f24;
+                    f32 valF2;
                     f32 chance;
-                    if (s1 < 3) {
-                        return f22;
+                    if (val < 3) {
+                        return valF;
                     }
-                    if (s1 >= 0xA) {
-                        return f22;
+                    if (val >= 0xA) {
+                        return valF;
                     }
-                    f26 = sithWeapon_GetWeaponMaxAimDistance(s1);
-                    vec.x = pThing->pos.x - s0->pos.x;
-                    vec.y = pThing->pos.y - s0->pos.y;
-                    vec.z = pThing->pos.z - s0->pos.z;
+                    dist2 = sithWeapon_GetWeaponMaxAimDistance(val);
+                    vec.x = pThing->pos.x - thing->pos.x;
+                    vec.y = pThing->pos.y - thing->pos.y;
+                    vec.z = pThing->pos.z - thing->pos.z;
                     dist = vec3_length(&vec);
                     scale = sith_thing_scale_combat_float_table_first[g_engine_game_state] * 0.25f;
-                    f24 = (dist - (f32)s0->collide_size_q12 * F5_INV_FX12_F) - (f32)pHitThing->collide_size_q12 * F5_INV_FX12_F;
-                    if (f24 < f26 * scale) {
+                    valF2 = (dist - (f32)thing->collide_size_q12 * F5_INV_FX12_F) - (f32)pHitThing->collide_size_q12 * F5_INV_FX12_F;
+                    if (valF2 < dist2 * scale) {
                         break;
                     }
-                    chance = sith_thing_scale_combat_float_table[s1];
+                    chance = sith_thing_scale_combat_float_table[val];
                     if ((f32)rand_next() * 3.051e-05f <= chance) {
-                        return f22;
+                        return valF;
                     }
                     if (pHitThing->physMass > 0.0f && pHitThing->physMass < 50.0f) {
                         scale = pHitThing->physMass * 0.02f;
-                        f22 *= scale;
+                        valF *= scale;
                     }
-                    if (s4 != 0) {
-                        if (s4->modeU.mode & SITHAI_MODE_TOUGHSKIN) {
+                    if (aiCtrl != 0) {
+                        if (aiCtrl->modeU.mode & SITHAI_MODE_TOUGHSKIN) {
                             scale = sith_thing_scale_combat_float_table_first[g_engine_game_state] * 0.75f;
-                            f22 *= scale;
+                            valF *= scale;
                         }
-                        if ((s4->modeU.mode & SITHAI_MODE_NOCHECKFORCLIFF) != 0) {
+                        if ((aiCtrl->modeU.mode & SITHAI_MODE_NOCHECKFORCLIFF) != 0) {
                             scale = sith_thing_scale_combat_float_table_first[g_engine_game_state] * 0.5f;
                         }
-                        if (s4->modeU.mode & (SITHAI_MODE_DODGING | SITHAI_MODE_FLEEING)) {
-                            if (f24 <= f26) {
-                                return f22;
+                        if (aiCtrl->modeU.mode & (SITHAI_MODE_DODGING | SITHAI_MODE_FLEEING)) {
+                            if (valF2 <= dist2) {
+                                return valF;
                             }
-                            return f22;
+                            return valF;
                         }
                     }
                     break;
                 }
                 default:
-                    return f22;
+                    return valF;
             }
             break;
         case SITH_THING_PLAYER:
             scale = sith_ai_util_ai_float_table[g_engine_game_state];
-            f22 *= scale;
+            valF *= scale;
             break;
         default:
-            return f22;
+            return valF;
     }
-    return f22;
+    return valF;
 }
 /* --- member 11: sithThing_BuildLedgeOrientationBasis --- */
 

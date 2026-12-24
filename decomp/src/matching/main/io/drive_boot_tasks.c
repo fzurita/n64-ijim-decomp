@@ -370,7 +370,7 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
             return 0;
         }
         if (slot->flags & 0x800) {
-            DriveFile *f1;
+            DriveFile *driveFile;
             s32 sidx;
             u32 len;
             u32 buf = heap_alloc(0x10, 8U);
@@ -378,14 +378,14 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
             slot->buf48 = buf;
             len = req_part->len;
             p = F5_PTR(u8, req_part->buf_ptr_u.p);
-            f1 = (F5_PTR_LOAD(&handle->file, DriveFile));
+            driveFile = (F5_PTR_LOAD(&handle->file, DriveFile));
             req_part->arg_word = off + len;
             sidx = handle->slot_idx;
             p = p + (len - 1);
             req_part->buf_ptr_u.p = (u32)p;
             slot->flags |= 0x8400;
             slot->dma_slot = drive_dma_read_slot_request(
-                drive_slot_entries[sidx].blob_base + f1->file_off + req_part->arg_word,
+                drive_slot_entries[sidx].blob_base + driveFile->file_off + req_part->arg_word,
                 slot->buf48, 8);
         } else {
             slot->odd_flag = req_part->len & 1;
@@ -412,17 +412,17 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
     {
     u16 fl = slot->flags;
     if (!(fl & 0x4000)) {
-        DriveFile *f2;
+        DriveFile *driveFile2;
         s32 odd;
         u32 buf;
         slot->flags = fl | 0x4000;
         buf = heap_alloc(0x1000, 8U);
-        f2 = (F5_PTR_LOAD(&handle->file, DriveFile));
-        slot->rom_pos = drive_slot_entries[handle->slot_idx].blob_base + f2->file_off;
+        driveFile2 = (F5_PTR_LOAD(&handle->file, DriveFile));
+        slot->rom_pos = drive_slot_entries[handle->slot_idx].blob_base + driveFile2->file_off;
         slot->dma_off = 0;
-        odd = f2->stored_size & 1;
+        odd = driveFile2->stored_size & 1;
         slot->odd_flag = odd;
-        slot->dma_rem = ((f2->stored_size + 1) >> 1) * 2;
+        slot->dma_rem = ((driveFile2->stored_size + 1) >> 1) * 2;
         slot->buf48 = buf;
         slot->last_dma = 0;
         slot->out_pos = 0;

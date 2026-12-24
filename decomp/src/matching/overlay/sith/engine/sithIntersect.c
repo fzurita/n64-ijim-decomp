@@ -137,7 +137,7 @@ s32 sithIntersect_CheckSphereThingModelIntersection(SithThing *pAltObj, rdVector
     f32 rayOriginLocalArr[16];
     f32 objForwardArr[16];
     f32 hitDistFloat;
-    s32 s5 = 0;
+    s32 val = 0;
 
     if (pObj->flagsU.flags & SITH_TF_JEEPSTOP) {
         if (pAltObj == 0 || pAltObj->type != SITH_THING_PLAYER) {
@@ -157,16 +157,16 @@ s32 sithIntersect_CheckSphereThingModelIntersection(SithThing *pAltObj, rdVector
 
     if (!(hitFlagsWord & 0x80)) {
         if (pObj->finished_anim == SITH_COLLIDE_FACE) {
-            s5 = 1;
+            val = 1;
         } else if (pAltObj != 0 && pAltObj->finished_anim == SITH_COLLIDE_FACE) {
-            s5 = 1;
+            val = 1;
         }
     }
 
-    if (sithIntersect_CheckSphereIntersection(pRayOriginVec, pRayDirVec, moveDistFloat, radiusFloat, ((rdVector3 *)&pObj->pos), (f32)pObj->collide_size_q12 * F5_INV_FX12_F, &hitDistFloat, s5, hitFlagsWord) == 0) {
+    if (sithIntersect_CheckSphereIntersection(pRayOriginVec, pRayDirVec, moveDistFloat, radiusFloat, ((rdVector3 *)&pObj->pos), (f32)pObj->collide_size_q12 * F5_INV_FX12_F, &hitDistFloat, val, hitFlagsWord) == 0) {
         return 0;
     }
-    if (s5 == 0) {
+    if (val == 0) {
         pOutHitNormVec->x = pRayOriginVec->x + pRayDirVec->x * hitDistFloat;
         pOutHitNormVec->y = pRayOriginVec->y + pRayDirVec->y * hitDistFloat;
         pOutHitNormVec->z = pRayOriginVec->z + pRayDirVec->z * hitDistFloat;
@@ -684,22 +684,22 @@ u8 sithIntersect_TestSphereFaceHit(rdVector3 *pRayOriginVec, rdVector3 *pRayDirV
     SithVec3Padded triVertPosVec;
     u32 outsideEdgeMask;
     u16 *p;
-    SithWpNorm *f8;
+    SithWpNorm *wpNorm;
     f32 nx, ny, nz;
     WpCtx *wp;
     u16 *p2;
-    SithWpNorm *f4;
+    SithWpNorm *wpNorm2;
     f32 d0;
 
     u32 idx = facePackedWord & 0xFFFF;
-        u16 *f14 = F5_PTR(u16, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portals);
+        u16 *ptr = F5_PTR(u16, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portals);
         p = (u16 *)(((facePackedWord & 0xFFFF) * 2) + (u32)F5_PTR(u16, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portals));
-    f8 = F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals);
-    nx = (f32)f8[p[1]].x * 6.1035156e-05f;
+    wpNorm = F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals);
+    nx = (f32)wpNorm[p[1]].x * 6.1035156e-05f;
     candidate_tri_nrm_x.x = nx;
-    ny = (f32)f8[p[1]].y * 6.1035156e-05f;
+    ny = (f32)wpNorm[p[1]].y * 6.1035156e-05f;
     candidate_tri_nrm_x.y = ny;
-    nz = (f32)f8[p[1]].z * 6.1035156e-05f;
+    nz = (f32)wpNorm[p[1]].z * 6.1035156e-05f;
     candidate_tri_nrm_x.z = nz;
     if (facePackedWord & 0x40000000) {
         candidate_tri_backface_cell = 1;
@@ -712,13 +712,13 @@ u8 sithIntersect_TestSphereFaceHit(rdVector3 *pRayOriginVec, rdVector3 *pRayDirV
 
     wp = F5_PTR_GET(wp_ctx_ptr, WpCtx);
     p2 = &F5_PTR(u16, wp->portals)[facePackedWord & 0xFFFF];
-    f4 = F5_PTR(SithWpNorm, wp->verts);
-    triVertPosVec.x = (f32)f4[p2[3]].x * vert_pos_scale_f;
-    triVertPosVec.y = (f32)f4[p2[3]].y * vert_pos_scale_f;
-    triVertPosVec.z = (f32)f4[p2[3]].z * vert_pos_scale_f;
+    wpNorm2 = F5_PTR(SithWpNorm, wp->verts);
+    triVertPosVec.x = (f32)wpNorm2[p2[3]].x * vert_pos_scale_f;
+    triVertPosVec.y = (f32)wpNorm2[p2[3]].y * vert_pos_scale_f;
+    triVertPosVec.z = (f32)wpNorm2[p2[3]].z * vert_pos_scale_f;
 
     d0 = candidate_tri_nrm_x.x * (pRayOriginVec->x - triVertPosVec.x) + candidate_tri_nrm_x.y * (pRayOriginVec->y - triVertPosVec.y) + candidate_tri_nrm_x.z * (pRayOriginVec->z - triVertPosVec.z);
-    vert_pool_ptr = (u32)(f4);
+    vert_pool_ptr = (u32)(wpNorm2);
     tri_idx_list_ptr = (F5Ptr32)(u32)(p2 + 3);
     if (d0 < 0.0f) {
         return 0;

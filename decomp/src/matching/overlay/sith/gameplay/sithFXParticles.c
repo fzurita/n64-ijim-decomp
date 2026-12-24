@@ -163,13 +163,13 @@ case13_tail:
         pThing->pos.z -= (f32)rand_next() * 3.051e-05f * 0.1f + 0.2f;
 case12_tail:
         {
-            u32 f0;
+            u32 flags3;
             u32 thingFlagsSnapshot = pThing->flagsU.flags;
             pThing->state_5 = 0;
             *(F5S32Long *)&pThing->msecLifeLeft = 0x7D0;
-            f0 = (*(u32 *)&pParticleSub104->flags_view.flags);
+            flags3 = (*(u32 *)&pParticleSub104->flags_view.flags);
             pThing->flagsU.flags = thingFlagsSnapshot & ~2U;
-            pParticleSub104->flags_view.flags = f0 | 4;
+            pParticleSub104->flags_view.flags = flags3 | 4;
         }
         break;
     case SITH_PARTICLE_FX_SPHERE_SPARKS_FAST20:

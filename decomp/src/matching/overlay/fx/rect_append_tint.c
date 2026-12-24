@@ -90,13 +90,13 @@ void plain_rect_entry_append(Rs3dLoRectTintSlotTable *ctx, f32 a, f32 b, f32 c, 
 /* --- member 3: colored_rect_entry_append --- */
 
 
-void colored_rect_entry_append(Rs3dLoGuest6Ctx *ctx, f32 a1, f32 a2, f32 a3, f32 a4, u8 *rgb) {
+void colored_rect_entry_append(Rs3dLoGuest6Ctx *ctx, f32 ndcX0, f32 ndcY0, f32 ndcX1, f32 ndcY1, u8 *rgb) {
     Rs3dLoColoredRectEntry *e;
     if (ctx->count == 0x10) {
         return;
     }
     e = &ctx->entries[ctx->count++];
-    ndc_rect_to_pixels(e, a1, a2, a3, a4);
+    ndc_rect_to_pixels(e, ndcX0, ndcY0, ndcX1, ndcY1);
     e->tag = 7;
     e->r = (u32)(rgb[0] * F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale);
     e->g = (u32)(rgb[1] * F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale);

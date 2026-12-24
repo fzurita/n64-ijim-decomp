@@ -645,9 +645,9 @@ void level_select_treasures_panel_update(LevelSelectPanelCtx *pTexmatCtx, s32 te
     s32 x = 0;
     s32 i;
     s32 count;
-    s32 s0;
-    s32 s1;
-    s32 s2;
+    s32 count2;
+    s32 count3;
+    s32 val;
     LayerRec *obj;
 
     for (i = 0; i < 10; i++) {
@@ -675,10 +675,10 @@ void level_select_treasures_panel_update(LevelSelectPanelCtx *pTexmatCtx, s32 te
     }
 
     count = level_treasures_found_count(texBitmaskWord);
-    s0 = str_table_get(count + 0x45);
-    s1 = str_table_get(count >= 2 ? 0x55 : 0x54);
-    s2 = str_table_get(0x50);
-    sprintf(buf, "%s %s %s%c", s0, s1, s2, count == 10 ? 0x21 : 0);
+    count2 = str_table_get(count + 0x45);
+    count3 = str_table_get(count >= 2 ? 0x55 : 0x54);
+    val = str_table_get(0x50);
+    sprintf(buf, "%s %s %s%c", count2, count3, val, count == 10 ? 0x21 : 0);
     text_string_layout_build(buf, 0.0f, 0.0f, textCtxWord, pTexmatCtx->head_layout.layout, 0x12);
     obj = pTexmatCtx->head_layout.layout;
     obj->scale_y = 1.3f;

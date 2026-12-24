@@ -2204,6 +2204,9 @@ typedef enum eSithSpriteTintStyle {
 /* SithSurfRec.nrm_idx 14-bit normal table index mask */
 #define SITH_SURF_NRM_IDX_MASK         0x3FFF
 
+/* Recover enclosing SithThing* from its embedded +0x104 actor/sound sub-record pointer */
+#define SITH_THING_FROM_ACTOR_SUB(p)   ((SithThing *)((s8 *)(p) - 0x104))
+
 /* Canonical Sith AI mode & submode bitflags (SithAIControlBlock.modeU / submodeU) */
 typedef enum eSithAIMode {
     SITHAI_MODE_MOVING                = 0x01,

@@ -319,7 +319,7 @@ void build_orient_basis_matrix_from_dir_vec(f32 *pOutMat, f32 *pDirVec) {
     pOutMat[1] = pDirVec[0];
     pOutMat[4] = pDirVec[1];
     {
-        f32 a2 = pDirVec[2];
+        f32 valF = pDirVec[2];
         f32 z = 0.0f;
         f32 x = crossVecA.x;
         f32 y = crossVecA.y;
@@ -330,7 +330,7 @@ void build_orient_basis_matrix_from_dir_vec(f32 *pOutMat, f32 *pDirVec) {
         pOutMat[0] = x;
         pOutMat[3] = y;
         pOutMat[6] = w;
-        pOutMat[7] = a2;
+        pOutMat[7] = valF;
     }
 }
 

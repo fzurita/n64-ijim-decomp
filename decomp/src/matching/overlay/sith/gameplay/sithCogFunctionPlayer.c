@@ -43,7 +43,7 @@ void sithCogFunction_CopyPlayerHolsters(s32 unusedArg0, SithThing *targetThing, 
                         s32 entryIdxMasked = (u16)slotListPtr[i].entry_id_masked_s16 & 0x7FFF;
                         s32 slotIndex = sithModel_GetMeshIndex(targetThing, entryTable[0x13 + i * 0xB] & 0x1F);
                         if (slotIndex != -1) {
-                            SithSwapTableMgrView *worldMgrPtr = F5_PTR_LOAD(((s8 *)world_ptr + 0x68), void);
+                            SithSwapTableMgrView *worldMgrPtr = F5_PTR(SithSwapTableMgrView, ((WorldCtx *)world_ptr)->mesh_mgr);
                             sithThing_AddSwapEntry(
                                 targetThing,
                                 slotIndex,

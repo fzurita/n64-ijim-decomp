@@ -22,19 +22,19 @@ void sithFX_CreateBubble(SithThing *pThing) {
     SithVec3Padded d;
     SithThing *tgt;
     SithThing *res;
-    f32 v1;
+    f32 valF;
     f32 v2;
 
     if (F5_PTR(SithFxSectorSub, pThing->inSector.pInSector) != 0 && !(F5_PTR(SithFxSectorSub, pThing->inSector.pInSector)->flags_u16 & 2)) {
         return;
     }
     tgt = sithTemplate_MasterFileGetTemplateByIndex(1);
-    v1 = ((f32)rand_next() * 3.051e-05f * 0.7f + 1.0f) * 0.005f;
+    valF = ((f32)rand_next() * 3.051e-05f * 0.7f + 1.0f) * 0.005f;
     v2 = ((f32)rand_next() * 3.051e-05f * 0.7f + 1.0f) * 0.025f;
     a.z = 1.0f;
     b.z = 0.0f;
-    a.x = v1;
-    a.y = v1;
+    a.x = valF;
+    a.y = valF;
     b.x = v2;
     b.y = v2;
     res = sithThing_CreateFromTemplate(tgt, &pThing->pos.x, &tgt->orient.rvec.x, F5_PTR(SithFxSectorSub, pThing->inSector.pInSector), 0);
@@ -81,7 +81,7 @@ void sithFX_CreateBubble(SithThing *pThing) {
 
 
 void sithFX_CreateWaterRipple(SithThing *pThing) {
-    SithVec3Padded v1;
+    SithVec3Padded vec;
     SithVec3Padded v2;
     SithVec3Padded v3;
     s32 tmp;
@@ -97,9 +97,9 @@ void sithFX_CreateWaterRipple(SithThing *pThing) {
     tmp = sithTemplate_MasterFileGetTemplateByIndex(0xE);
     scale = pThing->movesizeU.movesize * F5_INV_FX12_F;
     if (pThing->flags3U.flags3 & (SITH_PF_ONWATERSURFACE | SITH_PF_RAFT)) {
-        v1.x = scale;
-        v1.y = scale;
-        v1.z = 1.0f;
+        vec.x = scale;
+        vec.y = scale;
+        vec.z = 1.0f;
         v2.x = scale * 4.0f;
         v2.y = scale * 4.0f;
         v2.z = 0.0f;
@@ -107,9 +107,9 @@ void sithFX_CreateWaterRipple(SithThing *pThing) {
         v3.y = pThing->pos.y;
         v3.z = pThing->pos.z + (pThing->surfDistScaled * F5_INV_FX12_F + 0.001f);
     } else {
-        v1.x = scale * 0.25f;
-        v1.y = scale * 0.25f;
-        v1.z = 1.0f;
+        vec.x = scale * 0.25f;
+        vec.y = scale * 0.25f;
+        vec.z = 1.0f;
         v2.x = scale + scale;
         v2.y = scale + scale;
         v2.z = 0.0f;
@@ -129,6 +129,6 @@ void sithFX_CreateWaterRipple(SithThing *pThing) {
         res->orient.lvec.z = rdroid_yVector3[1];
         res->orient.uvec.z = rdroid_yVector3[2];
         res->orient.lvec.z = -res->orient.lvec.z;
-        sithAnimate_StartSpriteSizeAnim(res, &v1, &v2, (rand_next() * 3.051e-05f) * 2.0f + 1.0f);
+        sithAnimate_StartSpriteSizeAnim(res, &vec, &v2, (rand_next() * 3.051e-05f) * 2.0f + 1.0f);
     }
 }

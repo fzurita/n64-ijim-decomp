@@ -376,8 +376,8 @@ void sithVehicleControls_ProcessJeepPlayerMove(SithVehicleBoardActor *actor, f32
   SithVec3Padded reverseDirVec;
   SithPhysicsInfo *sub = &actor->sub;
   f32 speed_mul;
-  f32 t1;
-  f32 t2;
+  f32 valF;
+  f32 valF2;
   f32 accel_base;
   f32 fwd_acc;
   f32 back_acc;
@@ -472,12 +472,12 @@ void sithVehicleControls_ProcessJeepPlayerMove(SithVehicleBoardActor *actor, f32
   }
   if (((sub->velocity.x != 0.0f) || (sub->velocity.y != 0.0f)) || (sub->velocity.z != 0.0f))
   {
-    t2 = actor->right_x;
-    right.x = t2;
-    t1 = actor->right_y;
-    right.y = t1;
+    valF2 = actor->right_x;
+    right.x = valF2;
+    valF = actor->right_y;
+    right.y = valF;
     right.z = actor->right_z;
-    dot = ((t2 * sub->velocity.x) + (t1 * sub->velocity.y)) + (right.z * sub->velocity.z);
+    dot = ((valF2 * sub->velocity.x) + (valF * sub->velocity.y)) + (right.z * sub->velocity.z);
   }
   else
   {
@@ -615,10 +615,10 @@ void sithVehicleControls_ProcessJeepPlayerMove(SithVehicleBoardActor *actor, f32
     {
       dv_g = actor->right_x;
       right.x = dv_g;
-      t1 = actor->right_y;
-      right.y = t1;
-      t2 = actor->right_z;
-      right.z = t2;
+      valF = actor->right_y;
+      right.y = valF;
+      valF2 = actor->right_z;
+      right.z = valF2;
       if (cached_dot_vec_x_f > 0.2f)
       {
         z0 = 0.0f;
@@ -980,18 +980,18 @@ void sithVehicleControls_ProcessRaftPlayerMove(SithThing *pThing, f32 secDeltaTi
     SithVec3Padded crossOrientVec;
     SithVec3Padded raftAxisVec;
     SithPhysicsInfo *phys;
-    f32 f24;
-    f32 f22;
-    f32 f26;
+    f32 valF;
+    f32 valF2;
+    f32 valF3;
     s32 dir_btn;
     s32 dir_stick;
-    s32 s5;
-    s32 s2;
+    s32 val;
+    s32 val2;
 
     phys = ((SithPhysicsInfo *)&pThing->flags3U.flags3);
-    f24 = pThing->maxThrust;
-    f22 = sithVehicleControls_raftRotThrust;
-    f26 = -f24 * 0.5f;
+    valF = pThing->maxThrust;
+    valF2 = sithVehicleControls_raftRotThrust;
+    valF3 = -valF * 0.5f;
 
     if (sithVehicleControls_raftPaddleState.velocity <= 0.0f && sithVehicleControls_raftWakeMinSpeed <= vec3_length(&phys->velocity) && (s32)pThing->entry_flags_word >= 3) {
         sithFX_CreateRaftWake(pThing);
@@ -1026,7 +1026,7 @@ void sithVehicleControls_ProcessRaftPlayerMove(SithThing *pThing, f32 secDeltaTi
         dir_stick = 0;
     }
 
-    s5 = dir_stick * 3 + dir_btn;
+    val = dir_stick * 3 + dir_btn;
     switch (pThing->moveStatusU.moveStatus) {
     case SITHPLAYERMOVE_FALLING:
     case SITHPLAYERMOVE_LAND:
@@ -1082,7 +1082,7 @@ void sithVehicleControls_ProcessRaftPlayerMove(SithThing *pThing, f32 secDeltaTi
         break;
     }
 
-    s2 = 0;
+    val2 = 0;
     switch (pThing->moveStatusU.moveStatus) {
     case SITHPLAYERMOVE_RAFT_BOARDING:
         sithVehicleControls_raftPaddleState.moveStatus = SITHPLAYERMOVE_RAFT_STILL;
@@ -1146,35 +1146,35 @@ void sithVehicleControls_ProcessRaftPlayerMove(SithThing *pThing, f32 secDeltaTi
     case SITHPLAYERMOVE_RAFT_STILL: {
         s32 tbl[9] = { 99, 38, 38, 37, 38, 37, 38, 37, 38 };
         
-        if (sith_vehicle_controls_raft_table[s5] != 0x63) {
-            pThing->moveStatusU.moveStatus = (u8)sith_vehicle_controls_raft_table[s5];
+        if (sith_vehicle_controls_raft_table[val] != 0x63) {
+            pThing->moveStatusU.moveStatus = (u8)sith_vehicle_controls_raft_table[val];
         }
-        if (tbl[s5] != 0x63) {
-            sithVehicleControls_PlayPuppetMode(pThing, tbl[s5]);
+        if (tbl[val] != 0x63) {
+            sithVehicleControls_PlayPuppetMode(pThing, tbl[val]);
         }
         break;
     }
     case SITHPLAYERMOVE_RAFT_PADDLE_FORWARD_LEFT:
-        s2 = 1;
+        val2 = 1;
         break;
     case SITHPLAYERMOVE_RAFT_PADDLE_FORWARD_RIGHT:
-        s2 = 2;
+        val2 = 2;
         break;
     case SITHPLAYERMOVE_RAFT_PADDLE_BACK_LEFT:
-        s2 = 3;
+        val2 = 3;
         break;
     case SITHPLAYERMOVE_RAFT_PADDLE_BACK_RIGHT:
-        s2 = 4;
+        val2 = 4;
         break;
     case SITHPLAYERMOVE_RAFT_TURN_LEFT:
     case SITHPLAYERMOVE_RAFT_STARTPADDLE_LEFT:
     case SITHPLAYERMOVE_RAFT_PADDLERIGHT_STARTPADDLE_LEFT:
-        s2 = 5;
+        val2 = 5;
         break;
     case SITHPLAYERMOVE_RAFT_TURN_RIGHT:
     case SITHPLAYERMOVE_RAFT_STARTPADDLE_RIGHT:
     case SITHPLAYERMOVE_RAFT_PADDLE_LEFT_STARTPADDLE_RIGHT:
-        s2 = 6;
+        val2 = 6;
         break;
     case SITHPLAYERMOVE_RAFT_ENDPADDLE_LEFT:
         sithVehicleControls_raftPaddleState.moveStatus = SITHPLAYERMOVE_RAFT_STILL;
@@ -1196,8 +1196,8 @@ void sithVehicleControls_ProcessRaftPlayerMove(SithThing *pThing, f32 secDeltaTi
         break;
     }
 
-    if (s2 != 0) {
-        sithVehicleControls_raftPaddleState.moveStatus = sith_vehicle_controls_raft_table[s2 * 9 + s5];
+    if (val2 != 0) {
+        sithVehicleControls_raftPaddleState.moveStatus = sith_vehicle_controls_raft_table[val2 * 9 + val];
     }
 
     switch (pThing->moveStatusU.moveStatus) {
@@ -1206,11 +1206,11 @@ void sithVehicleControls_ProcessRaftPlayerMove(SithThing *pThing, f32 secDeltaTi
             if (cached_dot_vec_x_f < -0.2f) {
                 phys->rotThrust.y = 0.0f;
             } else if (cached_dot_vec_x_f > 0.2f) {
-                phys->rotThrust.y = -f22;
+                phys->rotThrust.y = -valF2;
             } else {
-                phys->rotThrust.y = -f22 * 0.5f;
+                phys->rotThrust.y = -valF2 * 0.5f;
             }
-            phys->thrust.y = f24;
+            phys->thrust.y = valF;
         }
         break;
     case SITHPLAYERMOVE_RAFT_PADDLE_FORWARD_RIGHT:
@@ -1218,11 +1218,11 @@ void sithVehicleControls_ProcessRaftPlayerMove(SithThing *pThing, f32 secDeltaTi
             if (cached_dot_vec_x_f > 0.2f) {
                 phys->rotThrust.y = 0.0f;
             } else if (cached_dot_vec_x_f < -0.2f) {
-                phys->rotThrust.y = f22;
+                phys->rotThrust.y = valF2;
             } else {
-                phys->rotThrust.y = f22 * 0.5f;
+                phys->rotThrust.y = valF2 * 0.5f;
             }
-            phys->thrust.y = f24;
+            phys->thrust.y = valF;
         }
         break;
     case SITHPLAYERMOVE_RAFT_PADDLE_BACK_LEFT:
@@ -1230,11 +1230,11 @@ void sithVehicleControls_ProcessRaftPlayerMove(SithThing *pThing, f32 secDeltaTi
             if (cached_dot_vec_x_f > 0.2f) {
                 phys->rotThrust.y = 0.0f;
             } else if (cached_dot_vec_x_f < -0.2f) {
-                phys->rotThrust.y = f22;
+                phys->rotThrust.y = valF2;
             } else {
-                phys->rotThrust.y = f22 * -0.5f;
+                phys->rotThrust.y = valF2 * -0.5f;
             }
-            phys->thrust.y = f26;
+            phys->thrust.y = valF3;
         }
         break;
     case SITHPLAYERMOVE_RAFT_PADDLE_BACK_RIGHT:
@@ -1242,17 +1242,17 @@ void sithVehicleControls_ProcessRaftPlayerMove(SithThing *pThing, f32 secDeltaTi
             if (cached_dot_vec_x_f < -0.2f) {
                 phys->rotThrust.y = 0.0f;
             } else if (cached_dot_vec_x_f > 0.2f) {
-                phys->rotThrust.y = -f22;
+                phys->rotThrust.y = -valF2;
             } else {
-                phys->rotThrust.y = -f22 * 0.5f;
+                phys->rotThrust.y = -valF2 * 0.5f;
             }
-            phys->thrust.y = f26;
+            phys->thrust.y = valF3;
         }
         break;
     case SITHPLAYERMOVE_RAFT_TURN_LEFT:
         if (sithVehicleControls_raftPaddleState.bRowing != 0) {
             if (cached_dot_vec_x_f < -0.2f) {
-                phys->rotThrust.y = f22 * sithVehicleControls_raftTurnRotScale;
+                phys->rotThrust.y = valF2 * sithVehicleControls_raftTurnRotScale;
             } else {
                 phys->rotThrust.y = 0.0f;
             }
@@ -1286,7 +1286,7 @@ void sithVehicleControls_ProcessRaftPlayerMove(SithThing *pThing, f32 secDeltaTi
     case SITHPLAYERMOVE_RAFT_TURN_RIGHT:
         if (sithVehicleControls_raftPaddleState.bRowing != 0) {
             if (cached_dot_vec_x_f > 0.2f) {
-                phys->rotThrust.y = -(f22 * sithVehicleControls_raftTurnRotScale);
+                phys->rotThrust.y = -(valF2 * sithVehicleControls_raftTurnRotScale);
             } else {
                 phys->rotThrust.y = 0.0f;
             }
@@ -1577,7 +1577,7 @@ void sithVehicleControls_ProcessMineCarPlayerMove(SithThing *pThing, f32 secDelt
     }
 
     {
-        f32 sp1;
+        f32 scale;
         f32 nr;
         f32 base_fwd;
 
@@ -1586,14 +1586,14 @@ void sithVehicleControls_ProcessMineCarPlayerMove(SithThing *pThing, f32 secDelt
         max_fwd_vel = phys->maxForward * phys->speedScale;
         nr = -phys->maxReverse;
         max_rev_vel = nr * phys->speedScale;
-        sp1 = phys->speedScale + 1.0f;
+        scale = phys->speedScale + 1.0f;
         has_input = 0;
         accel_rate = pThing->maxThrust;
         turn_timeout = phys->airDrag;
         rate = 0.0f;
         brake_rate = pThing->max_rot_velocity;
-        fwd_thresh = base_fwd * sp1;
-        rev_thresh = nr * sp1;
+        fwd_thresh = base_fwd * scale;
+        rev_thresh = nr * scale;
     }
 
     phys->velocity.x = DEADZONE(phys->velocity.x);

@@ -2,39 +2,39 @@
    union 0x4003e180..0x4003e440 (704 B, profile=ido53_o1_m3, single link slot at head VMA) */
 /* --- member 0 (head): __ull_rshift --- */
 /* ultralib: src/libc/ll.c (iso:__ull_rshift, BUILD_VERSION=9) */
-extern unsigned long long __ull_rem(unsigned long long a0, unsigned long long a1);
-extern unsigned long long __ull_div(unsigned long long a0, unsigned long long a1);
-extern unsigned long long __ll_lshift(unsigned long long a0, unsigned long long a1);
-extern unsigned long long __ll_rem(unsigned long long a0, long long a1);
-extern long long __ll_div(long long a0, long long a1);
-extern unsigned long long __ll_mul(unsigned long long a0, unsigned long long a1);
-extern void __ull_divremi(unsigned long long* div, unsigned long long* rem, unsigned long long a2, unsigned short a3);
-extern long long __ll_mod(long long a0, long long a1);
-extern long long __ll_rshift(long long a0, long long a1);
-extern unsigned long long __ull_rshift(unsigned long long a0, unsigned long long a1);
-unsigned long long __ull_rshift(unsigned long long a0, unsigned long long a1) {
-    return a0 >> a1;
+extern unsigned long long __ull_rem(unsigned long long dividend, unsigned long long divisor);
+extern unsigned long long __ull_div(unsigned long long dividend, unsigned long long divisor);
+extern unsigned long long __ll_lshift(unsigned long long value, unsigned long long shift);
+extern unsigned long long __ll_rem(unsigned long long dividend, long long divisor);
+extern long long __ll_div(long long dividend, long long divisor);
+extern unsigned long long __ll_mul(unsigned long long lhs, unsigned long long rhs);
+extern void __ull_divremi(unsigned long long* div, unsigned long long* rem, unsigned long long dividend, unsigned short divisor);
+extern long long __ll_mod(long long dividend, long long divisor);
+extern long long __ll_rshift(long long value, long long shift);
+extern unsigned long long __ull_rshift(unsigned long long value, unsigned long long shift);
+unsigned long long __ull_rshift(unsigned long long value, unsigned long long shift) {
+    return value >> shift;
 }
 
 
 /* --- member 1: __ull_rem --- */
 /* ultralib: src/libc/ll.c (iso:__ull_rem, BUILD_VERSION=9) */
-unsigned long long __ull_rem(unsigned long long a0, unsigned long long a1) {
-    return a0 % a1;
+unsigned long long __ull_rem(unsigned long long dividend, unsigned long long divisor) {
+    return dividend % divisor;
 }
 
 
 /* --- member 2: __ull_div --- */
 /* ultralib: src/libc/ll.c (iso:__ull_div, BUILD_VERSION=9) */
-unsigned long long __ull_div(unsigned long long a0, unsigned long long a1) {
-    return a0 / a1;
+unsigned long long __ull_div(unsigned long long dividend, unsigned long long divisor) {
+    return dividend / divisor;
 }
 
 
 /* --- member 3: __ll_lshift --- */
 /* ultralib: src/libc/ll.c (iso:__ll_lshift, BUILD_VERSION=9) */
-unsigned long long __ll_lshift(unsigned long long a0, unsigned long long a1) {
-    return a0 << a1;
+unsigned long long __ll_lshift(unsigned long long value, unsigned long long shift) {
+    return value << shift;
 }
 
 
@@ -47,32 +47,32 @@ unsigned long long __ll_rem(unsigned long long dividend, long long divisor) {
 
 /* --- member 5: __ll_div --- */
 /* ultralib: src/libc/ll.c (iso:__ll_div, BUILD_VERSION=9) */
-long long __ll_div(long long a0, long long a1) {
-    return a0 / a1;
+long long __ll_div(long long dividend, long long divisor) {
+    return dividend / divisor;
 }
 
 
 /* --- member 6: __ll_mul --- */
 /* ultralib: src/libc/ll.c (iso:__ll_mul, BUILD_VERSION=9) */
-unsigned long long __ll_mul(unsigned long long a0, unsigned long long a1) {
-    return a0 * a1;
+unsigned long long __ll_mul(unsigned long long lhs, unsigned long long rhs) {
+    return lhs * rhs;
 }
 
 
 /* --- member 7: __ull_divremi --- */
 /* ultralib: src/libc/ll.c (iso:__ull_divremi, BUILD_VERSION=9) */
-void __ull_divremi(unsigned long long* div, unsigned long long* rem, unsigned long long a2, unsigned short a3) {
-    *div = a2 / a3;
-    *rem = a2 % a3;
+void __ull_divremi(unsigned long long* div, unsigned long long* rem, unsigned long long dividend, unsigned short divisor) {
+    *div = dividend / divisor;
+    *rem = dividend % divisor;
 }
 
 
 /* --- member 8: __ll_mod --- */
 /* ultralib: src/libc/ll.c (iso:__ll_mod, BUILD_VERSION=9) */
-long long __ll_mod(long long a0, long long a1) {
-    long long tmp = a0 % a1;
-    if ((tmp < 0 && a1 > 0) || (tmp > 0 && a1 < 0)) {
-        tmp += a1;
+long long __ll_mod(long long dividend, long long divisor) {
+    long long tmp = dividend % divisor;
+    if ((tmp < 0 && divisor > 0) || (tmp > 0 && divisor < 0)) {
+        tmp += divisor;
     }
     return tmp;
 }
@@ -80,7 +80,7 @@ long long __ll_mod(long long a0, long long a1) {
 
 /* --- member 9: __ll_rshift --- */
 /* ultralib: src/libc/ll.c (iso:__ll_rshift, BUILD_VERSION=9) */
-long long __ll_rshift(long long a0, long long a1) {
-    return a0 >> a1;
+long long __ll_rshift(long long value, long long shift) {
+    return value >> shift;
 }
 

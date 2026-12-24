@@ -495,17 +495,17 @@ void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
   F5Vec3fPadded blendDeltaVec;
   struct { F5Vec3f v; u8 pad[0x34]; } srcPosScaled;
   F5Vec3fPadded dstPosVec;
-  Rs3dLoEntry *a0 = F5_PTR_IDX_LOAD((u32)pEntryTables->entry_ptrs, entryIdxWord, Rs3dLoEntry);
-  f32 r = a0->color_r * 0.003921568f;
-  f32 g = a0->color_g * 0.003921568f;
-  f32 b = a0->color_b * 0.003921568f;
-  Rs3dLoOutRec *s1 = &F5_PTR(Rs3dLoOutRec, pEntryTables->out_recs)[entryIdxWord];
+  Rs3dLoEntry *entry = F5_PTR_IDX_LOAD((u32)pEntryTables->entry_ptrs, entryIdxWord, Rs3dLoEntry);
+  f32 r = entry->color_r * 0.003921568f;
+  f32 g = entry->color_g * 0.003921568f;
+  f32 b = entry->color_b * 0.003921568f;
+  Rs3dLoOutRec *outRec = &F5_PTR(Rs3dLoOutRec, pEntryTables->out_recs)[entryIdxWord];
   float dist_scale;
-  Rs3dLoLightBlendRec *v1;
+  Rs3dLoLightBlendRec *lightBlendRec;
   f32 dt;
   u32 fp;
-  f32 f20;
-  u32 s3;
+  f32 valF;
+  u32 val;
   f32 dist;
   f32 one = 1.0f;
   (&F5_PTR(Rs3dLoOutRec, pEntryTables->out_recs)[entryIdxWord])->ambient_rgb.x = r * 0.35f;
@@ -514,26 +514,26 @@ void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
   (&F5_PTR(Rs3dLoOutRec, pEntryTables->out_recs)[entryIdxWord])->ambient_rgb.z = b * 0.35f;
   (&F5_PTR(Rs3dLoOutRec, pEntryTables->out_recs)[entryIdxWord])->dir_light_rgb.y = g * 0.65f;
   (&F5_PTR(Rs3dLoOutRec, pEntryTables->out_recs)[entryIdxWord])->dir_light_rgb.z = b * 0.65f;
-  dstPosVec.x = a0->dst_pos_vec_x.x;
-  dstPosVec.y = a0->dst_pos_vec_x.y;
-  dstPosVec.z = a0->dst_pos_vec_x.z;
-  v1 = F5_PTR(Rs3dLoLightBlendRec, a0->light_blend_rec_ptr);
-  if (v1->flags_u16 & 0x400)
+  dstPosVec.x = entry->dst_pos_vec_x.x;
+  dstPosVec.y = entry->dst_pos_vec_x.y;
+  dstPosVec.z = entry->dst_pos_vec_x.z;
+  lightBlendRec = F5_PTR(Rs3dLoLightBlendRec, entry->light_blend_rec_ptr);
+  if (lightBlendRec->flags_u16 & 0x400)
   {
-    srcPosScaled.v.x = v1->sp_d_x * F5_INV_FX8_F;
-    srcPosScaled.v.y = v1->sp_d_y * F5_INV_FX8_F;
-    srcPosScaled.v.z = v1->sp_d_z * F5_INV_FX8_F;
+    srcPosScaled.v.x = lightBlendRec->sp_d_x * F5_INV_FX8_F;
+    srcPosScaled.v.y = lightBlendRec->sp_d_y * F5_INV_FX8_F;
+    srcPosScaled.v.z = lightBlendRec->sp_d_z * F5_INV_FX8_F;
     deltaVec.v.x = srcPosScaled.v.x - dstPosVec.x;
     deltaVec.v.y = srcPosScaled.v.y - dstPosVec.y;
     deltaVec.v.z = srcPosScaled.v.z - dstPosVec.z;
-    s1->src_pos_vec_f5_vec3f = srcPosScaled.v;
-    s1->dir_light_mode = 0;
+    outRec->src_pos_vec_f5_vec3f = srcPosScaled.v;
+    outRec->dir_light_mode = 0;
   }
   else
   {
-    srcPosVec.v.x = v1->src_pos_vec_x * F5_INV_FX8_F;
-    srcPosVec.v.y = v1->src_pos_vec_y * F5_INV_FX8_F;
-    srcPosVec.v.z = v1->src_pos_vec_z * F5_INV_FX8_F;
+    srcPosVec.v.x = lightBlendRec->src_pos_vec_x * F5_INV_FX8_F;
+    srcPosVec.v.y = lightBlendRec->src_pos_vec_y * F5_INV_FX8_F;
+    srcPosVec.v.z = lightBlendRec->src_pos_vec_z * F5_INV_FX8_F;
     deltaVec.v.x = srcPosVec.v.x - dstPosVec.x;
     deltaVec.v.y = srcPosVec.v.y - dstPosVec.y;
     deltaVec.v.z = 0.0f;
@@ -541,25 +541,25 @@ void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
     {
       deltaVec.v.z = one;
     }
-    s1->src_pos_vec_f5_vec3f = srcPosVec.v;
-    s1->dir_light_mode = 1;
+    outRec->src_pos_vec_f5_vec3f = srcPosVec.v;
+    outRec->dir_light_mode = 1;
   }
   vec3_normalize(&deltaVec.v);
-  blendDeltaVec.x = deltaVec.v.x - s1->blend_delta_vec_x.x;
+  blendDeltaVec.x = deltaVec.v.x - outRec->blend_delta_vec_x.x;
   dt = frame_dt * 1.5f;
-  blendDeltaVec.y = deltaVec.v.y - s1->blend_delta_vec_x.y;
-  blendDeltaVec.z = deltaVec.v.z - s1->blend_delta_vec_x.z;
+  blendDeltaVec.y = deltaVec.v.y - outRec->blend_delta_vec_x.y;
+  blendDeltaVec.z = deltaVec.v.z - outRec->blend_delta_vec_x.z;
   blendDeltaVec.x = blendDeltaVec.x * dt;
   blendDeltaVec.y = blendDeltaVec.y * dt;
   blendDeltaVec.z = blendDeltaVec.z * dt;
-  s1->blend_delta_vec_x.x += blendDeltaVec.x;
-  s1->blend_delta_vec_x.y += blendDeltaVec.y;
-  s3 = 0.0f;
-  s1->blend_delta_vec_x.z += blendDeltaVec.z;
+  outRec->blend_delta_vec_x.x += blendDeltaVec.x;
+  outRec->blend_delta_vec_x.y += blendDeltaVec.y;
+  val = 0.0f;
+  outRec->blend_delta_vec_x.z += blendDeltaVec.z;
   fp = 0;
   dist_scale = 0.2f;
-  f20 = s3;
-  s3 = 0;
+  valF = val;
+  val = 0;
   if (pEntryTables->id_s16 != 0)
   {
     Rs3dLoArgItem *item = ((struct Rs3dLoWorldGlowItemsView *)pEntryTables)->items;
@@ -578,23 +578,23 @@ void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
           w = 1.0f - ((dist - 0.25f) * 1.8181818f);
         }
         dist = w;
-        if (f20 < dist)
+        if (valF < dist)
         {
           max_w = dist;
         }
         else
         {
-          max_w = f20;
+          max_w = valF;
         }
-        s1->point_lights[s3].next = &s1->point_lights[s3 + 1];
-        s1->point_lights[s3].identity_mat_arr = deltaVec.v;
-        s1->point_lights[s3].light_rgb.x = ((struct Rs3dLoWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.x * dist;
-        s1->point_lights[s3].light_rgb.y = ((struct Rs3dLoWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.y * dist;
-        s1->point_lights[s3].light_rgb.z = ((struct Rs3dLoWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.z * dist;
-        f20 = max_w;
-        s1->point_lights[s3].light_pos = item->delta_vec_x;
-        s3++;
-        if (s3 >= 3)
+        outRec->point_lights[val].next = &outRec->point_lights[val + 1];
+        outRec->point_lights[val].identity_mat_arr = deltaVec.v;
+        outRec->point_lights[val].light_rgb.x = ((struct Rs3dLoWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.x * dist;
+        outRec->point_lights[val].light_rgb.y = ((struct Rs3dLoWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.y * dist;
+        outRec->point_lights[val].light_rgb.z = ((struct Rs3dLoWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.z * dist;
+        valF = max_w;
+        outRec->point_lights[val].light_pos = item->delta_vec_x;
+        val++;
+        if (val >= 3)
         {
           break;
         }
@@ -604,26 +604,26 @@ void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
     }
     while (fp < ((u32) pEntryTables->id_s16));
   }
-  if (s3 != 0)
+  if (val != 0)
   {
-    s1->point_lights_head = (u32)(&s1->point_lights[0]);
+    outRec->point_lights_head = (u32)(&outRec->point_lights[0]);
   }
   else
   {
-    s1->point_lights_head = 0;
+    outRec->point_lights_head = 0;
   }
-  if (s3 != 0)
+  if (val != 0)
   {
-    dist = 1.0f - (f20 * dist_scale);
-    s1->point_lights[s3 - 1].next = 0;
-    s1->dir_light_rgb.x *= dist;
-    s1->dir_light_rgb.y *= dist;
-    s1->dir_light_rgb.z *= dist;
-    s1->ambient_rgb.x *= dist;
-    s1->ambient_rgb.y *= dist;
-    s1->ambient_rgb.z *= dist;
+    dist = 1.0f - (valF * dist_scale);
+    outRec->point_lights[val - 1].next = 0;
+    outRec->dir_light_rgb.x *= dist;
+    outRec->dir_light_rgb.y *= dist;
+    outRec->dir_light_rgb.z *= dist;
+    outRec->ambient_rgb.x *= dist;
+    outRec->ambient_rgb.y *= dist;
+    outRec->ambient_rgb.z *= dist;
   }
-  s1->light_count = (s8) (s3 + 1);
+  outRec->light_count = (s8) (val + 1);
 }
 /* --- member 7: proximity_particle_emit_slot_sweep --- */
 
@@ -641,7 +641,7 @@ void proximity_particle_emit_slot_sweep(Rs3dLoParticleWorldCtx *ctx) {
     do {
         F5_PTR_CELL(Rs3dLoLightingPoolSlot) *entry;
         Rs3dLoLightingPoolSlot *slot;
-        u32 f24;
+        u32 idx;
         f32 thresh;
         f32 lo;
         f32 dist;
@@ -660,8 +660,8 @@ void proximity_particle_emit_slot_sweep(Rs3dLoParticleWorldCtx *ctx) {
         if (slot->mode_code_u8 == 0) {
             goto deactivate;
         }
-        f24 = slot->cell_ptr;
-        if (f24 == 0) {
+        idx = slot->cell_ptr;
+        if (idx == 0) {
         deactivate:
             slot->flags &= ~0x4000;
             mask_base->bits[i >> 5] &= ~(1 << (i & 0x1F));
@@ -674,7 +674,7 @@ void proximity_particle_emit_slot_sweep(Rs3dLoParticleWorldCtx *ctx) {
         dot = v10.x * (slot->pos[0] - (F5_PTR_LOAD((&motion_cull_ctx_pp), f32))[0]) +
               v10.y * (slot->pos[1] - (F5_PTR_LOAD((&motion_cull_ctx_pp), f32))[1]) +
               v10.z * (slot->pos[2] - (F5_PTR_LOAD((&motion_cull_ctx_pp), f32))[2]);
-        cell = (s32)f24 - ((u32)((WorldCtx *)world_ptr)->cells);
+        cell = (s32)idx - ((u32)((WorldCtx *)world_ptr)->cells);
         cell_shr6 = cell >> 6;
         if (dot < 0.0f) {
             thresh = 1.0f;

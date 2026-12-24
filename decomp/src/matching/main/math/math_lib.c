@@ -409,8 +409,8 @@ void quat_slerp_step(f32 *q0, f32 *q1, f32 t, f32 *out) {
     f32 tmp[16];
     f32 *a = q0;
     f32 dot = a[1] * q1[1] + a[2] * q1[2] + a[3] * q1[3] + a[0] * q1[0];
-    f32 s0;
-    f32 s1;
+    f32 angle;
+    f32 angle2;
     if (dot < 0.0f) {
         tmp[1] = -a[1];
         tmp[2] = -a[2];
@@ -425,16 +425,16 @@ void quat_slerp_step(f32 *q0, f32 *q1, f32 t, f32 *out) {
     if (1.0f - dot > 0.00001f) {
         f32 theta = F5_HALF_PI_F - math_scalar_util(dot);
         f32 sin_t = math_sin(theta);
-        s0 = math_sin((1.0f - t) * theta) / sin_t;
-        s1 = math_sin(t * theta) / sin_t;
+        angle = math_sin((1.0f - t) * theta) / sin_t;
+        angle2 = math_sin(t * theta) / sin_t;
     } else {
-        s0 = 1.0f - t;
-        s1 = t;
+        angle = 1.0f - t;
+        angle2 = t;
     }
-    out[1] = s0 * a[1] + s1 * q1[1];
-    out[2] = s0 * a[2] + s1 * q1[2];
-    out[3] = s0 * a[3] + s1 * q1[3];
-    out[0] = s0 * a[0] + s1 * q1[0];
+    out[1] = angle * a[1] + angle2 * q1[1];
+    out[2] = angle * a[2] + angle2 * q1[2];
+    out[3] = angle * a[3] + angle2 * q1[3];
+    out[0] = angle * a[0] + angle2 * q1[0];
 }
 /* --- member 22: vec3_length --- */
 f32 vec3_length(f32 *v) { return sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }

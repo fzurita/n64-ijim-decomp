@@ -2894,7 +2894,7 @@ typedef struct LatchObj {
 } LatchObj;
 
 
-void instance_row_store_and_notify(InstRec *rec, s32 val, u32 a2, u32 a3, u8 flag) {
+void instance_row_store_and_notify(InstRec *rec, s32 val, u32 notifyArg0, u32 notifyArg1, u8 flag) {
     if ((F5_PTR_LOAD((&g_coldtbl_tex_notify_ctx_ptr), LatchObj))->msgq != 0) {
         osRecvMesg((F5_PTR_LOAD((&g_coldtbl_tex_notify_ctx_ptr), LatchObj))->msgq, 0, 1);
     }
@@ -2902,7 +2902,7 @@ void instance_row_store_and_notify(InstRec *rec, s32 val, u32 a2, u32 a3, u8 fla
         rec->u_name.cached_view.cached_ptr = val;
     }
     if (flag != 0 && (rec->flags & F5_TEX_FLAG_NOTIFY_CB)) {
-        F5_FPTR_GET((F5_PTR_LOAD((&g_coldtbl_tex_notify_ctx_ptr), LatchObj))->cb, LatchObjCb)(a2, a3);
+        F5_FPTR_GET((F5_PTR_LOAD((&g_coldtbl_tex_notify_ctx_ptr), LatchObj))->cb, LatchObjCb)(notifyArg0, notifyArg1);
     }
     if ((F5_PTR_LOAD((&g_coldtbl_tex_notify_ctx_ptr), LatchObj))->msgq != 0) {
         osSendMesg((F5_PTR_LOAD((&g_coldtbl_tex_notify_ctx_ptr), LatchObj))->msgq, 0, 0);
