@@ -9,3 +9,97 @@
    }
    curSlot = 0x40;
    g_sector_queue_slot_mask = 0ULL;
+--- a/overlay/ui/hud_value_health_render.c
++++ b/overlay/ui/hud_value_health_render.c
+@@ -1282,7 +1282,7 @@
+ 
+   s = &obj->c_memcpy_rs3d_lo_slot3_c_sprite_tex_obj_buil;
+   obj->item_icon_tex_ids[0] = 0xFFFF;
+-  s->flags_u32 = 0x13;
++  s->flags_u32 = 0x13U | 0x80000000U;
+   obj->active_icon_tex_ids[0] = 0xFFFF;
+   s->w = 3;
+   s->h = 1;
+@@ -1556,6 +1556,11 @@
+             sprintf(buf, "%ld", val);
+             text_string_layout_build(buf, x, y, pHudCtx->glyph_ctx, F5_PTR(Rs3dStrNode, pHudCtx->str_node), 1);
+             node = F5_PTR(Rs3dStrNode, pHudCtx->str_node);
++            if (scene_mode_progress_latch == 0) {
++                ((LayerRec *)node)->flags |= 0x80000000U;
++            } else {
++                ((LayerRec *)node)->flags &= ~0x80000000U;
++            }
+             node->a = alpha;
+             if (alpha & 0xFF) {
+                 s32 c = (s32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
+@@ -1793,7 +1798,7 @@
+     s->h = 1;
+     s->tex_ids = (u32)(&pHudObj->tex_hr);
+     s->coords = (u32)(&pHudObj->layer_coords[0]);
+-    s->flags = 0x1851;
++    s->flags = 0x1851U | 0x40000000U;
+     s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * -0.366f;
+     s->scale_x = (f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f;
+     s->scale_y = (f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f;
+@@ -1811,7 +1816,7 @@
+     s->w = 1;
+     s->tex_ids = (u32)(&pHudObj->tex_hm);
+     s->coords = (u32)(&pHudObj->layer_coords[4]);
+-    s->flags = 0x1013;
++    s->flags = 0x1013U | 0x40000000U;
+     s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * -0.366f;
+     s->scale_x = ((f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f) * 1.46f;
+     s->scale_y = ((f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f) * 1.46f;
+@@ -1837,7 +1842,7 @@
+     s->h = 1;
+     s->tex_ids = (u32)(&pHudObj->tex_hb);
+     s->coords = (u32)(&pHudObj->layer_coords[6]);
+-    s->flags = 0x13;
++    s->flags = 0x13U | 0x80000000U;
+     s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.366f;
+     s->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f;
+     s->scale_x = (f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f;
+@@ -1845,7 +1850,7 @@
+ 
+     s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[4]);
+     c_memcpy(s, hudTexSlot1, 0x3C);
+-    s->flags = 0x13;
++    s->flags = 0x13U | 0x80000000U;
+     s->tex_ids = (u32)((s16 *)&pHudObj->endur_tex);
+     s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.3645f;
+     s->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.3649f;
+@@ -1854,7 +1859,7 @@
+ 
+     s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[5]);
+     c_memcpy(s, hudTexSlot0, 0x3C);
+-    s->flags = 0x13;
++    s->flags = 0x13U | 0x80000000U;
+     s->tex_ids = (u32)(&pHudObj->tex_ha);
+     s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.366f;
+ 
+@@ -2232,5 +2237,6 @@
+                     }
+                     node = F5_PTR(Rs3dPickupCountNode, pPickupCtx->pickup_node);
++                    node->flags |= 0x40000000U;
+                     node->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.268f;
+                     node->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * (0.723f - pPickupCtx->text_t * 0.04f);
+                     node->r = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
+@@ -2251,16 +2257,16 @@
+             matrix_scale_init(mat, sc, sc, sc);
+             sincos_rotate_buffer_scaled(mat, 90.0f);
+             rot_matrix_angle_neg_call(mat, 180.0f);
+-            vec3_add_inplace(mat, -0.577f, 0.377f, 1.5f);
++            vec3_add_inplace(mat, -0.577f - (pc_widescreen_aspect_scale() - 1.0f) * 0.72794047f, 0.377f, 1.5f);
+             dl_instance_set_alpha(inst, (s32)(pPickupCtx->inst_t * 255.0f));
+             {
+                 F5_PTR_CELL(InGameHudCtx) *node = (F5_PTR_CELL(InGameHudCtx) *)F5_PTR(u8, inst->node84_or_entry84_array_ptr);
+                 F5_PTR_STORE(node, InGameHudCtx, (F5_PTR_LOAD(&pNodeList->fade_alpha, InGameHudCtx)));
+                 F5_PTR_STORE(&pNodeList->fade_alpha, InGameHudCtx, (InGameHudCtx *)node);
+             }
+             sub = pPickupCtx->cap_slot;
+             sub[0xB] = 0x81;
+-            ndc_rect_to_pixels(sub, -0.875f, 0.6f, -0.625f, 0.85f);
++            ndc_rect_to_pixels(sub, pc_widescreen_enabled() ? -1.0f : -0.875f, 0.6f, pc_widescreen_enabled() ? 1.0f : -0.625f, 0.85f);
+             dl_append_rect_arg_a_set(0);
+             dl_append_rect_arg_b_set(1);
+             dl_clear_pass_enable_set(1);

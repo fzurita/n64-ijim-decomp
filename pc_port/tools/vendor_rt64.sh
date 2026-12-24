@@ -221,6 +221,11 @@ fi
 if [ -f "$ROOT/patches/rt64_naboo_constants.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_constants.patch"
 fi
+# Apply the IJIM widescreen HUD corner-anchoring patch (per-slot 2-bit G_TEXRECT
+# mode supporting G_EX_ORIGIN_LEFT / G_EX_ORIGIN_RIGHT corner anchors).
+if [ -f "$ROOT/patches/rt64_widescreen_hud_anchor.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_widescreen_hud_anchor.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 

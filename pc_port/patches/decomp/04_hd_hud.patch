@@ -175,7 +175,7 @@
    s->shadow_dy = 5;
    s->alpha = 0xB4;
    obj->quick0_base_y = -15;
-@@ -1824,13 +1824,13 @@
+@@ -1829,13 +1829,13 @@
      s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[2]);
      c_memcpy(s, hudTexSlot0, 0x3C);
      s->tex_ids = (u32)((s16 *)&pHudObj->health_tex);
@@ -191,9 +191,9 @@
  
      s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[3]);
      s->w = 1;
-@@ -1847,8 +1847,8 @@
+@@ -1852,8 +1852,8 @@
      c_memcpy(s, hudTexSlot1, 0x3C);
-     s->flags = 0x13;
+     s->flags = 0x13U | 0x80000000U;
      s->tex_ids = (u32)((s16 *)&pHudObj->endur_tex);
 -    s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.3645f;
 -    s->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.3649f;
@@ -202,7 +202,7 @@
      s->scale_x = ((f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f) * 1.45f;
      s->scale_y = ((f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f) * 1.38f;
  
-@@ -2546,7 +2546,7 @@
+@@ -2552,7 +2552,7 @@
    scale_a = (f32)(s32)canvas_height_px * 0.367f * base_scale;
    hud->layers[0].pos_y = scale_a;
    hud->layers[1].pos_y = scale_a;
