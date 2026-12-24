@@ -17,18 +17,14 @@ extern s32 __osSiDeviceBusy();
 extern s32 osVirtualToPhysical();
 extern s32 os_writeback_dcache();
 #ifdef __sgi
+/* N64 MIPS accesses SI DMA registers directly at fixed KSEG1 MMIO addresses;
+ * native PC builds cannot dereference raw KSEG1 pointers and link host MMIO symbols instead. */
 #define OS_SI_DRAM_ADDR_REG (*(volatile u32 *)SI_DRAM_ADDR_K1)
-#else
-extern volatile u32 OS_SI_DRAM_ADDR_REG;
-#endif
-#ifdef __sgi
 #define OS_SI_PIF_ADDR_RD64B_REG (*(volatile u32 *)SI_PIF_ADDR_RD64B_K1)
-#else
-extern volatile u32 OS_SI_PIF_ADDR_RD64B_REG;
-#endif
-#ifdef __sgi
 #define OS_SI_PIF_ADDR_WR64B_REG (*(volatile u32 *)SI_PIF_ADDR_WR64B_K1)
 #else
+extern volatile u32 OS_SI_DRAM_ADDR_REG;
+extern volatile u32 OS_SI_PIF_ADDR_RD64B_REG;
 extern volatile u32 OS_SI_PIF_ADDR_WR64B_REG;
 #endif
 s32 __osSiRawStartDma(s32 dmaDirectionFlag, s32 pifDmaAddr) {

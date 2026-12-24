@@ -55,7 +55,7 @@ extern s32 osYieldThread();
 extern s32 msx_hw_hooks_dmaCb;
 extern u32 msx_hw_studio_bases[4];
 #ifdef PC_PORT
-/* Tracked studio buffer capacities used below to clamp host-side zeroing to the allocated span. */
+/* N64 RDRAM does not bounds-check studio buffer zeroing; PC tracks allocated lengths to clamp clears below. */
 extern u32 msx_hw_studio_lens[4];
 #endif
 extern f32 hwPitchLookup(s32);

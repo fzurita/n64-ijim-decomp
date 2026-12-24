@@ -39,6 +39,8 @@ typedef struct JoybusPadReply {
 
 typedef struct TaskArg {
 #if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
+    /* Big-endian N64 stores the low byte of the 16-bit task-kind arg at +1;
+     * little-endian x86-64 hosts store the low byte at +0. */
     u8 kind;
     u8 pad0;
 #else

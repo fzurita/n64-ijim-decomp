@@ -2426,6 +2426,7 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
                 v2.z = res1.right.z;
             }
 #ifdef PC_PORT
+        /* Close the PC_PORT seg_guard scope opened above (N64 fixed-30Hz MIPS uses an unbounded while). */
         }
 #endif
         }

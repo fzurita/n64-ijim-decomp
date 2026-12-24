@@ -11,6 +11,8 @@ typedef float f32;
 typedef double f64;
 
 #ifdef __sgi
+/* N64 MIPS reads RSP status directly from KSEG1 MMIO;
+ * native PC builds cannot dereference KSEG1 addresses and link a host MMIO symbol instead. */
 #define OS_SP_STATUS_REG (*(volatile int *)SP_STATUS_K1)
 #else
 extern volatile int OS_SP_STATUS_REG;
