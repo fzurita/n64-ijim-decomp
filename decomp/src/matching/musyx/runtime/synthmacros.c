@@ -88,7 +88,7 @@ u32 mcmdWait(SYNTH_VOICE *svoice, MSTEP *cstep) {
     if ((u8)(cstep->para[0] >> 16) & 1) {
       ms = sndRand() % ms;
     }
-    if (ms != 0xFFFF) {
+    if (ms != INVALID_IDX_U16) {
       if ((w = ((u8)(cstep->para[1] >> 8) & 1) != 0)) {
         sndConvertMs(&ms);
       } else {
@@ -141,11 +141,11 @@ u32 mcmdLoop(SYNTH_VOICE *svoice, MSTEP *cstep) {
     } else {
       svoice->loop = (u16)(cstep->para[1] >> 16);
     }
-    if (svoice->loop == 0xFFFF) {
+    if (svoice->loop == INVALID_IDX_U16) {
       goto skip;
     }
     ++svoice->loop;
-  } else if (svoice->loop == 0xFFFF) {
+  } else if (svoice->loop == INVALID_IDX_U16) {
     goto skip;
   }
   if (--svoice->loop != 0) {
@@ -199,9 +199,9 @@ u32 mcmdPlayMacro(SYNTH_VOICE *svoice, MSTEP *cstep) {
       macid, svoice->allocId, key, (u8)(svoice->volume >> 16), (u8)(svoice->panning[0] >> 16),
       svoice->midi, svoice->midiSet, (u16)cstep->para[1], svoice->section, 0, svoice->vGroup, svoice->studio);
   svoice->block = 0;
-  if (new_child != 0xFFFFFFFF) {
+  if (new_child != INVALID_HANDLE_U32) {
     synthVoice[(u8)new_child].parent = svoice->id;
-    if (svoice->child != 0xFFFFFFFF) {
+    if (svoice->child != INVALID_HANDLE_U32) {
       synthVoice[(u8)new_child].child = svoice->child;
       synthVoice[(u8)svoice->child].parent = new_child;
     }
@@ -1024,7 +1024,7 @@ static __inline__ u8 pitchSweepInline(SynthVoiceMacroView *svoice, MSTEP *cstep,
 }
 
 static __inline__ void sendSingleKeyOff(u32 id) {
-  if (id != 0xFFFFFFFF) {
+  if (id != INVALID_HANDLE_U32) {
     u32 idx = id & 0xFF;
     if (synthVoice[idx].id == id) {
       synthVoice[idx].cFlags |= 8;
@@ -1403,7 +1403,7 @@ void macHandleActive(SynthVoiceMacroView *svoice) {
         svoice->waitTime = svoice->curTime;
       }
     }
-    if (svoice->wait != 0xFFFFFFFF && svoice->curTime >= svoice->wait) {
+    if (svoice->wait != INVALID_HANDLE_U32 && svoice->curTime >= svoice->wait) {
       svoice->waitTime = svoice->wait;
       svoice->wait = 0;
     }
@@ -1440,7 +1440,7 @@ u32 macStart(u32 id_prio_max, u16 allocId, u8 key, u8 vol, u8 panning, u8 midi, 
   u8 priority = (u8)(id_prio_max >> 8);
   u8 maxVoices = (u8)id_prio_max;
   if ((addr = (MSTEP *)dataGetMacro(macid)) != NULL) {
-    if ((voice = voiceAllocate(priority, maxVoices, allocId, key >> 7)) != 0xFFFFFFFF) {
+    if ((voice = voiceAllocate(priority, maxVoices, allocId, key >> 7)) != INVALID_HANDLE_U32) {
       svoice = &synthVoice[voice];
       vidRemoveVoiceReferences(svoice);
       svoice->cFlags = (svoice->cFlags & 0x10) | 2;

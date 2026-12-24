@@ -138,16 +138,16 @@ u32 pad_buttons_with_stick_read(u8 padSlotIdx) {
         btns = ((Rs3dPadBtnSlot *)(&pad_slot_hardware_records))[padSlotIdx].pad_held_buttons_getter_tbl_word;
     }
     if (pad_analog_x_raw_float(padSlotIdx) < -0.45f) {
-        btns |= 0x800000;
+        btns |= F5_PAD_STICK_LEFT;
     }
     if (pad_analog_x_raw_float(padSlotIdx) > 0.45f) {
-        btns |= 0x400000;
+        btns |= F5_PAD_STICK_RIGHT;
     }
     if (pad_analog_y_raw_float(padSlotIdx) < -0.45f) {
-        btns |= 0x100000;
+        btns |= F5_PAD_STICK_DOWN;
     }
     if (pad_analog_y_raw_float(padSlotIdx) > 0.45f) {
-        btns |= 0x200000;
+        btns |= F5_PAD_STICK_UP;
     }
     if (g_engine_game_state.pad_ready_flag != 0) {
         return 0;

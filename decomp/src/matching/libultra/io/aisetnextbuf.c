@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: osAiSetNextBuffer @ 0x4003afb0 (164 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* libultra: src/io/aisetnextbuf.c (osAiSetNextBuffer) */
 typedef unsigned char u8;
 typedef signed char s8;
@@ -15,12 +16,12 @@ extern s32 __osAiDeviceBusy();
 extern s32 osVirtualToPhysical();
 extern u8 __osAiSetNextBuffer_hdwrBugFlag;
 #ifdef __sgi
-#define OS_AI_DRAM_ADDR_REG (*(volatile u32 *)0xa4500000u)
+#define OS_AI_DRAM_ADDR_REG (*(volatile u32 *)AI_DRAM_ADDR_K1)
 #else
 extern volatile u32 OS_AI_DRAM_ADDR_REG;
 #endif
 #ifdef __sgi
-#define OS_AI_LEN_REG (*(volatile u32 *)0xa4500004u)
+#define OS_AI_LEN_REG (*(volatile u32 *)AI_LEN_K1)
 #else
 extern volatile u32 OS_AI_LEN_REG;
 #endif

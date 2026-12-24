@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: osSetThreadPri @ 0x40040d50 (224 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/os/setthreadpri.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osEnqueueAndYield os_thread_suspend_park
@@ -566,12 +567,12 @@ void osSetThreadPri(OSThread* t, OSPri pri) {
     }
     if (t->priority != pri) {
         t->priority = pri;
-        if ((u32)t != __osRunningThread && t->state != (1 << 0)) {
+        if ((u32)t != __osRunningThread && t->state != OS_STATE_STOPPED) {
             __osDequeueThread((OSThread **)(u32)t->queue, t);
             __osEnqueueThread((OSThread **)(u32)t->queue, t);
         }
         if (((OSThread *)__osRunningThread)->priority < ((OSThread *)__osRunQueue)->priority) {
-            ((OSThread *)__osRunningThread)->state = (1 << 1);
+            ((OSThread *)__osRunningThread)->state = OS_STATE_RUNNABLE;
             __osEnqueueAndYield(((OSThread **)&__osRunQueue));
         }
     }

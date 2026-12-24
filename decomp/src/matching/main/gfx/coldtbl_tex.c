@@ -1675,7 +1675,7 @@ u32 dl_timg_texture_load_commands_emit(u32 dl, InstRec *rec, s32 mip, u32 start_
     do_case5:
         { u32 flags = rec->flags;
         h = ((s32)rec->h >> mip) & 0xFFFF;
-        if ((flags & 0xC0000000) && !(flags & 0x20000000)) {
+        if ((flags & (F5_TEX_FLAG_HAS_ALPHA | F5_TEX_FLAG_CHROMA_KEY)) && !(flags & F5_TEX_FLAG_XLU_INTENSITY)) {
             stride = (((s32)rec->w >> mip) + 3) & 0xFFFC;
             for (lv = start_lv; lv < (u32)(rec->fmt + start_lv); lv++) {
                 dl = skip_dl(dl, dl_end, 2);
@@ -2556,15 +2556,15 @@ u16 alloc_texture_records(u32 *pTexWordArr, u32 paletteWord, u16 texWidthWord, u
     }
 
     off = texel_rewind_cur;
-    if (!(texFormatWord & 0x200000)) {
+    if (!(texFormatWord & F5_TEX_FLAG_ALIAS_TEX)) {
         rec->tex_off = off;
-        if (!(texFormatWord & 0x20000)) {
+        if (!(texFormatWord & F5_TEX_FLAG_DYNAMIC_CACHE)) {
             off = texture_upload_mip_levels_swizzled(off, texFormatWord, texWidthWord, texHeightWord, texFmtByteWord, pTexWordArr, pPaletteBuf);
-            if (texFormatWord & 0x08000000) {
+            if (texFormatWord & F5_TEX_FLAG_AUX_ALPHA_I4) {
                 off = texture_upload_mip_levels_swizzled(off, 4, (u32)texWidthWord >> mipLevelsWord, (u32)texHeightWord >> mipLevelsWord, 1, pTexWordArr + 1, 0);
-            } else if (texFormatWord & 0x04000000) {
+            } else if (texFormatWord & F5_TEX_FLAG_AUX_ALPHA_I8) {
                 off = texture_upload_mip_levels_swizzled(off, 5, (u32)texWidthWord >> mipLevelsWord, (u32)texHeightWord >> mipLevelsWord, 1, pTexWordArr + 1, 0);
-            } else if (texFormatWord & 0x10000000) {
+            } else if (texFormatWord & F5_TEX_FLAG_AUX_LAYER) {
                 off = texture_upload_mip_levels_swizzled(off, texFormatWord, (u32)texWidthWord >> mipLevelsWord, (u32)texHeightWord >> mipLevelsWord, 1, pTexWordArr + 1, 0);
             }
             off = (off + 0xF) & ~0xF;
@@ -2739,11 +2739,11 @@ u32 texmat_link_consumer_b(u32 texmatIndexWord) {
 
 s32 texture_mip_chain_upload_with_extra_level(s32 dst, u32 flags, u32 w, u32 h, u32 levels, s32 levelShift, F5Ptr32 *srcPtrs, void *palKey) {
     dst = (s32)texture_upload_mip_levels_swizzled(F5_PTR(u8, dst), flags, w, h, levels, srcPtrs, palKey);
-    if (flags & 0x08000000) {
+    if (flags & F5_TEX_FLAG_AUX_ALPHA_I4) {
         dst = texture_upload_mip_levels_swizzled(((u32)dst), 4, w >> levelShift, h >> levelShift, 1, srcPtrs + 1, 0);
-    } else if (flags & 0x04000000) {
+    } else if (flags & F5_TEX_FLAG_AUX_ALPHA_I8) {
         dst = texture_upload_mip_levels_swizzled(((u32)dst), 5, w >> levelShift, h >> levelShift, 1, srcPtrs + 1, 0);
-    } else if (flags & 0x10000000) {
+    } else if (flags & F5_TEX_FLAG_AUX_LAYER) {
         dst = texture_upload_mip_levels_swizzled(((u32)dst), flags, w >> levelShift, h >> levelShift, 1, srcPtrs + 1, 0);
     }
     return dst;

@@ -936,8 +936,8 @@ s32 sithAIInstinct_AlternateFire(SithAIControlBlock *pLocal, SithAIClass *pInsti
     f32 predictedTgtPosArr[16];
     s32 weaponFireFlagsWord = 0x20;
     SithThing *tgt = F5_PTR(SithThing, pLocal->pTargetThing);
-    s32 v17;
-    s32 v16;
+    s32 tmpVal0;
+    s32 tmpVal1;
 
     if (tgt == 0 || (tgt->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING | SITH_TF_DISABLED)) || (tgt->type == SITH_THING_PLAYER && (tgt->flags2U.flags2 & SITH_AF_CONTROLSDISABLED))) {
         return 1;
@@ -950,30 +950,30 @@ s32 sithAIInstinct_AlternateFire(SithAIControlBlock *pLocal, SithAIClass *pInsti
         pState->msecNextUpdate = (u32)(gate_thresh_f + 150.0f);
         return 0;
     }
-    v17 = pInstinct->nextUpdateDelayMsec;
-    if (v17 < 0) {
-        v17 = rand_next() % (((f32)v17 < 0.0f ? -v17 : v17) + 1);
+    tmpVal0 = pInstinct->nextUpdateDelayMsec;
+    if (tmpVal0 < 0) {
+        tmpVal0 = rand_next() % (((f32)tmpVal0 < 0.0f ? -tmpVal0 : tmpVal0) + 1);
     }
-    sithAIUtil_SetWeaponFireFlags(v17, &weaponFireFlagsWord);
+    sithAIUtil_SetWeaponFireFlags(tmpVal0, &weaponFireFlagsWord);
     if (pInstinct->accurancy != 0.0f) {
         if ((f32)rand_next() * 3.051e-05f <= pInstinct->accurancy) {
             weaponFireFlagsWord |= 1;
         }
     }
-    v16 = pInstinct->burstCount;
-    if (v16 == 0) {
-        v16 = 1;
+    tmpVal1 = pInstinct->burstCount;
+    if (tmpVal1 == 0) {
+        tmpVal1 = 1;
     }
     if (pLocal->modeU.mode & 0x100000) {
-        v16 = v16 * ((s16)(rand_next() % 8) + 3);
-    } else if (v16 < 0) {
+        tmpVal1 = tmpVal1 * ((s16)(rand_next() % 8) + 3);
+    } else if (tmpVal1 < 0) {
         s32 r = rand_next();
-        v16 = (((f32)v16 < 0.0f) ? (r % -v16) : (r % v16)) + 1;
+        tmpVal1 = (((f32)tmpVal1 < 0.0f) ? (r % -tmpVal1) : (r % tmpVal1)) + 1;
     }
     if (pInstinct->intArg9 != 0) {
         weaponFireFlagsWord |= 0x400;
     }
-    if (sithAIUtil_AIFire(pLocal, pInstinct->heardDistance, pInstinct->fov, pInstinct->sightDistance, pInstinct->weakupDistance, v17, weaponFireFlagsWord, v16) != 0) {
+    if (sithAIUtil_AIFire(pLocal, pInstinct->heardDistance, pInstinct->fov, pInstinct->sightDistance, pInstinct->weakupDistance, tmpVal0, weaponFireFlagsWord, tmpVal1) != 0) {
         f32 t = ((f32)rand_next() * 3.051e-05f * 0.4f - 0.2f + 1.0f) * pInstinct->maxStep;
         pState->msecNextUpdate = (u32)(gate_thresh_f + (f32)(s32)t);
         return 0;
@@ -2671,11 +2671,11 @@ after_switch:
 s32 sithAIInstinct_SnakeMungeTestCheck(SithThing *pLocal, rdVector3 *pDirVec, f32 moveDistFloat, f32 *pOutPosArr) {
     SithThing *p = pLocal->flagsU.flags;
     f32 valF = 0.0f;
-    SithVec3Padded v28;
-    SithVec3Padded v68;
+    SithVec3Padded vecBuf0;
+    SithVec3Padded vecBuf1;
     SithVec3Padded vA8;
     SithVec3Padded vE8;
-    SithVec3Padded v128;
+    SithVec3Padded vecBuf2;
 
     active_chain_node_record_table_build(p);
     if (((sSithAiPushState *)p->pUserBlock)->mode_code_u8 != 0) {
@@ -2684,9 +2684,9 @@ s32 sithAIInstinct_SnakeMungeTestCheck(SithThing *pLocal, rdVector3 *pDirVec, f3
 
     {
         f32 step = moveDistFloat + ai_move_backoff_distance;
-        v28.x = p->pos.x + pDirVec->x * step;
-        v28.y = p->pos.y + pDirVec->y * step;
-        v28.z = p->pos.z + pDirVec->z * step;
+        vecBuf0.x = p->pos.x + pDirVec->x * step;
+        vecBuf0.y = p->pos.y + pDirVec->y * step;
+        vecBuf0.z = p->pos.z + pDirVec->z * step;
     }
 
     pOutPosArr[0] = p->pos.x + pDirVec->x * moveDistFloat;
@@ -2697,10 +2697,10 @@ s32 sithAIInstinct_SnakeMungeTestCheck(SithThing *pLocal, rdVector3 *pDirVec, f3
     vE8.y = p->pos.y;
     vE8.z = p->pos.z;
     vE8.z += (g_sithAIInstinct_snakePathStepHeight - sithPhysics_GetThingHeight(p)) + 0.002f - valF;
-    v28.z += (g_sithAIInstinct_snakePathStepHeight - sithPhysics_GetThingHeight(p)) + 0.002f - valF;
-    v68.x = vE8.x;
-    v68.y = vE8.y;
-    v68.z = vE8.z;
+    vecBuf0.z += (g_sithAIInstinct_snakePathStepHeight - sithPhysics_GetThingHeight(p)) + 0.002f - valF;
+    vecBuf1.x = vE8.x;
+    vecBuf1.y = vE8.y;
+    vecBuf1.z = vE8.z;
 
     {
         f32 len;
@@ -2708,9 +2708,9 @@ s32 sithAIInstinct_SnakeMungeTestCheck(SithThing *pLocal, rdVector3 *pDirVec, f3
         if (box == 0) {
             return 0;
         }
-        vA8.x = v68.x - vE8.x;
-        vA8.y = v68.y - vE8.y;
-        vA8.z = v68.z - vE8.z;
+        vA8.x = vecBuf1.x - vE8.x;
+        vA8.y = vecBuf1.y - vE8.y;
+        vA8.z = vecBuf1.z - vE8.z;
 
         vA8.x = ((vA8.x < 0.0f) ? (-vA8.x > 1e-05f) : (vA8.x > 1e-05f)) ? vA8.x : 0.0f;
         vA8.y = ((vA8.y < 0.0f) ? (-vA8.y > 1e-05f) : (vA8.y > 1e-05f)) ? vA8.y : 0.0f;
@@ -2720,15 +2720,15 @@ s32 sithAIInstinct_SnakeMungeTestCheck(SithThing *pLocal, rdVector3 *pDirVec, f3
             return 0;
         }
         {
-            s32 r = sithAIUtil_CheckPathToPos(pLocal, box, ((rdVector3 *)&vE8.x), 0x00062010, 0.0f, moveDistFloat + ai_move_backoff_distance, g_sithAIInstinct_snakePathStepHeight, pDirVec, ((rdVector3 *)&v128.x));
+            s32 r = sithAIUtil_CheckPathToPos(pLocal, box, ((rdVector3 *)&vE8.x), 0x00062010, 0.0f, moveDistFloat + ai_move_backoff_distance, g_sithAIInstinct_snakePathStepHeight, pDirVec, ((rdVector3 *)&vecBuf2.x));
             switch (r) {
             case SITHAI_PATHCHECK_BLOCKED:
                 return 0;
             case SITHAI_PATHCHECK_CLEAR:
                 return 1;
             default: {
-                f32 dx = vE8.x - v128.x;
-                f32 dy = vE8.y - v128.y;
+                f32 dx = vE8.x - vecBuf2.x;
+                f32 dy = vE8.y - vecBuf2.y;
                 len = sqrtf(dx * dx + dy * dy);
                 if (len - ai_move_backoff_distance >= g_sithAIInstinct_snakeMinMoveDist) {
                     pOutPosArr[0] = p->pos.x + pDirVec->x * (len - ai_move_backoff_distance);

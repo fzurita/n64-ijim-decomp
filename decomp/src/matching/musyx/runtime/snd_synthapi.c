@@ -98,7 +98,7 @@ s32 sndFXModulation(u32 vid, u16 mod) {
   if (cast_walk_enable_latch != 0) {
     hwDisableIrq();
     vid = vidGetInternalId(vid);
-    while (vid != 0xFFFFFFFF) {
+    while (vid != INVALID_HANDLE_U32) {
       i = vid & 0xFF;
       if (synthVoice[i].id == vid) {
         if ((synthVoice[i].cFlags & 0x2) != 0) {
@@ -134,7 +134,7 @@ s32 sndFXReverb(u32 vid, u8 rev) {
   if (cast_walk_enable_latch != 0) {
     hwDisableIrq();
     vid = vidGetInternalId(vid);
-    while (vid != 0xFFFFFFFF) {
+    while (vid != INVALID_HANDLE_U32) {
       i = vid & 0xFF;
       if (synthVoice[i].id == vid) {
         if ((synthVoice[i].cFlags & 0x2) != 0) {
@@ -166,7 +166,7 @@ s32 sndFXPedal(u32 vid, u8 ped) {
   if (cast_walk_enable_latch != 0) {
     hwDisableIrq();
     vid = vidGetInternalId(vid);
-    while (vid != 0xFFFFFFFF) {
+    while (vid != INVALID_HANDLE_U32) {
       i = vid & 0xFF;
       if (synthVoice[i].id == vid) {
         if ((synthVoice[i].cFlags & 0x2) != 0) {
@@ -311,7 +311,7 @@ sndFXStartEx
 {
   u32 guarded_result;
   
-  guarded_result = 0xffffffff;
+  guarded_result = INVALID_HANDLE_U32;
   if (sndActive != 0) {
     hwDisableIrq();
     guarded_result = synthFXStart(table_entry_key,arg_flag_2,arg_flag_3,entry_option_byte);
@@ -356,7 +356,7 @@ u32 sndFXPanning(u32 voiceIdWord,u8 panByteValue)
 {
   u32 val_u1;
   
-  val_u1 = 0xffffffff;
+  val_u1 = INVALID_HANDLE_U32;
   if (sndActive != 0) {
     hwDisableIrq();
     val_u1 = synthFXPanning(voiceIdWord,panByteValue);
@@ -373,7 +373,7 @@ u32 sndFXSurroundPanning(u32 passthru_a,u8 passthru_b)
 {
   u32 calc_val_1;
   
-  calc_val_1 = 0xffffffff;
+  calc_val_1 = INVALID_HANDLE_U32;
   if (sndActive != 0) {
     hwDisableIrq();
     calc_val_1 = synthFXSurroundPanning(passthru_a,passthru_b);
@@ -390,7 +390,7 @@ u32 sndFXPitchbend(u32 voiceIdWord,u16 pitchBendWord)
 {
   u32 val_u1;
   
-  val_u1 = 0xffffffff;
+  val_u1 = INVALID_HANDLE_U32;
   if (sndActive != 0) {
     hwDisableIrq();
     val_u1 = synthFXPitchbend(voiceIdWord,pitchBendWord);
@@ -422,7 +422,7 @@ u32 sndFXVolume(u32 passthru_a,u8 passthru_b)
 {
   u32 calc_val_1;
   
-  calc_val_1 = 0xffffffff;
+  calc_val_1 = INVALID_HANDLE_U32;
   if (sndActive != 0) {
     hwDisableIrq();
     calc_val_1 = synthFXVolume(passthru_a,passthru_b);
@@ -539,7 +539,7 @@ void sndDeactivateStudio(u8 studio) {
     hwDisableIrq();
     for (i = 0; i < msx_synthInfo_voiceNum; ++i) {
       if (synthVoice[i].studio == studio) {
-        if (synthVoice[i].id != 0xFFFFFFFF) {
+        if (synthVoice[i].id != INVALID_HANDLE_U32) {
           voiceKillSound(F5_PTR(VID_LIST, synthVoice[i].vidList)->vid);
         } else if (hwIsActive(i)) {
           hwDeactivateVoice(i);
@@ -599,7 +599,7 @@ void synthDeactivateStudio(u8 studio) {
   u32 i;
   for (i = 0; i < msx_synthInfo_voiceNum; ++i) {
     if (synthVoice[i].studio == studio) {
-      if (synthVoice[i].id != 0xFFFFFFFF) {
+      if (synthVoice[i].id != INVALID_HANDLE_U32) {
         voiceKillSound(F5_PTR(VID_LIST, synthVoice[i].vidList)->vid);
       } else if (hwIsActive(i)) {
         hwDeactivateVoice(i);

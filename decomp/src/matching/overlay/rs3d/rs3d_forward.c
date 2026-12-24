@@ -106,41 +106,41 @@ void euler_angles_deg_to_quat(f32 *pEulerDegVec, f32 *pOutQuat) {
 
 void rot_matrix_to_euler_extract(f32 *m, F5Vec3f *out)
 {
-  SithVec3Padded v10;
-  SithVec3Padded v50;
-  SithVec3Padded v90;
+  SithVec3Padded vecBuf0;
+  SithVec3Padded vecBuf1;
+  SithVec3Padded vecBuf2;
   SithVec3Padded vD0;
-  SithVec3Padded v110;
+  SithVec3Padded vecBuf3;
   f32 len;
   f32 len2;
   f32 zero;
   f32 angle;
-  v10.x = m[1];
-  v10.y = m[4];
-  v10.z = m[7];
-  v50.x = m[2];
-  v50.y = m[5];
-  v50.z = m[8];
-  v90.x = -m[0];
-  v90.y = -m[3];
-  v90.z = -m[6];
-  vD0.x = v10.x;
-  vD0.y = v10.y;
+  vecBuf0.x = m[1];
+  vecBuf0.y = m[4];
+  vecBuf0.z = m[7];
+  vecBuf1.x = m[2];
+  vecBuf1.y = m[5];
+  vecBuf1.z = m[8];
+  vecBuf2.x = -m[0];
+  vecBuf2.y = -m[3];
+  vecBuf2.z = -m[6];
+  vD0.x = vecBuf0.x;
+  vD0.y = vecBuf0.y;
   vD0.z = 0.0f;
   len = vec3_length(&vD0);
   if (len < 0.001f)
   {
-    f32 t = math_scalar_util(-v90.x);
-    f32 vy = v90.y;
+    f32 t = math_scalar_util(-vecBuf2.x);
+    f32 vy = vecBuf2.y;
     f32 z0 = 0.0f;
     angle = 90.0f - (t * F5_RAD2DEG_F);
-    if ((vy > z0) && (v10.z > z0))
+    if ((vy > z0) && (vecBuf0.z > z0))
     {
       angle = -angle;
     }
     else
     {
- if ((vy < z0) && (v10.z < z0)) { angle = -angle; }
+ if ((vy < z0) && (vecBuf0.z < z0)) { angle = -angle; }
     }
     out->z = angle;
     out->y = 0.0f;
@@ -148,7 +148,7 @@ void rot_matrix_to_euler_extract(f32 *m, F5Vec3f *out)
   else
   {
     angle = 90.0f - (math_scalar_util(vD0.y / len) * F5_RAD2DEG_F);
-    if (v10.x > 0.0f)
+    if (vecBuf0.x > 0.0f)
     {
       angle = -angle;
     }
@@ -160,7 +160,7 @@ void rot_matrix_to_euler_extract(f32 *m, F5Vec3f *out)
   }
   else
   {
-    f32 dot = three_component_dot_product(&vD0, &v10) / len;
+    f32 dot = three_component_dot_product(&vD0, &vecBuf0) / len;
     if (dot >= 1.0f)
     {
       out->x = 0.0f;
@@ -171,17 +171,17 @@ void rot_matrix_to_euler_extract(f32 *m, F5Vec3f *out)
     }
   }
   zero = 0.0f;
-  if (v10.z < zero)
+  if (vecBuf0.z < zero)
   {
     out->x = -out->x;
   }
-  v110.x = -vD0.y;
-  v110.y = vD0.x;
-  v110.z = zero;
-  len2 = vec3_length(&v110);
+  vecBuf3.x = -vD0.y;
+  vecBuf3.y = vD0.x;
+  vecBuf3.z = zero;
+  len2 = vec3_length(&vecBuf3);
   if (len >= 0.001f)
   {
-    f32 dot = three_component_dot_product(&v110, &v90) / len2;
+    f32 dot = three_component_dot_product(&vecBuf3, &vecBuf2) / len2;
     if (dot >= 1.0f)
     {
       out->z = zero;
@@ -195,7 +195,7 @@ void rot_matrix_to_euler_extract(f32 *m, F5Vec3f *out)
     {
       out->z = 90.0f - (math_scalar_util(dot) * F5_RAD2DEG_F);
     }
-    if (v90.z < 0.0f)
+    if (vecBuf2.z < 0.0f)
     {
       out->z = -out->z;
     }
@@ -205,15 +205,15 @@ void rot_matrix_to_euler_extract(f32 *m, F5Vec3f *out)
 /* --- member 3: matrix_build_from_origin_target --- */
 
 void matrix_build_from_origin_target(f32 *matrix_out, f32 *origin, f32 *target) {
-    SithVec3Padded v10;
-    SithVec3Padded v50;
-    SithVec3Padded v90;
+    SithVec3Padded vecBuf0;
+    SithVec3Padded vecBuf1;
+    SithVec3Padded vecBuf2;
     SithVec3Padded vD0;
 
-    v50.x = target[0] - origin[0];
-    v50.y = target[1] - origin[1];
-    v50.z = target[2] - origin[2];
-    if (v50.x == 0.0f && v50.y == 0.0f && v50.z == 0.0f) {
+    vecBuf1.x = target[0] - origin[0];
+    vecBuf1.y = target[1] - origin[1];
+    vecBuf1.z = target[2] - origin[2];
+    if (vecBuf1.x == 0.0f && vecBuf1.y == 0.0f && vecBuf1.z == 0.0f) {
         mem_zero_dcache(matrix_out, 0x30);
         matrix_out[8] = 1.0f;
         matrix_out[4] = 1.0f;
@@ -223,35 +223,35 @@ void matrix_build_from_origin_target(f32 *matrix_out, f32 *origin, f32 *target) 
         matrix_out[11] = origin[2];
         return;
     }
-    vec3_normalize(&v50);
-    if (v50.z > 0.999f) {
-        v10.x = -rdroid_yVector3[0];
-        v10.y = -rdroid_yVector3[1];
-        v10.z = -rdroid_yVector3[2];
-    } else if (v50.z < -0.999f) {
-        v10.x = rdroid_yVector3[0];
-        v10.y = rdroid_yVector3[1];
-        v10.z = rdroid_yVector3[2];
+    vec3_normalize(&vecBuf1);
+    if (vecBuf1.z > 0.999f) {
+        vecBuf0.x = -rdroid_yVector3[0];
+        vecBuf0.y = -rdroid_yVector3[1];
+        vecBuf0.z = -rdroid_yVector3[2];
+    } else if (vecBuf1.z < -0.999f) {
+        vecBuf0.x = rdroid_yVector3[0];
+        vecBuf0.y = rdroid_yVector3[1];
+        vecBuf0.z = rdroid_yVector3[2];
     } else {
-        v10.x = def_plane_nrm_x[0];
-        v10.y = def_plane_nrm_x[1];
-        v10.z = def_plane_nrm_x[2];
+        vecBuf0.x = def_plane_nrm_x[0];
+        vecBuf0.y = def_plane_nrm_x[1];
+        vecBuf0.z = def_plane_nrm_x[2];
     }
-    v90.x = v50.y * v10.z - v50.z * v10.y;
-    v90.y = v50.z * v10.x - v50.x * v10.z;
-    v90.z = v50.x * v10.y - v50.y * v10.x;
-    vec3_normalize(&v90);
+    vecBuf2.x = vecBuf1.y * vecBuf0.z - vecBuf1.z * vecBuf0.y;
+    vecBuf2.y = vecBuf1.z * vecBuf0.x - vecBuf1.x * vecBuf0.z;
+    vecBuf2.z = vecBuf1.x * vecBuf0.y - vecBuf1.y * vecBuf0.x;
+    vec3_normalize(&vecBuf2);
 
-    vD0.x = v90.y * v50.z - v90.z * v50.y;
-    vD0.y = v90.z * v50.x - v90.x * v50.z;
-    vD0.z = v90.x * v50.y - v90.y * v50.x;
+    vD0.x = vecBuf2.y * vecBuf1.z - vecBuf2.z * vecBuf1.y;
+    vD0.y = vecBuf2.z * vecBuf1.x - vecBuf2.x * vecBuf1.z;
+    vD0.z = vecBuf2.x * vecBuf1.y - vecBuf2.y * vecBuf1.x;
 
-    matrix_out[1] = v50.x;
-    matrix_out[4] = v50.y;
-    matrix_out[7] = v50.z;
-    matrix_out[0] = v90.x;
-    matrix_out[3] = v90.y;
-    matrix_out[6] = v90.z;
+    matrix_out[1] = vecBuf1.x;
+    matrix_out[4] = vecBuf1.y;
+    matrix_out[7] = vecBuf1.z;
+    matrix_out[0] = vecBuf2.x;
+    matrix_out[3] = vecBuf2.y;
+    matrix_out[6] = vecBuf2.z;
     matrix_out[2] = vD0.x;
     matrix_out[5] = vD0.y;
     matrix_out[8] = vD0.z;

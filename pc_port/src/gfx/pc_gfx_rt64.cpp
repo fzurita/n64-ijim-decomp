@@ -36,13 +36,13 @@
 #include "gbi/rt64_gbi_naboo.h"
 #include "gbi/rt64_gbi_rdp.h"
 
-/* [pcWinDeploy] X11 capture + system zlib are Linux-only surface: the
- * MinGW sysroot has neither. Under _WIN32 the capture entry returns -1
- * loudly (below) and write_png uses the local stored-block writer. */
+/* X11 capture is Linux-only surface (MinGW sysroot has no Xlib).
+ * Under _WIN32 the capture entry returns -1 loudly; write_png uses the
+ * unconditional self-contained stored-block writer below so host PNG
+ * emission never collides with matched guest zlib symbols. */
 #ifndef _WIN32
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
-#include <zlib.h>
 #undef Success /* Xlib macro would break SetupResult::Success below */
 #endif
 
@@ -67,6 +67,29 @@ static inline int setenv(const char *name_, const char *value_, int overwrite_)
 #endif
 
 namespace {
+constexpr uint32_t PC_KSEG0_BASE_VA       = 0x80000000u;
+constexpr uint32_t PC_KSEG_PHYS_MASK      = 0x1FFFFFFFu;
+constexpr uint32_t PC_RDRAM_8MB_LIMIT     = 0x00800000u;
+constexpr uint32_t VI_STATUS_REG_VA       = 0xA4400000u;
+constexpr uint32_t VI_ORIGIN_REG_VA       = 0xA4400004u;
+constexpr uint32_t VI_WIDTH_REG_VA        = 0xA4400008u;
+constexpr uint32_t VI_H_START_REG_VA      = 0xA4400024u;
+constexpr uint32_t VI_V_START_REG_VA      = 0xA4400028u;
+constexpr uint32_t VI_ORIGIN_ADDR_MASK    = 0x00FFFFFFu;
+constexpr uint32_t VI_WIDTH_MASK          = 0x00000FFFu;
+constexpr uint32_t VI_STATUS_TYPE_MASK    = 3u;
+constexpr uint32_t VI_STATUS_TYPE_16BPP   = 2u;
+constexpr uint32_t GBI_F3DEX2_ENDDL_WORD  = 0xDF000000u;
+constexpr uint32_t SMOKE_FB_PHYS_ADDR     = 0x00100000u;
+constexpr uint32_t SMOKE_FB_KSEG0_VA      = 0x80100000u;
+constexpr uint32_t VI_SCALE_1X_FX10       = 0x00000400u;
+constexpr uint16_t RGB5551_WHITE          = 0xFFFFu;
+constexpr uint16_t RGB5551_BLACK          = 0x0000u;
+constexpr uint16_t RGB5551_RED            = 0xF800u;
+constexpr uint16_t RGB5551_GREEN          = 0x07C0u;
+constexpr uint16_t RGB5551_BLUE           = 0x003Fu;
+constexpr uint16_t RGB5551_CYAN           = 0x7FFFu;
+
 std::unique_ptr<RT64::Application> g_app;
 std::recursive_mutex g_gfx_mu;
 std::atomic<bool> g_gfx_closing{false};
@@ -85,12 +108,12 @@ void maybe_sync_offline_vi()
 {
     if (!g_app)
         return;
-    uint32_t origin = *(const volatile uint32_t *)pc_guest_ptr(0xA4400004u) & 0xFFFFFFu;
-    uint32_t width  = *(const volatile uint32_t *)pc_guest_ptr(0xA4400008u) & 0xFFFu;
-    uint32_t status = *(const volatile uint32_t *)pc_guest_ptr(0xA4400000u);
-    uint32_t hreg   = *(const volatile uint32_t *)pc_guest_ptr(0xA4400024u);
-    uint32_t vreg   = *(const volatile uint32_t *)pc_guest_ptr(0xA4400028u);
-    if ((status & 3u) < 2u || width == 0)
+    uint32_t origin = *(const volatile uint32_t *)pc_guest_ptr(VI_ORIGIN_REG_VA) & VI_ORIGIN_ADDR_MASK;
+    uint32_t width  = *(const volatile uint32_t *)pc_guest_ptr(VI_WIDTH_REG_VA) & VI_WIDTH_MASK;
+    uint32_t status = *(const volatile uint32_t *)pc_guest_ptr(VI_STATUS_REG_VA);
+    uint32_t hreg   = *(const volatile uint32_t *)pc_guest_ptr(VI_H_START_REG_VA);
+    uint32_t vreg   = *(const volatile uint32_t *)pc_guest_ptr(VI_V_START_REG_VA);
+    if ((status & VI_STATUS_TYPE_MASK) < VI_STATUS_TYPE_16BPP || width == 0)
         return;
     bool mode_changed = (width != g_vi_last_mode_w || status != g_vi_last_mode_s ||
                          hreg != g_vi_last_mode_h || vreg != g_vi_last_mode_v);
@@ -275,26 +298,28 @@ bool ensure_gbi()
     return false;
 }
 
-#ifdef _WIN32
-/* [pcWinDeploy] Local zlib-shaped surface for write_png: CRC32 (PNG) +
- * Adler32 + stored-block (uncompressed) zlib stream. Capture PNGs are
- * debug artifacts; stored blocks trade size for zero dependency on a
- * system zlib the MinGW sysroot does not ship. Same bytes out as a
- * valid zlib stream (compress2 contract), just uncompressed. */
-using uLong = unsigned long;
-using uLongf = unsigned long;
-constexpr int Z_OK = 0;
-constexpr int Z_BEST_SPEED = 1;
-static uint32_t ijim_adler32(uint32_t adler, const uint8_t *buf, size_t len)
+/* Self-contained zlib-shaped surface for write_png: CRC32 (PNG) + Adler32 +
+ * stored-block (uncompressed) zlib stream. Used unconditionally on Linux and
+ * Windows so host PNG writing never shadows or calls matched guest zlib. */
+constexpr uint32_t PNG_CRC32_POLY      = 0xEDB88320u;
+constexpr uint32_t PNG_CRC32_INIT      = 0xFFFFFFFFu;
+constexpr uint32_t PNG_ADLER32_MOD     = 65521u;
+constexpr unsigned PNG_ZLIB_MAX_BLOCK  = 65535u;
+constexpr uint8_t  PNG_ZLIB_HEADER_CMF = 0x78u;
+constexpr uint8_t  PNG_ZLIB_HEADER_FLG = 0x01u;
+constexpr uint8_t  PNG_ZLIB_BLOCK_MORE = 0x00u;
+constexpr uint8_t  PNG_ZLIB_BLOCK_LAST = 0x01u;
+
+static uint32_t pc_png_adler32(uint32_t adler, const uint8_t *buf, size_t len)
 {
     uint32_t a = adler & 0xFFFFu, b = (adler >> 16) & 0xFFFFu;
     for (size_t i = 0; i < len; i++) {
-        a = (a + buf[i]) % 65521u;
-        b = (b + a) % 65521u;
+        a = (a + buf[i]) % PNG_ADLER32_MOD;
+        b = (b + a) % PNG_ADLER32_MOD;
     }
     return (b << 16) | a;
 }
-static unsigned long crc32(unsigned long crc, const unsigned char *buf, size_t len)
+static uint32_t pc_png_crc32(uint32_t crc, const unsigned char *buf, size_t len)
 {
     static uint32_t tab[256];
     static bool init = false;
@@ -302,95 +327,93 @@ static unsigned long crc32(unsigned long crc, const unsigned char *buf, size_t l
         for (uint32_t n = 0; n < 256; n++) {
             uint32_t c = n;
             for (int k = 0; k < 8; k++)
-                c = (c & 1) ? (0xEDB88320u ^ (c >> 1)) : (c >> 1);
+                c = (c & 1u) ? (PNG_CRC32_POLY ^ (c >> 1)) : (c >> 1);
             tab[n] = c;
         }
         init = true;
     }
-    uint32_t c = (uint32_t)crc ^ 0xFFFFFFFFu;
+    uint32_t c = crc ^ PNG_CRC32_INIT;
     for (size_t i = 0; i < len; i++)
         c = tab[(c ^ buf[i]) & 0xFFu] ^ (c >> 8);
-    return (unsigned long)(c ^ 0xFFFFFFFFu);
+    return c ^ PNG_CRC32_INIT;
 }
-static uLongf compressBound(uLong sourceLen)
+static size_t pc_png_compress_bound(size_t sourceLen)
 {
-    return (uLongf)(sourceLen + (sourceLen / 65535ul + 1) * 5ul + 6ul);
+    return sourceLen + (sourceLen / PNG_ZLIB_MAX_BLOCK + 1u) * 5u + 6u;
 }
-static int compress2(unsigned char *dest, uLongf *destLen,
-                     const unsigned char *source, uLong sourceLen, int level)
+static int pc_png_compress(unsigned char *dest, size_t *destLen,
+                           const unsigned char *source, size_t sourceLen)
 {
-    (void)level;
-    uLongf cap = compressBound(sourceLen);
+    size_t cap = pc_png_compress_bound(sourceLen);
     if (!dest || !destLen || *destLen < cap || !source)
         return -1;
-    unsigned char *o = dest;
-    *o++ = 0x78; *o++ = 0x01; /* zlib header (no/low compression window) */
-    uLong left = sourceLen;
-    const unsigned char *s = source;
+    unsigned char *out = dest;
+    *out++ = PNG_ZLIB_HEADER_CMF;
+    *out++ = PNG_ZLIB_HEADER_FLG;
+    size_t left = sourceLen;
+    const unsigned char *src = source;
     do {
-        unsigned blk = left > 65535ul ? 65535u : (unsigned)left;
+        unsigned blk = left > PNG_ZLIB_MAX_BLOCK ? PNG_ZLIB_MAX_BLOCK : (unsigned)left;
         bool last = (blk == left);
-        *o++ = last ? 0x01 : 0x00;
-        *o++ = (unsigned char)(blk & 0xFF);
-        *o++ = (unsigned char)((blk >> 8) & 0xFF);
+        *out++ = last ? PNG_ZLIB_BLOCK_LAST : PNG_ZLIB_BLOCK_MORE;
+        *out++ = (unsigned char)(blk & 0xFFu);
+        *out++ = (unsigned char)((blk >> 8) & 0xFFu);
         unsigned nlen = (~blk) & 0xFFFFu;
-        *o++ = (unsigned char)(nlen & 0xFF);
-        *o++ = (unsigned char)((nlen >> 8) & 0xFF);
-        memcpy(o, s, blk);
-        o += blk; s += blk; left -= blk;
+        *out++ = (unsigned char)(nlen & 0xFFu);
+        *out++ = (unsigned char)((nlen >> 8) & 0xFFu);
+        memcpy(out, src, blk);
+        out += blk;
+        src += blk;
+        left -= blk;
     } while (left > 0);
-    uint32_t ad = ijim_adler32(1, source, sourceLen);
-    *o++ = (unsigned char)((ad >> 24) & 0xFF);
-    *o++ = (unsigned char)((ad >> 16) & 0xFF);
-    *o++ = (unsigned char)((ad >> 8) & 0xFF);
-    *o++ = (unsigned char)(ad & 0xFF);
-    *destLen = (uLongf)(o - dest);
-    return Z_OK;
+    uint32_t ad = pc_png_adler32(1u, source, sourceLen);
+    *out++ = (unsigned char)((ad >> 24) & 0xFFu);
+    *out++ = (unsigned char)((ad >> 16) & 0xFFu);
+    *out++ = (unsigned char)((ad >> 8) & 0xFFu);
+    *out++ = (unsigned char)(ad & 0xFFu);
+    *destLen = (size_t)(out - dest);
+    return 0;
 }
-#endif
 
-/* Minimal PNG writer (zlib deflate, filter 0 rows) for X11 captures. */
-bool write_png(const char *path, const uint8_t *rgb, int w, int h)
+/* Minimal PNG writer (zlib stored-block, filter 0 rows) for X11 captures. */
+bool write_png(const char *path, const uint8_t *rgb, int width, int height)
 {
     FILE *f = fopen(path, "wb");
     if (!f)
         return false;
-    auto put32 = [&](uint32_t v) {
-        uint8_t b[4] = {(uint8_t)(v >> 24), (uint8_t)(v >> 16),
-                        (uint8_t)(v >> 8), (uint8_t)v};
-        fwrite(b, 1, 4, f);
+    auto put32 = [&](uint32_t val) {
+        uint8_t bytes[4] = {(uint8_t)(val >> 24), (uint8_t)(val >> 16),
+                            (uint8_t)(val >> 8), (uint8_t)val};
+        fwrite(bytes, 1, 4, f);
     };
     auto chunk = [&](const char *type, const uint8_t *data, size_t len) {
         put32((uint32_t)len);
         fwrite(type, 1, 4, f);
         fwrite(data, 1, len, f);
-        uLong crc = crc32(0L, (const unsigned char *)type, 4);
+        uint32_t crc = pc_png_crc32(0u, (const unsigned char *)type, 4);
         if (len > 0 && data != nullptr)
-            crc = crc32(crc, data, (unsigned long)len);
-        put32((uint32_t)crc);
+            crc = pc_png_crc32(crc, data, len);
+        put32(crc);
     };
     static const uint8_t sig[8] = {137, 80, 78, 71, 13, 10, 26, 10};
     fwrite(sig, 1, 8, f);
     uint8_t ihdr[13];
     ihdr[0] = ihdr[1] = ihdr[2] = ihdr[3] = 0;
-    ihdr[3] = (uint8_t)w; ihdr[2] = (uint8_t)(w >> 8);
-    ihdr[1] = (uint8_t)(w >> 16); ihdr[0] = (uint8_t)(w >> 24);
-    /* Phase2c fix: height was written little-endian (ihdr[4]=low
-     * byte), producing undecodable IHDRs. BE like width. */
-    ihdr[7] = (uint8_t)h; ihdr[6] = (uint8_t)(h >> 8);
-    ihdr[5] = (uint8_t)(h >> 16); ihdr[4] = (uint8_t)(h >> 24);
+    ihdr[3] = (uint8_t)width; ihdr[2] = (uint8_t)(width >> 8);
+    ihdr[1] = (uint8_t)(width >> 16); ihdr[0] = (uint8_t)(width >> 24);
+    ihdr[7] = (uint8_t)height; ihdr[6] = (uint8_t)(height >> 8);
+    ihdr[5] = (uint8_t)(height >> 16); ihdr[4] = (uint8_t)(height >> 24);
     memcpy(ihdr + 8, "\x08\x02\x00\x00\x00", 5);
     chunk("IHDR", ihdr, 13);
-    std::vector<uint8_t> raw((size_t)(w * 3 + 1) * h);
-    for (int y = 0; y < h; y++) {
-        raw[(size_t)y * (w * 3 + 1)] = 0;
-        memcpy(&raw[(size_t)y * (w * 3 + 1) + 1],
-               rgb + (size_t)y * w * 3, (size_t)w * 3);
+    std::vector<uint8_t> raw((size_t)(width * 3 + 1) * height);
+    for (int y = 0; y < height; y++) {
+        raw[(size_t)y * (width * 3 + 1)] = 0;
+        memcpy(&raw[(size_t)y * (width * 3 + 1) + 1],
+               rgb + (size_t)y * width * 3, (size_t)width * 3);
     }
-    uLongf bound = compressBound((uLong)raw.size());
+    size_t bound = pc_png_compress_bound(raw.size());
     std::vector<uint8_t> comp(bound);
-    if (compress2(comp.data(), &bound, raw.data(), (uLong)raw.size(),
-                  Z_BEST_SPEED) != Z_OK) {
+    if (pc_png_compress(comp.data(), &bound, raw.data(), raw.size()) != 0) {
         fclose(f);
         return false;
     }
@@ -561,14 +584,14 @@ int pc_gfx_init(void)
     // list at phys 0x100000 (the address main.c submits), so the smoke's
     // submission walks a valid empty DL and presents a clear frame.
     *core.VI_STATUS_REG = 0;
-    *core.VI_ORIGIN_REG = 0x00100000u;
+    *core.VI_ORIGIN_REG = SMOKE_FB_PHYS_ADDR;
     *core.VI_WIDTH_REG = 640u;
     *core.VI_V_SYNC_REG = 525u;
-    *core.VI_X_SCALE_REG = 0x00000400u;
-    *core.VI_Y_SCALE_REG = 0x00000400u;
+    *core.VI_X_SCALE_REG = VI_SCALE_1X_FX10;
+    *core.VI_Y_SCALE_REG = VI_SCALE_1X_FX10;
     {
-        uint32_t *dl = static_cast<uint32_t *>(pc_guest_ptr(0x80100000u));
-        dl[0] = 0xDF000000u; // G_ENDDL
+        uint32_t *dl = static_cast<uint32_t *>(pc_guest_ptr(SMOKE_FB_KSEG0_VA));
+        dl[0] = GBI_F3DEX2_ENDDL_WORD;
         dl[1] = 0;
     }
 #ifdef PC_PORT_RT64_OFFLINE
@@ -578,7 +601,7 @@ int pc_gfx_init(void)
          * Give the smoke VI a real 16bpp window: type=2 (16-bit),
          * hStart=100/hEnd=500, vStart=20/vEnd=500 (fbSize 640x240 at
          * 1.0 x/y scale; see rt64_vi.h bitfields). */
-        *core.VI_STATUS_REG = 2u;
+        *core.VI_STATUS_REG = VI_STATUS_TYPE_16BPP;
         *core.VI_H_START_REG = (100u << 16) | 500u;
         *core.VI_V_START_REG = (20u << 16) | 500u;
         /* Smoke-leg pattern: fill the 640x480x16bpp guest framebuffer at
@@ -586,16 +609,16 @@ int pc_gfx_init(void)
          * an offline capture provably carries distinct colors through
          * the RT64 readback path (scratch-FB upload when no DL wrote a
          * framebuffer; see FINDINGS for the rasterization caveat). */
-        uint16_t *fb = reinterpret_cast<uint16_t *>(pc_guest_ptr(0x80100000u));
+        uint16_t *fb = reinterpret_cast<uint16_t *>(pc_guest_ptr(SMOKE_FB_KSEG0_VA));
         for (int y = 0; y < 480; y++)
             for (int x = 0; x < 640; x++) {
                 uint16_t v;
                 if (y < 64 && x >= 256 && x < 384)
-                    v = ((x + y) & 1) ? 0xFFFFu : 0x0000u; // checker strip
+                    v = ((x + y) & 1) ? RGB5551_WHITE : RGB5551_BLACK;
                 else if (y < 240)
-                    v = (x < 320) ? 0xF800u : 0x07C0u;    // red | green
+                    v = (x < 320) ? RGB5551_RED : RGB5551_GREEN;
                 else
-                    v = (x < 320) ? 0x003Fu : 0x7FFFu;    // blue | pale cyan-ish
+                    v = (x < 320) ? RGB5551_BLUE : RGB5551_CYAN;
                 fb[y * 640 + x] = (uint16_t)__builtin_bswap16(v);
             }
         std::fprintf(stderr,
@@ -1188,9 +1211,9 @@ uint32_t pc_gfx_window_id(void)
 
 /* [ws5Pack] Host-window resize (config window_width/height or the
  * widescreen 16:9 preference). Guest VI geometry is untouched. */
-int pc_gfx_set_window_size(int w, int h)
+int pc_gfx_set_window_size(int width, int height)
 {
-    if (w <= 0 || h <= 0) return -1;
+    if (width <= 0 || height <= 0) return -1;
     SDL_Window *win = nullptr;
     {
         std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
@@ -1199,25 +1222,25 @@ int pc_gfx_set_window_size(int w, int h)
         win = g_app->appWindow->sdlWindow;
     }
     if (!win) return -1;
-    bool ok = SDL_SetWindowSize(win, w, h);
+    bool ok = SDL_SetWindowSize(win, width, height);
     std::fprintf(stderr, "[pc_gfx] set_window_size(%dx%d) ok=%d err=%s\n",
-                 w, h, ok ? 1 : 0, ok ? "" : SDL_GetError());
+                 width, height, ok ? 1 : 0, ok ? "" : SDL_GetError());
     return ok ? 0 : -1;
 }
 
-int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, uint16_t w, uint16_t h)
+int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, uint16_t width, uint16_t height)
 {
-    if (!g_app || !fb_front_addr || w == 0 || h == 0) return 0;
-    const uint32_t fb_front_phys = fb_front_addr & 0x1FFFFFFFu;
-    const uint32_t fb_back_phys = fb_back_addr ? (fb_back_addr & 0x1FFFFFFFu) : 0u;
-    const uint64_t bytes = uint64_t(w) * uint64_t(h) * 2u;
-    if (fb_front_phys >= 0x00800000u || uint64_t(fb_front_phys) + bytes > 0x00800000u)
+    if (!g_app || !fb_front_addr || width == 0 || height == 0) return 0;
+    const uint32_t fb_front_phys = fb_front_addr & PC_KSEG_PHYS_MASK;
+    const uint32_t fb_back_phys = fb_back_addr ? (fb_back_addr & PC_KSEG_PHYS_MASK) : 0u;
+    const uint64_t bytes = uint64_t(width) * uint64_t(height) * 2u;
+    if (fb_front_phys >= PC_RDRAM_8MB_LIMIT || uint64_t(fb_front_phys) + bytes > PC_RDRAM_8MB_LIMIT)
         return 0;
     uint16_t *dst = static_cast<uint16_t *>(pc_guest_ptr(fb_front_addr));
     if (!dst) return 0;
-    const bool ok = g_app->readbackFramebufferToRDRAM(fb_front_phys, fb_back_phys, w, h, dst);
+    const bool ok = g_app->readbackFramebufferToRDRAM(fb_front_phys, fb_back_phys, width, height, dst);
     std::fprintf(stderr, "[pc_gfx] fb_readback_to_rdram front=0x%x back=0x%x %ux%u ok=%d\n",
-                 fb_front_phys, fb_back_phys, (unsigned)w, (unsigned)h, ok ? 1 : 0);
+                 fb_front_phys, fb_back_phys, (unsigned)width, (unsigned)height, ok ? 1 : 0);
     return ok ? 1 : 0;
 }
 

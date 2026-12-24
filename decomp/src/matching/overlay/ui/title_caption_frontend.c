@@ -2707,28 +2707,28 @@ void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList,
   if ((0.0f < pChan4->anim_t) && (pChan4->anim_t < 1.0f))
   {
     f32 valF = float_fmod_wrap(pChan4->anim_t * 18.0f, 1.0f);
-    CaptionRec *s18 = ((CaptionRec *)&pChan4->chan4_ptrs_view.s.p_chan4_sword32);
+    CaptionRec *captionRec = ((CaptionRec *)&pChan4->chan4_ptrs_view.s.p_chan4_sword32);
     CaptionRec *prev;
     s32 i;
     u32 v;
-    c_memcpy(s18, p17, 0x3C);
+    c_memcpy(captionRec, p17, 0x3C);
     c_memcpy(((u16 *)&pChan4->tags[5]), F5_PTR(u16, p17->tiles), 0x24);
-    p17 = s18;
+    p17 = captionRec;
     p17->tiles = (u32)((u16 *)&pChan4->tags[5]);
     for (i = 0; i < ((s32) p17->count); i++)
     {
       ((u16 *)&pChan4->tags[5])[i] = 0xFFFF;
     }
 
-    s18->count++;
-    s18->r = (u8) ((u32) ((math_ease_in_out_quad(valF) * 127.0f) + 128.0f));
+    captionRec->count++;
+    captionRec->r = (u8) ((u32) ((math_ease_in_out_quad(valF) * 127.0f) + 128.0f));
     v = (u32) (math_ease_in_out_quad(valF) * 255.0f);
-    s18->b = v;
-    s18->g = v;
-    s18->a = (u8) ((u32) (valF * 255.0f));
+    captionRec->b = v;
+    captionRec->g = v;
+    captionRec->a = (u8) ((u32) (valF * 255.0f));
     prev = F5_PTR(CaptionRec, pElemList->caption_rec_ptr);
-    F5_PTR_STORE(&pElemList->caption_rec_ptr, CaptionRec, s18);
-    s18->next = (u32)prev;
+    F5_PTR_STORE(&pElemList->caption_rec_ptr, CaptionRec, captionRec);
+    captionRec->next = (u32)prev;
   }
   p17 = F5_PTR(CaptionRec, ((Holder *)pChan4->dir_or_holder.holder)->caption_rec);
   p17->a = (u8) ((u32) (alphaFloat * 255.0f));

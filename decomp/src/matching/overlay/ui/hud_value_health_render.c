@@ -1767,8 +1767,8 @@ void hud_icon_texture_bind(InGameHudCtx *pHudCtx) {
 
 void hud_texdesc_scale_init(InGameHudCtx *pHudObj) {
     Rs3dHudTexScaleSlot *s;
-    Rs3dHudTexScaleSlot *s204;
-    Rs3dHudTexScaleSlot *s240;
+    Rs3dHudTexScaleSlot *hudTexSlot0;
+    Rs3dHudTexScaleSlot *hudTexSlot1;
 
     pHudObj->tex_hr = tex_desc_load_register("h_r", "h_ra", 0);
     pHudObj->health_tex = tex_desc_load_register("h_w", 0, 0x20000000);
@@ -1809,18 +1809,18 @@ void hud_texdesc_scale_init(InGameHudCtx *pHudObj) {
     s->g = 0xFF;
     s->b = 0xFF;
     s->a = 0xFF;
-    s204 = s;
+    hudTexSlot0 = s;
 
     s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[2]);
-    c_memcpy(s, s204, 0x3C);
+    c_memcpy(s, hudTexSlot0, 0x3C);
     s->tex_ids = (u32)((s16 *)&pHudObj->health_tex);
     s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * -0.3675f;
     s->scale_x = ((f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f) * 1.35f;
     s->scale_y = ((f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f) * 1.3475f;
-    s240 = s;
+    hudTexSlot1 = s;
     pHudObj->layers[0].pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f * 0.995313f;
-    s204->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f * 0.995313f;
-    s240->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.364756f * 0.995313f;
+    hudTexSlot0->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f * 0.995313f;
+    hudTexSlot1->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.364756f * 0.995313f;
 
     s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[3]);
     s->w = 1;
@@ -1834,7 +1834,7 @@ void hud_texdesc_scale_init(InGameHudCtx *pHudObj) {
     s->scale_y = (f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f;
 
     s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[4]);
-    c_memcpy(s, s240, 0x3C);
+    c_memcpy(s, hudTexSlot1, 0x3C);
     s->flags = 0x13;
     s->tex_ids = (u32)((s16 *)&pHudObj->endur_tex);
     s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.3645f;
@@ -1843,7 +1843,7 @@ void hud_texdesc_scale_init(InGameHudCtx *pHudObj) {
     s->scale_y = ((f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f) * 1.38f;
 
     s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[5]);
-    c_memcpy(s, s204, 0x3C);
+    c_memcpy(s, hudTexSlot0, 0x3C);
     s->flags = 0x13;
     s->tex_ids = (u32)(&pHudObj->tex_ha);
     s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.366f;

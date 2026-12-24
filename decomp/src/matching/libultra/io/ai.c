@@ -512,7 +512,7 @@ extern void __osSyncPutChars(int, int, const char *);
 extern int __osAtomicDec(unsigned int *p);
 extern u32 __osRdbSend(u8 *buf, u32 size, u32 type);
 s32 __osAiDeviceBusy(void) {
-    register s32 status = (*(vu32*)((u32)((AI_BASE_REG + 0x0C))|K1BASE));
+    register s32 status = (*(vu32*)((u32)(AI_STATUS_REG)|K1BASE));
     if (status & (1 << 31)) {
         return 1;
     } else {

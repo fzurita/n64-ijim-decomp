@@ -1329,11 +1329,11 @@ s32 sithPhysics_CreateMineCarUserBlock(SithThing *ent)
       s8c->max_z = 2.0f;
       s8c->z = 2.0f;
       {
-        SithMineCarUserCfg *s64 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
-        sithPhysics_InitMineCarUserBlockA(s64, ent);
-        s64->trackBlendSpan = 0.2f;
-        s64->trackBlendMaxLen = 0.3f;
-        s64->bUpdateSparks = 0;
+        SithMineCarUserCfg *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
+        sithPhysics_InitMineCarUserBlockA(mineCarCfg0, ent);
+        mineCarCfg0->trackBlendSpan = 0.2f;
+        mineCarCfg0->trackBlendMaxLen = 0.3f;
+        mineCarCfg0->bUpdateSparks = 0;
       }
       (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState.bEngineAnim = 1;
     }
@@ -1372,11 +1372,11 @@ s32 sithPhysics_CreateMineCarUserBlock(SithThing *ent)
       s4c->parts[1] = sithThing_GetThingJointIndex(ent, 4);
       s4c->wheelRadius = 0.0375f;
       {
-        SithMineCarUserCfg *s64 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
-        sithPhysics_InitMineCarUserBlockA(s64, ent);
-        s64->trackBlendSpan = 0.6f;
-        s64->trackBlendMaxLen = 0.8f;
-        s64->bUpdateSparks = 0;
+        SithMineCarUserCfg *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
+        sithPhysics_InitMineCarUserBlockA(mineCarCfg0, ent);
+        mineCarCfg0->trackBlendSpan = 0.6f;
+        mineCarCfg0->trackBlendMaxLen = 0.8f;
+        mineCarCfg0->bUpdateSparks = 0;
       }
       (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarFxState.x = 0.05f;
       (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarFxState.y = 0;
@@ -1418,11 +1418,11 @@ s32 sithPhysics_CreateMineCarUserBlock(SithThing *ent)
         s4c->parts[1] = sithThing_GetThingJointIndex(ent, 4);
         s4c->wheelRadius = 0.0375f;
         {
-          SithMineCarUserCfg *s64 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
-          sithPhysics_InitMineCarUserBlockA(s64, ent);
-          s64->trackBlendSpan = 0.6f;
-          s64->trackBlendMaxLen = 0.8f;
-          s64->bUpdateSparks = 0;
+          SithMineCarUserCfg *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
+          sithPhysics_InitMineCarUserBlockA(mineCarCfg0, ent);
+          mineCarCfg0->trackBlendSpan = 0.6f;
+          mineCarCfg0->trackBlendMaxLen = 0.8f;
+          mineCarCfg0->bUpdateSparks = 0;
         }
         (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarFxState.x = 0.05f;
       }
@@ -1466,11 +1466,11 @@ s32 sithPhysics_CreateMineCarUserBlock(SithThing *ent)
       s4c->parts[3] = sithThing_GetThingJointIndex(ent, 4);
       s4c->wheelRadius = 0.0375f;
       {
-        SithMineCarUserCfg *s64 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
-        sithPhysics_InitMineCarUserBlockA(s64, ent);
-        s64->trackBlendSpan = 0.2f;
-        s64->trackBlendMaxLen = 0.3f;
-        s64->bUpdateSparks = 0;
+        SithMineCarUserCfg *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
+        sithPhysics_InitMineCarUserBlockA(mineCarCfg0, ent);
+        mineCarCfg0->trackBlendSpan = 0.2f;
+        mineCarCfg0->trackBlendMaxLen = 0.3f;
+        mineCarCfg0->bUpdateSparks = 0;
       }
       (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarFxState.x = 0.05f;
       (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarFxState.y = 0;
@@ -1512,11 +1512,11 @@ s32 sithPhysics_CreateMineCarUserBlock(SithThing *ent)
       s8c->max_z = 2.0f;
       s8c->z = 2.0f;
       {
-        SithMineCarUserCfg *s64 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
-        sithPhysics_InitMineCarUserBlockB(s64, ent);
-        s64->trackBlendSpan = 0.2f;
-        s64->trackBlendMaxLen = 0.3f;
-        s64->bUpdateSparks = 0;
+        SithMineCarUserCfg *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
+        sithPhysics_InitMineCarUserBlockB(mineCarCfg0, ent);
+        mineCarCfg0->trackBlendSpan = 0.2f;
+        mineCarCfg0->trackBlendMaxLen = 0.3f;
+        mineCarCfg0->bUpdateSparks = 0;
       }
     }
     else
@@ -1526,11 +1526,11 @@ s32 sithPhysics_CreateMineCarUserBlock(SithThing *ent)
       (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->exhaustInfo.active = 0;
       (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->chassisInfo.count = 0;
       {
-        SithMineCarUserCfg *s64 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
-        sithPhysics_InitMineCarUserBlockB(s64, ent);
-        s64->trackBlendSpan = 0.2f;
-        s64->trackBlendMaxLen = 0.3f;
-        s64->bUpdateSparks = 0;
+        SithMineCarUserCfg *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
+        sithPhysics_InitMineCarUserBlockB(mineCarCfg0, ent);
+        mineCarCfg0->trackBlendSpan = 0.2f;
+        mineCarCfg0->trackBlendMaxLen = 0.3f;
+        mineCarCfg0->bUpdateSparks = 0;
       }
     }
     else
@@ -1539,11 +1539,11 @@ s32 sithPhysics_CreateMineCarUserBlock(SithThing *ent)
       (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->exhaustInfo.active = 0;
       (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->chassisInfo.count = 0;
       {
-        SithMineCarUserCfg *s64 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
-        sithPhysics_InitMineCarUserBlockB(s64, ent);
-        s64->trackBlendSpan = 0.2f;
-        s64->trackBlendMaxLen = 0.3f;
-        s64->bUpdateSparks = 0;
+        SithMineCarUserCfg *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
+        sithPhysics_InitMineCarUserBlockB(mineCarCfg0, ent);
+        mineCarCfg0->trackBlendSpan = 0.2f;
+        mineCarCfg0->trackBlendMaxLen = 0.3f;
+        mineCarCfg0->bUpdateSparks = 0;
       }
     }
   }
@@ -1701,16 +1701,16 @@ void sithPhysics_UpdateJeepFx(void *pJeepThing, void *pFxState) {
 
 void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
 {
-  SithVec3Padded v10;
-  SithVec3Padded v50;
-  SithVec3Padded v90;
+  SithVec3Padded vecBuf0;
+  SithVec3Padded vecBuf1;
+  SithVec3Padded vecBuf2;
   SithVec3Padded vD0;
-  SithVec3Padded v110;
-  SithVec3Padded v150;
+  SithVec3Padded vecBuf3;
+  SithVec3Padded vecBuf4;
   SithVec3Padded m190;
   SithVec3Padded v1D0;
-  SithVec3Padded v210;
-  SithVec3Padded v250;
+  SithVec3Padded vecBuf5;
+  SithVec3Padded vecBuf6;
   SithPhysicsInfo *phys;
   PhysCtx *ctx;
   f32 grip;
@@ -1728,7 +1728,7 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
     return;
   }
   {
-    v50.x = (v50.y = (v50.z = 0.0f));
+    vecBuf1.x = (vecBuf1.y = (vecBuf1.z = 0.0f));
     ctx = (PhysCtx *) &F5_PTR(SithJeepPhysicsBlock, pThing->pUserBlock)->wheelOffset;
     pThing->flags3U.flags3 &= ~0x200000U;
     ctx->bSkidding = 0;
@@ -1741,18 +1741,18 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
         {
           f32 dot;
           math_scalar_util_2(&vD0, ((rdVector3 *)&phys->velocity));
-          v10.x = pThing->orient.rvec.z;
-          v10.y = pThing->orient.lvec.z;
-          v10.z = pThing->orient.uvec.z;
-          dot = -(((vD0.x * v10.x) + (vD0.y * v10.y)) + (vD0.z * v10.z));
-          vD0.x += v10.x * dot;
-          vD0.y += v10.y * dot;
-          vD0.z += v10.z * dot;
+          vecBuf0.x = pThing->orient.rvec.z;
+          vecBuf0.y = pThing->orient.lvec.z;
+          vecBuf0.z = pThing->orient.uvec.z;
+          dot = -(((vD0.x * vecBuf0.x) + (vD0.y * vecBuf0.y)) + (vD0.z * vecBuf0.z));
+          vD0.x += vecBuf0.x * dot;
+          vD0.y += vecBuf0.y * dot;
+          vD0.z += vecBuf0.z * dot;
           vec3_normalize(&vD0);
-          v10.x = pThing->orient.rvec.y;
-          v10.y = pThing->orient.lvec.y;
-          v10.z = pThing->orient.uvec.y;
-          align_scale = ((vD0.x * v10.x) + (vD0.y * v10.y)) + (vD0.z * v10.z);
+          vecBuf0.x = pThing->orient.rvec.y;
+          vecBuf0.y = pThing->orient.lvec.y;
+          vecBuf0.z = pThing->orient.uvec.y;
+          align_scale = ((vD0.x * vecBuf0.x) + (vD0.y * vecBuf0.y)) + (vD0.z * vecBuf0.z);
           if (align_scale < 0.0f)
           {
             align_scale = -align_scale;
@@ -1768,7 +1768,7 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
     if (((pThing->moveStatusU.moveStatus != SITHPLAYERMOVE_JEEP_ROLLOVER_DEATH) && (pThing->moveStatusU.moveStatus != SITHPLAYERMOVE_JEEP_FALL_DEATH)) && (pThing->moveStatusU.moveStatus != SITHPLAYERMOVE_JEEP_IMPACT))
     {
       sithPhysics_UpdateJeepWheels(pThing, ctx);
-      sithPhysics_GetJeepChassisNormal(pThing, ctx, &v90);
+      sithPhysics_GetJeepChassisNormal(pThing, ctx, &vecBuf2);
       if (ctx->bWheelsLoose != 0)
       {
         pThing->moveStatusU.moveStatus = SITHPLAYERMOVE_JEEP_AIRBORNE;
@@ -1783,32 +1783,32 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
         }
       }
     }
-    if (((v90.x == 0.0f) && (v90.y == 0.0f)) && (v90.z == 0.0f))
+    if (((vecBuf2.x == 0.0f) && (vecBuf2.y == 0.0f)) && (vecBuf2.z == 0.0f))
     {
-      v90.x = def_plane_nrm_x.x;
-      v90.y = def_plane_nrm_x.y;
-      v90.z = def_plane_nrm_x.z;
+      vecBuf2.x = def_plane_nrm_x.x;
+      vecBuf2.y = def_plane_nrm_x.y;
+      vecBuf2.z = def_plane_nrm_x.z;
     }
     if (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_JEEP_STILL)
     {
-      sithPhysics_SetThingLook(pThing, &v90, phys->maxReverse * frame_dt);
+      sithPhysics_SetThingLook(pThing, &vecBuf2, phys->maxReverse * frame_dt);
     }
     else
       if (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_JEEP_ROLLOVER_DEATH)
     {
       f32 dt2 = 2.0f * frame_dt;
       f32 diff;
-      v110.x = pThing->orient.rvec.z;
-      v110.y = pThing->orient.lvec.z;
-      v110.z = pThing->orient.uvec.z;
-      phys->velocity.x += v110.x * dt2;
-      phys->velocity.y += v110.y * dt2;
-      phys->velocity.z += v110.z * dt2;
-      v150.x = -def_plane_nrm_x.x;
-      v150.y = -def_plane_nrm_x.y;
-      v150.z = -def_plane_nrm_x.z;
-      sithPhysics_SetThingLook(pThing, &v150, frame_dt * 0.3f);
-      diff = 1.0f - (((v150.x * v110.x) + (v150.y * v110.y)) + (v150.z * v110.z));
+      vecBuf3.x = pThing->orient.rvec.z;
+      vecBuf3.y = pThing->orient.lvec.z;
+      vecBuf3.z = pThing->orient.uvec.z;
+      phys->velocity.x += vecBuf3.x * dt2;
+      phys->velocity.y += vecBuf3.y * dt2;
+      phys->velocity.z += vecBuf3.z * dt2;
+      vecBuf4.x = -def_plane_nrm_x.x;
+      vecBuf4.y = -def_plane_nrm_x.y;
+      vecBuf4.z = -def_plane_nrm_x.z;
+      sithPhysics_SetThingLook(pThing, &vecBuf4, frame_dt * 0.3f);
+      diff = 1.0f - (((vecBuf4.x * vecBuf3.x) + (vecBuf4.y * vecBuf3.y)) + (vecBuf4.z * vecBuf3.z));
       if (((diff < 0.0f) ? (-diff) : (diff)) < 0.005f)
       {
         pThing->moveStatusU.moveStatus = SITHPLAYERMOVE_JEEP_IMPACT;
@@ -1818,10 +1818,10 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
     if (((pThing->moveStatusU.moveStatus != SITHPLAYERMOVE_JEEP_ROLLOVER_DEATH) && (pThing->moveStatusU.moveStatus != SITHPLAYERMOVE_JEEP_FALL_DEATH)) && (pThing->moveStatusU.moveStatus != SITHPLAYERMOVE_JEEP_IMPACT))
     {
       f32 dot;
-      v10.x = pThing->orient.rvec.x;
-      v10.y = pThing->orient.lvec.x;
-      v10.z = pThing->orient.uvec.x;
-      dot = ((v10.x * def_plane_nrm_x.x) + (v10.y * def_plane_nrm_x.y)) + (v10.z * def_plane_nrm_x.z);
+      vecBuf0.x = pThing->orient.rvec.x;
+      vecBuf0.y = pThing->orient.lvec.x;
+      vecBuf0.z = pThing->orient.uvec.x;
+      dot = ((vecBuf0.x * def_plane_nrm_x.x) + (vecBuf0.y * def_plane_nrm_x.y)) + (vecBuf0.z * def_plane_nrm_x.z);
       if (dot < 0.0f)
       {
         dot = -dot;
@@ -1849,10 +1849,10 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
     }
     if (phys->angularVelocity.y != 0.0f)
     {
-      v110.x = phys->angularVelocity.x * frame_dt;
-      v110.y = phys->angularVelocity.y * frame_dt;
-      v110.z = phys->angularVelocity.z * frame_dt;
-      rs3d_forward_then_zero_trio(&m190, &v110);
+      vecBuf3.x = phys->angularVelocity.x * frame_dt;
+      vecBuf3.y = phys->angularVelocity.y * frame_dt;
+      vecBuf3.z = phys->angularVelocity.z * frame_dt;
+      rs3d_forward_then_zero_trio(&m190, &vecBuf3);
       sithCollision_RotateThing(pThing, &m190);
       if ((ctx->bSkidding == 0) && (pThing->moveStatusU.moveStatus != SITHPLAYERMOVE_JEEP_AIRBORNE))
       {
@@ -1891,10 +1891,10 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
             turn_rate = 2.0f * sithPhysics_jeepMaxTurnRate;
           }
           turn_rate *= frame_dt;
-          v110.x = (v110.x < (-turn_rate)) ? (-turn_rate) : ((v110.x > turn_rate) ? (turn_rate) : (v110.x));
-          v110.y = (v110.y < (-turn_rate)) ? (-turn_rate) : ((v110.y > turn_rate) ? (turn_rate) : (v110.y));
-          v110.z = (v110.z < (-turn_rate)) ? (-turn_rate) : ((v110.z > turn_rate) ? (turn_rate) : (v110.z));
-          rs3d_forward_then_zero_trio(&m190, &v110);
+          vecBuf3.x = (vecBuf3.x < (-turn_rate)) ? (-turn_rate) : ((vecBuf3.x > turn_rate) ? (turn_rate) : (vecBuf3.x));
+          vecBuf3.y = (vecBuf3.y < (-turn_rate)) ? (-turn_rate) : ((vecBuf3.y > turn_rate) ? (turn_rate) : (vecBuf3.y));
+          vecBuf3.z = (vecBuf3.z < (-turn_rate)) ? (-turn_rate) : ((vecBuf3.z > turn_rate) ? (turn_rate) : (vecBuf3.z));
+          rs3d_forward_then_zero_trio(&m190, &vecBuf3);
           math_scalar_util_5(&m190, ((rdVector3 *)&phys->velocity), ((rdVector3 *)&phys->velocity));
         }
       }
@@ -1938,23 +1938,23 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
               v1D0.y = ctx->torque.y * phys->thrust.y;
               scale = frame_dt * drag_scale;
               v1D0.z = ctx->torque.z * phys->thrust.y;
-              v250.y = 0.0f;
-              v250.x = phys->thrust.x;
-              v250.z = phys->thrust.z;
+              vecBuf6.y = 0.0f;
+              vecBuf6.x = phys->thrust.x;
+              vecBuf6.z = phys->thrust.z;
               scale *= align_scale;
-              if ((v250.x != v250.y) || (v250.z != v250.y))
+              if ((vecBuf6.x != vecBuf6.y) || (vecBuf6.z != vecBuf6.y))
               {
-                math_scalar_util_5(&pThing->orient.rvec.x, &v250, &v250);
+                math_scalar_util_5(&pThing->orient.rvec.x, &vecBuf6, &vecBuf6);
               }
-              v210.x = v1D0.x + v250.x;
-              v210.y = v1D0.y + v250.y;
-              v210.z = v1D0.z + v250.z;
-              v50.x = v210.x * scale;
-              v50.y = v210.y * scale;
-              v50.z = v210.z * scale;
-              v50.x = (((v50.x < 0.0f) ? (-v50.x) : (v50.x)) > 0.00001f) ? (v50.x) : (0.0f);
-              v50.y = (((v50.y < 0.0f) ? (-v50.y) : (v50.y)) > 0.00001f) ? (v50.y) : (0.0f);
-              v50.z = (((v50.z < 0.0f) ? (-v50.z) : (v50.z)) > 0.00001f) ? (v50.z) : (0.0f);
+              vecBuf5.x = v1D0.x + vecBuf6.x;
+              vecBuf5.y = v1D0.y + vecBuf6.y;
+              vecBuf5.z = v1D0.z + vecBuf6.z;
+              vecBuf1.x = vecBuf5.x * scale;
+              vecBuf1.y = vecBuf5.y * scale;
+              vecBuf1.z = vecBuf5.z * scale;
+              vecBuf1.x = (((vecBuf1.x < 0.0f) ? (-vecBuf1.x) : (vecBuf1.x)) > 0.00001f) ? (vecBuf1.x) : (0.0f);
+              vecBuf1.y = (((vecBuf1.y < 0.0f) ? (-vecBuf1.y) : (vecBuf1.y)) > 0.00001f) ? (vecBuf1.y) : (0.0f);
+              vecBuf1.z = (((vecBuf1.z < 0.0f) ? (-vecBuf1.z) : (vecBuf1.z)) > 0.00001f) ? (vecBuf1.z) : (0.0f);
             }
           }
         }
@@ -1963,7 +1963,7 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
 
     if (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_JEEP_STILL)
     {
-      grip = v90.z;
+      grip = vecBuf2.z;
       if (grip < 0.927f)
       {
         f32 fwd_slope;
@@ -1971,33 +1971,33 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
         f32 slope_acc;
         f32 slide_rate;
         f32 step;
-        v210.x = (v90.y * def_plane_nrm_x.z) - (grip * def_plane_nrm_x.y);
-        v210.y = (grip * def_plane_nrm_x.x) - (v90.x * def_plane_nrm_x.z);
-        v210.z = (v90.x * def_plane_nrm_x.y) - (v90.y * def_plane_nrm_x.x);
-        v1D0.x = (v90.y * v210.z) - (grip * v210.y);
-        v1D0.y = (grip * v210.x) - (v90.x * v210.z);
-        v1D0.z = (v90.x * v210.y) - (v90.y * v210.x);
+        vecBuf5.x = (vecBuf2.y * def_plane_nrm_x.z) - (grip * def_plane_nrm_x.y);
+        vecBuf5.y = (grip * def_plane_nrm_x.x) - (vecBuf2.x * def_plane_nrm_x.z);
+        vecBuf5.z = (vecBuf2.x * def_plane_nrm_x.y) - (vecBuf2.y * def_plane_nrm_x.x);
+        v1D0.x = (vecBuf2.y * vecBuf5.z) - (grip * vecBuf5.y);
+        v1D0.y = (grip * vecBuf5.x) - (vecBuf2.x * vecBuf5.z);
+        v1D0.z = (vecBuf2.x * vecBuf5.y) - (vecBuf2.y * vecBuf5.x);
         vec3_normalize(&v1D0);
         slope_acc = 0.0f;
         if (grip < 0.6946f)
         {
           f32 damp = ((0.6946f - grip) * (-3.5971224f)) + 0.7f;
           damp = (damp < 0.6f) ? 0.6f : ((damp > 1.0f) ? 1.0f : damp);
-          v50.x *= damp;
-          v50.y *= damp;
-          v50.z *= damp;
+          vecBuf1.x *= damp;
+          vecBuf1.y *= damp;
+          vecBuf1.z *= damp;
           slide_rate = ((0.6946f - grip) * 2.0554986f) + 0.6f;
           slide_rate = (slide_rate < 0.6f) ? 0.6f : ((slide_rate > 1.0f) ? 1.0f : slide_rate);
           step = slide_rate * frame_dt;
-          v50.x += v1D0.x * step;
-          v50.y += v1D0.y * step;
-          v50.z += v1D0.z * step;
+          vecBuf1.x += v1D0.x * step;
+          vecBuf1.y += v1D0.y * step;
+          vecBuf1.z += v1D0.z * step;
         }
-        v10.x = pThing->orient.rvec.y;
-        v10.y = pThing->orient.lvec.y;
-        v10.z = pThing->orient.uvec.y;
-        scale = ((((((v10.x * phys->velocity.x) + (v10.y * phys->velocity.y)) + (v10.z * phys->velocity.z)) < 0.0f) ? (-(((v10.x * phys->velocity.x) + (v10.y * phys->velocity.y)) + (v10.z * phys->velocity.z))) : (((v10.x * phys->velocity.x) + (v10.y * phys->velocity.y)) + (v10.z * phys->velocity.z))) > 0.00001f) ? (((v10.x * phys->velocity.x) + (v10.y * phys->velocity.y)) + (v10.z * phys->velocity.z)) : (0.0f);
-        fwd_slope = ((((((v1D0.x * v10.x) + (v1D0.y * v10.y)) + (v1D0.z * v10.z)) < 0.0f) ? (-(((v1D0.x * v10.x) + (v1D0.y * v10.y)) + (v1D0.z * v10.z))) : (((v1D0.x * v10.x) + (v1D0.y * v10.y)) + (v1D0.z * v10.z))) > 0.00001f) ? (((v1D0.x * v10.x) + (v1D0.y * v10.y)) + (v1D0.z * v10.z)) : (0.0f);
+        vecBuf0.x = pThing->orient.rvec.y;
+        vecBuf0.y = pThing->orient.lvec.y;
+        vecBuf0.z = pThing->orient.uvec.y;
+        scale = ((((((vecBuf0.x * phys->velocity.x) + (vecBuf0.y * phys->velocity.y)) + (vecBuf0.z * phys->velocity.z)) < 0.0f) ? (-(((vecBuf0.x * phys->velocity.x) + (vecBuf0.y * phys->velocity.y)) + (vecBuf0.z * phys->velocity.z))) : (((vecBuf0.x * phys->velocity.x) + (vecBuf0.y * phys->velocity.y)) + (vecBuf0.z * phys->velocity.z))) > 0.00001f) ? (((vecBuf0.x * phys->velocity.x) + (vecBuf0.y * phys->velocity.y)) + (vecBuf0.z * phys->velocity.z)) : (0.0f);
+        fwd_slope = ((((((v1D0.x * vecBuf0.x) + (v1D0.y * vecBuf0.y)) + (v1D0.z * vecBuf0.z)) < 0.0f) ? (-(((v1D0.x * vecBuf0.x) + (v1D0.y * vecBuf0.y)) + (v1D0.z * vecBuf0.z))) : (((v1D0.x * vecBuf0.x) + (v1D0.y * vecBuf0.y)) + (v1D0.z * vecBuf0.z))) > 0.00001f) ? (((v1D0.x * vecBuf0.x) + (v1D0.y * vecBuf0.y)) + (v1D0.z * vecBuf0.z)) : (0.0f);
         prod = ((((scale * fwd_slope) < 0.0f) ? (-(scale * fwd_slope)) : (scale * fwd_slope)) > 0.00001f) ? (scale * fwd_slope) : (0.0f);
         if ((phys->thrust.y == 0.0f) || (prod == 0.0f))
         {
@@ -2018,15 +2018,15 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
         {
           slide_rate = ((g_sithPhysics_jeepSlopeGripBias - grip) * slope_acc) * frame_dt;
           step = slide_rate * fwd_slope;
-          v50.x += v10.x * step;
-          v50.y += v10.y * step;
-          v50.z += v10.z * step;
+          vecBuf1.x += vecBuf0.x * step;
+          vecBuf1.y += vecBuf0.y * step;
+          vecBuf1.z += vecBuf0.z * step;
         }
       }
     }
-    phys->velocity.x += v50.x;
-    phys->velocity.y += v50.y;
-    phys->velocity.z += v50.z;
+    phys->velocity.x += vecBuf1.x;
+    phys->velocity.y += vecBuf1.y;
+    phys->velocity.z += vecBuf1.z;
     phys->velocity.x = (((phys->velocity.x < 0.0f) ? (-phys->velocity.x) : (phys->velocity.x)) > 0.00001f) ? (phys->velocity.x) : (0.0f);
     phys->velocity.y = (((phys->velocity.y < 0.0f) ? (-phys->velocity.y) : (phys->velocity.y)) > 0.00001f) ? (phys->velocity.y) : (0.0f);
     phys->velocity.z = (((phys->velocity.z < 0.0f) ? (-phys->velocity.z) : (phys->velocity.z)) > 0.00001f) ? (phys->velocity.z) : (0.0f);
@@ -2051,14 +2051,14 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
     else
       if ((ctx->numTorqueWheels >= 3) && (((phys->velocity.x != 0.0f) || (phys->velocity.y != 0.0f)) || (phys->velocity.z != 0.0f)))
     {
-      f32 vn = ((phys->velocity.x * v90.x) + (phys->velocity.y * v90.y)) + (phys->velocity.z * v90.z);
+      f32 vn = ((phys->velocity.x * vecBuf2.x) + (phys->velocity.y * vecBuf2.y)) + (phys->velocity.z * vecBuf2.z);
       vn = (((vn < 0.0f) ? (-vn) : (vn)) > 0.00001f) ? (vn) : (0.0f);
       if (vn < 0.0f)
       {
         f32 push = -vn;
-        phys->velocity.x += v90.x * push;
-        phys->velocity.y += v90.y * push;
-        phys->velocity.z += v90.z * push;
+        phys->velocity.x += vecBuf2.x * push;
+        phys->velocity.y += vecBuf2.y * push;
+        phys->velocity.z += vecBuf2.z * push;
       }
     }
     phys->velocity.x = (((phys->velocity.x < 0.0f) ? (-phys->velocity.x) : (phys->velocity.x)) > 0.00001f) ? (phys->velocity.x) : (0.0f);
@@ -2078,20 +2078,20 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
     }
     if (((pThing->moveStatusU.moveStatus != SITHPLAYERMOVE_JEEP_ROLLOVER_DEATH) && (pThing->moveStatusU.moveStatus != SITHPLAYERMOVE_JEEP_FALL_DEATH)) && (pThing->moveStatusU.moveStatus != SITHPLAYERMOVE_JEEP_IMPACT))
     {
-      v210.x = ctx->centerOfMass.x - pThing->pos.x;
-      v210.y = ctx->centerOfMass.y - pThing->pos.y;
-      v210.z = ctx->centerOfMass.z - pThing->pos.z;
-      v210.x = (((v210.x < 0.0f) ? (-v210.x) : (v210.x)) > 0.00001f) ? (v210.x) : (0.0f);
-      v210.y = (((v210.y < 0.0f) ? (-v210.y) : (v210.y)) > 0.00001f) ? (v210.y) : (0.0f);
-      v210.z = (((v210.z < 0.0f) ? (-v210.z) : (v210.z)) > 0.00001f) ? (v210.z) : (0.0f);
-      if (vec3_length(&v210) > 0.001f)
+      vecBuf5.x = ctx->centerOfMass.x - pThing->pos.x;
+      vecBuf5.y = ctx->centerOfMass.y - pThing->pos.y;
+      vecBuf5.z = ctx->centerOfMass.z - pThing->pos.z;
+      vecBuf5.x = (((vecBuf5.x < 0.0f) ? (-vecBuf5.x) : (vecBuf5.x)) > 0.00001f) ? (vecBuf5.x) : (0.0f);
+      vecBuf5.y = (((vecBuf5.y < 0.0f) ? (-vecBuf5.y) : (vecBuf5.y)) > 0.00001f) ? (vecBuf5.y) : (0.0f);
+      vecBuf5.z = (((vecBuf5.z < 0.0f) ? (-vecBuf5.z) : (vecBuf5.z)) > 0.00001f) ? (vecBuf5.z) : (0.0f);
+      if (vec3_length(&vecBuf5) > 0.001f)
       {
-        phys->disp.x += v210.x;
-        phys->disp.y += v210.y;
-        phys->disp.z += v210.z;
-        if ((((ctx->numTorqueWheels >= 2) && (v210.z < 0.0f)) && (phys->velocity.z > 0.0f)) && (vec3_length(((rdVector3 *)&phys->velocity)) < (phys->maxForward * 0.95f)))
+        phys->disp.x += vecBuf5.x;
+        phys->disp.y += vecBuf5.y;
+        phys->disp.z += vecBuf5.z;
+        if ((((ctx->numTorqueWheels >= 2) && (vecBuf5.z < 0.0f)) && (phys->velocity.z > 0.0f)) && (vec3_length(((rdVector3 *)&phys->velocity)) < (phys->maxForward * 0.95f)))
         {
-          phys->velocity.z += (v210.z * 0.75f) / frame_dt;
+          phys->velocity.z += (vecBuf5.z * 0.75f) / frame_dt;
         }
       }
     }
@@ -2612,16 +2612,16 @@ s32 sithPhysics_SolveTrackSegmentStep(s32 sectorArgWord, SithWpNorm *pTile, rdVe
   u32 idx_tl[16];
   u32 idx_bl[16];
   u32 idx_br[16];
-  SithVec3Padded v118;
-  SithVec3Padded v158;
-  SithVec3Padded v198;
-  SithVec3Padded v1D8;
-  SithVec3Padded v218;
-  SithVec3Padded v258;
-  SithVec3Padded v298;
-  SithVec3Padded v2D8;
-  SithVec3Padded v318;
-  SithVec3Padded v358;
+  SithVec3Padded vecBuf0;
+  SithVec3Padded vecBuf1;
+  SithVec3Padded vecBuf2;
+  SithVec3Padded vecBuf3;
+  SithVec3Padded vecBuf4;
+  SithVec3Padded vecBuf5;
+  SithVec3Padded vecBuf6;
+  SithVec3Padded vecBuf7;
+  SithVec3Padded vecBuf8;
+  SithVec3Padded vecBuf9;
   s32 hit_out;
   u32 i;
   u16 *indices;
@@ -2629,12 +2629,12 @@ s32 sithPhysics_SolveTrackSegmentStep(s32 sectorArgWord, SithWpNorm *pTile, rdVe
   s32 next_i;
   s32 next2_i;
   SithTrackSegmentSolver *pSolverWork;
-  v218.x = pUVec->x;
-  v218.y = pUVec->y;
-  v218.z = pUVec->z;
-  v258.x = pVVec->x;
-  v258.y = pVVec->y;
-  v258.z = pVVec->z;
+  vecBuf4.x = pUVec->x;
+  vecBuf4.y = pUVec->y;
+  vecBuf4.z = pUVec->z;
+  vecBuf5.x = pVVec->x;
+  vecBuf5.y = pVVec->y;
+  vecBuf5.z = pVVec->z;
   for (i = 0; i < 4U; i++)
   {
     pSolver->u[i] = 0.0f;
@@ -2672,27 +2672,27 @@ s32 sithPhysics_SolveTrackSegmentStep(s32 sectorArgWord, SithWpNorm *pTile, rdVe
       next2_i = next_i + 1;
     }
     i2 = indices[next2_i] & 0x7FFF;
-    v298.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i0].x) * F5_INV_FX8_F;
-    v298.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i0].y) * F5_INV_FX8_F;
-    v298.z = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i0].z) * F5_INV_FX8_F;
-    v2D8.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i1].x) * F5_INV_FX8_F;
-    v2D8.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i1].y) * F5_INV_FX8_F;
-    v2D8.z = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i1].z) * F5_INV_FX8_F;
-    v318.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i2].x) * F5_INV_FX8_F;
-    v318.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i2].y) * F5_INV_FX8_F;
-    v318.z = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i2].z) * F5_INV_FX8_F;
-    v198.x = v318.x - v2D8.x;
-    v198.y = v318.y - v2D8.y;
-    v198.z = v318.z - v2D8.z;
-    v1D8.x = v2D8.x - v298.x;
-    v1D8.y = v2D8.y - v298.y;
-    v1D8.z = v2D8.z - v298.z;
-    vec3_normalize((rdVector3 *) (&v198));
-    vec3_normalize((rdVector3 *) (&v1D8));
-    v358.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[pTile->z & 0x3FFF].x) * F5_INV_FX14_F;
-    v358.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[pTile->z & 0x3FFF].y) * F5_INV_FX14_F;
-    v358.z = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[pTile->z & 0x3FFF].z) * F5_INV_FX14_F;
-    angle = stdMath_NormalizeAngle(dot_class_signed_result((rdVector3 *) (&v198), (rdVector3 *) (&v1D8), (rdVector3 *) (&v358)));
+    vecBuf6.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i0].x) * F5_INV_FX8_F;
+    vecBuf6.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i0].y) * F5_INV_FX8_F;
+    vecBuf6.z = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i0].z) * F5_INV_FX8_F;
+    vecBuf7.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i1].x) * F5_INV_FX8_F;
+    vecBuf7.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i1].y) * F5_INV_FX8_F;
+    vecBuf7.z = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i1].z) * F5_INV_FX8_F;
+    vecBuf8.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i2].x) * F5_INV_FX8_F;
+    vecBuf8.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i2].y) * F5_INV_FX8_F;
+    vecBuf8.z = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[i2].z) * F5_INV_FX8_F;
+    vecBuf2.x = vecBuf8.x - vecBuf7.x;
+    vecBuf2.y = vecBuf8.y - vecBuf7.y;
+    vecBuf2.z = vecBuf8.z - vecBuf7.z;
+    vecBuf3.x = vecBuf7.x - vecBuf6.x;
+    vecBuf3.y = vecBuf7.y - vecBuf6.y;
+    vecBuf3.z = vecBuf7.z - vecBuf6.z;
+    vec3_normalize((rdVector3 *) (&vecBuf2));
+    vec3_normalize((rdVector3 *) (&vecBuf3));
+    vecBuf9.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[pTile->z & 0x3FFF].x) * F5_INV_FX14_F;
+    vecBuf9.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[pTile->z & 0x3FFF].y) * F5_INV_FX14_F;
+    vecBuf9.z = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[pTile->z & 0x3FFF].z) * F5_INV_FX14_F;
+    angle = stdMath_NormalizeAngle(dot_class_signed_result((rdVector3 *) (&vecBuf2), (rdVector3 *) (&vecBuf3), (rdVector3 *) (&vecBuf9)));
     if ((angle >= 15.0f) && (angle <= 345.0f))
     {
       u32 n = pSolver->n_pts;
@@ -2700,13 +2700,13 @@ s32 sithPhysics_SolveTrackSegmentStep(s32 sectorArgWord, SithWpNorm *pTile, rdVe
       {
         goto fail;
       }
-      pSolver->pts[n].x = v2D8.x;
-      pSolver->pts[n].y = v2D8.y;
-      pSolver->pts[n].z = v2D8.z;
+      pSolver->pts[n].x = vecBuf7.x;
+      pSolver->pts[n].y = vecBuf7.y;
+      pSolver->pts[n].z = vecBuf7.z;
       pSolver->n_pts = n + 1;
-      pSolver->center.x += v2D8.x;
-      pSolver->center.y += v2D8.y;
-      pSolver->center.z += v2D8.z;
+      pSolver->center.x += vecBuf7.x;
+      pSolver->center.y += vecBuf7.y;
+      pSolver->center.z += vecBuf7.z;
     }
     vert_i++;
   }
@@ -2737,50 +2737,50 @@ s32 sithPhysics_SolveTrackSegmentStep(s32 sectorArgWord, SithWpNorm *pTile, rdVe
         pSolver->dot_v[i] = ((pSolver->edges[i].x * pVVec->x) + (pSolver->edges[i].y * pVVec->y)) + (pSolver->edges[i].z * pVVec->z);
       }
 
-      v118.x = (v118.y = (v118.z = (v158.x = (v158.y = (v158.z = 0.0f)))));
+      vecBuf0.x = (vecBuf0.y = (vecBuf0.z = (vecBuf1.x = (vecBuf1.y = (vecBuf1.z = 0.0f)))));
       if (((pSolver->dot_u[0] < 0.0f) ? (-pSolver->dot_u[0]) : (pSolver->dot_u[0])) > ((pSolver->dot_u[1] < 0.0f) ? (-pSolver->dot_u[1]) : (pSolver->dot_u[1])))
       {
-        { f32 _v = pSolver->edges[0].x; f32 _a = v158.x; f32 _r; if (pSolver->dot_u[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v158.x = _r; }
-        { f32 _v = pSolver->edges[0].y; f32 _a = v158.y; f32 _r; if (pSolver->dot_u[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v158.y = _r; }
-        { f32 _v = pSolver->edges[0].z; f32 _a = v158.z; f32 _r; if (pSolver->dot_u[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v158.z = _r; }
-        { f32 _v = pSolver->edges[1].x; f32 _a = v118.x; f32 _r; if (pSolver->dot_v[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v118.x = _r; }
-        { f32 _v = pSolver->edges[1].y; f32 _a = v118.y; f32 _r; if (pSolver->dot_v[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v118.y = _r; }
-        { f32 _v = pSolver->edges[1].z; f32 _a = v118.z; f32 _r; if (pSolver->dot_v[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v118.z = _r; }
-        { f32 _v = pSolver->edges[2].x; f32 _a = v158.x; f32 _r; if (pSolver->dot_u[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v158.x = _r; }
-        { f32 _v = pSolver->edges[2].y; f32 _a = v158.y; f32 _r; if (pSolver->dot_u[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v158.y = _r; }
-        { f32 _v = pSolver->edges[2].z; f32 _a = v158.z; f32 _r; if (pSolver->dot_u[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v158.z = _r; }
-        { f32 _v = pSolver->edges[3].x; f32 _a = v118.x; f32 _r; if (pSolver->dot_v[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v118.x = _r; }
-        { f32 _v = pSolver->edges[3].y; f32 _a = v118.y; f32 _r; if (pSolver->dot_v[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v118.y = _r; }
-        { f32 _v = pSolver->edges[3].z; f32 _a = v118.z; f32 _r; if (pSolver->dot_v[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v118.z = _r; }
+        { f32 _v = pSolver->edges[0].x; f32 _a = vecBuf1.x; f32 _r; if (pSolver->dot_u[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.x = _r; }
+        { f32 _v = pSolver->edges[0].y; f32 _a = vecBuf1.y; f32 _r; if (pSolver->dot_u[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.y = _r; }
+        { f32 _v = pSolver->edges[0].z; f32 _a = vecBuf1.z; f32 _r; if (pSolver->dot_u[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.z = _r; }
+        { f32 _v = pSolver->edges[1].x; f32 _a = vecBuf0.x; f32 _r; if (pSolver->dot_v[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.x = _r; }
+        { f32 _v = pSolver->edges[1].y; f32 _a = vecBuf0.y; f32 _r; if (pSolver->dot_v[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.y = _r; }
+        { f32 _v = pSolver->edges[1].z; f32 _a = vecBuf0.z; f32 _r; if (pSolver->dot_v[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.z = _r; }
+        { f32 _v = pSolver->edges[2].x; f32 _a = vecBuf1.x; f32 _r; if (pSolver->dot_u[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.x = _r; }
+        { f32 _v = pSolver->edges[2].y; f32 _a = vecBuf1.y; f32 _r; if (pSolver->dot_u[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.y = _r; }
+        { f32 _v = pSolver->edges[2].z; f32 _a = vecBuf1.z; f32 _r; if (pSolver->dot_u[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.z = _r; }
+        { f32 _v = pSolver->edges[3].x; f32 _a = vecBuf0.x; f32 _r; if (pSolver->dot_v[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.x = _r; }
+        { f32 _v = pSolver->edges[3].y; f32 _a = vecBuf0.y; f32 _r; if (pSolver->dot_v[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.y = _r; }
+        { f32 _v = pSolver->edges[3].z; f32 _a = vecBuf0.z; f32 _r; if (pSolver->dot_v[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.z = _r; }
       }
       else
       {
-        { f32 _v = pSolver->edges[0].x; f32 _a = v118.x; f32 _r; if (pSolver->dot_v[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v118.x = _r; }
-        { f32 _v = pSolver->edges[0].y; f32 _a = v118.y; f32 _r; if (pSolver->dot_v[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v118.y = _r; }
-        { f32 _v = pSolver->edges[0].z; f32 _a = v118.z; f32 _r; if (pSolver->dot_v[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v118.z = _r; }
-        { f32 _v = pSolver->edges[1].x; f32 _a = v158.x; f32 _r; if (pSolver->dot_u[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v158.x = _r; }
-        { f32 _v = pSolver->edges[1].y; f32 _a = v158.y; f32 _r; if (pSolver->dot_u[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v158.y = _r; }
-        { f32 _v = pSolver->edges[1].z; f32 _a = v158.z; f32 _r; if (pSolver->dot_u[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v158.z = _r; }
-        { f32 _v = pSolver->edges[2].x; f32 _a = v118.x; f32 _r; if (pSolver->dot_v[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v118.x = _r; }
-        { f32 _v = pSolver->edges[2].y; f32 _a = v118.y; f32 _r; if (pSolver->dot_v[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v118.y = _r; }
-        { f32 _v = pSolver->edges[2].z; f32 _a = v118.z; f32 _r; if (pSolver->dot_v[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v118.z = _r; }
-        { f32 _v = pSolver->edges[3].x; f32 _a = v158.x; f32 _r; if (pSolver->dot_u[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v158.x = _r; }
-        { f32 _v = pSolver->edges[3].y; f32 _a = v158.y; f32 _r; if (pSolver->dot_u[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v158.y = _r; }
-        { f32 _v = pSolver->edges[3].z; f32 _a = v158.z; f32 _r; if (pSolver->dot_u[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } v158.z = _r; }
+        { f32 _v = pSolver->edges[0].x; f32 _a = vecBuf0.x; f32 _r; if (pSolver->dot_v[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.x = _r; }
+        { f32 _v = pSolver->edges[0].y; f32 _a = vecBuf0.y; f32 _r; if (pSolver->dot_v[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.y = _r; }
+        { f32 _v = pSolver->edges[0].z; f32 _a = vecBuf0.z; f32 _r; if (pSolver->dot_v[0] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.z = _r; }
+        { f32 _v = pSolver->edges[1].x; f32 _a = vecBuf1.x; f32 _r; if (pSolver->dot_u[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.x = _r; }
+        { f32 _v = pSolver->edges[1].y; f32 _a = vecBuf1.y; f32 _r; if (pSolver->dot_u[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.y = _r; }
+        { f32 _v = pSolver->edges[1].z; f32 _a = vecBuf1.z; f32 _r; if (pSolver->dot_u[1] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.z = _r; }
+        { f32 _v = pSolver->edges[2].x; f32 _a = vecBuf0.x; f32 _r; if (pSolver->dot_v[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.x = _r; }
+        { f32 _v = pSolver->edges[2].y; f32 _a = vecBuf0.y; f32 _r; if (pSolver->dot_v[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.y = _r; }
+        { f32 _v = pSolver->edges[2].z; f32 _a = vecBuf0.z; f32 _r; if (pSolver->dot_v[2] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf0.z = _r; }
+        { f32 _v = pSolver->edges[3].x; f32 _a = vecBuf1.x; f32 _r; if (pSolver->dot_u[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.x = _r; }
+        { f32 _v = pSolver->edges[3].y; f32 _a = vecBuf1.y; f32 _r; if (pSolver->dot_u[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.y = _r; }
+        { f32 _v = pSolver->edges[3].z; f32 _a = vecBuf1.z; f32 _r; if (pSolver->dot_u[3] < 0.0f) { f32 _n = -_v; _r = _a + _n; } else { _r = _a + _v; } vecBuf1.z = _r; }
       }
-      vec3_normalize((rdVector3 *) (&v158));
-      vec3_normalize((rdVector3 *) (&v118));
-      v218.x = (def_plane_nrm_x.y * v118.z) - (def_plane_nrm_x.z * v118.y);
-      v218.y = (def_plane_nrm_x.z * v118.x) - (def_plane_nrm_x.x * v118.z);
-      v218.z = (def_plane_nrm_x.x * v118.y) - (def_plane_nrm_x.y * v118.x);
-      v258.x = (v158.y * def_plane_nrm_x.z) - (v158.z * def_plane_nrm_x.y);
-      v258.y = (v158.z * def_plane_nrm_x.x) - (v158.x * def_plane_nrm_x.z);
-      v258.z = (v158.x * def_plane_nrm_x.y) - (v158.y * def_plane_nrm_x.x);
+      vec3_normalize((rdVector3 *) (&vecBuf1));
+      vec3_normalize((rdVector3 *) (&vecBuf0));
+      vecBuf4.x = (def_plane_nrm_x.y * vecBuf0.z) - (def_plane_nrm_x.z * vecBuf0.y);
+      vecBuf4.y = (def_plane_nrm_x.z * vecBuf0.x) - (def_plane_nrm_x.x * vecBuf0.z);
+      vecBuf4.z = (def_plane_nrm_x.x * vecBuf0.y) - (def_plane_nrm_x.y * vecBuf0.x);
+      vecBuf5.x = (vecBuf1.y * def_plane_nrm_x.z) - (vecBuf1.z * def_plane_nrm_x.y);
+      vecBuf5.y = (vecBuf1.z * def_plane_nrm_x.x) - (vecBuf1.x * def_plane_nrm_x.z);
+      vecBuf5.z = (vecBuf1.x * def_plane_nrm_x.y) - (vecBuf1.y * def_plane_nrm_x.x);
     }
     for (i = 0; i < pSolver->n_pts; i++)
     {
-      pSolver->u[i] = ((v218.x * (pSolver->pts[i].x - pSolver->center.x)) + (v218.y * (pSolver->pts[i].y - pSolver->center.y))) + (v218.z * (pSolver->pts[i].z - pSolver->center.z));
-      pSolver->v[i] = ((v258.x * (pSolver->pts[i].x - pSolver->center.x)) + (v258.y * (pSolver->pts[i].y - pSolver->center.y))) + (v258.z * (pSolver->pts[i].z - pSolver->center.z));
+      pSolver->u[i] = ((vecBuf4.x * (pSolver->pts[i].x - pSolver->center.x)) + (vecBuf4.y * (pSolver->pts[i].y - pSolver->center.y))) + (vecBuf4.z * (pSolver->pts[i].z - pSolver->center.z));
+      pSolver->v[i] = ((vecBuf5.x * (pSolver->pts[i].x - pSolver->center.x)) + (vecBuf5.y * (pSolver->pts[i].y - pSolver->center.y))) + (vecBuf5.z * (pSolver->pts[i].z - pSolver->center.z));
     }
 
     for (i = 0; i < pSolver->n_pts; i++)
@@ -3014,22 +3014,22 @@ s32 sithPhysics_SolveTrackSegmentStep(s32 sectorArgWord, SithWpNorm *pTile, rdVe
     pSolverWork->mid0.z = (pSolverWork->corners[1].z + pSolver->corners[0].z) * 0.5f;
     if (pSolver->n_pts == 3)
     {
-      v318.x = pSolver->mid0.x - pSolverWork->mid1.x;
-      v318.y = pSolverWork->mid0.y - pSolverWork->mid1.y;
-      v318.z = pSolver->mid0.z - pSolverWork->mid1.z;
-      vec3_normalize((rdVector3 *) (&v318));
-      v318.x *= 0.025f;
-      v318.y *= 0.025f;
-      v318.z *= 0.025f;
-      v2D8.x = v318.x + pSolver->mid0.x;
-      v2D8.y = v318.y + pSolverWork->mid0.y;
-      v2D8.z = v318.z + pSolverWork->mid0.z;
-      if (sithPhysics_CheckForPointOnTrack(F5_PTR(void, sectorArgWord), (rdVector3 *) (&v2D8), &hit_out, 0, pTile) == 0)
+      vecBuf8.x = pSolver->mid0.x - pSolverWork->mid1.x;
+      vecBuf8.y = pSolverWork->mid0.y - pSolverWork->mid1.y;
+      vecBuf8.z = pSolver->mid0.z - pSolverWork->mid1.z;
+      vec3_normalize((rdVector3 *) (&vecBuf8));
+      vecBuf8.x *= 0.025f;
+      vecBuf8.y *= 0.025f;
+      vecBuf8.z *= 0.025f;
+      vecBuf7.x = vecBuf8.x + pSolver->mid0.x;
+      vecBuf7.y = vecBuf8.y + pSolverWork->mid0.y;
+      vecBuf7.z = vecBuf8.z + pSolverWork->mid0.z;
+      if (sithPhysics_CheckForPointOnTrack(F5_PTR(void, sectorArgWord), (rdVector3 *) (&vecBuf7), &hit_out, 0, pTile) == 0)
       {
-        v298.x = pSolver->corners[2].x - pSolverWork->corners[0].x;
-        v298.y = pSolverWork->corners[2].y - pSolver->corners[0].y;
-        v298.z = pSolverWork->corners[2].z - pSolver->corners[0].z;
-        if (((v298.x == 0.0f) && (v298.y == 0.0f)) && (v298.z == 0.0f))
+        vecBuf6.x = pSolver->corners[2].x - pSolverWork->corners[0].x;
+        vecBuf6.y = pSolverWork->corners[2].y - pSolver->corners[0].y;
+        vecBuf6.z = pSolverWork->corners[2].z - pSolver->corners[0].z;
+        if (((vecBuf6.x == 0.0f) && (vecBuf6.y == 0.0f)) && (vecBuf6.z == 0.0f))
         {
           pSolverWork->mid0.x = (pSolverWork->corners[1].x + pSolver->corners[3].x) * 0.5f;
           pSolverWork->mid0.y = (pSolver->corners[1].y + pSolver->corners[3].y) * 0.5f;
@@ -4167,13 +4167,13 @@ void sithVehicleControls_SearchWallSurface(SithThing *pThing, SithRaftWallProbeR
 u32 sithVehicleControls_FindRaftExitSurfacePos(u8 *actor, f32 scalar_arg_2, f32 *arg_base_3, f32 *arg_base_4)
 {
   ProbeRes probes[7];
-  SithVec3Padded v120;
-  SithVec3Padded v160;
-  SithVec3Padded v1A0;
-  SithVec3Padded v1E0;
-  SithVec3Padded v220;
-  SithVec3Padded v260;
-  SithVec3Padded v2A0;
+  SithVec3Padded vecBuf0;
+  SithVec3Padded vecBuf1;
+  SithVec3Padded vecBuf2;
+  SithVec3Padded vecBuf3;
+  SithVec3Padded vecBuf4;
+  SithVec3Padded vecBuf5;
+  SithVec3Padded vecBuf6;
   int attemptIdxWord;
   s32 result;
   result = 8;
@@ -4184,42 +4184,42 @@ u32 sithVehicleControls_FindRaftExitSurfacePos(u8 *actor, f32 scalar_arg_2, f32 
   {
     s32 flag_2;
     s32 best_idx;
-    v120.x = (((SithThing *)actor)->orient.rvec.y);
-    v120.y = (((SithThing *)actor)->orient.lvec.y);
-    v120.z = (((SithThing *)actor)->orient.uvec.y);
-    v160.x = (((SithThing *)actor)->orient.rvec.x);
-    v160.y = (((SithThing *)actor)->orient.lvec.x);
-    v160.z = (((SithThing *)actor)->orient.uvec.x);
+    vecBuf0.x = (((SithThing *)actor)->orient.rvec.y);
+    vecBuf0.y = (((SithThing *)actor)->orient.lvec.y);
+    vecBuf0.z = (((SithThing *)actor)->orient.uvec.y);
+    vecBuf1.x = (((SithThing *)actor)->orient.rvec.x);
+    vecBuf1.y = (((SithThing *)actor)->orient.lvec.x);
+    vecBuf1.z = (((SithThing *)actor)->orient.uvec.x);
     *((s32 *) (&probes[6].dir.z)) = 0;
-    probes[6].dir.x = v120.x;
-    probes[6].dir.y = v120.y;
+    probes[6].dir.x = vecBuf0.x;
+    probes[6].dir.y = vecBuf0.y;
     vec3_normalize(&probes[6].dir);
     sithVehicleControls_SearchWallSurface(actor, &probes[6], scalar_arg_2);
     *((s32 *) (&probes[2].dir.z)) = 0;
-    probes[2].dir.x = (-v160.x) + v120.x;
-    probes[2].dir.y = (-v160.y) + v120.y;
+    probes[2].dir.x = (-vecBuf1.x) + vecBuf0.x;
+    probes[2].dir.y = (-vecBuf1.y) + vecBuf0.y;
     vec3_normalize(&probes[2].dir);
     sithVehicleControls_SearchWallSurface(actor, &probes[2], scalar_arg_2);
     *((s32 *) (&probes[3].dir.z)) = 0;
-    probes[3].dir.x = v160.x + v120.x;
-    probes[3].dir.y = v160.y + v120.y;
+    probes[3].dir.x = vecBuf1.x + vecBuf0.x;
+    probes[3].dir.y = vecBuf1.y + vecBuf0.y;
     vec3_normalize(&probes[3].dir);
     sithVehicleControls_SearchWallSurface(actor, &probes[3], scalar_arg_2);
     *((s32 *) (&probes[0].dir.z)) = 0;
-    probes[0].dir.x = -v160.x;
-    probes[0].dir.y = -v160.y;
+    probes[0].dir.x = -vecBuf1.x;
+    probes[0].dir.y = -vecBuf1.y;
     vec3_normalize(&probes[0].dir);
     sithVehicleControls_SearchWallSurface(actor, &probes[0], scalar_arg_2);
     *((s32 *) (&probes[1].dir.z)) = 0;
-    probes[1].dir.x = v160.x;
-    probes[1].dir.y = v160.y;
+    probes[1].dir.x = vecBuf1.x;
+    probes[1].dir.y = vecBuf1.y;
     vec3_normalize(&probes[1].dir);
     sithVehicleControls_SearchWallSurface(actor, &probes[1], scalar_arg_2);
     {
-      f32 ax = -v160.x;
-      f32 bx = -v120.x;
-      f32 ay = -v160.y;
-      f32 by = -v120.y;
+      f32 ax = -vecBuf1.x;
+      f32 bx = -vecBuf0.x;
+      f32 ay = -vecBuf1.y;
+      f32 by = -vecBuf0.y;
       *((s32 *) (&probes[4].dir.z)) = 0;
       probes[4].dir.x = ax + bx;
       probes[4].dir.y = ay + by;
@@ -4228,11 +4228,11 @@ u32 sithVehicleControls_FindRaftExitSurfacePos(u8 *actor, f32 scalar_arg_2, f32 
     sithVehicleControls_SearchWallSurface(actor, &probes[4], scalar_arg_2);
     flag_2 = 0;
     {
-      f32 bx = -v120.x;
-      f32 by = -v120.y;
+      f32 bx = -vecBuf0.x;
+      f32 by = -vecBuf0.y;
       *((s32 *) (&probes[5].dir.z)) = 0;
-      probes[5].dir.x = v160.x + bx;
-      probes[5].dir.y = v160.y + by;
+      probes[5].dir.x = vecBuf1.x + bx;
+      probes[5].dir.y = vecBuf1.y + by;
     }
     vec3_normalize(&probes[5].dir);
     sithVehicleControls_SearchWallSurface(actor, &probes[5], scalar_arg_2);
@@ -4262,28 +4262,28 @@ u32 sithVehicleControls_FindRaftExitSurfacePos(u8 *actor, f32 scalar_arg_2, f32 
         f32 r = sithVehicleControls_raftExitProbeRadius;
         f32 dz = ((-h) + r) + 0.06f;
         f32 eps = 0.001f;
-        v220.x = (((SithThing *)actor)->pos.x);
-        v220.y = (((SithThing *)actor)->pos.y);
-        v220.z = (((SithThing *)actor)->pos.z) + dz;
-        sec = sithCollision_FindSectorAtThing((((SithThing *)actor)->inSector.sectorIndex), (u8 *)&((SithThing *)actor)->pos, &v220, eps);
+        vecBuf4.x = (((SithThing *)actor)->pos.x);
+        vecBuf4.y = (((SithThing *)actor)->pos.y);
+        vecBuf4.z = (((SithThing *)actor)->pos.z) + dz;
+        sec = sithCollision_FindSectorAtThing((((SithThing *)actor)->inSector.sectorIndex), (u8 *)&((SithThing *)actor)->pos, &vecBuf4, eps);
         if (sec != 0)
         {
           f32 d = scalar_arg_2 + 0.05f;
           s32 sec2;
-          v260.x = -probes[best_idx].nrm.x;
-          v260.y = -probes[best_idx].nrm.y;
-          v260.z = -probes[best_idx].nrm.z;
-          v1E0.x = v220.x + (v260.x * d);
-          v1E0.y = v220.y + (v260.y * d);
-          v1E0.z = v220.z + (v260.z * d);
-          sec2 = sithCollision_FindSectorAtThing(sec, &v220, &v1E0, sithVehicleControls_raftExitProbeRadius);
+          vecBuf5.x = -probes[best_idx].nrm.x;
+          vecBuf5.y = -probes[best_idx].nrm.y;
+          vecBuf5.z = -probes[best_idx].nrm.z;
+          vecBuf3.x = vecBuf4.x + (vecBuf5.x * d);
+          vecBuf3.y = vecBuf4.y + (vecBuf5.y * d);
+          vecBuf3.z = vecBuf4.z + (vecBuf5.z * d);
+          sec2 = sithCollision_FindSectorAtThing(sec, &vecBuf4, &vecBuf3, sithVehicleControls_raftExitProbeRadius);
           if (sec2 != 0)
           {
             u32 *slot;
-            v1A0.x = -def_plane_nrm_x.x;
-            v1A0.y = -def_plane_nrm_x.y;
-            v1A0.z = -def_plane_nrm_x.z;
-            sithCollision_SearchForCollisions(sec2, actor, &v1E0, &v1A0, sithVehicleControls_raftExitProbeRadius + 0.03f, eps, 2);
+            vecBuf2.x = -def_plane_nrm_x.x;
+            vecBuf2.y = -def_plane_nrm_x.y;
+            vecBuf2.z = -def_plane_nrm_x.z;
+            sithCollision_SearchForCollisions(sec2, actor, &vecBuf3, &vecBuf2, sithVehicleControls_raftExitProbeRadius + 0.03f, eps, 2);
             while ((slot = (u32 *) sithCollision_PopStack()) != 0)
             {
               if ((slot[0] & 0x6000000) == 0x6000000)
@@ -4296,10 +4296,10 @@ u32 sithVehicleControls_FindRaftExitSurfacePos(u8 *actor, f32 scalar_arg_2, f32 
                   u32 base = (u32)ctx->normals;
                   WpVertS16 *nrm = F5_PTR(WpVertS16, (idx * sizeof(WpVertS16)) + base);
                   f32 sc = 6.1035156e-05f;
-                  v2A0.x = ((f32) nrm->x) * sc;
-                  v2A0.y = ((f32) nrm->y) * sc;
-                  v2A0.z = ((f32) nrm->z) * sc;
-                  if (v2A0.z >= sithVehicleControls_raftExitMinFloorNormalZ)
+                  vecBuf6.x = ((f32) nrm->x) * sc;
+                  vecBuf6.y = ((f32) nrm->y) * sc;
+                  vecBuf6.z = ((f32) nrm->z) * sc;
+                  if (vecBuf6.z >= sithVehicleControls_raftExitMinFloorNormalZ)
                   {
                     flag_2 = 1;
                     break;
@@ -4325,7 +4325,7 @@ u32 sithVehicleControls_FindRaftExitSurfacePos(u8 *actor, f32 scalar_arg_2, f32 
       u32 cnt;
       u16 *walk;
       f32 sc;
-      dot = ((probes[best_idx].nrm.x * v160.x) + (probes[best_idx].nrm.y * v160.y)) + (probes[best_idx].nrm.z * v160.z);
+      dot = ((probes[best_idx].nrm.x * vecBuf1.x) + (probes[best_idx].nrm.y * vecBuf1.y)) + (probes[best_idx].nrm.z * vecBuf1.z);
       result = 0;
       if (dot <= 0.0f)
       {

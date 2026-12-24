@@ -1887,7 +1887,7 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
     }
 
     DL_CHECK_CUR0();
-    DL_EMIT_GLOBAL(G_SETZIMG, coldtbl_ptr.seg_base + 0x80000000U);
+    DL_EMIT_GLOBAL(G_SETZIMG, coldtbl_ptr.seg_base + K0BASE);
 
     DL_CHECK_CUR0();
     g_dl_fb_patch_cmd_ptrs[g_dl_fb_patch_cmd_count++] = (u32)F5_PTR_GET(dl_write_cursor_ptr, Gfx);
@@ -1899,7 +1899,7 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
     }
 
     DL_EMIT_GLOBAL(
-        0xED000000U | (((s32)((f32)rec_edge_lo_a * 4.0f) & 0xFFF) << 12) | ((s32)((f32)rec_span_lo_b * 4.0f) & 0xFFF),
+        G_SETSCISSOR | (((s32)((f32)rec_edge_lo_a * 4.0f) & 0xFFF) << 12) | ((s32)((f32)rec_span_lo_b * 4.0f) & 0xFFF),
         (((s32)((f32)rec_edge_hi_a * 4.0f) & 0xFFF) << 12) | ((s32)((f32)rec_span_hi_b * 4.0f) & 0xFFF)
     );
 
@@ -2120,7 +2120,7 @@ typedef struct {
 
 
 typedef struct {
-    u16 unk0;
+    u16 tex_flags;
     u16 inst_idx;
 } TriQuadTexMatEntry;
 
@@ -5197,7 +5197,7 @@ void walk_sprite_rec_chain(HobNode *obj, Rs3dMtxF *mtx, u8 *pOutFlag2Byte, u8 *p
         s32 idx;
         StampBucketLink *link;
         if ((flags & 0x100) != 0) {
-            F5Vec3fPadded v10;
+            F5Vec3fPadded spritePos;
             f32 d;
             u32 count;
 
@@ -5206,10 +5206,10 @@ void walk_sprite_rec_chain(HobNode *obj, Rs3dMtxF *mtx, u8 *pOutFlag2Byte, u8 *p
             } else {
                 *pOutFlag4Byte = 1;
             }
-            v10.x = (f32)rec->pos_x * F5_INV_FX8_F;
-            v10.y = (f32)rec->pos_y * F5_INV_FX8_F;
-            v10.z = (f32)rec->pos_z * F5_INV_FX8_F;
-            d = mtx->m[1][2] * v10.x + mtx->m[1][3] * v10.y + mtx->m[2][0] * v10.z + mtx->m[2][3];
+            spritePos.x = (f32)rec->pos_x * F5_INV_FX8_F;
+            spritePos.y = (f32)rec->pos_y * F5_INV_FX8_F;
+            spritePos.z = (f32)rec->pos_z * F5_INV_FX8_F;
+            d = mtx->m[1][2] * spritePos.x + mtx->m[1][3] * spritePos.y + mtx->m[2][0] * spritePos.z + mtx->m[2][3];
             count = coldtbl_ptr.stamp_count;
             idx = (s32)((f32)(s32)d * 256.0f / (F5_FX15_SCALE_F / (f32)count));
             {

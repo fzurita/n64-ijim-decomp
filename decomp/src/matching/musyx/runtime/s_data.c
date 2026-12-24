@@ -47,7 +47,7 @@ extern u32 seqStartPlay(PAGE *, PAGE *, MIDISETUP *, u32 *, SND_PLAYPARA *, u8);
 
 static __inline__ MEM_DATA *_GetPoolAddr_n64(u16 id, MEM_DATA *m);
 static __inline__ MEM_DATA *_GetPoolAddr_n64(u16 id, MEM_DATA *m) {
-  while (m->nextOff != 0xFFFFFFFF) {
+  while (m->nextOff != INVALID_HANDLE_U32) {
     if (m->id == id) return m;
     m = (MEM_DATA *)&((u8 *)m)[m->nextOff];
   }
@@ -113,9 +113,9 @@ static __inline__ void _ScanIDList_n64(u16 *ref, void *data, u8 dataType, u8 rem
 static __inline__ void _InsertSamples_n64(u16 *ref, void *samples, void *sdir);
 static __inline__ void _ScanIDList_n64(u16 *ref, void *data, u8 dataType, u8 remove) {
   u16 id;
-  while (*ref != 0xFFFF) {
+  while (*ref != INVALID_IDX_U16) {
     if (*ref & 0x8000) {
-      id = *ref & 0x3fff;
+      id = *ref & MASK_14BIT;
       while (id <= ref[1]) {
         InsertData(id, data, dataType, remove);
         ++id;
@@ -136,7 +136,7 @@ bool sndPushGroup(void *prj_data, u16 gid, void *samples, void *sdir, void *pool
   GROUP_DATA *g;
   if (cast_walk_enable_latch && cast_walk_depth_counter < 8) {
     g = (GROUP_DATA *)prj_data;
-    while (g->nextOff != 0xFFFFFFFF) {
+    while (g->nextOff != INVALID_HANDLE_U32) {
       if (g->id == gid) {
         F5_PTR_STORE(&cast_owner_record_ptr_tbl[cast_walk_depth_counter].gAddr, void, g);
         F5_PTR_STORE(&cast_owner_record_ptr_tbl[cast_walk_depth_counter].prjAddr, void, prj_data);
@@ -167,9 +167,9 @@ static __inline__ void _ScanIDList_n64_g2(u16 *ref, void *data, u8 dataType, u8 
 static __inline__ void _ScanIDListReverse_n64(u16 *refBase, void *data, u8 dataType, u8 remove);
 static __inline__ void _ScanIDList_n64_g2(u16 *ref, void *data, u8 dataType, u8 remove) {
   u16 id;
-  while (*ref != 0xFFFF) {
+  while (*ref != INVALID_IDX_U16) {
     if (*ref & 0x8000) {
-      id = *ref & 0x3fff;
+      id = *ref & MASK_14BIT;
       while (id <= ref[1]) {
         InsertData(id, data, dataType, remove);
         ++id;
@@ -183,9 +183,9 @@ static __inline__ void _ScanIDList_n64_g2(u16 *ref, void *data, u8 dataType, u8 
 static __inline__ void _ScanIDListReverse_n64(u16 *refBase, void *data, u8 dataType, u8 remove) {
   u16 id;
   u16 *ref;
-  if (*refBase != 0xffff) {
+  if (*refBase != INVALID_IDX_U16) {
     ref = refBase;
-    while (*ref != 0xffff) {
+    while (*ref != INVALID_IDX_U16) {
       ref++;
     }
     ref--;
@@ -193,7 +193,7 @@ static __inline__ void _ScanIDListReverse_n64(u16 *refBase, void *data, u8 dataT
       if ((ref - refBase) > 1) {
         if ((ref[-1] & 0x8000) != 0) {
           id = *ref;
-          while (id >= (ref[-1] & 0x3fff)) {
+          while (id >= (ref[-1] & MASK_14BIT)) {
             InsertData(id, data, dataType, remove);
             id--;
           }
@@ -250,7 +250,7 @@ u32 sndSeqPlayEx(u16 sgid, u16 sid, void *arrfile, SND_PLAYPARA *para, u8 studio
         norm = (PAGE *)&((u8 *)prj)[g->data.song.normpageOff];
         drum = (PAGE *)&((u8 *)prj)[g->data.song.drumpageOff];
         midiSetup = (MIDISETUP *)&((u8 *)prj)[g->data.song.midiSetupOff];
-        while (midiSetup->songId != 0xFFFF) {
+        while (midiSetup->songId != INVALID_IDX_U16) {
           if (midiSetup->songId == sid) {
             hwDisableIrq();
             seqId = seqStartPlay(norm, drum, midiSetup, (u32 *)arrfile, para, studio);
@@ -259,13 +259,13 @@ u32 sndSeqPlayEx(u16 sgid, u16 sid, void *arrfile, SND_PLAYPARA *para, u8 studio
           }
           ++midiSetup;
         }
-        return 0xFFFFFFFF;
+        return INVALID_HANDLE_U32;
       } else {
-        return 0xFFFFFFFF;
+        return INVALID_HANDLE_U32;
       }
     }
   }
-  return 0xFFFFFFFF;
+  return INVALID_HANDLE_U32;
 }
 
 
@@ -295,7 +295,7 @@ u32 seqPlaySong(u16 sgid, u16 sid, void *arrfile, SND_PLAYPARA *para, u8 irq_cal
         norm = (PAGE *)&((u8 *)prj)[g->data.song.normpageOff];
         drum = (PAGE *)&((u8 *)prj)[g->data.song.drumpageOff];
         midiSetup = (MIDISETUP *)&((u8 *)prj)[g->data.song.midiSetupOff];
-        while (midiSetup->songId != 0xFFFF) {
+        while (midiSetup->songId != INVALID_IDX_U16) {
           if (midiSetup->songId == sid) {
             if (irq_call != 0) {
               seqId = seqStartPlay(norm, drum, midiSetup, (u32 *)arrfile, para, studio);
@@ -308,12 +308,12 @@ u32 seqPlaySong(u16 sgid, u16 sid, void *arrfile, SND_PLAYPARA *para, u8 irq_cal
           }
           ++midiSetup;
         }
-        return 0xFFFFFFFF;
+        return INVALID_HANDLE_U32;
       } else {
-        return 0xFFFFFFFF;
+        return INVALID_HANDLE_U32;
       }
     }
   }
-  return 0xFFFFFFFF;
+  return INVALID_HANDLE_U32;
 }
 

@@ -261,11 +261,11 @@ void event_gate_service_daemon(void) {
 
 
 typedef struct {
-    u16 f_0;
-    u8 f_2;
-    u8 f_3;
+    u16 hdr_word;
+    u8 hdr_byte;
+    u8 flag_byte;
     s8 pad_rec_type;
-    u8 f_5;
+    u8 pad_5;
 } JoybusPadReplyRec;
 
 
@@ -294,7 +294,7 @@ typedef struct {
     u8 hdr_byte;
     u8 flag_byte;
     s8 pad_rec_type;
-    u8 f_5;
+    u8 pad_5;
 } PadReplyRecord;
 
 

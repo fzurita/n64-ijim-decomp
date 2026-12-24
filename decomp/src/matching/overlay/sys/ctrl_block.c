@@ -72,7 +72,7 @@ s32 ctrl_block_alloc_init(u8 blockKindByte, s32 sizeRequestWord, s32 entryCountO
         entryCount = entryCountOverride;
     }
     ctrlBlockPtr = heap_alloc((entryCount * 4) + 0x18, 0U);
-    ((CtrlBlockHdr *)ctrlBlockPtr)->data_4 = (u32) ((u8 *)ctrlBlockPtr + 0x18);
+    ((CtrlBlockHdr *)ctrlBlockPtr)->entries_ptr = (u32) ((u8 *)ctrlBlockPtr + 0x18);
     ((CtrlBlockHdr *)ctrlBlockPtr)->entry_count_2 = (s16) entryCount;
     ((CtrlBlockHdr *)ctrlBlockPtr)->size_shift = blockKindLocal;
     ((CtrlBlockHdr *)ctrlBlockPtr)->offset_mask = (s32) ((1 << blockKindLocal) - 1);
@@ -86,7 +86,7 @@ s32 ctrl_block_store_init(s32 ctrlBlockAddrWord, s32 ctrlValueWord) {
     s32 *subBlockPtrWord;
 
     F5_PTR(CtrlBlockHdr, ctrlBlockAddrWord)->span_count = 1;
-    subBlockPtrWord = (s32 *)F5_PTR(CtrlBlockHdr, ctrlBlockAddrWord)->data_4;
+    subBlockPtrWord = (s32 *)F5_PTR(CtrlBlockHdr, ctrlBlockAddrWord)->entries_ptr;
     F5_PTR(CtrlBlockHdr, ctrlBlockAddrWord)->free_units = ctrlValueWord;
     F5_PTR(CtrlBlockHdr, ctrlBlockAddrWord)->ctrl_value_word = ctrlValueWord;
     *subBlockPtrWord = (ctrlValueWord - 1) << F5_PTR(CtrlBlockHdr, ctrlBlockAddrWord)->size_shift;

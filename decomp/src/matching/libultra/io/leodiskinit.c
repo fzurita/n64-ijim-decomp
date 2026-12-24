@@ -524,10 +524,10 @@ OSPiHandle *osLeoDiskInit(void) {
     LeoDiskHandle.pageSize = 6;
     LeoDiskHandle.relDuration = 2;
     LeoDiskHandle.domain = 1;
-    (*(vu32*)((u32)((PI_BASE_REG + 0x24))|K1BASE)=(u32)(LeoDiskHandle.latency));
-    (*(vu32*)((u32)((PI_BASE_REG + 0x28))|K1BASE)=(u32)(LeoDiskHandle.pulse));
-    (*(vu32*)((u32)((PI_BASE_REG + 0x2C))|K1BASE)=(u32)(LeoDiskHandle.pageSize));
-    (*(vu32*)((u32)((PI_BASE_REG + 0x30))|K1BASE)=(u32)(LeoDiskHandle.relDuration));
+    (*(vu32*)((u32)(PI_BSD_DOM2_LAT_REG)|K1BASE)=(u32)(LeoDiskHandle.latency));
+    (*(vu32*)((u32)(PI_BSD_DOM2_PWD_REG)|K1BASE)=(u32)(LeoDiskHandle.pulse));
+    (*(vu32*)((u32)(PI_BSD_DOM2_PGS_REG)|K1BASE)=(u32)(LeoDiskHandle.pageSize));
+    (*(vu32*)((u32)(PI_BSD_DOM2_RLS_REG)|K1BASE)=(u32)(LeoDiskHandle.relDuration));
     LeoDiskHandle.speed = 0;
     bzero(&LeoDiskHandle.transferInfo, sizeof(__OSTranxInfo));
     saveMask = __osDisableInt();

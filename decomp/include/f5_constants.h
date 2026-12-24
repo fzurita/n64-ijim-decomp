@@ -71,22 +71,91 @@
 #endif
 
 #ifndef SP_DMEM_START
-#define SP_DMEM_START       0x04000000
-#define SP_IMEM_START       0x04001000
-#define SP_BASE_REG         0x04040000
-#define SP_MEM_ADDR_REG     0x04040000
-#define SP_DRAM_ADDR_REG    0x04040004
-#define SP_RD_LEN_REG       0x04040008
-#define SP_WR_LEN_REG       0x0404000C
-#define SP_STATUS_REG       0x04040010
-#define SP_PC_REG           0x04080000
-#define VI_BASE_REG         0x04400000
-#define AI_BASE_REG         0x04500000
-#define PI_BASE_REG         0x04600000
-#define SI_BASE_REG         0x04800000
-#define LEO_BASE_REG        0x05000000
-#define PI_DOM1_ADDR2       0x10000000
-#define PIF_RAM_START       0x1FC007C0
+#define SP_DMEM_START           0x04000000
+#define SP_IMEM_START           0x04001000
+#define SP_BASE_REG             0x04040000
+#define SP_MEM_ADDR_REG         0x04040000
+#define SP_DRAM_ADDR_REG        0x04040004
+#define SP_RD_LEN_REG           0x04040008
+#define SP_WR_LEN_REG           0x0404000C
+#define SP_STATUS_REG           0x04040010
+#define SP_PC_REG               0x04080000
+#define VI_BASE_REG             0x04400000
+#define VI_CONTROL_REG          (VI_BASE_REG + 0x00)
+#define VI_ORIGIN_REG           (VI_BASE_REG + 0x04)
+#define VI_WIDTH_REG            (VI_BASE_REG + 0x08)
+#define VI_INTR_REG             (VI_BASE_REG + 0x0C)
+#define VI_CURRENT_REG          (VI_BASE_REG + 0x10)
+#define VI_BURST_REG            (VI_BASE_REG + 0x14)
+#define VI_V_SYNC_REG           (VI_BASE_REG + 0x18)
+#define VI_H_SYNC_REG           (VI_BASE_REG + 0x1C)
+#define VI_LEAP_REG             (VI_BASE_REG + 0x20)
+#define VI_H_START_REG          (VI_BASE_REG + 0x24)
+#define VI_V_START_REG          (VI_BASE_REG + 0x28)
+#define VI_V_BURST_REG          (VI_BASE_REG + 0x2C)
+#define VI_X_SCALE_REG          (VI_BASE_REG + 0x30)
+#define VI_Y_SCALE_REG          (VI_BASE_REG + 0x34)
+#define AI_BASE_REG             0x04500000
+#define AI_DRAM_ADDR_REG        (AI_BASE_REG + 0x00)
+#define AI_LEN_REG              (AI_BASE_REG + 0x04)
+#define AI_CONTROL_REG          (AI_BASE_REG + 0x08)
+#define AI_STATUS_REG           (AI_BASE_REG + 0x0C)
+#define AI_DACRATE_REG          (AI_BASE_REG + 0x10)
+#define AI_BITRATE_REG          (AI_BASE_REG + 0x14)
+#define PI_BASE_REG             0x04600000
+#define PI_DRAM_ADDR_REG        (PI_BASE_REG + 0x00)
+#define PI_CART_ADDR_REG        (PI_BASE_REG + 0x04)
+#define PI_RD_LEN_REG           (PI_BASE_REG + 0x08)
+#define PI_WR_LEN_REG           (PI_BASE_REG + 0x0C)
+#define PI_STATUS_REG           (PI_BASE_REG + 0x10)
+#define PI_BSD_DOM1_LAT_REG     (PI_BASE_REG + 0x14)
+#define PI_BSD_DOM1_PWD_REG     (PI_BASE_REG + 0x18)
+#define PI_BSD_DOM1_PGS_REG     (PI_BASE_REG + 0x1C)
+#define PI_BSD_DOM1_RLS_REG     (PI_BASE_REG + 0x20)
+#define PI_BSD_DOM2_LAT_REG     (PI_BASE_REG + 0x24)
+#define PI_BSD_DOM2_PWD_REG     (PI_BASE_REG + 0x28)
+#define PI_BSD_DOM2_PGS_REG     (PI_BASE_REG + 0x2C)
+#define PI_BSD_DOM2_RLS_REG     (PI_BASE_REG + 0x30)
+#define SI_BASE_REG             0x04800000
+#define SI_DRAM_ADDR_REG        (SI_BASE_REG + 0x00)
+#define SI_PIF_ADDR_RD64B_REG   (SI_BASE_REG + 0x04)
+#define SI_PIF_ADDR_WR64B_REG   (SI_BASE_REG + 0x10)
+#define SI_STATUS_REG           (SI_BASE_REG + 0x18)
+#define LEO_BASE_REG            0x05000000
+#define LEO_C2_BUFF_REG         (LEO_BASE_REG + 0x000)
+#define LEO_SECTOR_BUFF_REG     (LEO_BASE_REG + 0x400)
+#define LEO_STATUS_REG          (LEO_BASE_REG + 0x508)
+#define LEO_BM_CTL_REG          (LEO_BASE_REG + 0x510)
+#define LEO_BM_CTL_START        0x80000000
+#define LEO_BM_CTL_RESET        0x10000000
+#define LEO_BM_CTL_CLR_MECHA    0x01000000
+#define PI_DOM1_ADDR2           0x10000000
+#define PIF_RAM_START           0x1FC007C0
+#define PIF_RAM_END             0x1FC007FF
+#endif
+
+/* KSEG1 (uncached) MMIO register addresses for direct hardware I/O */
+#ifndef SP_MEM_ADDR_K1
+#define SP_MEM_ADDR_K1          ((u32)(SP_MEM_ADDR_REG | K1BASE))
+#define SP_DRAM_ADDR_K1         ((u32)(SP_DRAM_ADDR_REG | K1BASE))
+#define SP_RD_LEN_K1            ((u32)(SP_RD_LEN_REG | K1BASE))
+#define SP_WR_LEN_K1            ((u32)(SP_WR_LEN_REG | K1BASE))
+#define SP_STATUS_K1            ((u32)(SP_STATUS_REG | K1BASE))
+#define VI_CURRENT_K1           ((u32)(VI_CURRENT_REG | K1BASE))
+#define AI_DRAM_ADDR_K1         ((u32)(AI_DRAM_ADDR_REG | K1BASE))
+#define AI_LEN_K1               ((u32)(AI_LEN_REG | K1BASE))
+#define PI_STATUS_K1            ((u32)(PI_STATUS_REG | K1BASE))
+#define SI_DRAM_ADDR_K1         ((u32)(SI_DRAM_ADDR_REG | K1BASE))
+#define SI_PIF_ADDR_RD64B_K1    ((u32)(SI_PIF_ADDR_RD64B_REG | K1BASE))
+#define SI_PIF_ADDR_WR64B_K1    ((u32)(SI_PIF_ADDR_WR64B_REG | K1BASE))
+#endif
+
+/* libultra OSThread.state flags (PR/os_thread.h) */
+#ifndef OS_STATE_STOPPED
+#define OS_STATE_STOPPED        (1 << 0)
+#define OS_STATE_RUNNABLE       (1 << 1)
+#define OS_STATE_RUNNING        (1 << 2)
+#define OS_STATE_WAITING        (1 << 3)
 #endif
 
 #ifndef OS_VI_GAMMA_ON
@@ -296,6 +365,10 @@
 #define F5_INVALID_U8                0xFF
 #define F5_INVALID_U16               0xFFFF
 #define F5_INVALID_U32               0xFFFFFFFFU
+#define INVALID_IDX_U8               0xFF
+#define INVALID_IDX_U16              0xFFFF
+#define INVALID_HANDLE_U32           0xFFFFFFFF
+#define MASK_14BIT                   0x3FFF
 #define F5_TILE_EMPTY                0x3FFF
 #define F5_TILE_MASK                 0x3FFF
 #define MUSYX_MIDI_NONE              0xFF

@@ -548,8 +548,8 @@ void __osViInit(void) {
     __osViNext = (u32)(&vi[1]);
     ((__OSViContext *)__osViNext)->retraceCount = 1;
     ((__OSViContext *)__osViCurr)->retraceCount = 1;
-    ((__OSViContext *)__osViNext)->framep = 0x80000000;
-    ((__OSViContext *)__osViCurr)->framep = 0x80000000;
+    ((__OSViContext *)__osViNext)->framep = K0BASE;
+    ((__OSViContext *)__osViCurr)->framep = K0BASE;
     if (osTvType == 0) {
         ((__OSViContext *)__osViNext)->modep = (u32)&osViModePalLan1;
     } else if (osTvType == 2) {
@@ -559,9 +559,9 @@ void __osViInit(void) {
     }
     ((__OSViContext *)__osViNext)->state = 0x20;
     ((__OSViContext *)__osViNext)->control = ((OSViMode *)((__OSViContext *)__osViNext)->modep)->comRegs.ctrl;
-    while ((*(vu32*)((u32)((VI_BASE_REG + 0x10))|K1BASE)) > 10) {
+    while ((*(vu32*)((u32)(VI_CURRENT_REG)|K1BASE)) > 10) {
     }
-    (*(vu32*)((u32)((VI_BASE_REG + 0x00))|K1BASE)=(u32)(0));
+    (*(vu32*)((u32)(VI_CONTROL_REG)|K1BASE)=(u32)(0));
     __osViSwapContext();
 }
 

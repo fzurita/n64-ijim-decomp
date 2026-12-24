@@ -87,15 +87,15 @@ void sithFX_UpdateSpriteTintPulse(SithThing *pActor) {
             f32 r1 = ((f32)rand_next() * 3.051e-05f) * 0.1f + 0.7f;
             f32 v = spriteTintPulseSub->pos_x * r1;
             f32 r2;
-            f32 s10;
+            f32 tmpFlt;
             f32 angle;
             actorState->pos.y = v;
             actorState->pos.x = v;
             r2 = ((f32)rand_next() * 3.051e-05f) * 0.3f + 0.7f;
             actorState->pos.z *= r2;
-            s10 = math_sin(time_accum_f * 1.5f) * 10.0f + 40.0f;
+            tmpFlt = math_sin(time_accum_f * 1.5f) * 10.0f + 40.0f;
             angle = math_sin(time_accum_f * 3.0f) * 0.2f + 0.6f;
-            rgb_selector_blend_calc(&actorState->color_bytes_view.b.b4 + 2, s10, angle, 1.0f);
+            rgb_selector_blend_calc(&actorState->color_bytes_view.b.b4 + 2, tmpFlt, angle, 1.0f);
             break;
         }
     }

@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: osYieldThread @ 0x40044bb0 (76 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/os/yieldthread.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osEnqueueAndYield os_thread_suspend_park
@@ -557,7 +558,7 @@ extern s32 __osAiDeviceBusy(void);
 extern int __osDpDeviceBusy(void);
 void osYieldThread(void) {
     register u32 saveMask = __osDisableInt();
-    ((OSThread *)__osRunningThread)->state = (1 << 1);
+    ((OSThread *)__osRunningThread)->state = OS_STATE_RUNNABLE;
     __osEnqueueAndYield(((OSThread **)&__osRunQueue));
     __osRestoreInt(saveMask);
 }

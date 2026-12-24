@@ -143,7 +143,7 @@ void mode_starter_boot_thread_entry(void)
   u32 len;
   mode_starter_fptr_pp = (u32)(display_mode_latch_ff_screen_cfg_ptr_getter(0));
   level_load_inverted_mode_bit11_flag = ((((ModeCfg *)mode_starter_fptr_pp)->mode_flags >> 11) ^ 1) & 1;
-  dslot_dev_base_w = (((ModeCfg *)mode_starter_fptr_pp)->mode_flags & 0x400) ? (0x80400000U) : (boot_type_flag_w | 0x80000000U);
+  dslot_dev_base_w = (((ModeCfg *)mode_starter_fptr_pp)->mode_flags & 0x400) ? (K0BASE | 0x00400000U) : (boot_type_flag_w | K0BASE);
   if (level_load_inverted_mode_bit11_flag != 0)
   {
     exception_vector_install_entry();
@@ -157,7 +157,7 @@ void mode_starter_boot_thread_entry(void)
     vaddr = 0x41000000U;
     i = 0;
     dslot_dev_base_w -= len;
-    paddr = dslot_dev_base_w + 0x80000000U;
+    paddr = dslot_dev_base_w + K0BASE;
     for (; i < n_pages; i++)
     {
       osMapTLB(i + 1, 0x1E000, vaddr, paddr, paddr + 0x10000U, -1);
@@ -439,8 +439,8 @@ void boot_devinit_latches_and_vi_period_seed(void) {
     g_boot_os_finalrom_flag = 1;
     __osSetSR(__osGetSR() | 0x20000000);
     __osSetFpcCsr(0x01000800);
-    while (__osSiRawReadIo(0x1FC007FC, &siIoWord) != 0) {}
-    while (__osSiRawWriteIo(0x1FC007FC, siIoWord | 8) != 0) {}
+    while (__osSiRawReadIo(PIF_RAM_END - 3, &siIoWord) != 0) {}
+    while (__osSiRawWriteIo(PIF_RAM_END - 3, siIoWord | 8) != 0) {}
     ptr = (s32 *)(K0BASE | 128);
     ptr[0] = __osExceptionPreamble[0];
     ptr[1] = __osExceptionPreamble[1];
@@ -534,7 +534,7 @@ void level_load_buffers_zero_init(ModeCfg *modeCfgPtr) {
     cnt = modeCfgPtr->fill_rec_count;
     base = dslot_dev_base_w - (cnt * 8);
     cnt2 = modeCfgPtr->fill_rec_count2;
-    level_load_buffers_mode_value = (s32)((u32)&(*(u32 *)g_overlay_rom_start) & 0x1FFFFFFF);
+    level_load_buffers_mode_value = (s32)((u32)&(*(u32 *)g_overlay_rom_start) & KDM_TO_PHYS_MASK);
     g_tlb_pager_page_table = base;
     g_tlb_pager_pool_page_count = cnt2;
     level_load_buffers_level_value = (base - (cnt2 << 12)) + (s32)(1U << 31);

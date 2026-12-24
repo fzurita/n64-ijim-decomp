@@ -23,9 +23,22 @@
 #include <unistd.h>
 #endif
 
-#define PC_VA_BASE   0x40000000u
-#define PC_VA_END    0xC0000000u
-#define PC_PHYS_SIZE 0x80000000u /* sparse backing extent (2 GiB logical) */
+#define PC_VA_BASE               0x40000000u
+#define PC_VA_END                0xC0000000u
+#define PC_PHYS_SIZE             0x80000000u /* sparse backing extent (2 GiB logical) */
+#define PC_PHYS_ZERO             0x00000000u
+#define PC_LOW_WINDOW_MIN_VA     0x00010000u
+#define PC_LOW_WINDOW_SIZE       0x3FFF0000u
+#define PC_KUSEG_BASE_VA         0x40000000u
+#define PC_KUSEG_SIZE            0x40000000u
+#define PC_KSEG0_BASE_VA         0x80000000u
+#define PC_KSEG1_BASE_VA         0xA0000000u
+#define PC_KSEG_SIZE             0x20000000u /* 512 MiB */
+#define PC_U32_LOW_MASK          0xFFFFFFFFu
+#define PC_WIN_KUSEG_COMMIT_SIZE 0x08000000u /* 128 MiB */
+#define PC_WIN_KUSEG_RESERVE_VA  0x48000000u
+#define PC_WIN_KUSEG_RESERVE_SZ  0x37FE0000u /* up to NT KUSER_SHARED_DATA 0x7FFE0000 */
+#define PC_WIN_LOW_WINDOW_SIZE   0x0FFF0000u /* stops below 0x10000000 */
 
 #ifndef _WIN32
 static int g_memfd = -1;
@@ -48,7 +61,7 @@ static int map_window(uint32_t va, uint32_t phys_off, size_t len, const char *ta
 {
     uint64_t off = phys_off;
     void *p = MapViewOfFileEx(g_mapping, FILE_MAP_WRITE,
-                              (DWORD)(off >> 32), (DWORD)(off & 0xFFFFFFFFu),
+                              (DWORD)(off >> 32), (DWORD)(off & PC_U32_LOW_MASK),
                               len, (LPVOID)(uintptr_t)va);
     if (!p) {
         fprintf(stderr, "[pc_guestmem] MapViewOfFileEx %s va=0x%08x "
@@ -97,23 +110,23 @@ int pc_guestmem_init(void)
      * (0x10000) stays unmapped; gen_data_symbols emits host-BSS shims there.
      * NOREPLACE + non-fatal: never clobber an existing low mapping. */
     {
-        void *p = mmap((void *)(uintptr_t)0x00010000u, 0x3FFF0000u,
+        void *p = mmap((void *)(uintptr_t)PC_LOW_WINDOW_MIN_VA, PC_LOW_WINDOW_SIZE,
                        PROT_READ | PROT_WRITE,
-                       MAP_SHARED | MAP_FIXED_NOREPLACE, g_memfd, 0x10000);
+                       MAP_SHARED | MAP_FIXED_NOREPLACE, g_memfd, (off_t)PC_LOW_WINDOW_MIN_VA);
         if (p == MAP_FAILED)
             fprintf(stderr, "[pc_guestmem] KUSEG-lo unavailable (%s); "
                             "low symbols fall back to host BSS shims\n",
                     strerror(errno));
     }
     /* KUSEG [0x40000000,0x80000000): physical identity (text/data segments). */
-    if (map_window(0x40000000u, 0x40000000u, 0x40000000u, "KUSEG") != 0)
+    if (map_window(PC_KUSEG_BASE_VA, PC_KUSEG_BASE_VA, PC_KUSEG_SIZE, "KUSEG") != 0)
         return -1;
     /* KSEG0 [0x80000000,0xA0000000): phys 0 (cached RAM view). */
-    if (map_window(0x80000000u, 0x00000000u, 0x20000000u, "KSEG0") != 0)
+    if (map_window(PC_KSEG0_BASE_VA, PC_PHYS_ZERO, PC_KSEG_SIZE, "KSEG0") != 0)
         return -1;
     /* KSEG1 [0xA0000000,0xC0000000): phys 0 again (uncached alias; MAP_FIXED
      * replaces the second half of the KSEG0-sized reservation span). */
-    if (map_window(0xA0000000u, 0x00000000u, 0x20000000u, "KSEG1") != 0)
+    if (map_window(PC_KSEG1_BASE_VA, PC_PHYS_ZERO, PC_KSEG_SIZE, "KSEG1") != 0)
         return -1;
 
     fprintf(stderr, "[pc_guestmem] mirror installed: VA [0x%08x,0x%08x) "
@@ -134,11 +147,11 @@ int pc_guestmem_init(void)
      *     directly into free VA space without a prior VirtualAlloc.
      *   - KUSEG-lo stops at 0x10000000 so [0x20000000,0x30000000) stays free
      *     for pc_hle_thread's <2 GiB fiber stack pool. */
-    const uint64_t kseg_size = 0x20000000ULL; /* 512 MiB */
+    const uint64_t kseg_size = (uint64_t)PC_KSEG_SIZE; /* 512 MiB */
     g_mapping = CreateFileMappingA(INVALID_HANDLE_VALUE, NULL,
                                    PAGE_READWRITE,
                                    (DWORD)(kseg_size >> 32),
-                                   (DWORD)(kseg_size & 0xFFFFFFFFu), NULL);
+                                   (DWORD)(kseg_size & PC_U32_LOW_MASK), NULL);
     if (!g_mapping) {
         fprintf(stderr, "[pc_guestmem] CreateFileMapping: GetLastError=%lu\n",
                 (unsigned long)GetLastError());
@@ -150,41 +163,41 @@ int pc_guestmem_init(void)
      * overlay 0x41xxxxxx, and RCP shadow MMIO 0x43..0x46xxxxxx; physical
      * RAM pages allocate lazily on first touch), and reserve the remainder
      * up to 0x7FFE0000 (right below NT KUSER_SHARED_DATA). */
-    void *kuseg = VirtualAlloc((LPVOID)(uintptr_t)0x40000000u, 0x08000000u,
+    void *kuseg = VirtualAlloc((LPVOID)(uintptr_t)PC_KUSEG_BASE_VA, PC_WIN_KUSEG_COMMIT_SIZE,
                                MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
-    if (!kuseg || kuseg != (void *)(uintptr_t)0x40000000u) {
+    if (!kuseg || kuseg != (void *)(uintptr_t)PC_KUSEG_BASE_VA) {
         fprintf(stderr, "[pc_guestmem] VirtualAlloc KUSEG [0x40000000,+0x08000000): "
                         "GetLastError=%lu\n",
                 (unsigned long)GetLastError());
         return -1;
     }
-    (void)VirtualAlloc((LPVOID)(uintptr_t)0x48000000u, 0x37FE0000u,
+    (void)VirtualAlloc((LPVOID)(uintptr_t)PC_WIN_KUSEG_RESERVE_VA, PC_WIN_KUSEG_RESERVE_SZ,
                        MEM_RESERVE, PAGE_NOACCESS);
 
     /* KUSEG low window [0x00010000,0x10000000): phys identity for the few
      * sub-0x40000000 data symbols. Non-fatal if occupied; stops well below
      * the 0x20000000 fiber stack pool. */
     {
-        uint64_t off = 0x00010000ULL;
+        uint64_t off = (uint64_t)PC_LOW_WINDOW_MIN_VA;
         void *p = MapViewOfFileEx(g_mapping, FILE_MAP_WRITE,
-                                  (DWORD)(off >> 32), (DWORD)(off & 0xFFFFFFFFu),
-                                  0x0FFF0000u, (LPVOID)(uintptr_t)0x00010000u);
+                                  (DWORD)(off >> 32), (DWORD)(off & PC_U32_LOW_MASK),
+                                  PC_WIN_LOW_WINDOW_SIZE, (LPVOID)(uintptr_t)PC_LOW_WINDOW_MIN_VA);
         if (!p)
             fprintf(stderr, "[pc_guestmem] KUSEG-lo unavailable "
                             "(GetLastError=%lu); low symbols fall back to "
                             "host BSS shims\n",
                     (unsigned long)GetLastError());
-        else if (p != (void *)(uintptr_t)0x00010000u) {
+        else if (p != (void *)(uintptr_t)PC_LOW_WINDOW_MIN_VA) {
             fprintf(stderr, "[pc_guestmem] KUSEG-lo landed at %p; ignoring\n", p);
             UnmapViewOfFile(p);
         }
     }
     /* KSEG0 [0x80000000,0xA0000000): phys 0 (cached RAM view). */
-    if (map_window(0x80000000u, 0x00000000u, 0x20000000u, "KSEG0") != 0)
+    if (map_window(PC_KSEG0_BASE_VA, PC_PHYS_ZERO, PC_KSEG_SIZE, "KSEG0") != 0)
         return -1;
     /* KSEG1 [0xA0000000,0xC0000000): phys 0 again (uncached alias).
      * NT file-mapping views share the backing store, so aliasing is exact. */
-    if (map_window(0xA0000000u, 0x00000000u, 0x20000000u, "KSEG1") != 0)
+    if (map_window(PC_KSEG1_BASE_VA, PC_PHYS_ZERO, PC_KSEG_SIZE, "KSEG1") != 0)
         return -1;
 
     /* Pre-reserve [0x20000000,0x30000000) for pc_hle_thread's <2 GiB stack
@@ -270,7 +283,7 @@ int pc_load_segment(const char *rom_path, uint64_t rom_offset,
 #else
     /* The KSEG0 view IS phys 0..phys end — a plain memcpy through it is
      * the exact analogue of the POSIX pwrite into the shared memfd. */
-    memcpy(pc_guest_ptr(0x80000000u + phys), buf, size);
+    memcpy(pc_guest_ptr(PC_KSEG0_BASE_VA + phys), buf, size);
 #endif
     free(buf);
     return 0;

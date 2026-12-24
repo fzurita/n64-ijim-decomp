@@ -76,11 +76,11 @@ static __inline__ u32 _GetPublicId_n64(u32 seqId) {
     chan_claim_count_w = (pub_id + 1) & 0x7FFFFFFF;
     for (i = 0; i < 3; ++i) {
       if (msx_seq_instances[i].state == 0 && msx_seq_instances[i].publicId == pub_id) {
-        pub_id = 0xFFFFFFFF;
+        pub_id = INVALID_HANDLE_U32;
         break;
       }
     }
-  } while (pub_id == 0xFFFFFFFF);
+  } while (pub_id == INVALID_HANDLE_U32);
   msx_seq_instances[sid].publicId = pub_id;
   return pub_id;
 }
@@ -182,7 +182,7 @@ u32 seqStartPlay(PAGE_N64 *norm, PAGE_N64 *drum, MIDISETUP_N64 *midiSetup,
     inpResetMidiCtrl(i, seqId);
   }
   {
-    u32 empty = 0xFFFFFFFF;
+    u32 empty = INVALID_HANDLE_U32;
     for (i = 15; i >= 0; --i) {
       nseq->prgState[i] = empty;
     }
@@ -204,7 +204,7 @@ u32 seqStartPlay(PAGE_N64 *norm, PAGE_N64 *drum, MIDISETUP_N64 *midiSetup,
   nseq->state = 0;
   return seqId;
   }
-  return 0xFFFFFFFF;
+  return INVALID_HANDLE_U32;
 }
 
 /* --- member 1: seqHandlePatterns --- */
@@ -301,7 +301,7 @@ u32 seqHandlePatterns(void) {
           adv = 6;
           if ((((SEQ_INST_N64 *)unseeded_ptr_cell)->trackMute[trk / 32] & (1 << (trk & 0x1F))) != 0) {
             u32 id_pm = ((SEQ_INST_N64 *)unseeded_ptr_cell)->prgState[midi];
-            if (id_pm != 0xFFFFFFFF) {
+            if (id_pm != INVALID_HANDLE_U32) {
               NOTE_N64 *n;
               key += ((SEQ_INST_N64 *)unseeded_ptr_cell)->cpat[i].transpose;
               key = key >= 0x80 ? 0x7F : key < 0 ? 0 : key;
@@ -311,7 +311,7 @@ u32 seqHandlePatterns(void) {
                 id_pm = synthStartSound(id_pm, key, vel, 0x40, midi, (u8)msx_seq_cur_id,
                                                0, trk, ((SEQ_INST_N64 *)unseeded_ptr_cell)->trackVolGroup[trk],
                                                msx_seq_cur_vgroup_vol != 0 ? -1 : 0, 0);
-                if (id_pm != 0xFFFFFFFF) {
+                if (id_pm != INVALID_HANDLE_U32) {
                   n->id = id_pm;
                   n->endTime = t + F5_PTR(NOTE_DATA, ((SEQ_INST_N64 *)unseeded_ptr_cell)->cpat[i].addr)->length;
                   {
@@ -597,7 +597,7 @@ void seqRewindMTrack(s32 deltaTime) {
     ((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackAddr =(u32)( ((MTRACK_DATA_N64 *)((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackBase));
     ((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackHigh = deltaTime;
     ((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackLow = 0;
-    while (F5_PTR(MTRACK_DATA_N64, ((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackAddr)->time != 0xFFFFFFFF &&
+    while (F5_PTR(MTRACK_DATA_N64, ((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackAddr)->time != INVALID_HANDLE_U32 &&
            (u32)(((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackHigh + ((SEQ_INST_N64 *)unseeded_ptr_cell)->halfTick) >= ((MTRACK_DATA_N64 *)((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackAddr)->time) {
       ((SEQ_INST_N64 *)unseeded_ptr_cell)->bpm = ((MTRACK_DATA_N64 *)((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackAddr)->bpm;
       synthSetBpm(((SEQ_INST_N64 *)unseeded_ptr_cell)->bpm, msx_seq_cur_idx);
@@ -624,11 +624,11 @@ static __inline__ u32 _seqGetPriv_n64(u32 seqId) {
       return i | (seqId & 0x80000000);
     }
   }
-  return 0xFFFFFFFF;
+  return INVALID_HANDLE_U32;
 }
 u16 sndSeqGetLoopCount(u32 seqId) {
   if (cast_walk_enable_latch) {
-    if ((seqId = _seqGetPriv_n64(seqId)) != 0xFFFFFFFF) {
+    if ((seqId = _seqGetPriv_n64(seqId)) != INVALID_HANDLE_U32) {
       if ((seqId & 0x80000000) == 0) {
         return msx_seq_instances[seqId].loopCnt;
       }
@@ -652,7 +652,7 @@ static __inline__ u32 _seqGetPriv_n64_g9(u32 seqId) {
       return i | (seqId & 0x80000000);
     }
   }
-  return 0xFFFFFFFF;
+  return INVALID_HANDLE_U32;
 }
 static __inline__ void _seqKillNotes_n64(SEQ_INST_N64 *seq) {
   NOTE_N64 *n;
@@ -685,7 +685,7 @@ static __inline__ void _seqResetNotes_n64(SEQ_INST_N64 *seq) {
   }
 }
 void seqPause(u32 seqId) {
-  if ((seqId = _seqGetPriv_n64_g9(seqId)) != 0xFFFFFFFF) {
+  if ((seqId = _seqGetPriv_n64_g9(seqId)) != INVALID_HANDLE_U32) {
     if ((seqId & 0x80000000) == 0) {
       if (msx_seq_instances[seqId].active != 0 && msx_seq_instances[seqId].state == 0) {
         msx_seq_instances[seqId].active = 0;
@@ -716,7 +716,7 @@ static __inline__ u32 _seqGetPriv_n64_g10(u32 seqId) {
       return i | (seqId & 0x80000000);
     }
   }
-  return 0xFFFFFFFF;
+  return INVALID_HANDLE_U32;
 }
 static __inline__ void _seqKillNotes_n64_g10(SEQ_INST_N64 *seq) {
   NOTE_N64 *n;
@@ -749,7 +749,7 @@ static __inline__ void _seqResetNotes_n64_g10(SEQ_INST_N64 *seq) {
   }
 }
 void seqStop(u32 seqId) {
-  if ((seqId = _seqGetPriv_n64_g10(seqId)) != 0xFFFFFFFF) {
+  if ((seqId = _seqGetPriv_n64_g10(seqId)) != INVALID_HANDLE_U32) {
     if ((seqId & 0x80000000) == 0) {
       if (msx_seq_instances[seqId].active != 0 && msx_seq_instances[seqId].state == 0) {
         msx_seq_instances[seqId].active = 0;
@@ -779,11 +779,11 @@ static __inline__ u32 _seqGetPriv_n64_g11(u32 seqId) {
       return i | (seqId & 0x80000000);
     }
   }
-  return 0xFFFFFFFF;
+  return INVALID_HANDLE_U32;
 }
 void seqSpeed(u32 seqId, u16 speedScale) {
   seqId = _seqGetPriv_n64_g11(seqId);
-  if (seqId != 0xFFFFFFFF) {
+  if (seqId != INVALID_HANDLE_U32) {
     if ((seqId & 0x80000000) == 0) {
       msx_seq_instances[seqId].speed = speedScale;
     } else {
@@ -807,10 +807,10 @@ static __inline__ u32 _seqGetPriv_n64_g12(u32 seqId) {
       return i | (seqId & 0x80000000);
     }
   }
-  return 0xFFFFFFFF;
+  return INVALID_HANDLE_U32;
 }
 void seqContinue(u32 seqId) {
-  if ((seqId = _seqGetPriv_n64_g12(seqId)) != 0xFFFFFFFF) {
+  if ((seqId = _seqGetPriv_n64_g12(seqId)) != INVALID_HANDLE_U32) {
     if ((seqId & 0x80000000) == 0) {
       msx_seq_instances[seqId].active = 1;
     } else {
@@ -832,11 +832,11 @@ static __inline__ u32 _seqGetPriv_n64_g13(u32 seqId) {
       return i | (seqId & 0x80000000);
     }
   }
-  return 0xFFFFFFFF;
+  return INVALID_HANDLE_U32;
 }
 void seqMute(u32 seqId, u32 mask1, u32 mask2) {
   seqId = _seqGetPriv_n64_g13(seqId);
-  if (seqId != 0xFFFFFFFF) {
+  if (seqId != INVALID_HANDLE_U32) {
     if ((seqId & 0x80000000) == 0) {
       msx_seq_instances[seqId].trackMute[0] = mask1;
       msx_seq_instances[seqId].trackMute[1] = mask2;
@@ -862,12 +862,12 @@ static __inline__ u32 _seqGetPriv_n64_g14(u32 seqId) {
       return i | (seqId & 0x80000000);
     }
   }
-  return 0xFFFFFFFF;
+  return INVALID_HANDLE_U32;
 }
 void seqVolume(u8 volume, u16 time, u32 seqId, u8 mode) {
   u32 i;
   u32 pub_id = seqId;
-  if ((seqId = _seqGetPriv_n64_g14(seqId)) != 0xFFFFFFFF) {
+  if ((seqId = _seqGetPriv_n64_g14(seqId)) != INVALID_HANDLE_U32) {
     if ((seqId & 0x80000000) == 0) {
       synthVolume(volume, time, msx_seq_instances[seqId].defVGroup, mode, pub_id);
       for (i = 0; i < 38; ++i) {
@@ -909,7 +909,7 @@ static __inline__ u32 _seqGetPrivateId_n64(u32 seqId) {
       return i | (seqId & 0x80000000);
     }
   }
-  return 0xFFFFFFFF;
+  return INVALID_HANDLE_U32;
 }
 
 static __inline__ void _sndSeqVolume(u8 vol, u16 time, u32 seqId, u8 mode) {
@@ -949,7 +949,7 @@ void seqCrossFade(SND_CROSSFADE *ci, u32 *new_seqId, u8 irq_call) {
   u32 seqId;
 
   seqId = _seqGetPrivateId_n64(ci->seqId1);
-  if (seqId == 0xFFFFFFFF) {
+  if (seqId == INVALID_HANDLE_U32) {
     return;
   }
 
@@ -985,7 +985,7 @@ void seqCrossFade(SND_CROSSFADE *ci, u32 *new_seqId, u8 irq_call) {
   }
 
   if ((ci->flags & 2) != 0) {
-    if (_seqGetPrivateId_n64(ci->seqId2) != 0xFFFFFFFF) {
+    if (_seqGetPrivateId_n64(ci->seqId2) != INVALID_HANDLE_U32) {
       if (irq_call) {
         seqContinue(ci->seqId2);
         seqVolume(ci->vol2, ci->time2, ci->seqId2, 0);
@@ -1007,7 +1007,7 @@ void seqCrossFade(SND_CROSSFADE *ci, u32 *new_seqId, u8 irq_call) {
       }
       *new_seqId = ci->seqId2;
     } else {
-      *new_seqId = 0xFFFFFFFF;
+      *new_seqId = INVALID_HANDLE_U32;
     }
   } else {
     pp.flags = 4;
@@ -1027,12 +1027,12 @@ void seqCrossFade(SND_CROSSFADE *ci, u32 *new_seqId, u8 irq_call) {
     pp.volume.target = ci->vol2;
     pp.numFaded = 0;
     if (irq_call != 0) {
-      if ((*new_seqId = seqPlaySong(ci->gid2, ci->sid2, F5_PTR(void, ci->arrfile2), &pp, 1, ci->studio2)) != 0xFFFFFFFF &&
+      if ((*new_seqId = seqPlaySong(ci->gid2, ci->sid2, F5_PTR(void, ci->arrfile2), &pp, 1, ci->studio2)) != INVALID_HANDLE_U32 &&
           (ci->flags & 0x80) != 0) {
         seqMute(*new_seqId, 0, 0);
       }
     } else {
-      if ((*new_seqId = sndSeqPlayEx(ci->gid2, ci->sid2, F5_PTR(void, ci->arrfile2), &pp, ci->studio2)) != 0xFFFFFFFF &&
+      if ((*new_seqId = sndSeqPlayEx(ci->gid2, ci->sid2, F5_PTR(void, ci->arrfile2), &pp, ci->studio2)) != INVALID_HANDLE_U32 &&
           (ci->flags & 0x80) != 0) {
         _sndSeqMute(*new_seqId, 0, 0);
       }
@@ -1056,7 +1056,7 @@ void seqHandle(void) {
         msx_seq_cur_id = i;
         msx_seq_cur_vgroup_vol = synthIsFadeOutActive(msx_seq_instances[i].defVGroup);
         if (F5_PTR(MTRACK_DATA_N64, ((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackBase) != NULL) {
-          while (F5_PTR(MTRACK_DATA_N64, ((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackAddr)->time != 0xFFFFFFFF &&
+          while (F5_PTR(MTRACK_DATA_N64, ((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackAddr)->time != INVALID_HANDLE_U32 &&
                  (u32)(((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackHigh + ((SEQ_INST_N64 *)unseeded_ptr_cell)->halfTick) >= ((MTRACK_DATA_N64 *)((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackAddr)->time) {
             ((SEQ_INST_N64 *)unseeded_ptr_cell)->bpm = ((MTRACK_DATA_N64 *)((SEQ_INST_N64 *)unseeded_ptr_cell)->mTrackAddr)->bpm;
             synthSetBpm(((SEQ_INST_N64 *)unseeded_ptr_cell)->bpm, msx_seq_cur_id);
@@ -1083,7 +1083,7 @@ void seqHandle(void) {
         n = F5_PTR(NOTE_N64, ((SEQ_INST_N64 *)unseeded_ptr_cell)->keyOffRoot);
         while (n != NULL) {
           next = F5_PTR(struct NOTE_N64, n->next);
-          if (sndFXCheck(n->id) == 0xFFFFFFFF) {
+          if (sndFXCheck(n->id) == INVALID_HANDLE_U32) {
             if (F5_PTR(struct NOTE_N64, n->next) != NULL) F5_PTR(struct NOTE_N64, n->next)->prev = F5_PTR(struct NOTE_N64, n->prev);
             if (F5_PTR(struct NOTE_N64, n->prev) != NULL) F5_PTR(struct NOTE_N64, n->prev)->next =(u32)F5_PTR(struct NOTE_N64, n->next);
             else ((SEQ_INST_N64 *)unseeded_ptr_cell)->keyOffRoot =(u32)F5_PTR(struct NOTE_N64, n->next);
@@ -1211,7 +1211,7 @@ void sndSeqSpeed(u32 seqIdWord,u16 speedWord)
 static __inline__ u32 _seqGetPrivateId_n64(u32 seqId);
 u32 sndSeqLoop(u32 seqId, u8 on) {
   if (cast_walk_enable_latch) {
-    if ((seqId = _seqGetPrivateId_n64(seqId)) != 0xFFFFFFFF) {
+    if ((seqId = _seqGetPrivateId_n64(seqId)) != INVALID_HANDLE_U32) {
       if ((seqId & 0x80000000) == 0) {
         msx_seq_instances[seqId].loopDisable = !on;
         return 1;
@@ -1241,7 +1241,7 @@ u32 sndSeqLoop(u32 seqId, u8 on) {
 
 u32 sndSeqGetValid(u32 seqId) {
   if (cast_walk_enable_latch) {
-    return _seqGetPrivateId_n64(seqId) != 0xFFFFFFFF;
+    return _seqGetPrivateId_n64(seqId) != INVALID_HANDLE_U32;
   }
   return 0;
 }
@@ -1281,7 +1281,7 @@ void sndSeqVolume(u8 passthru_a,u16 passthru_b,u32 passthru_c,u8 passthru_d)
 
 u8 sndSeqGetVolGroup(u32 seqId) {
   if (cast_walk_enable_latch) {
-    if ((seqId = _seqGetPrivateId_n64(seqId)) != 0xFFFFFFFF) {
+    if ((seqId = _seqGetPrivateId_n64(seqId)) != INVALID_HANDLE_U32) {
       return msx_seq_instances[seqId].defVGroup;
     }
   }
@@ -1308,7 +1308,7 @@ u8 sndSeqGetVolGroup(u32 seqId) {
 
 void sndSeqAssignVolGroup2Track(u32 seqId, u8 track, u8 vGroup) {
   if (cast_walk_enable_latch) {
-    if ((seqId = _seqGetPrivateId_n64(seqId)) != 0xFFFFFFFF) {
+    if ((seqId = _seqGetPrivateId_n64(seqId)) != INVALID_HANDLE_U32) {
       msx_seq_instances[seqId].trackVolGroup[track] = vGroup;
       synthSetMusicVolumeType(vGroup, 2);
     }

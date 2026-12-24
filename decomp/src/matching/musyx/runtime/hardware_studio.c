@@ -200,8 +200,8 @@ void hwBuildVoiceSubRec(u16 idx, u8 ch) {
     u32 posInt;
     u32 smpCount;
     u32 loopEnd;
-    s32 s18;
-    u32 s19;
+    s32 loopModeOff;
+    u32 loopStartOff;
     u8 src1_lo;
     u8 src2_lo;
     HW_VOICE *hv;
@@ -226,8 +226,8 @@ void hwBuildVoiceSubRec(u16 idx, u8 ch) {
                 src[0] = posInt;
                 len[0] = (hv->loopStart - posInt) + hv->loopLength;
                 len[1] = 0;
-                s19 = 0;
-                s18 = hv->loopStart - posInt;
+                loopStartOff = 0;
+                loopModeOff = hv->loopStart - posInt;
             } else {
                 u32 rem = loopEnd - posInt;
                 u32 need = smpCount - rem;
@@ -243,21 +243,21 @@ void hwBuildVoiceSubRec(u16 idx, u8 ch) {
                         src[0] = hv->loopStart;
                         len[0] = hv->loopLength;
                         len[1] = 0;
-                        s19 = offInLoop;
-                        s18 = 0;
+                        loopStartOff = offInLoop;
+                        loopModeOff = 0;
                     } else {
                         src[0] = posInt;
                         len[0] = rem;
                         src[1] = hv->loopStart;
                         len[1] = need - 6;
-                        s19 = 0;
-                        s18 = 0;
+                        loopStartOff = 0;
+                        loopModeOff = 0;
                     }
                 }
             }
         } else {
-            s19 = 0;
-            s18 = -1;
+            loopStartOff = 0;
+            loopModeOff = -1;
             src[0] = posInt;
             len[0] = smpCount - 6;
             len[1] = 0;
@@ -266,12 +266,12 @@ void hwBuildVoiceSubRec(u16 idx, u8 ch) {
         src[0] = posInt;
         len[0] = (hv->length - posInt) + 0x20;
         len[1] = 0;
-        s19 = 0;
-        s18 = -2;
+        loopStartOff = 0;
+        loopModeOff = -2;
         active = 0;
     } else {
-        s19 = 0;
-        s18 = -1;
+        loopStartOff = 0;
+        loopModeOff = -1;
         src[0] = posInt;
         len[0] = smpCount - 6;
         len[1] = 0;
@@ -384,10 +384,10 @@ void hwBuildVoiceSubRec(u16 idx, u8 ch) {
             break;
         }
     }
-    sub->loop_off = s19;
-    if (s18 == -1) {
+    sub->loop_off = loopStartOff;
+    if (loopModeOff == -1) {
         sub->seg_end0 = 0x4000;
-    } else if (s18 == -2) {
+    } else if (loopModeOff == -2) {
         u32 v = src1_lo + (u16)len[0];
         u32 v2;
         sub->seg_end0 = v;
@@ -397,9 +397,9 @@ void hwBuildVoiceSubRec(u16 idx, u8 ch) {
         u32 v = src1_lo + (u16)len[0];
         sub->seg_end0 = v;
         if (sub->src1_addr != 0) {
-            sub->seg_end1 = (src2_lo + (u16)s18) | 0x8000;
+            sub->seg_end1 = (src2_lo + (u16)loopModeOff) | 0x8000;
         } else {
-            sub->seg_end1 = src1_lo + (u16)s18;
+            sub->seg_end1 = src1_lo + (u16)loopModeOff;
         }
     }
     hv->channel = ch;
@@ -625,7 +625,7 @@ void hwMixerUpdate(void) {
     mask = os_disable_interrupts();
     end_pos = ((msx_hw_ai_buf_idx == 0) ? audio_voice_count_h : msx_hw_ai_buf_idx) - 1;
     os_enable_interrupts(mask);
-    if (mix_stopped_sentinel_h != 0xFFFF) {
+    if (mix_stopped_sentinel_h != INVALID_IDX_U16) {
         hwWaitRspDone();
         hwResetDmaQueue();
         if (mixer_post_update_cb_pp != 0) {
@@ -674,7 +674,7 @@ void hwMixerUpdate(void) {
 
 
 void hwRegisterMixerUpdate(void) {
-    mix_stopped_sentinel_h = 0xFFFF;
+    mix_stopped_sentinel_h = INVALID_IDX_U16;
     mixer_post_update_cb_pp = 0;
     mixer_pre_update_cb_pp = 0;
     ((s32 (*)(s32 *)) ((u32)hw_register_mixer_ptr_value))(&hwMixerUpdate);

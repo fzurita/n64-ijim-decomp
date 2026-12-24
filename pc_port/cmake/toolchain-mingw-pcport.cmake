@@ -24,12 +24,10 @@ set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 
 set(CMAKE_EXE_LINKER_FLAGS_INIT "-static -static-libgcc -static-libstdc++")
 
-# Header-only shims (execinfo.h backtrace stub, dlfcn.h) from the repo
-# winport/include dir — include path ONLY, never the macro-laden
-# winport.h force-include (see header comment).
-get_filename_component(_pc_winport_inc "${CMAKE_CURRENT_LIST_DIR}/../../recomp/winport/include" ABSOLUTE)
+# Header-only shims (execinfo.h backtrace stub, dlfcn.h) — include path ONLY.
+get_filename_component(_pc_winport_inc "${CMAKE_CURRENT_LIST_DIR}/win32_shims" ABSOLUTE)
 if(EXISTS "${_pc_winport_inc}/execinfo.h")
   set(CMAKE_C_FLAGS_INIT "-isystem ${_pc_winport_inc}")
   set(CMAKE_CXX_FLAGS_INIT "-isystem ${_pc_winport_inc}")
-  message(STATUS "[toolchain-mingw-pcport] winport headers (include-only): ${_pc_winport_inc}")
+  message(STATUS "[toolchain-mingw-pcport] win32 shims (include-only): ${_pc_winport_inc}")
 endif()

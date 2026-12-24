@@ -43,10 +43,10 @@ GridNode *grid_node_constructor(char *blendParam0Word, char *blendParam1Word, s3
     TexDesc td;
     TexNameBuf tnb;
     GridNode *node;
-    MeshBatchPoolHdr *s98;
-    GridNodeMtxLink *s20;
-    RenderNode *s54;
-    GfxMatrixListNode *s14;
+    MeshBatchPoolHdr *batchPool;
+    GridNodeMtxLink *mtxLink;
+    RenderNode *renderNode;
+    GfxMatrixListNode *mtxListNode;
     s32 i;
     s32 x;
     s32 y;
@@ -103,24 +103,24 @@ GridNode *grid_node_constructor(char *blendParam0Word, char *blendParam1Word, s3
         }
     }
 
-    s98 = &node->batch_hdr;
-    s54 = &node->render_node;
-    s20 = &node->mtx_link;
-    s14 = &node->mtx_list_node;
-    s98->items = node->quads;
-    s98->count = node->num_tiles;
-    node_pending_pair_clear(s54);
-    s54->owner = (u32)s98;
-    s54->verts = node->verts;
-    s54->dl_cmd = 0x04760009;
-    s54->flags = 1;
-    s54->color.r = 0xFF;
-    s54->color.g = 0xFF;
-    s54->color.b = 0xFF;
-    s54->color.a = 0xFF;
-    matrix_identity_init(s20->mtx);
-    s14->matrix_buf_or_pal_item_ptr = (u32)s20;
-    s20->link_ptr_0 =(u32)( s54);
+    batchPool = &node->batch_hdr;
+    renderNode = &node->render_node;
+    mtxLink = &node->mtx_link;
+    mtxListNode = &node->mtx_list_node;
+    batchPool->items = node->quads;
+    batchPool->count = node->num_tiles;
+    node_pending_pair_clear(renderNode);
+    renderNode->owner = (u32)batchPool;
+    renderNode->verts = node->verts;
+    renderNode->dl_cmd = 0x04760009;
+    renderNode->flags = 1;
+    renderNode->color.r = 0xFF;
+    renderNode->color.g = 0xFF;
+    renderNode->color.b = 0xFF;
+    renderNode->color.a = 0xFF;
+    matrix_identity_init(mtxLink->mtx);
+    mtxListNode->matrix_buf_or_pal_item_ptr = (u32)mtxLink;
+    mtxLink->link_ptr_0 =(u32)( renderNode);
 
     q = (F5_PTR_LOAD(&node->quads, Quad));
     for (y = 0; y < node->rows; y++) {

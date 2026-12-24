@@ -574,7 +574,7 @@ void osCreateThread(OSThread* t, OSId id, void (*entry)(void*), void* arg, void*
     t->context.rcp = (mask & RCP_IMASK) >> 16;
     t->context.fpcsr = 0x01000000 | 0x00000800 | 0x00000000;
     t->fp = 0;
-    t->state = (1 << 0);
+    t->state = OS_STATE_STOPPED;
     t->flags = 0;
     saveMask = __osDisableInt();
     t->tlnext = (OSThread *)__osActiveQueue;

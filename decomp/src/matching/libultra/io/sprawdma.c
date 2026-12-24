@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: __osSpRawStartDma @ 0x40041370 (140 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* libultra: src/io/sprawdma.c (__osSpRawStartDma) */
 typedef unsigned char u8;
 typedef signed char s8;
@@ -14,22 +15,22 @@ typedef double f64;
 extern s32 __osSpDeviceBusy();
 extern s32 osVirtualToPhysical();
 #ifdef __sgi
-#define OS_SP_MEM_ADDR_REG (*(volatile u32 *)0xa4040000u)
+#define OS_SP_MEM_ADDR_REG (*(volatile u32 *)SP_MEM_ADDR_K1)
 #else
 extern volatile u32 OS_SP_MEM_ADDR_REG;
 #endif
 #ifdef __sgi
-#define OS_SP_DRAM_ADDR_REG (*(volatile u32 *)0xa4040004u)
+#define OS_SP_DRAM_ADDR_REG (*(volatile u32 *)SP_DRAM_ADDR_K1)
 #else
 extern volatile u32 OS_SP_DRAM_ADDR_REG;
 #endif
 #ifdef __sgi
-#define OS_SP_RD_LEN_REG (*(volatile u32 *)0xa4040008u)
+#define OS_SP_RD_LEN_REG (*(volatile u32 *)SP_RD_LEN_K1)
 #else
 extern volatile u32 OS_SP_RD_LEN_REG;
 #endif
 #ifdef __sgi
-#define OS_SP_WR_LEN_REG (*(volatile u32 *)0xa404000cu)
+#define OS_SP_WR_LEN_REG (*(volatile u32 *)SP_WR_LEN_K1)
 #else
 extern volatile u32 OS_SP_WR_LEN_REG;
 #endif

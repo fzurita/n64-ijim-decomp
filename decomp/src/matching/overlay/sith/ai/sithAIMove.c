@@ -186,16 +186,16 @@ void sithAIMove_Update(SithThing *pThing) {
 #define FABS(x) ((x) < 0.0f ? -(x) : (x))
 
 void sithAIMove_UpdateMineCar(SithAIControlBlock *pLocal) {
-    SithVec3Padded v10;
-    SithVec3Padded v50;
-    SithVec3Padded v90;
+    SithVec3Padded vecBuf0;
+    SithVec3Padded vecBuf1;
+    SithVec3Padded vecBuf2;
     SithVec3Padded vD0;
-    SithVec3Padded v110;
-    SithVec3Padded v150;
-    SithVec3Padded v190;
+    SithVec3Padded vecBuf3;
+    SithVec3Padded vecBuf4;
+    SithVec3Padded vecBuf5;
     SithVec3Padded v1D0;
-    SithVec3Padded v210;
-    SithVec3Padded v250;
+    SithVec3Padded vecBuf6;
+    SithVec3Padded vecBuf7;
     SithAiTransformPad mtx290;
     SithThing *obj;
     SithAIMoveVelocityCfg *sub;
@@ -220,12 +220,12 @@ void sithAIMove_UpdateMineCar(SithAIControlBlock *pLocal) {
     v1D0.x = obj->orient.rvec.z;
     v1D0.y = obj->orient.lvec.z;
     v1D0.z = obj->orient.uvec.z;
-    v210.x = obj->orient.rvec.y;
-    v210.y = obj->orient.lvec.y;
-    v210.z = obj->orient.uvec.y;
-    v250.x = obj->orient.rvec.x;
-    v250.y = obj->orient.lvec.x;
-    v250.z = obj->orient.uvec.x;
+    vecBuf6.x = obj->orient.rvec.y;
+    vecBuf6.y = obj->orient.lvec.y;
+    vecBuf6.z = obj->orient.uvec.y;
+    vecBuf7.x = obj->orient.rvec.x;
+    vecBuf7.y = obj->orient.lvec.x;
+    vecBuf7.z = obj->orient.uvec.x;
 
     joint_idx = sithModel_FindMeshEntryByKey(F5_PTR(u16, obj->aux88U.aux88p), sithModel_GetMeshIndex(obj, 0xE));
     get_node_world_matrix_via_link_chain_to_dst(obj, joint_idx, &mtx290);
@@ -233,37 +233,37 @@ void sithAIMove_UpdateMineCar(SithAIControlBlock *pLocal) {
     vD0.x = mtx290.tx;
     vD0.y = mtx290.ty;
     vD0.z = mtx290.tz;
-    v10.x = pLocal->lookPos.x - vD0.x;
-    v10.y = pLocal->lookPos.y - vD0.y;
-    v10.z = pLocal->lookPos.z - vD0.z;
+    vecBuf0.x = pLocal->lookPos.x - vD0.x;
+    vecBuf0.y = pLocal->lookPos.y - vD0.y;
+    vecBuf0.z = pLocal->lookPos.z - vD0.z;
 
     aux88_attach_table_lazy_alloc(((u16 * *)&obj->aux88U.aux88p));
-    xform_euler_wrap_trio(&v110, &v210, &F5_PTR(SithJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx]);
+    xform_euler_wrap_trio(&vecBuf3, &vecBuf6, &F5_PTR(SithJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx]);
 
-    neg_dot = -(v110.x * v1D0.x + v110.y * v1D0.y + v110.z * v1D0.z);
-    v190.x = v110.x + v1D0.x * neg_dot;
-    v190.y = v110.y + v1D0.y * neg_dot;
-    v190.z = v110.z + v1D0.z * neg_dot;
-    vec3_normalize(&v190.x);
+    neg_dot = -(vecBuf3.x * v1D0.x + vecBuf3.y * v1D0.y + vecBuf3.z * v1D0.z);
+    vecBuf5.x = vecBuf3.x + v1D0.x * neg_dot;
+    vecBuf5.y = vecBuf3.y + v1D0.y * neg_dot;
+    vecBuf5.z = vecBuf3.z + v1D0.z * neg_dot;
+    vec3_normalize(&vecBuf5.x);
 
-    v150.x = v190.y * v1D0.z - v190.z * v1D0.y;
-    v150.y = v190.z * v1D0.x - v190.x * v1D0.z;
-    v150.z = v190.x * v1D0.y - v190.y * v1D0.x;
-    vec3_normalize(&v150.x);
+    vecBuf4.x = vecBuf5.y * v1D0.z - vecBuf5.z * v1D0.y;
+    vecBuf4.y = vecBuf5.z * v1D0.x - vecBuf5.x * v1D0.z;
+    vecBuf4.z = vecBuf5.x * v1D0.y - vecBuf5.y * v1D0.x;
+    vec3_normalize(&vecBuf4.x);
 
-    dot = v10.x * v1D0.x + v10.y * v1D0.y + v10.z * v1D0.z;
+    dot = vecBuf0.x * v1D0.x + vecBuf0.y * v1D0.y + vecBuf0.z * v1D0.z;
     abs_dot = dot;
     if (dot < 0.0f) {
         abs_dot = -dot;
     }
     if (!(abs_dot > 0.999f)) {
         neg_dot = -dot;
-        v50.x = v10.x + v1D0.x * neg_dot;
-        v50.y = v10.y + v1D0.y * neg_dot;
-        v50.z = v10.z + v1D0.z * neg_dot;
-        vec3_normalize(&v50.x);
+        vecBuf1.x = vecBuf0.x + v1D0.x * neg_dot;
+        vecBuf1.y = vecBuf0.y + v1D0.y * neg_dot;
+        vecBuf1.z = vecBuf0.z + v1D0.z * neg_dot;
+        vec3_normalize(&vecBuf1.x);
 
-        angle = dot_class_signed_result(&v50.x, &v190.x, &v1D0.x);
+        angle = dot_class_signed_result(&vecBuf1.x, &vecBuf5.x, &v1D0.x);
         step = frame_dt * sub->max_rot_vel;
         slow_thresh = sub->max_rot_vel * 0.07f;
 
@@ -272,25 +272,25 @@ void sithAIMove_UpdateMineCar(SithAIControlBlock *pLocal) {
         }
 
         if (FABS(angle) <= step * 1.05f) {
-            dot_fwd = v50.x * v210.x + v50.y * v210.y + v50.z * v210.z;
-            dot_right = v50.x * v250.x + v50.y * v250.y + v50.z * v250.z;
+            dot_fwd = vecBuf1.x * vecBuf6.x + vecBuf1.y * vecBuf6.y + vecBuf1.z * vecBuf6.z;
+            dot_right = vecBuf1.x * vecBuf7.x + vecBuf1.y * vecBuf7.y + vecBuf1.z * vecBuf7.z;
             out_ang = 90.0f - math_scalar_util(dot_fwd) * F5_RAD2DEG_F;
             F5_PTR(SithJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx].yaw = out_ang;
             if (dot_right > 0.0f) {
                 F5_PTR(SithJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx].yaw = -out_ang;
             }
         } else {
-            v90.x = 0.0f;
-            v90.z = 0.0f;
-            if (v90.x <= angle) {
-                v90.y = -step;
+            vecBuf2.x = 0.0f;
+            vecBuf2.z = 0.0f;
+            if (vecBuf2.x <= angle) {
+                vecBuf2.y = -step;
             } else {
-                v90.y = step;
+                vecBuf2.y = step;
             }
-            xform_euler_wrap_pair(&v190, &v90);
+            xform_euler_wrap_pair(&vecBuf5, &vecBuf2);
 
-            dot_fwd = v190.x * v210.x + v190.y * v210.y + v190.z * v210.z;
-            dot_right = v190.x * v250.x + v190.y * v250.y + v190.z * v250.z;
+            dot_fwd = vecBuf5.x * vecBuf6.x + vecBuf5.y * vecBuf6.y + vecBuf5.z * vecBuf6.z;
+            dot_right = vecBuf5.x * vecBuf7.x + vecBuf5.y * vecBuf7.y + vecBuf5.z * vecBuf7.z;
             out_ang = 90.0f - math_scalar_util(dot_fwd) * F5_RAD2DEG_F;
             F5_PTR(SithJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx].yaw = out_ang;
             if (dot_right >= 0.0f) {
@@ -441,21 +441,21 @@ clear_flag:
 
 
 void sithAIMove_UpdateMove(SithAIControlBlock *pLocal) {
-    SithVec3Padded v18;
-    SithVec3Padded v58;
-    SithVec3Padded v98;
+    SithVec3Padded vecBuf0;
+    SithVec3Padded vecBuf1;
+    SithVec3Padded vecBuf2;
     SithVec3Padded vD8;
-    SithVec3Padded v118;
-    SithVec3Padded v158;
+    SithVec3Padded vecBuf3;
+    SithVec3Padded vecBuf4;
     SithThing *p16;
-    s32 s18;
+    s32 tmpVal;
     f32 timeVal;
     f32 valF;
     f32 dot;
     s32 r;
 
     p16 = F5_PTR(SithThing, pLocal->pOwner);
-    s18 = 0;
+    tmpVal = 0;
     if (p16->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING | SITH_TF_DISABLED)) {
         return;
     }
@@ -472,23 +472,23 @@ void sithAIMove_UpdateMove(SithAIControlBlock *pLocal) {
     pLocal->submodeU.submode &= ~0x4004;
 
     timeVal = p16->maxThrust * frame_dt * pLocal->moveSpeed;
-    v18.x = p16->pos.x;
-    v18.y = p16->pos.y;
-    v18.z = p16->pos.z;
-    v58.x = pLocal->movePos.x;
-    v58.y = pLocal->movePos.y;
-    v58.z = pLocal->movePos.z;
-    valF = sithAIMove_GetGoalTolerance(pLocal, &v18, &v58);
+    vecBuf0.x = p16->pos.x;
+    vecBuf0.y = p16->pos.y;
+    vecBuf0.z = p16->pos.z;
+    vecBuf1.x = pLocal->movePos.x;
+    vecBuf1.y = pLocal->movePos.y;
+    vecBuf1.z = pLocal->movePos.z;
+    valF = sithAIMove_GetGoalTolerance(pLocal, &vecBuf0, &vecBuf1);
 
-    pLocal->moveDirection.x = v58.x - v18.x;
-    pLocal->moveDirection.y = v58.y - v18.y;
-    pLocal->moveDirection.z = v58.z - v18.z;
+    pLocal->moveDirection.x = vecBuf1.x - vecBuf0.x;
+    pLocal->moveDirection.y = vecBuf1.y - vecBuf0.y;
+    pLocal->moveDirection.z = vecBuf1.z - vecBuf0.z;
     pLocal->moveDistance = vec3_normalize(&pLocal->moveDirection.x);
 
     if (!(pLocal->submodeU.submode & SITHAI_SUBMODE_LOOK_AT_MOVEPOS)) {
-        v98.x = pLocal->moveDirection.x * timeVal;
-        v98.y = pLocal->moveDirection.y * timeVal;
-        v98.z = pLocal->moveDirection.z * timeVal;
+        vecBuf2.x = pLocal->moveDirection.x * timeVal;
+        vecBuf2.y = pLocal->moveDirection.y * timeVal;
+        vecBuf2.z = pLocal->moveDirection.z * timeVal;
     } else {
         dot = vD8.x * pLocal->moveDirection.x + vD8.y * pLocal->moveDirection.y + vD8.z * pLocal->moveDirection.z;
         if (dot < 0.3f) {
@@ -497,32 +497,32 @@ void sithAIMove_UpdateMove(SithAIControlBlock *pLocal) {
             dot = 1.0f;
         }
         timeVal *= dot;
-        v98.x = vD8.x * timeVal;
-        v98.y = vD8.y * timeVal;
-        v98.z = vD8.z * timeVal;
+        vecBuf2.x = vD8.x * timeVal;
+        vecBuf2.y = vD8.y * timeVal;
+        vecBuf2.z = vD8.z * timeVal;
     }
 
-    v98.x = ((v98.x < 0.0f ? -v98.x : v98.x) > 1e-05f) ? v98.x : 0.0f;
-    v98.y = ((v98.y < 0.0f ? -v98.y : v98.y) > 1e-05f) ? v98.y : 0.0f;
-    v98.z = ((v98.z < 0.0f ? -v98.z : v98.z) > 1e-05f) ? v98.z : 0.0f;
+    vecBuf2.x = ((vecBuf2.x < 0.0f ? -vecBuf2.x : vecBuf2.x) > 1e-05f) ? vecBuf2.x : 0.0f;
+    vecBuf2.y = ((vecBuf2.y < 0.0f ? -vecBuf2.y : vecBuf2.y) > 1e-05f) ? vecBuf2.y : 0.0f;
+    vecBuf2.z = ((vecBuf2.z < 0.0f ? -vecBuf2.z : vecBuf2.z) > 1e-05f) ? vecBuf2.z : 0.0f;
 
     if ((pLocal->modeU.mode & SITHAI_MODE_MATCH_GOAL_VEL) && F5_PTR(SithThing, pLocal->pGoalThing) != 0) {
         f32 spd;
-        v158.x = F5_PTR(SithThing, pLocal->pGoalThing)->physVelX;
-        v158.y = F5_PTR(SithThing, pLocal->pGoalThing)->physVelY;
-        v158.z = F5_PTR(SithThing, pLocal->pGoalThing)->physVelZ;
-        spd = vec3_normalize(&v158);
-        v118.x = p16->physVelX;
-        v118.y = p16->physVelY;
-        v118.z = p16->physVelZ;
-        vec3_normalize(&v118);
-        p16->physVelX = v118.x * spd;
-        p16->physVelY = v118.y * spd;
-        p16->physVelZ = v118.z * spd;
+        vecBuf4.x = F5_PTR(SithThing, pLocal->pGoalThing)->physVelX;
+        vecBuf4.y = F5_PTR(SithThing, pLocal->pGoalThing)->physVelY;
+        vecBuf4.z = F5_PTR(SithThing, pLocal->pGoalThing)->physVelZ;
+        spd = vec3_normalize(&vecBuf4);
+        vecBuf3.x = p16->physVelX;
+        vecBuf3.y = p16->physVelY;
+        vecBuf3.z = p16->physVelZ;
+        vec3_normalize(&vecBuf3);
+        p16->physVelX = vecBuf3.x * spd;
+        p16->physVelY = vecBuf3.y * spd;
+        p16->physVelZ = vecBuf3.z * spd;
     } else {
-        p16->physVelX += v98.x;
-        p16->physVelY += v98.y;
-        p16->physVelZ += v98.z;
+        p16->physVelX += vecBuf2.x;
+        p16->physVelY += vecBuf2.y;
+        p16->physVelZ += vecBuf2.z;
     }
 
     r = sithAIMove_AIGetMoveState(pLocal);
@@ -551,17 +551,17 @@ void sithAIMove_UpdateMove(SithAIControlBlock *pLocal) {
         if (p16->physVelX != 0.0f || p16->physVelY != 0.0f || p16->physVelZ != 0.0f) {
             if (!(p16->flags3U.flags3 & SITH_PF_FLY)) {
                 if (p16->attachFlags != 0) {
-                    s18 = sithAIMove_CheckWalkMove(pLocal);
+                    tmpVal = sithAIMove_CheckWalkMove(pLocal);
                     goto check_end;
                 }
             } else {
                 if (!(p16->flags2U.flags2 & SITH_AF_BREATHEUNDERWATER)) {
-                    s18 = sithAIMove_CheckFlyMove(pLocal);
+                    tmpVal = sithAIMove_CheckFlyMove(pLocal);
                     goto check_end;
                 }
             }
             if (p16->flagsU.flags & (SITH_TF_SUBMERGED | SITH_TF_AIRDESTROYED)) {
-                s18 = sithAIMove_CheckSwimMove(pLocal);
+                tmpVal = sithAIMove_CheckSwimMove(pLocal);
             }
         check_end:
             if (!(pLocal->modeU.mode & SITHAI_MODE_MOVING)) {
@@ -573,12 +573,12 @@ void sithAIMove_UpdateMove(SithAIControlBlock *pLocal) {
     if (pLocal->moveDistance <= (f32)p16->movesizeU.movesize * F5_INV_FX12_F * 3.0f) {
         sithAI_EmitEvent(pLocal, 0x2000, 0);
     }
-    if (s18 == 0) {
+    if (tmpVal == 0) {
         if (pLocal->moveDistance <= valF) {
-            s18 = 1;
+            tmpVal = 1;
         }
     }
-    if (s18 == 0) {
+    if (tmpVal == 0) {
         return;
     }
     if (pLocal->submodeU.submode & 0x2) {
@@ -604,9 +604,9 @@ void sithAIMove_UpdateMove(SithAIControlBlock *pLocal) {
 
 
 f32 sithAIMove_GetGoalTolerance(SithAIControlBlock *pLocal, rdVector3 *pFromPosVec, rdVector3 *pGoalPosVec) {
-    SithVec3Padded v10;
-    SithVec3Padded v50;
-    SithVec3Padded v90;
+    SithVec3Padded vecBuf0;
+    SithVec3Padded vecBuf1;
+    SithVec3Padded vecBuf2;
     SithVec3Padded vD0;
     SithAiGoalMotionState *goalMotionState;
     s32 val2;
@@ -634,35 +634,35 @@ f32 sithAIMove_GetGoalTolerance(SithAIControlBlock *pLocal, rdVector3 *pFromPosV
             return valF;
         }
 
-        v50.x = pGoalPosVec->x - pFromPosVec->x;
-        v50.y = pGoalPosVec->y - pFromPosVec->y;
-        v50.z = pGoalPosVec->z - pFromPosVec->z;
+        vecBuf1.x = pGoalPosVec->x - pFromPosVec->x;
+        vecBuf1.y = pGoalPosVec->y - pFromPosVec->y;
+        vecBuf1.z = pGoalPosVec->z - pFromPosVec->z;
 
-        if (((v50.x < 0.0f) ? (-v50.x <= valF) : (v50.x <= valF))) {
+        if (((vecBuf1.x < 0.0f) ? (-vecBuf1.x <= valF) : (vecBuf1.x <= valF))) {
             val2 = 1;
-            v50.x = 0.0f;
+            vecBuf1.x = 0.0f;
             pGoalPosVec->x = pFromPosVec->x;
         }
-        if (((v50.y < 0.0f) ? (-v50.y <= valF) : (v50.y <= valF))) {
+        if (((vecBuf1.y < 0.0f) ? (-vecBuf1.y <= valF) : (vecBuf1.y <= valF))) {
             val2++;
-            v50.y = 0.0f;
+            vecBuf1.y = 0.0f;
             pGoalPosVec->y = pFromPosVec->y;
         }
-        if (((v50.z < 0.0f) ? (-v50.z <= valF) : (v50.z <= valF))) {
+        if (((vecBuf1.z < 0.0f) ? (-vecBuf1.z <= valF) : (vecBuf1.z <= valF))) {
             val2++;
-            v50.z = 0.0f;
+            vecBuf1.z = 0.0f;
             pGoalPosVec->z = pFromPosVec->z;
         }
 
         if (goalMotionState->flags_u16 & 1) {
             u32 idx;
             f32 dot;
-            norm = vec3_normalize(&v50);
+            norm = vec3_normalize(&vecBuf1);
             idx = F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[goalMotionState->idx_s32].norm_idx & 0x3FFF;
-            v10.x = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].x * 6.103515625e-05f;
-            v10.y = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].y * 6.103515625e-05f;
-            v10.z = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].z * 6.103515625e-05f;
-            dot = v50.x * v10.x + v50.y * v10.y + v50.z * v10.z;
+            vecBuf0.x = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].x * 6.103515625e-05f;
+            vecBuf0.y = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].y * 6.103515625e-05f;
+            vecBuf0.z = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].z * 6.103515625e-05f;
+            dot = vecBuf1.x * vecBuf0.x + vecBuf1.y * vecBuf0.y + vecBuf1.z * vecBuf0.z;
             if (((dot < 0.0f) ? (-dot < 0.996f) : (dot < 0.996f))) {
                 val3 = 1;
             }
@@ -693,15 +693,15 @@ f32 sithAIMove_GetGoalTolerance(SithAIControlBlock *pLocal, rdVector3 *pFromPosV
         vD0.y = goalMotionState->v_d_y;
         vD0.z = goalMotionState->v_d_z;
 
-        v50.x = pFromPosVec->x + vD0.x * 0.05f;
-        v50.y = pFromPosVec->y + vD0.y * 0.05f;
-        v50.z = pFromPosVec->z + vD0.z * 0.05f;
-        d1 = vec2_octagonal_dist_approx(v50.x - pGoalPosVec->x, v50.y - pGoalPosVec->y);
+        vecBuf1.x = pFromPosVec->x + vD0.x * 0.05f;
+        vecBuf1.y = pFromPosVec->y + vD0.y * 0.05f;
+        vecBuf1.z = pFromPosVec->z + vD0.z * 0.05f;
+        d1 = vec2_octagonal_dist_approx(vecBuf1.x - pGoalPosVec->x, vecBuf1.y - pGoalPosVec->y);
 
-        v90.x = pFromPosVec->x + vD0.x * -0.05f;
-        v90.y = pFromPosVec->y + vD0.y * -0.05f;
-        v90.z = pFromPosVec->z + vD0.z * -0.05f;
-        d2 = vec2_octagonal_dist_approx(v90.x - pGoalPosVec->x, v90.y - pGoalPosVec->y);
+        vecBuf2.x = pFromPosVec->x + vD0.x * -0.05f;
+        vecBuf2.y = pFromPosVec->y + vD0.y * -0.05f;
+        vecBuf2.z = pFromPosVec->z + vD0.z * -0.05f;
+        d2 = vec2_octagonal_dist_approx(vecBuf2.x - pGoalPosVec->x, vecBuf2.y - pGoalPosVec->y);
 
         if (d1 < 0.05f || d2 < 0.05f) {
 copy_vec:
@@ -1895,7 +1895,7 @@ after_probe:
 void sithAIMove_FinishSpecialMove(SithAIControlBlock *pLocal, u32 cmd) {
     SithVec3Padded pyr;
     SithVec3Padded orientVec;
-    SithVec3Padded v90;
+    SithVec3Padded vecBuf;
     SithVec3Padded vD0;
     SithThing *p16 = F5_PTR(SithThing, pLocal->pOwner);
     switch (cmd) {
@@ -1960,16 +1960,16 @@ void sithAIMove_FinishSpecialMove(SithAIControlBlock *pLocal, u32 cmd) {
         orientVec.x = p16->orient.rvec.x;
         orientVec.y = p16->orient.lvec.x;
         orientVec.z = p16->orient.uvec.x;
-        v90.x = pLocal->savedMovePos.y * orientVec.z - pLocal->savedMovePos.z * orientVec.y;
-        v90.y = pLocal->savedMovePos.z * orientVec.x - pLocal->savedMovePos.x * orientVec.z;
-        v90.z = pLocal->savedMovePos.x * orientVec.y - pLocal->savedMovePos.y * orientVec.x;
-        vec3_normalize(&v90);
-        p16->orient.rvec.y = v90.x;
-        p16->orient.lvec.y = v90.y;
-        p16->orient.uvec.y = v90.z;
+        vecBuf.x = pLocal->savedMovePos.y * orientVec.z - pLocal->savedMovePos.z * orientVec.y;
+        vecBuf.y = pLocal->savedMovePos.z * orientVec.x - pLocal->savedMovePos.x * orientVec.z;
+        vecBuf.z = pLocal->savedMovePos.x * orientVec.y - pLocal->savedMovePos.y * orientVec.x;
+        vec3_normalize(&vecBuf);
+        p16->orient.rvec.y = vecBuf.x;
+        p16->orient.lvec.y = vecBuf.y;
+        p16->orient.uvec.y = vecBuf.z;
         sithPhysics_FindFloor(p16, 1);
         if (p16->moveStatusU.moveStatus == SITHPLAYERMOVE_MOUNTING_WALL) {
-            sithCollision_MoveThing(p16, &v90, (f32)p16->movesizeU.movesize * F5_INV_FX12_F, 0);
+            sithCollision_MoveThing(p16, &vecBuf, (f32)p16->movesizeU.movesize * F5_INV_FX12_F, 0);
         }
         break;
     }
@@ -1979,15 +1979,15 @@ void sithAIMove_FinishSpecialMove(SithAIControlBlock *pLocal, u32 cmd) {
 
 
 void sithAIMove_UpdateBoss(SithAIControlBlock *pLocalAiBlock) {
-    SithVec3Padded v10;
-    SithVec3Padded v50;
-    SithVec3Padded v90;
+    SithVec3Padded vecBuf0;
+    SithVec3Padded vecBuf1;
+    SithVec3Padded vecBuf2;
     SithVec3Padded vD0;
-    SithVec3Padded v110;
-    SithVec3Padded v150;
+    SithVec3Padded vecBuf3;
+    SithVec3Padded vecBuf4;
     u8 mat[0x40];
     SithThing *sub;
-    SithActorCombatState *s19;
+    SithActorCombatState *combatState;
     f32 vx;
     f32 vy;
     f32 vz;
@@ -2000,17 +2000,17 @@ void sithAIMove_UpdateBoss(SithAIControlBlock *pLocalAiBlock) {
     vx = pLocalAiBlock->goalLVec.x;
     vy = pLocalAiBlock->goalLVec.y;
     vz = pLocalAiBlock->goalLVec.z;
-    v10.x = vx;
-    v10.y = vy;
-    v10.z = vz;
+    vecBuf0.x = vx;
+    vecBuf0.y = vy;
+    vecBuf0.z = vz;
 
     vD0.x = sub->orient.rvec.z;
     vD0.y = sub->orient.lvec.z;
     vD0.z = sub->orient.uvec.z;
-    v110.x = sub->orient.rvec.y;
-    v110.y = sub->orient.lvec.y;
-    v110.z = sub->orient.uvec.y;
-    s19 = &sub->flags2U.flags2;
+    vecBuf3.x = sub->orient.rvec.y;
+    vecBuf3.y = sub->orient.lvec.y;
+    vecBuf3.z = sub->orient.uvec.y;
+    combatState = &sub->flags2U.flags2;
 
     dot = vx * vD0.x + vy * vD0.y + vz * vD0.z;
     if (dot < 0.0f) {
@@ -2025,47 +2025,47 @@ void sithAIMove_UpdateBoss(SithAIControlBlock *pLocalAiBlock) {
         f32 t = -(vD0.x * (vx - def_plane_org_x.x) +
                   vD0.y * (vy - def_plane_org_x.y) +
                   vD0.z * (vz - def_plane_org_x.z));
-        v50.x = vx + vD0.x * t;
-        v50.y = vy + vD0.y * t;
-        v50.z = vz + vD0.z * t;
+        vecBuf1.x = vx + vD0.x * t;
+        vecBuf1.y = vy + vD0.y * t;
+        vecBuf1.z = vz + vD0.z * t;
     }
-    vec3_normalize(&v50);
-    ang = dot_class_signed_result(&v50, &v110, &vD0);
+    vec3_normalize(&vecBuf1);
+    ang = dot_class_signed_result(&vecBuf1, &vecBuf3, &vD0);
 
-    step = frame_dt * s19->turnRate;
+    step = frame_dt * combatState->turnRate;
     lim = step * 1.05f;
     if ((ang < 0.0f) ? (-ang <= lim) : (ang <= lim)) {
-        v110.x = v50.x;
-        v110.y = v50.y;
-        v110.z = v50.z;
-        v150.x = v50.y * vD0.z - v50.z * vD0.y;
-        v150.y = v50.z * vD0.x - v50.x * vD0.z;
-        v150.z = v50.x * vD0.y - v50.y * vD0.x;
-        vec3_normalize(&v150);
-        vD0.x = v150.y * v110.z - v150.z * v110.y;
-        vD0.y = v150.z * v110.x - v150.x * v110.z;
-        vD0.z = v150.x * v110.y - v150.y * v110.x;
+        vecBuf3.x = vecBuf1.x;
+        vecBuf3.y = vecBuf1.y;
+        vecBuf3.z = vecBuf1.z;
+        vecBuf4.x = vecBuf1.y * vD0.z - vecBuf1.z * vD0.y;
+        vecBuf4.y = vecBuf1.z * vD0.x - vecBuf1.x * vD0.z;
+        vecBuf4.z = vecBuf1.x * vD0.y - vecBuf1.y * vD0.x;
+        vec3_normalize(&vecBuf4);
+        vD0.x = vecBuf4.y * vecBuf3.z - vecBuf4.z * vecBuf3.y;
+        vD0.y = vecBuf4.z * vecBuf3.x - vecBuf4.x * vecBuf3.z;
+        vD0.z = vecBuf4.x * vecBuf3.y - vecBuf4.y * vecBuf3.x;
 
-        sub->orient.rvec.y = v110.x;
-        sub->orient.lvec.y = v110.y;
-        sub->orient.uvec.y = v110.z;
+        sub->orient.rvec.y = vecBuf3.x;
+        sub->orient.lvec.y = vecBuf3.y;
+        sub->orient.uvec.y = vecBuf3.z;
         sub->orient.rvec.z = vD0.x;
         sub->orient.lvec.z = vD0.y;
         sub->orient.uvec.z = vD0.z;
-        sub->orient.rvec.x = v150.x;
-        sub->orient.lvec.x = v150.y;
-        sub->orient.uvec.x = v150.z;
+        sub->orient.rvec.x = vecBuf4.x;
+        sub->orient.lvec.x = vecBuf4.y;
+        sub->orient.uvec.x = vecBuf4.z;
         *(u32 *)&pLocalAiBlock->modeU.mode &= ~SITHAI_MODE_TURNING;
     } else {
         f32 z;
-        v90.x = 0.0f;
-        z = v90.x;
-        v90.y = -step;
+        vecBuf2.x = 0.0f;
+        z = vecBuf2.x;
+        vecBuf2.y = -step;
         if (ang < z) {
-            v90.y = step;
+            vecBuf2.y = step;
         }
-        v90.z = z;
-        rs3d_forward_then_zero_trio(mat, &v90);
+        vecBuf2.z = z;
+        rs3d_forward_then_zero_trio(mat, &vecBuf2);
         math_scalar_util_3(&sub->orient.rvec.x, mat, &sub->orient.rvec.x);
         matrix34_orthonormalize(&sub->orient.rvec.x);
     }

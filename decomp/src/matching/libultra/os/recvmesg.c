@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: osRecvMesg @ 0x400408e0 (312 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/os/recvmesg.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osEnqueueAndYield os_thread_suspend_park
@@ -565,7 +566,7 @@ s32 osRecvMesg(OSMesgQueue* mq, OSMesg* msg, s32 flags) {
             __osRestoreInt(saveMask);
             return -1;
         } else {
-            ((OSThread *)__osRunningThread)->state = (1 << 3);
+            ((OSThread *)__osRunningThread)->state = OS_STATE_WAITING;
             __osEnqueueAndYield(&mq->mtqueue);
         }
     }
