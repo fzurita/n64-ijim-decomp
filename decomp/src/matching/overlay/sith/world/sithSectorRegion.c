@@ -180,7 +180,7 @@ u32 sithWorld_FindKeyEntry(s32 tableKeyWord) {
     s32 key;
     u32 mid;
     SithSectorRec *entry;
-    u16 unk2;
+    u16 halfVal;
     s32 cmp;
 
     lo = 0;
@@ -189,10 +189,10 @@ u32 sithWorld_FindKeyEntry(s32 tableKeyWord) {
     key = (tableKeyWord - ((s32)((WorldCtx *)world_ptr)->head_base)) >> 3;
     while (mid = sithWorld_BinarySearchMid(lo, hi, prev),
            entry = &F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[mid],
-           unk2 = entry->surfBaseIdx,
+           halfVal = entry->surfBaseIdx,
            prev = mid,
-           cmp = ((u32)key < unk2),
-           cmp || (u32)key >= (u32)(unk2 + entry->numSurfs)) {
+           cmp = ((u32)key < halfVal),
+           cmp || (u32)key >= (u32)(halfVal + entry->numSurfs)) {
         if (cmp) {
             hi = mid;
         } else {
@@ -242,18 +242,18 @@ void sithThing_SetThingFlags(s8 *thingBytesPtr, s32 flagBitsToSet) {
 
 s32 *sithSurface_FindByPackedTriList(s32 triListPtrWord)
 {
-  s32 *t2;
-  s32 t3;
-  s32 t0;
+  s32 *ptr2;
+  s32 val2;
+  s32 val3;
   s32 idx;
-  u16 *s1;
+  u16 *halfPtr;
   u16 val;
   u32 j;
   u16 count;
   u16 *ptr;
-  s1 = link_word_tile_cell_lookup(triListPtrWord);
+  halfPtr = link_word_tile_cell_lookup(triListPtrWord);
   count = 0;
-  while (!(s1[count++] & 0x8000))
+  while (!(halfPtr[count++] & 0x8000))
   {
   }
 
@@ -262,24 +262,24 @@ s32 *sithSurface_FindByPackedTriList(s32 triListPtrWord)
     WorldCellEntry *entry = &F5_PTR(WorldCellEntry, ((WorldCtx *)world_ptr)->cells)[idx];
     if (entry->id_u16 != 0xFFFF)
     {
-      t2 = F5_PTR(s32, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portal_lists) + entry->id_u16;
+      ptr2 = F5_PTR(s32, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portal_lists) + entry->id_u16;
     do
     {
-      t3 = *t2;
-      if (!(t3 & SITH_PORTAL_BLOCKED))
+      val2 = *ptr2;
+      if (!(val2 & SITH_PORTAL_BLOCKED))
       {
-        t0 = 0;
-        ptr = (F5_PTR(u16, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portals) + (t3 & 0xFFFF)) + 3;
+        val3 = 0;
+        ptr = (F5_PTR(u16, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portals) + (val2 & 0xFFFF)) + 3;
         do
         {
           for (j = 0; j < count; j++)
           {
-            if ((s1[t0] & (~0x8000)) == (ptr[j] & (~0x8000)))
+            if ((halfPtr[val3] & (~0x8000)) == (ptr[j] & (~0x8000)))
             {
-              t0++;
-              if (t0 == count)
+              val3++;
+              if (val3 == count)
               {
-                return t2;
+                return ptr2;
               }
               break;
             }
@@ -288,9 +288,9 @@ s32 *sithSurface_FindByPackedTriList(s32 triListPtrWord)
         }
         while (j != count);
       }
-      t2++;
+      ptr2++;
     }
-    while (!(t3 & SITH_PORTAL_LIST_END));
+    while (!(val2 & SITH_PORTAL_LIST_END));
   }
   }
   idx = (triListPtrWord - ((s32)((WorldCtx *)world_ptr)->head_base)) >> 3;
@@ -301,18 +301,18 @@ s32 *sithSurface_FindByPackedTriList(s32 triListPtrWord)
 
 s32 sithSurface_GetSurfaceByPackedID(u32 packedSurfId)
 {
-  u32 *a0;
+  u32 *ptr;
   u32 entryQuadWord;
-  s32 t7;
+  s32 val;
   int surfIdxMask;
   s32 entryRowPtr;
-  u16 *t0;
-  u16 *a1;
+  u16 *halfPtr;
+  u16 *halfPtr2;
   u16 *surfEntryList;
   u32 j;
   u16 count;
   u32 rowIndex;
-  SithSectorRec *s4;
+  SithSectorRec *sector;
   u16 *triIdList;
   count = 0;
   triIdList = (F5_PTR(u16, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portals) + (packedSurfId & 0xFFFF)) + 3;
@@ -321,32 +321,32 @@ s32 sithSurface_GetSurfaceByPackedID(u32 packedSurfId)
   }
 
   surfEntryList = &F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[(packedSurfId >> 16) & 0xFFF].pairIdx;
-  a0 = F5_PTR(u32, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portal_lists) + (*surfEntryList);
+  ptr = F5_PTR(u32, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portal_lists) + (*surfEntryList);
   surfIdxMask = 0xFFF;
   do
   {
-    entryQuadWord = *a0;
+    entryQuadWord = *ptr;
     if ((entryQuadWord & 0xFFFF) == (packedSurfId & 0xFFFF))
     {
       break;
     }
-    a0++;
+    ptr++;
   }
   while (!(entryQuadWord & SITH_PORTAL_LIST_END));
-  s4 = &F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[F5_U32_HI16(a0) & surfIdxMask];
-  entryRowPtr = ((s32)((WorldCtx *)world_ptr)->head_base) + (s4->surfBaseIdx * 8);
-  for (rowIndex = 0; rowIndex < s4->numSurfs; rowIndex++, entryRowPtr += 8)
+  sector = &F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[F5_U32_HI16(ptr) & surfIdxMask];
+  entryRowPtr = ((s32)((WorldCtx *)world_ptr)->head_base) + (sector->surfBaseIdx * 8);
+  for (rowIndex = 0; rowIndex < sector->numSurfs; rowIndex++, entryRowPtr += 8)
   {
-    t0 = link_word_tile_cell_lookup(entryRowPtr);
-    t7 = 0;
+    halfPtr = link_word_tile_cell_lookup(entryRowPtr);
+    val = 0;
     do
     {
       for (j = 0; j < count; j++)
       {
-        if ((triIdList[t7] & (~0x8000)) == (t0[j] & (~0x8000)))
+        if ((triIdList[val] & (~0x8000)) == (halfPtr[j] & (~0x8000)))
         {
-          t7++;
-          if (t7 == count)
+          val++;
+          if (val == count)
           {
             return entryRowPtr;
           }

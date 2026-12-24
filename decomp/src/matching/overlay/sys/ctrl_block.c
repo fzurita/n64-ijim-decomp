@@ -10,7 +10,7 @@ extern s32 ctrl_block_store_init();
 /* --- member 0 (head): free_table_range_check --- */
 
 
-void free_table_range_check(FreeSpanTable *tbl, u32 a1, u32 a2) {
+void free_table_range_check(FreeSpanTable *tbl, u32 spanOff, u32 spanCount) {
     s32 idx_lo;
     s32 idx_hi;
     u32 lo_off;
@@ -18,7 +18,7 @@ void free_table_range_check(FreeSpanTable *tbl, u32 a1, u32 a2) {
     u32 lo_cnt;
     s32 i;
 
-    if (a2 == 0) {
+    if (spanCount == 0) {
         return;
     }
     idx_hi = -1;
@@ -30,7 +30,7 @@ void free_table_range_check(FreeSpanTable *tbl, u32 a1, u32 a2) {
         u32 entry = ((u32 *)(F5_PTR_LOAD(&(tbl->u32_array), void)))[i];
         u32 cnt = (entry >> tbl->count_shift) + 1;
         u32 off = entry & tbl->mask;
-        if (off + cnt == a1) {
+        if (off + cnt == spanOff) {
             idx_lo = i;
             lo_cnt = cnt;
             lo_off = off;
@@ -38,7 +38,7 @@ void free_table_range_check(FreeSpanTable *tbl, u32 a1, u32 a2) {
                 break;
             }
         }
-        if (off == a1 + a2) {
+        if (off == spanOff + spanCount) {
             idx_hi = i;
             hi_cnt = cnt;
             if (idx_lo != -1) {
@@ -47,16 +47,16 @@ void free_table_range_check(FreeSpanTable *tbl, u32 a1, u32 a2) {
         }
     }
     if (idx_lo == -1 && idx_hi == -1) {
-        ((u32 *)(F5_PTR_LOAD(&(tbl->u32_array), void)))[tbl->count_s16++] = a1 | ((a2 - 1) << tbl->count_shift);
+        ((u32 *)(F5_PTR_LOAD(&(tbl->u32_array), void)))[tbl->count_s16++] = spanOff | ((spanCount - 1) << tbl->count_shift);
     } else if (idx_lo == -1 && idx_hi != -1) {
-        ((u32 *)(F5_PTR_LOAD(&(tbl->u32_array), void)))[idx_hi] = a1 | (((hi_cnt + a2) - 1) << tbl->count_shift);
+        ((u32 *)(F5_PTR_LOAD(&(tbl->u32_array), void)))[idx_hi] = spanOff | (((hi_cnt + spanCount) - 1) << tbl->count_shift);
     } else if (idx_lo != -1 && idx_hi == -1) {
-        ((u32 *)(F5_PTR_LOAD(&(tbl->u32_array), void)))[idx_lo] = lo_off | (((lo_cnt + a2) - 1) << tbl->count_shift);
+        ((u32 *)(F5_PTR_LOAD(&(tbl->u32_array), void)))[idx_lo] = lo_off | (((lo_cnt + spanCount) - 1) << tbl->count_shift);
     } else {
-        ((u32 *)(F5_PTR_LOAD(&(tbl->u32_array), void)))[idx_lo] = lo_off | (((lo_cnt + hi_cnt + a2) - 1) << tbl->count_shift);
+        ((u32 *)(F5_PTR_LOAD(&(tbl->u32_array), void)))[idx_lo] = lo_off | (((lo_cnt + hi_cnt + spanCount) - 1) << tbl->count_shift);
         ((u32 *)(F5_PTR_LOAD(&(tbl->u32_array), void)))[idx_hi] = ((u32 *)(F5_PTR_LOAD(&(tbl->u32_array), void)))[--tbl->count_s16];
     }
-    tbl->count_s32 += a2;
+    tbl->count_s32 += spanCount;
 }
 /* --- member 1: ctrl_block_alloc_init --- */
 

@@ -253,26 +253,26 @@ void sithRender_RenderThing(s8 *actorPtr) {
     switch (renderTypeByte & 7) {
     case RD_THING_MODEL3:
         {
-            s32 a0 = ((SithThing *)(renderSubPtr - 0x88))->render_group;
-            if (a0 != 0) {
-                s8 *v1;
+            s32 val = ((SithThing *)(renderSubPtr - 0x88))->render_group;
+            if (val != 0) {
+                s8 *ptr;
                 if (*F5_PTR_LOAD(&((SithThing *)actorPtr)->aux88U.aux88p, u16) & 0x2000) {
                     WorldGlowCtx *glow = F5_PTR_LOAD(&((WorldCtx *)world_ptr)->glow_sub, WorldGlowCtx);
                     if (glow->out_count < glow->out_cap) {
                         u16 idx = glow->out_count;
                         s32 arr = glow->out_recs;
                         ((SithThing *)(renderSubPtr - 0x88))->aux90U.aux90 = renderTypeByte | 0x20;
-                        group_entry_nodes_val_set_all(a0, arr + idx * 0x194);
+                        group_entry_nodes_val_set_all(val, arr + idx * 0x194);
                         idx = glow->out_count++;
                         F5_PTR_STORE((glow->entry_ptrs + idx * 4), s8, actorPtr);
                     } else {
-                        group_entry_nodes_val_set_all(a0, 0);
+                        group_entry_nodes_val_set_all(val, 0);
                     }
                 }
                 distance_fade_alpha_update(renderSubPtr, (s8 *)&((SithThing *)actorPtr)->pos);
                 visibleFlag = instance_tint_blend_update(actorPtr, renderSubPtr, ((SithThing *)actorPtr)->inSector.sectorIndex);
-                v1 = F5_PTR(s8, ((SithThing *)actorPtr)->pShadowNodes);
-                if (v1 != 0 && !(((SithThing *)v1)->type & 8)) {
+                ptr = F5_PTR(s8, ((SithThing *)actorPtr)->pShadowNodes);
+                if (ptr != 0 && !(((SithThing *)ptr)->type & 8)) {
                     thing_shadow_update(actorPtr, 0);
                 }
             }

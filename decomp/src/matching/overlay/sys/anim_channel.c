@@ -81,7 +81,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
   s32 k;
   Rs3dLoChanState *ch;
   Rs3dLoAnimClip *clip;
-  Vec3s *t0;
+  Vec3s *vecS16;
   s32 sh;
   Rs3dLoJointIdxPad ch_idx;
   F5Vec4fPadded q2;
@@ -103,11 +103,11 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
   Rs3dLoQuat qs2[4];
   F5Vec3sPadded kf_tmp;
   Rs3dLoMtxF mat_tmp;
-  s32 f20;
+  s32 val;
   has_400 = 0;
   out_node = F5_PTR(GfxMatrixListNode, pEntry->list_pair12_ptr);
   any_active = 1;
-  f20 = pEntry->owner_thing;
+  val = pEntry->owner_thing;
   if (out_node != NULL)
   {
     if (!(pEntry->flags_u8 & 0x40))
@@ -153,7 +153,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
           any_active += f != 0;
         }
         while (i < 4);
-        if ((f20 != (*F5_PTR_GET(cur_actor_ptr, s32))) && (any_active == 0))
+        if ((val != (*F5_PTR_GET(cur_actor_ptr, s32))) && (any_active == 0))
         {
           state = (void *) 0;
         }
@@ -177,13 +177,13 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
             {
               s32 *offs = F5_PTR(s32, clip->track_offs);
               s32 kidx;
-              t0 = F5_PTR(struct sVec3s, clip->kf_base) + (offs[t] - offs[0]);
-              bone_idx = (t0[1].x & 7) | ((t0[1].y & 7) * 8);
+              vecS16 = F5_PTR(struct sVec3s, clip->kf_base) + (offs[t] - offs[0]);
+              bone_idx = (vecS16[1].x & 7) | ((vecS16[1].y & 7) * 8);
               kidx = (s32) ch->key_idx[bone_idx];
-              sh = (t0[1].z & 3) == 3;
-              while (kidx < ((((t0[0].x & 7) | ((t0[0].y & 7) * 8)) | ((t0[0].z & 3) << 6)) - 1))
+              sh = (vecS16[1].z & 3) == 3;
+              while (kidx < ((((vecS16[0].x & 7) | ((vecS16[0].y & 7) * 8)) | ((vecS16[0].z & 3) << 6)) - 1))
               {
-                if (((f32) ((((&t0[kidx << sh])[2].x & 7) | (((&t0[kidx << sh])[2].y & 7) * 8)) | (((&t0[kidx << sh])[2].z & 7) << 6))) <= ch->time)
+                if (((f32) ((((&vecS16[kidx << sh])[2].x & 7) | (((&vecS16[kidx << sh])[2].y & 7) * 8)) | (((&vecS16[kidx << sh])[2].z & 7) << 6))) <= ch->time)
                 {
                   kidx++;
                 }
@@ -291,109 +291,109 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dLoPuppetAdvanceEntry *pE
                   s8 cidx = ch_idx.v[i]++;
                   s32 *offs = F5_PTR(s32, clip->track_offs);
                   s32 kidx;
-                  s32 t7;
-                  s32 t8;
-                  Vec3s *s2;
+                  s32 idx;
+                  s32 idx2;
+                  Vec3s *vecS162;
                   f32 frac;
-                  t0 = F5_PTR(struct sVec3s, clip->kf_base) + (offs[cidx] - offs[0]);
-                  sh = (t0[1].z & 3) == 3;
+                  vecS16 = F5_PTR(struct sVec3s, clip->kf_base) + (offs[cidx] - offs[0]);
+                  sh = (vecS16[1].z & 3) == 3;
                   kidx = (s32) ch->key_idx[bone_idx];
-                  t7 = ((kidx - 1) << sh) + 2;
-                  t8 = (kidx << sh) + 2;
-                  s2 = t0;
-                  if (kidx == ((((t0[0].x & 7) | ((t0[0].y & 7) * 8)) | ((t0[0].z & 3) << 6)) - 1))
+                  idx = ((kidx - 1) << sh) + 2;
+                  idx2 = (kidx << sh) + 2;
+                  vecS162 = vecS16;
+                  if (kidx == ((((vecS16[0].x & 7) | ((vecS16[0].y & 7) * 8)) | ((vecS16[0].z & 3) << 6)) - 1))
                   {
-                    if ((t0[1].z & 1) && (kidx != 0))
+                    if ((vecS16[1].z & 1) && (kidx != 0))
                     {
-                      s2 = &t0[1];
-                      p.x = (f32) (((s16) t0[t7].x) >> 3);
-                      p.y = (f32) (((s16) t0[t7].y) >> 3);
-                      p.z = (f32) (((s16) t0[t7].z) >> 3);
+                      vecS162 = &vecS16[1];
+                      p.x = (f32) (((s16) vecS16[idx].x) >> 3);
+                      p.y = (f32) (((s16) vecS16[idx].y) >> 3);
+                      p.z = (f32) (((s16) vecS16[idx].z) >> 3);
                     }
                     else
                     {
-                      p.x = (f32) (((s16) t0[0].x) >> 3);
-                      p.y = (f32) (((s16) t0[0].y) >> 3);
-                      p.z = (f32) (((s16) t0[0].z) >> 3);
+                      p.x = (f32) (((s16) vecS16[0].x) >> 3);
+                      p.y = (f32) (((s16) vecS16[0].y) >> 3);
+                      p.z = (f32) (((s16) vecS16[0].z) >> 3);
                     }
-                    if ((t0[1].z & 2) && (kidx != 0))
+                    if ((vecS16[1].z & 2) && (kidx != 0))
                     {
-                      r.x = (f32) ((((s16) s2[t7].x) >> 3) * 8);
-                      r.y = (f32) ((((s16) s2[t7].y) >> 3) * 8);
-                      r.z = (f32) ((((s16) s2[t7].z) >> 3) * 8);
+                      r.x = (f32) ((((s16) vecS162[idx].x) >> 3) * 8);
+                      r.y = (f32) ((((s16) vecS162[idx].y) >> 3) * 8);
+                      r.z = (f32) ((((s16) vecS162[idx].z) >> 3) * 8);
                     }
                     else
                     {
-                      r.x = (f32) ((((s16) t0[1].x) >> 3) * 8);
-                      r.y = (f32) ((((s16) t0[1].y) >> 3) * 8);
-                      r.z = (f32) ((((s16) t0[1].z) >> 3) * 8);
+                      r.x = (f32) ((((s16) vecS16[1].x) >> 3) * 8);
+                      r.y = (f32) ((((s16) vecS16[1].y) >> 3) * 8);
+                      r.z = (f32) ((((s16) vecS16[1].z) >> 3) * 8);
                     }
                   }
                   else
                     if (kidx == 0)
                   {
-                    u16 k2x = t0[2].x;
-                    u16 k2y = t0[2].y;
-                    u16 k2z = t0[2].z;
+                    u16 k2x = vecS16[2].x;
+                    u16 k2y = vecS16[2].y;
+                    u16 k2z = vecS16[2].z;
                     frac = ch->time / ((f32) (((k2x & 7) | ((k2y & 7) * 8)) | ((k2z & 7) << 6)));
-                    if (t0[1].z & 1)
+                    if (vecS16[1].z & 1)
                     {
-                      s2 = &t0[1];
-                      p.x = ((f32) (((s16) t0[0].x) >> 3)) + (((f32) ((((s16) k2x) - ((s16) t0[0].x)) >> 3)) * frac);
-                      p.y = ((f32) (((s16) t0[0].y) >> 3)) + (((f32) ((((s16) k2y) - ((s16) t0[0].y)) >> 3)) * frac);
-                      p.z = ((f32) (((s16) t0[0].z) >> 3)) + (((f32) ((((s16) k2z) - ((s16) t0[0].z)) >> 3)) * frac);
+                      vecS162 = &vecS16[1];
+                      p.x = ((f32) (((s16) vecS16[0].x) >> 3)) + (((f32) ((((s16) k2x) - ((s16) vecS16[0].x)) >> 3)) * frac);
+                      p.y = ((f32) (((s16) vecS16[0].y) >> 3)) + (((f32) ((((s16) k2y) - ((s16) vecS16[0].y)) >> 3)) * frac);
+                      p.z = ((f32) (((s16) vecS16[0].z) >> 3)) + (((f32) ((((s16) k2z) - ((s16) vecS16[0].z)) >> 3)) * frac);
                     }
                     else
                     {
-                      p.x = (f32) (((s16) t0[0].x) >> 3);
-                      p.y = (f32) (((s16) t0[0].y) >> 3);
-                      p.z = (f32) (((s16) t0[0].z) >> 3);
+                      p.x = (f32) (((s16) vecS16[0].x) >> 3);
+                      p.y = (f32) (((s16) vecS16[0].y) >> 3);
+                      p.z = (f32) (((s16) vecS16[0].z) >> 3);
                     }
-                    if (t0[1].z & 2)
+                    if (vecS16[1].z & 2)
                     {
-                      kf_tmp.x = t0[1].x;
-                      kf_tmp.y = t0[1].y;
-                      kf_tmp.z = t0[1].z;
-                      r.x = ((f32) ((((s16) ((u16)kf_tmp.x)) >> 3) * 8)) + (((f32) (((((s16) s2[2].x) - ((s16) ((u16)kf_tmp.x))) >> 3) * 8)) * frac);
-                      r.y = ((f32) ((((s16) ((u16)kf_tmp.y)) >> 3) * 8)) + (((f32) (((((s16) s2[2].y) - ((s16) ((u16)kf_tmp.y))) >> 3) * 8)) * frac);
-                      r.z = ((f32) ((((s16) ((u16)kf_tmp.z)) >> 3) * 8)) + (((f32) (((((s16) s2[2].z) - ((s16) ((u16)kf_tmp.z))) >> 3) * 8)) * frac);
+                      kf_tmp.x = vecS16[1].x;
+                      kf_tmp.y = vecS16[1].y;
+                      kf_tmp.z = vecS16[1].z;
+                      r.x = ((f32) ((((s16) ((u16)kf_tmp.x)) >> 3) * 8)) + (((f32) (((((s16) vecS162[2].x) - ((s16) ((u16)kf_tmp.x))) >> 3) * 8)) * frac);
+                      r.y = ((f32) ((((s16) ((u16)kf_tmp.y)) >> 3) * 8)) + (((f32) (((((s16) vecS162[2].y) - ((s16) ((u16)kf_tmp.y))) >> 3) * 8)) * frac);
+                      r.z = ((f32) ((((s16) ((u16)kf_tmp.z)) >> 3) * 8)) + (((f32) (((((s16) vecS162[2].z) - ((s16) ((u16)kf_tmp.z))) >> 3) * 8)) * frac);
                     }
                     else
                     {
-                      r.x = (f32) ((((s16) t0[1].x) >> 3) * 8);
-                      r.y = (f32) ((((s16) t0[1].y) >> 3) * 8);
-                      r.z = (f32) ((((s16) t0[1].z) >> 3) * 8);
+                      r.x = (f32) ((((s16) vecS16[1].x) >> 3) * 8);
+                      r.y = (f32) ((((s16) vecS16[1].y) >> 3) * 8);
+                      r.z = (f32) ((((s16) vecS16[1].z) >> 3) * 8);
                     }
                   }
                   else
                   {
-                    s32 t_start = ((t0[t7].x & 7) | ((t0[t7].y & 7) * 8)) | ((t0[t7].z & 7) << 6);
-                    frac = (ch->time - ((f32) t_start)) / ((f32) ((((t0[t8].x & 7) | ((t0[t8].y & 7) * 8)) | ((t0[t8].z & 7) << 6)) - t_start));
-                    if (t0[1].z & 1)
+                    s32 t_start = ((vecS16[idx].x & 7) | ((vecS16[idx].y & 7) * 8)) | ((vecS16[idx].z & 7) << 6);
+                    frac = (ch->time - ((f32) t_start)) / ((f32) ((((vecS16[idx2].x & 7) | ((vecS16[idx2].y & 7) * 8)) | ((vecS16[idx2].z & 7) << 6)) - t_start));
+                    if (vecS16[1].z & 1)
                     {
-                      s2 = &t0[1];
-                      p.x = ((f32) (((s16) t0[t7].x) >> 3)) + (((f32) ((((s16) t0[t8].x) - ((s16) t0[t7].x)) >> 3)) * frac);
-                      p.y = ((f32) (((s16) t0[t7].y) >> 3)) + (((f32) ((((s16) t0[t8].y) - ((s16) t0[t7].y)) >> 3)) * frac);
-                      p.z = ((f32) (((s16) t0[t7].z) >> 3)) + (((f32) ((((s16) t0[t8].z) - ((s16) t0[t7].z)) >> 3)) * frac);
+                      vecS162 = &vecS16[1];
+                      p.x = ((f32) (((s16) vecS16[idx].x) >> 3)) + (((f32) ((((s16) vecS16[idx2].x) - ((s16) vecS16[idx].x)) >> 3)) * frac);
+                      p.y = ((f32) (((s16) vecS16[idx].y) >> 3)) + (((f32) ((((s16) vecS16[idx2].y) - ((s16) vecS16[idx].y)) >> 3)) * frac);
+                      p.z = ((f32) (((s16) vecS16[idx].z) >> 3)) + (((f32) ((((s16) vecS16[idx2].z) - ((s16) vecS16[idx].z)) >> 3)) * frac);
                     }
                     else
                     {
-                      p.x = (f32) (((s16) t0[0].x) >> 3);
-                      p.y = (f32) (((s16) t0[0].y) >> 3);
-                      p.z = (f32) (((s16) t0[0].z) >> 3);
+                      p.x = (f32) (((s16) vecS16[0].x) >> 3);
+                      p.y = (f32) (((s16) vecS16[0].y) >> 3);
+                      p.z = (f32) (((s16) vecS16[0].z) >> 3);
                     }
-                    if (t0[1].z & 2)
+                    if (vecS16[1].z & 2)
                     {
-                      u16 rk1x = s2[t7].x;
-                      r.x = ((f32) ((((s16) rk1x) >> 3) * 8)) + (((f32) ((((s16) s2[t8].x - ((s16) rk1x)) >> 3) * 8)) * frac);
-                      r.y = ((f32) ((((s16) s2[t7].y) >> 3) * 8)) + (((f32) ((((s16) s2[t8].y - ((s16) s2[t7].y)) >> 3) * 8)) * frac);
-                      r.z = ((f32) ((((s16) s2[t7].z) >> 3) * 8)) + (((f32) ((((s16) s2[t8].z - ((s16) s2[t7].z)) >> 3) * 8)) * frac);
+                      u16 rk1x = vecS162[idx].x;
+                      r.x = ((f32) ((((s16) rk1x) >> 3) * 8)) + (((f32) ((((s16) vecS162[idx2].x - ((s16) rk1x)) >> 3) * 8)) * frac);
+                      r.y = ((f32) ((((s16) vecS162[idx].y) >> 3) * 8)) + (((f32) ((((s16) vecS162[idx2].y - ((s16) vecS162[idx].y)) >> 3) * 8)) * frac);
+                      r.z = ((f32) ((((s16) vecS162[idx].z) >> 3) * 8)) + (((f32) ((((s16) vecS162[idx2].z - ((s16) vecS162[idx].z)) >> 3) * 8)) * frac);
                     }
                     else
                     {
-                      r.x = (f32) ((((s16) t0[1].x) >> 3) * 8);
-                      r.y = (f32) ((((s16) t0[1].y) >> 3) * 8);
-                      r.z = (f32) ((((s16) t0[1].z) >> 3) * 8);
+                      r.x = (f32) ((((s16) vecS16[1].x) >> 3) * 8);
+                      r.y = (f32) ((((s16) vecS16[1].y) >> 3) * 8);
+                      r.z = (f32) ((((s16) vecS16[1].z) >> 3) * 8);
                     }
                   }
                 }
@@ -775,8 +775,8 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s3
     s32 surfSideCodeWord;
     Rs3dLoAnimChannelBlockEntry *e = &F5_PTR(Rs3dLoAnimChannelBlockEntry, pCtx->entries)[entryIdxWord];
     s32 flags = e->flags;
-    s32 s6 = 0;
-    s32 s5 = 0;
+    s32 val = 0;
+    s32 val2 = 0;
     f32 t;
     f32 dur;
 
@@ -795,14 +795,14 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s3
                 e0[3] = 0;
                 sithPuppet_PlayForceMoveMode(act, 3, 0, 0.25f);
             }
-            s6 = 1;
+            val = 1;
             e->cur_time = (f32)F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
         } else if (flags & 0x1000) {
             SithThing *act = F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32);
-            u8 f7 = act->moveStatusU.moveStatus;
+            u8 byteVal = act->moveStatusU.moveStatus;
             s32 dir = -1;
-            if ((u32)(f7 - 0x16) < 2) {
-                dir = (f7 == 0x16) ? 1 : 2;
+            if ((u32)(byteVal - 0x16) < 2) {
+                dir = (byteVal == 0x16) ? 1 : 2;
             }
             if (dir > 0) {
                 if (dir == 1) {
@@ -838,9 +838,9 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s3
                     act->pos.z = actorRefPosVec.z;
                 }
                 if (sithPlayerControls_stickTiltMag == 0.0f) {
-                    u16 f4 = F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
+                    u16 halfVal = F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
                     e->flags |= 0x10;
-                    e->cur_time = (f32)f4;
+                    e->cur_time = (f32)halfVal;
                     sithPuppet_StopForceMove(act, 1);
                     act->moveStatusU.moveStatus = SITHPLAYERMOVE_CLIMBIDLE;
                     act->movesizeU.movesize_s = 0xA3;
@@ -863,11 +863,11 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s3
         } else if (flags & 0x20) {
             if ((flags & 0x400) && sithPlayerControls_stickTiltMag != 0.0f && sithPlayerControls_UpdateClimbShimmy(entryIdxWord) != 0) {
                 sithPlayerControls_bClimbHandToggle ^= 1;
-                s5 = (s32)(e->cur_time / dur);
+                val2 = (s32)(e->cur_time / dur);
                 e->cur_time = float_fmod_wrap(e->cur_time, dur);
                 mem_zero_dcache(&e->zero_dcache_u8, *F5_PTR(u16, F5_PTR(SithWpNode, pCtx->wp_node)->node_hdr_view.flags_u32) & 0x3F);
             } else {
-                s6 = 1;
+                val = 1;
                 e->cur_time = (f32)F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
             }
         } else if (flags & 0x40) {
@@ -891,10 +891,10 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s3
                         F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->duration_frames = 0x96;
                     }
                 } else {
-                    u16 f4 = F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
+                    u16 halfVal = F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
                     g_sithPlayerControls_pPushPullPuppetTrack = (u32)e;
                     e->flags |= 0x10;
-                    e->cur_time = (f32)f4;
+                    e->cur_time = (f32)halfVal;
                     sithCamera_bCutsceneDisabled = 0;
                 }
                 g_sithPlayerControls_bPullingObject = 0;
@@ -907,7 +907,7 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s3
             fade_entry(pCtx, entryIdxWord, 0.25f);
             e->flags |= 0x10;
         } else {
-            s5 = (s32)(t / dur);
+            val2 = (s32)(t / dur);
             e->cur_time = float_fmod_wrap(t, dur);
             mem_zero_dcache(&e->zero_dcache_u8, *F5_PTR(u16, F5_PTR(SithWpNode, pCtx->wp_node)->node_hdr_view.flags_u32) & 0x3F);
         }
@@ -919,14 +919,14 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s3
         u8 cnt = s5c->marker_count;
         if (cnt != 0) {
             u32 i = 0;
-            if (s5 == 0) {
+            if (val2 == 0) {
                 while (((e->marker_sub_ptr != 0) & (i < cnt)) && !(e->cur_time < (f32)F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->count_u8[i])) {
                     if (e->prev_time < (f32)F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->count_u8[i] || e->prev_time == 0.0f) {
                         ((void (*)(Rs3dLoPuppetTarget *, s32, u8))(u32)e->null)(F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->f60_u8[i]);
                     }
                     i++;
                 }
-            } else if (s5 >= 2) {
+            } else if (val2 >= 2) {
                 while ((e->marker_sub_ptr != 0) & (i < cnt)) {
                     ((void (*)(Rs3dLoPuppetTarget *, s32, u8))(u32)e->null)(F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, F5_PTR(Rs3dLoAnimMarkerSub, e->marker_sub_ptr)->f60_u8[i]);
                     i++;
@@ -942,7 +942,7 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dLoAnimChannelCtx *pCtx, s3
         }
     }
 
-    if (s6 != 0) {
+    if (val != 0) {
         anim_channel_entry_done(pCtx, entryIdxWord);
         return;
     }
@@ -1144,7 +1144,7 @@ void anim_channel_entry_done(F5_PTR_CELL(void) *channelArrayPtr, s32 channelInde
     entryFlagsWord = (s32)((RdPuppetTrack *)channelEntryPtr)->flags;
     owner20 = (F5_PTR_LOAD(((s8 *)(F5_PTR_LOAD(channelArrayPtr, void)) + 0x20), void));
     if ((entryFlagsWord != 0) && !(entryFlagsWord & 0x8000)) {
-        ownerSubRecPtr = (F5_PTR_LOAD(((s8 *)owner20 + 0xE0), void));
+        ownerSubRecPtr = F5_PTR_LOAD(&((SithThing *)owner20)->pSubE0, void);
         if (ownerSubRecPtr != NULL) {
             if (((SithPuppetSubSlot *)ownerSubRecPtr)->cur_track_slot == channelIndexArg) {
                 ((SithPuppetSubSlot *)ownerSubRecPtr)->event_slot_id_word = 0;
@@ -1165,12 +1165,12 @@ void anim_channel_entry_done(F5_PTR_CELL(void) *channelArrayPtr, s32 channelInde
 
 
 void puppet_slot_key_reset(Rs3dLoAnimChannelDoneObj *puppetObjPtrWord, s32 slotIndexValue) {
-    Rs3dLoAnimSlotKeyElem *s0 = &puppetObjPtrWord->elems[slotIndexValue];
+    Rs3dLoAnimSlotKeyElem *animSlotKeyElem = &puppetObjPtrWord->elems[slotIndexValue];
     f32 z = 0.0f;
-    mem_zero_dcache(s0->zero_dcache_u8, *F5_PTR_LOAD((u32)puppetObjPtrWord->hdr, u16) & 0x3F);
-    s0->flags = 3;
-    s0->cur_time = z;
-    s0->prev_time = z;
+    mem_zero_dcache(animSlotKeyElem->zero_dcache_u8, *F5_PTR_LOAD((u32)puppetObjPtrWord->hdr, u16) & 0x3F);
+    animSlotKeyElem->flags = 3;
+    animSlotKeyElem->cur_time = z;
+    animSlotKeyElem->prev_time = z;
 }
 /* --- member 12: paged_file_cache_construct --- */
 

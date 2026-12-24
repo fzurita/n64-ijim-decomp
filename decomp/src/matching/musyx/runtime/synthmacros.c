@@ -611,28 +611,28 @@ static __inline__ void _varSet_n64(SYNTH_VOICE *svoice, u32 ctrl, u8 index, s16 
   synthGlobalVariable[index - 16] = v;
 }
 u32 mcmdVarCalculation(SYNTH_VOICE *svoice, MSTEP *cstep, u8 op) {
-  s16 s1;
-  s16 s2;
+  s16 halfVal;
+  s16 halfVal2;
   s32 t = 0;
-  s1 = _varGet_n64(svoice, (u8)(cstep->para[0] >> 24), cstep->para[1]);
+  halfVal = _varGet_n64(svoice, (u8)(cstep->para[0] >> 24), cstep->para[1]);
   if (op == 4) {
-    s2 = cstep->para[1] >> 8;
+    halfVal2 = cstep->para[1] >> 8;
   } else {
-    s2 = _varGet_n64(svoice, (u8)(cstep->para[1] >> 8), cstep->para[1] >> 16);
+    halfVal2 = _varGet_n64(svoice, (u8)(cstep->para[1] >> 8), cstep->para[1] >> 16);
   }
   switch (op) {
   case MAC_VAR_OP_ADD_IMM:
   case MAC_VAR_OP_ADD:
-    t = (s1 + s2);
+    t = (halfVal + halfVal2);
     break;
   case MAC_VAR_OP_SUB:
-    t = (s1 - s2);
+    t = (halfVal - halfVal2);
     break;
   case MAC_VAR_OP_MUL:
-    t = (s1 * s2);
+    t = (halfVal * halfVal2);
     break;
   case MAC_VAR_OP_DIV:
-    t = s2 != 0 ? (s1 / s2) : 0;
+    t = halfVal2 != 0 ? (halfVal / halfVal2) : 0;
     break;
   }
   _varSet_n64(svoice, (u8)(cstep->para[0] >> 8), (u8)(cstep->para[0] >> 0x10),

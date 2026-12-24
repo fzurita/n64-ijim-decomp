@@ -405,16 +405,16 @@ void hwBuildVoiceSubRec(u16 idx, u8 ch) {
     hv->channel = ch;
     hwStepVoiceAdsr(hv, 0xC0, &active);
     if (hv->active == 1) {
-        s32 v0 = (s32)(hv->new[0] * hv->curLevel);
-        s32 v1, v2, v3;
-        sub->vol[0] = v0 << 16;
-        v1 = (s32)(hv->new[1] * hv->curLevel);
-        sub->vol[1] = v1 << 16;
+        s32 val = (s32)(hv->new[0] * hv->curLevel);
+        s32 val2, v2, v3;
+        sub->vol[0] = val << 16;
+        val2 = (s32)(hv->new[1] * hv->curLevel);
+        sub->vol[1] = val2 << 16;
         v2 = (s32)(hv->new[2] * hv->curLevel);
         sub->vol[2] = v2 << 16;
         v3 = (s32)(hv->new[3] * hv->curLevel);
-        hv->old[0] = v0;
-        hv->old[1] = v1;
+        hv->old[0] = val;
+        hv->old[1] = val2;
         hv->old[2] = v2;
         sub->delta[3] = 0;
         sub->delta[2] = 0;
@@ -478,7 +478,7 @@ void *hwBuildStudioMixCmd(u8 studio) {
     u8 i;
     s16 a;
     u16 b;
-    s32 a2;
+    s32 val;
 
     if (msx_hw_cb_mask[studio] != 0) {
         cmd = F5_PTR_IDX_LOAD(msx_hw_studio_voice_bufs[salFrame][studio], *((u16 *)active_ctr_ptr_pp), MIX_CMD_N64);
@@ -487,10 +487,10 @@ void *hwBuildStudioMixCmd(u8 studio) {
                 cfg = (MIX_CFG_N64 *)msx_hw_cb_tab[studio][i];
                 a = (u16)(hwPitchLookup((s32)cfg->volL << 16) * F5_U16_MAX_F);
                 b = (u16)(hwPitchLookup((s32)cfg->volR << 16) * F5_U16_MAX_F);
-                a2 = a * 2;
-                cmd->volL = a2;
-                cmd->volL2 = a2;
-                cmd->volR = a2;
+                val = a * 2;
+                cmd->volL = val;
+                cmd->volL2 = val;
+                cmd->volR = val;
                 cmd->volB = (s16)((f32)b * 0.7079f) * 2;
                 if (cfg->useIIR == 1) {
                     cmd->coeff[0] = cfg->coeff[0];
@@ -516,7 +516,7 @@ void *hwBuildStudioMixCmd(u8 studio) {
 /* --- member 6: hwBuildMixerRecords --- */
 
 
-void hwBuildMixerRecords(u32 a0) {
+void hwBuildMixerRecords(u32 outBuf) {
     u32 studio_mask[16];
     u16 s;
     u32 masterStudio = 0;
@@ -570,7 +570,7 @@ void hwBuildMixerRecords(u32 a0) {
     } else {
         masterStudio = 0;
     }
-    hwSealStudioRec(a0, (void *)msx_hw_studio_vols, studio_mask[masterStudio], (u8)masterStudio, flags, hwBuildStudioMixCmd((u8)masterStudio), msx_hw_cb_mask[masterStudio], (void *)msx_hw_studio_aux_bufs[masterStudio], ((u8 *)msx_hw_cb_rem_mask)[masterStudio]);
+    hwSealStudioRec(outBuf, (void *)msx_hw_studio_vols, studio_mask[masterStudio], (u8)masterStudio, flags, hwBuildStudioMixCmd((u8)masterStudio), msx_hw_cb_mask[masterStudio], (void *)msx_hw_studio_aux_bufs[masterStudio], ((u8 *)msx_hw_cb_rem_mask)[masterStudio]);
     ((u8 *)msx_hw_cb_rem_mask)[masterStudio] = 0;
     salAuxFrame ^= 1;
 }

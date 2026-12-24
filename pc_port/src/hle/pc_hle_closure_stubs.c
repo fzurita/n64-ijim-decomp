@@ -310,19 +310,28 @@ void sector_queue_distance_relax(int32_t argSec, int32_t packed, int32_t flag)
  * Output mask stored to second[packed&0x7F]. Field offsets are guest
  * offsets (+8 normals, +0x14 portals, +0x18 portalLinks, +0x1C depth
  * cache) read through u8 casts. */
+typedef struct SectorPortalCtx {
+    uint8_t  pad_00[0x08];
+    uint32_t verts_va;   /* +0x08: s16* vertex/normal array */
+    uint8_t  pad_0C[0x08];
+    uint32_t portals_va; /* +0x14: u16* portal records */
+    uint32_t links_va;   /* +0x18: u32* portal link words */
+    uint32_t depth_va;   /* +0x1C: s16* cached depth array */
+} SectorPortalCtx;
+
+#define PORTAL_LINK_INVERT_SIGN  0x40000000u
+#define PORTAL_LINK_BLOCKED      0x10000000u
+#define PORTAL_DEPTH_SCALE       0.03125f
+
 void sector_portal_chain_build(void *ctxv, uint16_t portalIdx,
                                int32_t pvs_bits, int32_t packed)
 {
-    uint8_t *ctx = (uint8_t *)ctxv;
+    const SectorPortalCtx *ctx = (const SectorPortalCtx *)ctxv;
     const uint8_t *pvs = (const uint8_t *)(uintptr_t)(uint32_t)pvs_bits;
-    uint32_t *links =
-        (uint32_t *)(uintptr_t)(*(uint32_t *)(ctx + 0x18));
-    uint16_t *portals =
-        (uint16_t *)(uintptr_t)(*(uint32_t *)(ctx + 0x14));
-    int16_t *depth =
-        (int16_t *)(uintptr_t)(*(uint32_t *)(ctx + 0x1C));
-    int16_t *verts =
-        (int16_t *)(uintptr_t)(*(uint32_t *)(ctx + 0x08));
+    uint32_t *links   = (uint32_t *)(uintptr_t)ctx->links_va;
+    uint16_t *portals = (uint16_t *)(uintptr_t)ctx->portals_va;
+    int16_t  *depth   = (int16_t  *)(uintptr_t)ctx->depth_va;
+    int16_t  *verts   = (int16_t  *)(uintptr_t)ctx->verts_va;
     float *scale = (float *)(uintptr_t)motion_cull_ctx_pp;
     volatile float sx = scale[0], sy = scale[1], sz = scale[2];
     uint64_t maskOut = 0;
@@ -341,18 +350,18 @@ void sector_portal_chain_build(void *ctxv, uint16_t portalIdx,
                 volatile float fx = (float)verts[vi * 3 + 0] * sx;
                 volatile float fy = (float)verts[vi * 3 + 1] * sy;
                 volatile float fz = (float)verts[vi * 3 + 2] * sz;
-                volatile float f6 = fx;
-                f6 += fy;
-                f6 += fz;
-                f6 *= 0.03125f;
-                cached = (int32_t)f6;
+                volatile float dot = fx;
+                dot += fy;
+                dot += fz;
+                dot *= PORTAL_DEPTH_SCALE;
+                cached = (int32_t)dot;
                 depth[vi] = (int16_t)cached;
             }
             int32_t portalDepth = (int16_t)portal[2];
             flag = portalDepth < cached;
-            if (link & 0x40000000u)
+            if (link & PORTAL_LINK_INVERT_SIGN)
                 flag ^= 1;
-            if (flag != 0 && (link & 0x10000000u) == 0)
+            if (flag != 0 && (link & PORTAL_LINK_BLOCKED) == 0)
                 maskOut |= bit;
         }
         sector_queue_distance_relax((int32_t)nextSec, packed, flag);
@@ -363,127 +372,111 @@ void sector_portal_chain_build(void *ctxv, uint16_t portalIdx,
     sector_resolution_table_second[(uint32_t)packed & 0x7Fu] = maskOut;
 }
 
-/* ASM portal_in_frustum(vertsVa, frustum-bound f32[12], portal s16 array,
- * out f32[4] {xMin,xMax,yMin,yMax}): near-plane-clipped polygon vertex
- * projection maintaining screen bounds (f19=min x, f18=min y,
- * f17=max x, f16=max y, init +/-1.0f). Transcribed block-for-block
- * (.L_41022458 vertex fetch, .L_41022514 project/update,
- * .L_41022578 near handling, .L_41022588 edge interpolation,
- * .L_410225d4/_e4 prev-vertex bookkeeping, .L_41022614 verdict),
- * including the duplicated f18 test in the verdict. Vertex records
- * are s16 xyz scaled by 0.00390625f; transform rows are
- * (m0,m1,m2)+m9 / (m3,m4,m5)+m10 / (m6,m7,m8)+m11. Returns 1 and
- * writes out bounds iff x range and y range both overlap [-1,1). */
 int32_t sector_portal_in_frustum(int32_t vertsVa, void *frustumV,
                                  uint16_t *portal, float *out)
 {
     const float *m = (const float *)frustumV;
     int16_t *verts = (int16_t *)(uintptr_t)(uint32_t)vertsVa;
-    const float cone = 1.0f;              /* 0x41022378 */
-    volatile float f19 = cone;            /* min x */
-    volatile float f18 = cone;            /* min y */
-    volatile float f17 = -cone;           /* max x */
-    volatile float f16 = -cone;           /* max y */
-    const float vscale = 0.00390625f;     /* 0x41022370 */
+    const float cone = 1.0f;                      /* 0x41022378 */
+    volatile float minX = cone;                   /* min x */
+    volatile float minY = cone;                   /* min y */
+    volatile float maxX = -cone;                  /* max x */
+    volatile float maxY = -cone;                  /* max y */
+    const float vscale = 0.00390625f;             /* 0x41022370 */
     const float nearEps = 9.999999747378752e-06f; /* 0x41022374 */
     const float aspect = g_cam_proj_aspect_scale;
     const float focal = g_cam_proj_cot_half_fov;
     const int16_t *pp0 = (const int16_t *)portal + 3;
     const int16_t *pp = pp0;
-    /* frustum rows held in named locals mirroring $f31..$f20 */
+    /* frustum rows */
     volatile float m0 = m[0], m1 = m[1], m2 = m[2];
     volatile float m3 = m[3], m4 = m[4], m5 = m[5];
     volatile float m6 = m[6], m7 = m[7], m8 = m[8];
     volatile float m9 = m[9], m10 = m[10], m11 = m[11];
 
-    int32_t idx12 = 0;                    /* $12 current vertex word */
-    int32_t s11 = 0;                      /* $11 state */
-    int32_t counter8 = 0;                 /* $8 */
-    int32_t counter9 = 0;                 /* $9 (prev $8) */
-    int32_t counter10 = 0;                /* $10 */
-    int32_t flag19 = 0;                   /* $19 */
-    uint32_t bitsX = 0, bitsY = 0, bitsZ = 0;         /* $16,$17,$18 */
-    uint32_t prevX = 0, prevY = 0, prevZ = 0;         /* $14,$15,$24 */
-    uint32_t savedX = 0, savedY = 0, savedZ = 0;      /* $25,$2,$3 */
-    volatile float curX = 0, curY = 0, curZ = 0;      /* $f10,$f9,$f8 */
-    volatile float f8z = 0;               /* $f8 divisor (curZ or near) */
+    int32_t vertWord = 0;
+    int32_t clipState = 0;
+    int32_t curInside = 0;
+    int32_t prevInside = 0;
+    int32_t firstInside = 0;
+    int32_t interpPass = 0;
+    uint32_t bitsX = 0, bitsY = 0, bitsZ = 0;
+    uint32_t prevX = 0, prevY = 0, prevZ = 0;
+    uint32_t savedX = 0, savedY = 0, savedZ = 0;
+    volatile float curX = 0, curY = 0, curZ = 0;
+    volatile float projZ = 0;
 
 vertex_fetch: /* .L_41022458 */
-    idx12 = *pp++;
+    vertWord = *pp++;
     {
-        int16_t *v = &verts[(idx12 & 0x7FFF) * 3];
+        int16_t *v = &verts[(vertWord & 0x7FFF) * 3];
         volatile float vx = (float)v[0] * vscale;
         volatile float vy = (float)v[1] * vscale;
         volatile float vz = (float)v[2] * vscale;
-        volatile float a0 = m0 * vx;
-        volatile float a1 = m1 * vy;
-        a0 += a1;
-        a1 = m2 * vz;
-        a0 += a1;
-        curX = a0;
+        volatile float acc = m0 * vx;
+        volatile float term = m1 * vy;
+        acc += term;
+        term = m2 * vz;
+        acc += term;
+        curX = acc;
         curX += m9;
-        a0 = m3 * vx;
-        a1 = m4 * vy;
-        a0 += a1;
-        a1 = m5 * vz;
-        a0 += a1;
-        curY = a0;
+        acc = m3 * vx;
+        term = m4 * vy;
+        acc += term;
+        term = m5 * vz;
+        acc += term;
+        curY = acc;
         curY += m10;
-        a0 = m6 * vx;
-        a1 = m7 * vy;
-        a0 += a1;
-        a1 = m8 * vz;
-        a0 += a1;
-        curZ = a0;
+        acc = m6 * vx;
+        term = m7 * vy;
+        acc += term;
+        term = m8 * vz;
+        acc += term;
+        curZ = acc;
         curZ += m11;
     }
     bitsX = pc225_bits_from_f32(curX);
     bitsY = pc225_bits_from_f32(curY);
     bitsZ = pc225_bits_from_f32(curZ);
-    counter8 = 0;
-    flag19 = 0; /* bc1t delay slot executes on both paths */
-    f8z = curZ;
+    curInside = 0;
+    interpPass = 0;
+    projZ = curZ;
     if (curZ <= nearEps)
         goto near_handling;
-    /* fallthrough: counter $8 = 1 */
-    counter8 = 1;
+    curInside = 1;
 
 project_update: /* .L_41022514 */
     {
-        volatile float t = focal / f8z;
-        volatile float px = curX * t;
+        volatile float invZ = focal / projZ;
+        volatile float px = curX * invZ;
         px *= aspect;
-        volatile float py = curY * t;
-        if (px < f19)
-            f19 = px;
-        if (py < f18)
-            f18 = py;
-        /* bc1fl (branch-likely): the mov.s delay slot executes only
-         * when the branch is TAKEN (px > f17), so f17/f16 are MAX
-         * trackers. (Phase-4e harness caught the inverted reading.) */
-        if (px > f17)
-            f17 = px;
-        if (py > f16)
-            f16 = py;
+        volatile float py = curY * invZ;
+        if (px < minX)
+            minX = px;
+        if (py < minY)
+            minY = py;
+        if (px > maxX)
+            maxX = px;
+        if (py > maxY)
+            maxY = py;
     }
-    if (s11 < 0)
+    if (clipState < 0)
         goto verdict;
-    if (flag19 != 0)
+    if (interpPass != 0)
         goto prev_bookkeeping;
 
 near_handling: /* .L_41022578 */
-    if (s11 == 0) {
-        s11 = 1; /* delay-slot increment */
-        counter10 = counter8;
+    if (clipState == 0) {
+        clipState = 1;
+        firstInside = curInside;
         savedX = bitsX;
         savedY = bitsY;
         savedZ = bitsZ;
         goto prev_bookkeeping;
     }
-    s11++;
-    if (counter8 == counter9)
+    clipState++;
+    if (curInside == prevInside)
         goto prev_bookkeeping;
-    /* fallthrough to interpolation with prev/current bit patterns */
 
 interpolate: /* .L_41022588 */
     {
@@ -493,67 +486,80 @@ interpolate: /* .L_41022588 */
         volatile float pZ = pc225_f32_from_bits(prevZ);
         volatile float pY = pc225_f32_from_bits(prevY);
         volatile float pX = pc225_f32_from_bits(prevX);
-        volatile float t1 = cZ - pZ;
-        volatile float t0 = pZ - nearEps;
-        t0 = -t0;
-        volatile float tt = t0 / t1; /* ASM: div.s $f1, $f0, $f1 */
+        volatile float dz = cZ - pZ;
+        volatile float num = pZ - nearEps;
+        num = -num;
+        volatile float frac = num / dz;
         volatile float nx = cX - pX;
         volatile float ny = cY - pY;
-        nx *= tt;
-        ny *= tt;
+        nx *= frac;
+        ny *= frac;
         nx += pX;
         ny += pY;
         curX = nx;
         curY = ny;
-        f8z = nearEps; /* mov.s $f8,$f7 */
+        projZ = nearEps;
     }
-    flag19 = -1; /* j delay slot */
+    interpPass = -1;
     goto project_update;
 
 prev_bookkeeping: /* .L_410225e4 */
-    counter9 = counter8;
+    prevInside = curInside;
     prevX = bitsX;
     prevY = bitsY;
     prevZ = bitsZ;
-    if (idx12 >= 0)
+    if (vertWord >= 0)
         goto vertex_fetch;
-    if (counter10 == counter8)
+    if (firstInside == curInside)
         goto verdict;
     bitsX = savedX;
     bitsY = savedY;
     bitsZ = savedZ;
-    s11 = -1; /* j delay slot */
+    clipState = -1;
     goto interpolate;
 
 verdict: /* .L_41022614 */
-    if (f16 <= -cone)
+    if (maxY <= -cone)
         return 0;
-    if (!(f18 < cone))
+    if (!(minY < cone))
         return 0;
-    if (f17 <= -cone)
+    if (maxX <= -cone)
         return 0;
-    if (!(f18 < cone))
+    if (!(minY < cone))
         return 0;
-    out[0] = f19;
-    out[1] = f17;
-    out[2] = f18;
-    out[3] = f16;
+    out[0] = minX;
+    out[1] = maxX;
+    out[2] = minY;
+    out[3] = maxY;
     return 1;
 }
 
+typedef struct CogCallStackSlot {
+    uint32_t w0;
+    uint32_t w1;
+} CogCallStackSlot;
+
+typedef struct CogEnqueueRec {
+    uint32_t         head0;         /* +0x00 */
+    uint32_t         exec_w0;       /* +0x04 */
+    uint32_t         exec_w1;       /* +0x08 */
+    uint32_t         pad_0C;        /* +0x0C */
+    uint8_t          call_depth;    /* +0x10 */
+    uint8_t          pad_11[0x2F];  /* +0x11..0x3F */
+    CogCallStackSlot call_stack[4]; /* +0x40..0x5F */
+} CogEnqueueRec;
+
 /* cog_message_pair_enqueue — transcribed faithfully from retail ASM
  * (rom_match/rom_build/asm/nonmatchings/overlay/cog_message_pair_enqueue.s). */
-void cog_message_pair_enqueue(void *rec)
+void cog_message_pair_enqueue(void *rec_ptr)
 {
-    uint8_t *b = (uint8_t *)rec;
-    uint8_t cnt = b[0x10];
+    CogEnqueueRec *rec = (CogEnqueueRec *)rec_ptr;
+    uint8_t cnt = rec->call_depth;
     if (cnt >= 4)
         return;
-    uint32_t w0 = *(const uint32_t *)(b + 0x04);
-    uint32_t w1 = *(const uint32_t *)(b + 0x08);
-    *(uint32_t *)(b + 0x40 + (size_t)cnt * 8u) = w0;
-    *(uint32_t *)(b + 0x44 + (size_t)cnt * 8u) = w1;
-    b[0x10] = (uint8_t)(cnt + 1u);
+    rec->call_stack[cnt].w0 = rec->exec_w0;
+    rec->call_stack[cnt].w1 = rec->exec_w1;
+    rec->call_depth = (uint8_t)(cnt + 1u);
 }
 
 /* --- [ws1Audio] GSM 06.10 decoder tails + fmt_vsnprintf ------------------
@@ -678,29 +684,36 @@ static uint16_t pc_gsm_clip(int32_t x)
         y = -y;
     return (uint16_t)y;
 }
-static uint16_t pc_gsm_variant(int which, int32_t a, int32_t b)
+typedef enum GsmSubframeBlend {
+    GSM_BLEND_SF0 = 0,
+    GSM_BLEND_SF1 = 1,
+    GSM_BLEND_SF2 = 2,
+    GSM_BLEND_SF3 = 3
+} GsmSubframeBlend;
+
+static uint16_t pc_gsm_variant(GsmSubframeBlend which, int32_t a, int32_t b)
 {
     switch (which) {
-    case 0: /* 491c: a=(a>>2)+(b>>1)+((b>>1)>>1) */
+    case GSM_BLEND_SF0: /* 491c: a=(a>>2)+(b>>1)+((b>>1)>>1) */
         a >>= 2;
         b >>= 1;
         a += b;
         b >>= 1;
         a += b;
         break;
-    case 1: /* 4934: a=(a>>1)+(b>>1) */
+    case GSM_BLEND_SF1: /* 4934: a=(a>>1)+(b>>1) */
         a >>= 1;
         b >>= 1;
         a += b;
         break;
-    case 2: /* 4944: a=(a>>1)+((a>>1)+(b>>2)) -- register order: */
-        a >>= 1;          /* $10>>=1 */
-        b >>= 2;          /* $12>>=2 */
-        b += a;           /* $12+=$10 */
-        a >>= 1;          /* $10>>=1 (original a>>2 now) */
-        a += b;           /* $10+=$12 */
+    case GSM_BLEND_SF2: /* 4944: a=(a>>1)+((a>>1)+(b>>2)) */
+        a >>= 1;
+        b >>= 2;
+        b += a;
+        a >>= 1;
+        a += b;
         break;
-    default: /* 4960: clip only */
+    default: /* GSM_BLEND_SF3: clip only */
         break;
     }
     return pc_gsm_clip(a);

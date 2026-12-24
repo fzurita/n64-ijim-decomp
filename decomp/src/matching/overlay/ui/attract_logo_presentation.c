@@ -361,81 +361,81 @@ static inline void factor5_preload_worker(void) {
 
 void attract_nintendo_logo_render(CaptionCtx *pTexList, TexItem *pTexItemSrc, F5_PTR_CELL(TexItem) *ppTexItemTable) {
     if (time_accum_f < 3.5f) {
-        f32 f14;
+        f32 valF;
         f32 c;
-        f32 f6;
-        f32 f4;
-        f32 f2;
-        f32 f10;
-        f32 f8;
-        LayerRec *s2;
-        LayerRec *s6;
+        f32 valF2;
+        f32 valF3;
+        f32 valF4;
+        f32 scale;
+        f32 scale2;
+        LayerRec *layer2;
+        LayerRec *layer3;
 
-        f14 = (time_accum_f - (-4.0f)) * 2.5f;
-        if (f14 < 0.0f) {
+        valF = (time_accum_f - (-4.0f)) * 2.5f;
+        if (valF < 0.0f) {
             c = 0.0f;
-        } else if (1.0f < f14) {
+        } else if (1.0f < valF) {
             c = 1.0f;
         } else {
-            c = f14;
+            c = valF;
         }
-        f14 = math_ease_in_out_quad(c);
+        valF = math_ease_in_out_quad(c);
 
-        s6 = F5_PTR(SithLogoOrientBasis, F5_PTR_IDX_LOAD(ppTexItemTable, (g_attract_present_iter_counter >> 1) % 5, TexItem)->layer);
-        s2 = F5_PTR(SithLogoOrientBasis, pTexItemSrc->layer);
+        layer3 = F5_PTR(SithLogoOrientBasis, F5_PTR_IDX_LOAD(ppTexItemTable, (g_attract_present_iter_counter >> 1) % 5, TexItem)->layer);
+        layer2 = F5_PTR(SithLogoOrientBasis, pTexItemSrc->layer);
 
-        s6->scale_x = 0.48999998f;
-        s2->scale_x = 0.48999998f;
-        s6->scale_y = 0.65f;
-        f10 = s2->scale_x * -128.0f;
-        s2->scale_y = 0.65f;
-        s6->pos_x = f10;
-        f8 = s2->scale_y * -128.0f - 20.0f;
+        layer3->scale_x = 0.48999998f;
+        layer2->scale_x = 0.48999998f;
+        layer3->scale_y = 0.65f;
+        scale = layer2->scale_x * -128.0f;
+        layer2->scale_y = 0.65f;
+        layer3->pos_x = scale;
+        scale2 = layer2->scale_y * -128.0f - 20.0f;
 
-        f6 = (time_accum_f - (-2.5f)) * 0.7f;
-        s2->pos_x = f10;
-        s6->pos_y = f8;
-        s2->pos_y = f8;
+        valF2 = (time_accum_f - (-2.5f)) * 0.7f;
+        layer2->pos_x = scale;
+        layer3->pos_y = scale2;
+        layer2->pos_y = scale2;
 
-        if (f6 < 0.0f) {
-            f6 = 0.0f;
-        } else if (1.0f < f6) {
-            f6 = 1.0f;
+        if (valF2 < 0.0f) {
+            valF2 = 0.0f;
+        } else if (1.0f < valF2) {
+            valF2 = 1.0f;
         }
-        f6 = 1.0f - f6;
+        valF2 = 1.0f - valF2;
 
-        f4 = (time_accum_f - 3.0f) * 7.5f;
-        if (f4 < 0.0f) {
-            f2 = 0.0f;
-        } else if (1.0f < f4) {
-            f2 = 1.0f;
+        valF3 = (time_accum_f - 3.0f) * 7.5f;
+        if (valF3 < 0.0f) {
+            valF4 = 0.0f;
+        } else if (1.0f < valF3) {
+            valF4 = 1.0f;
         } else {
-            f2 = f4;
+            valF4 = valF3;
         }
-        f4 = 1.0f - f2;
+        valF3 = 1.0f - valF4;
 
-        s2->flags |= (f6 < 1.0f) ? 0x8800003 : 0x2400003;
-        s6->flags |= (0.0f < f6) ? 0x9000003 : 0x8400003;
+        layer2->flags |= (valF2 < 1.0f) ? 0x8800003 : 0x2400003;
+        layer3->flags |= (0.0f < valF2) ? 0x9000003 : 0x8400003;
 
-        s2->r = (u32)((f32)g_attract_logo_fade_master * f14);
-        s2->g = (u32)((f32)g_attract_logo_fade_master * f14);
-        s2->b = (u32)((f32)g_attract_logo_fade_master * f14);
-        s2->a = (u32)(f6 * 255.0f);
+        layer2->r = (u32)((f32)g_attract_logo_fade_master * valF);
+        layer2->g = (u32)((f32)g_attract_logo_fade_master * valF);
+        layer2->b = (u32)((f32)g_attract_logo_fade_master * valF);
+        layer2->a = (u32)(valF2 * 255.0f);
 
-        s6->r = (u32)((f32)g_attract_logo_fade_master * f14);
-        s6->g = (u32)((f32)g_attract_logo_fade_master * f14);
-        s6->b = (u32)((f32)g_attract_logo_fade_master * f14);
-        s6->a = (u32)(((1.0f - f6) * f4) * 255.0f);
+        layer3->r = (u32)((f32)g_attract_logo_fade_master * valF);
+        layer3->g = (u32)((f32)g_attract_logo_fade_master * valF);
+        layer3->b = (u32)((f32)g_attract_logo_fade_master * valF);
+        layer3->a = (u32)(((1.0f - valF2) * valF3) * 255.0f);
 
-        if (f6 < 1.0f) {
+        if (valF2 < 1.0f) {
             void *tmp = F5_PTR(void, pTexList->pool_u.node_head);
-            pTexList->pool_u.node_head = (u32)s6;
-            s6->next = (u32)tmp;
+            pTexList->pool_u.node_head = (u32)layer3;
+            layer3->next = (u32)tmp;
         }
-        if (0.0f < f6) {
+        if (0.0f < valF2) {
             void *tmp = F5_PTR(void, pTexList->pool_u.node_head);
-            pTexList->pool_u.node_head = (u32)s2;
-            s2->next = (u32)tmp;
+            pTexList->pool_u.node_head = (u32)layer2;
+            layer2->next = (u32)tmp;
         }
     }
 }
@@ -892,33 +892,33 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
     char buf[0x40];
     F5_PTR_CELL(HobPivotInfo) pSubPosOut;
     s32 i;
-    f32 f22;
+    f32 valF;
 
     {
         static const AttractLogoTitleStr str10_block = { "LUCASARTS" };
         s10.s10 = str10_block;
     }
-    f22 = 0.0f;
+    valF = 0.0f;
     for (i = 0; i < get_string_length(s10.buf); i++) {
         f32 raw1;
-        f32 f20;
-        f32 f26;
+        f32 valF2;
+        f32 valF3;
         s32 s19;
         AttractLetterSubNode *s18;
         GfxItem *s16;
-        MeshFlags *s5;
+        MeshFlags *meshFlags;
         void *s17;
         f32 alpha;
 
         raw1 = time_accum_f - ((f32)i * ((1.0f - (f32)i * 0.035f) * 0.35f) + 7.5f);
         raw1 *= ((f32)i * 0.05f + 1.2f);
-        f20 = (raw1 < 0.0f) ? 0.0f : ((1.0f < raw1) ? 1.0f : raw1);
-        f26 = math_ease_in_out_quad(f20);
+        valF2 = (raw1 < 0.0f) ? 0.0f : ((1.0f < raw1) ? 1.0f : raw1);
+        valF3 = math_ease_in_out_quad(valF2);
 
-        f22 = (time_accum_f - ((f32)i * 0.1f + 12.0f)) * 1.3f;
-        f22 = math_ease_in_out_quad((f22 < 0.0f) ? 0.0f : ((1.0f < f22) ? 1.0f : f22));
+        valF = (time_accum_f - ((f32)i * 0.1f + 12.0f)) * 1.3f;
+        valF = math_ease_in_out_quad((valF < 0.0f) ? 0.0f : ((1.0f < valF) ? 1.0f : valF));
 
-        if ((1.0f <= f22) | (f20 <= 0.0f)) {
+        if ((1.0f <= valF) | (valF2 <= 0.0f)) {
             continue;
         }
 
@@ -927,20 +927,20 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
         s16 = (F5_PTR_LOAD(&F5_PTR(WpRenderEntry, s18->wp_entry_ptr)->tex_idx, GfxSlot))->item_ptr;
         s17 = &F5_PTR(u8, s18->pos_bytes_ptr)[4];
         s16->item_flags |= 0x1;
-        s5 = F5_PTR(MeshFlags, s16->mesh_flags_ptr);
-        s5->mesh_flags_word |= (!s19) ? 0x30000008 : 0x8;
+        meshFlags = F5_PTR(MeshFlags, s16->mesh_flags_ptr);
+        meshFlags->mesh_flags_word |= (!s19) ? 0x30000008 : 0x8;
 
         cast_walk_rec_init_triple(s17, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.x, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.y, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.z);
         sincos_rotate_buffer_scaled(s17, 90.0f);
-        rot_matrix_angle_neg_call(s17, f22 * 85.0f);
+        rot_matrix_angle_neg_call(s17, valF * 85.0f);
 
         if (s19) {
-            vec3_add_inplace(s17, -1.65f, (f32)i * 0.71f - 1.3f, f26 * 6.1875f);
+            vec3_add_inplace(s17, -1.65f, (f32)i * 0.71f - 1.3f, valF3 * 6.1875f);
         } else {
-            vec3_add_inplace(s17, hob_submesh_caller_c_float_table[i - 5], hob_submesh_caller_c_float_table_first[i - 5], f26 * 6.1875f);
+            vec3_add_inplace(s17, hob_submesh_caller_c_float_table[i - 5], hob_submesh_caller_c_float_table_first[i - 5], valF3 * 6.1875f);
         }
 
-        alpha = 1.0f - f22;
+        alpha = 1.0f - valF;
         if (alpha < 1.0f) {
             s16->item_flags |= 0x10;
             s16->color_a = (u8)(u32)(alpha * 255.0f);
@@ -950,7 +950,7 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
         }
 
         if (s19) {
-            f32 v = (0.9f < f20) ? (f20 - 0.9f) * 10.0f : 0.0f;
+            f32 v = (0.9f < valF2) ? (valF2 - 0.9f) * 10.0f : 0.0f;
             f32 base = (1.0f - v) * 255.0f;
             s16->color_r = ((s32)(v * 144.0f + base) * g_attract_logo_fade_master) >> 8;
             s16->color_g = ((s32)(v * 85.0f + base) * g_attract_logo_fade_master) >> 8;
@@ -962,18 +962,18 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
         }
 
         if ((F5_PTR_LOAD(&F5_PTR(WpRenderEntry, s18->wp_entry_ptr)->buf_x, WpRenderEntry)) != 0) {
-            matrix_scale_init(&((u8 *)(F5_PTR_LOAD(&(F5_PTR_LOAD(&F5_PTR(WpRenderEntry, s18->wp_entry_ptr)->buf_x, WpRenderEntry))->tex_idx, GfxSlot)))[4], 1.0f, (1.0f - f20) * 10.0f + 0.001f, 1.0f);
+            matrix_scale_init(&((u8 *)(F5_PTR_LOAD(&(F5_PTR_LOAD(&F5_PTR(WpRenderEntry, s18->wp_entry_ptr)->buf_x, WpRenderEntry))->tex_idx, GfxSlot)))[4], 1.0f, (1.0f - valF2) * 10.0f + 0.001f, 1.0f);
             s16 = (F5_PTR_LOAD(&(F5_PTR_LOAD(&(F5_PTR_LOAD(&F5_PTR(WpRenderEntry, s18->wp_entry_ptr)->buf_x, WpRenderEntry))->buf_x, WpRenderEntry))->tex_idx, GfxSlot))->item_ptr;
             s16->item_flags |= 0x1;
             s16->color_r = (u8)g_attract_logo_fade_master;
             s16->color_g = (u8)g_attract_logo_fade_master;
             s16->color_b = (u8)g_attract_logo_fade_master;
-            s16->color_a = (u8)(u32)((1.0f - f20 * 0.5f) * 255.0f);
-            s5 = F5_PTR(MeshFlags, s16->mesh_flags_ptr);
-            s5->mesh_flags_word |= 0x8;
+            s16->color_a = (u8)(u32)((1.0f - valF2 * 0.5f) * 255.0f);
+            meshFlags = F5_PTR(MeshFlags, s16->mesh_flags_ptr);
+            meshFlags->mesh_flags_word |= 0x8;
         }
 
-        if (1.0f <= f20) {
+        if (1.0f <= valF2) {
             F5_PTR_STORE(&F5_PTR(WpRenderEntry, s18->wp_entry_ptr)->buf_x, WpRenderEntry, 0);
         }
         {
@@ -983,7 +983,7 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
         }
     }
 
-    return (1.0f <= f22);
+    return (1.0f <= valF);
 }
 /* --- member 6: blend_layer_pair_composite --- */
 

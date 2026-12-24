@@ -185,22 +185,22 @@ void sithAIUtil_UpdateTargetSight(u8 *pLocal, u32 sightFlagsWord) {
     SithVec3Padded targetPosVec;
     u32 f20C;
     u8 *obj;
-    f32 f20;
+    f32 valF;
     u8 *s18;
 
     f20C = ((SithAIControlBlock *)pLocal)->targetSightState;
-    f20 = 0.0f;
+    valF = 0.0f;
     obj = (u8 *)((SithAIControlBlock *)pLocal)->pOwner;
     if ((sightFlagsWord & 0x32) == 0 && ((SithAIControlBlock *)pLocal)->lastSightFrame == sithTime_curFrame) {
         return;
     }
     ((SithAIControlBlock *)pLocal)->lastSightFrame = sithTime_curFrame;
     if (sithWeapon_HasWeaponSelected(obj) != 0) {
-        f20 = sithWeapon_GetWeaponCollideSize(((SithThing *)obj)->curWeaponID);
+        valF = sithWeapon_GetWeaponCollideSize(((SithThing *)obj)->curWeaponID);
     } else {
         if ((u16)((SithThing *)obj)->slotId != 0) {
             SithThing *ent = (SithThing *)sithTemplate_CacheLoadByIndex((u16)((SithThing *)obj)->slotId - 1);
-            f20 = (f32)ent->movesizeU.movesize * (1.0f / 4096.0f);
+            valF = (f32)ent->movesizeU.movesize * (1.0f / 4096.0f);
         }
     }
     math_scalar_util_5(obj + 0x40, obj + 0x140, pLocal + 0x220);
@@ -232,7 +232,7 @@ void sithAIUtil_UpdateTargetSight(u8 *pLocal, u32 sightFlagsWord) {
         ((SithAIControlBlock *)pLocal)->lastSightPos.y = ((SithThing *)s18)->pos.y;
         ((SithAIControlBlock *)pLocal)->lastSightPos.z = ((SithThing *)s18)->pos.z;
         res = sithAIUtil_GetDistanceToTarget(obj, &targetPosVec, s18, F5_PTR(SithAIClass, ((SithAIControlBlock *)pLocal)->ai_class_or_instinct_recs_ptr)->heardDistance,
-            F5_PTR(SithAIClass, ((SithAIControlBlock *)pLocal)->ai_class_or_instinct_recs_ptr)->maxStep, f20, pLocal + 0x1FC, pLocal + 0x208);
+            F5_PTR(SithAIClass, ((SithAIControlBlock *)pLocal)->ai_class_or_instinct_recs_ptr)->maxStep, valF, pLocal + 0x1FC, pLocal + 0x208);
         ((SithAIControlBlock *)pLocal)->targetSightState = res;
         if (res == 0) {
             if (f20C != 0) {
@@ -249,7 +249,7 @@ void sithAIUtil_UpdateTargetSight(u8 *pLocal, u32 sightFlagsWord) {
         }
     } else {
         u32 res = sithAIUtil_GetDistanceToTargetPos(obj, &targetPosVec, pLocal + 0x1EC, F5_PTR(SithAIClass, ((SithAIControlBlock *)pLocal)->ai_class_or_instinct_recs_ptr)->heardDistance,
-            F5_PTR(SithAIClass, ((SithAIControlBlock *)pLocal)->ai_class_or_instinct_recs_ptr)->maxStep, f20, pLocal + 0x1FC, pLocal + 0x208);
+            F5_PTR(SithAIClass, ((SithAIControlBlock *)pLocal)->ai_class_or_instinct_recs_ptr)->maxStep, valF, pLocal + 0x1FC, pLocal + 0x208);
         ((SithAIControlBlock *)pLocal)->targetSightState = res;
         if (res == 0) {
             ((SithAIControlBlock *)pLocal)->combatLookPos.x = ((SithAIControlBlock *)pLocal)->lastSightPos.x;
@@ -524,44 +524,44 @@ s32 sithAIUtil_AIFire(SithAIControlBlock *pLocal, f32 minDist, f32 maxDist, f32 
     SithVec3Padded predictVec;
     SithVec3Padded ownerLVec;
     s32 lobFactor;
-    SithThing *s0;
-    SithLoItemInfo *s2;
-    f32 f20;
-    f32 f30;
+    SithThing *thing;
+    SithLoItemInfo *itemInfo;
+    f32 valF;
+    f32 valF2;
     s32 fp = 0;
-    s32 s7 = 0;
+    s32 val = 0;
 
-    s0 = F5_PTR(SithThing, pLocal->pOwner);
+    thing = F5_PTR(SithThing, pLocal->pOwner);
     lobFactor = 0;
-    f30 = 1.0f;
+    valF2 = 1.0f;
 
-    if (!(s0->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING))) {
+    if (!(thing->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING))) {
         if (F5_PTR(SithThing, pLocal->pTargetThing) == 0) {
             return 0;
         }
-        if ((*F5_PTR(u16, s0->inSector.pInSector) & 2) && (s0->flags2U.flags2 & SITH_AF_NOUNDERWATERFIRE)) {
+        if ((*F5_PTR(u16, thing->inSector.pInSector) & 2) && (thing->flags2U.flags2 & SITH_AF_NOUNDERWATERFIRE)) {
             return 0;
         }
 
         sithAI_EmitEvent(pLocal, 0x10000, fireFlags);
-        if (((u16)s0->slotId) != 0) {
-            s2 = sithTemplate_CacheLoadByIndex(((u16)s0->slotId) - 1);
+        if (((u16)thing->slotId) != 0) {
+            itemInfo = sithTemplate_CacheLoadByIndex(((u16)thing->slotId) - 1);
         } else {
-            s2 = 0;
+            itemInfo = 0;
         }
 
         {
-            s32 b171 = s0->curWeaponID;
-            if (s2 == 0) {
+            s32 b171 = thing->curWeaponID;
+            if (itemInfo == 0) {
                 if ((u32)b171 < 0x13U) {
                     goto out_20000;
                 }
                 if ((u32)b171 >= 0x19U) {
                     goto out_20000;
                 }
-                f20 = 5.0f;
+                valF = 5.0f;
             } else {
-                f20 = s2->projSpeed;
+                valF = itemInfo->projSpeed;
             }
         }
 
@@ -581,21 +581,21 @@ s32 sithAIUtil_AIFire(SithAIControlBlock *pLocal, f32 minDist, f32 maxDist, f32 
                 goto out_20000;
             }
             if (!(pLocal->submodeU.submode & SITHAI_SUBMODE_SKIPCHECKFIREFOV)) {
-                ownerLVec.x = s0->orient.rvec.y;
-                ownerLVec.y = s0->orient.lvec.y;
-                ownerLVec.z = s0->orient.uvec.y;
+                ownerLVec.x = thing->orient.rvec.y;
+                ownerLVec.y = thing->orient.lvec.y;
+                ownerLVec.z = thing->orient.uvec.y;
                 if (targetDir.x * ownerLVec.x + targetDir.y * ownerLVec.y + targetDir.z * ownerLVec.z < fireDot) {
                     goto out_20000;
                 }
             }
             if (fireFlags & 0x40) {
-                s7 = 0x41;
+                val = 0x41;
             } else if (fireFlags & 0x80) {
-                s7 = 0x42;
+                val = 0x42;
             } else if (fireFlags & 0x100) {
-                s7 = 0x43;
+                val = 0x43;
             } else if (fireFlags & 0x200) {
-                s7 = 0x44;
+                val = 0x44;
             }
             if (fireFlags & 0x400) {
                 sithAIMove_AIStop(pLocal);
@@ -606,11 +606,11 @@ s32 sithAIUtil_AIFire(SithAIControlBlock *pLocal, f32 minDist, f32 maxDist, f32 
             pLocal->fireDot = fireDot;
             pLocal->minFireDist = minDist;
             pLocal->maxFireDist = maxDist;
-            if (!(fireFlags & 8) && (s0->flags2U.flags2 & SITH_AF_DELAYFIRE)) {
+            if (!(fireFlags & 8) && (thing->flags2U.flags2 & SITH_AF_DELAYFIRE)) {
                 pLocal->fireFlags = fireFlags | 8;
                 pLocal->aimError = aimError;
                 pLocal->fireWeaponNum = weaponNum;
-                sithPuppet_PlayForceMoveMode(s0, s7, 0, 0);
+                sithPuppet_PlayForceMoveMode(thing, val, 0, 0);
                 sithAI_EmitEvent(pLocal, 0x4000, (u32)F5_PTR(SithThing, pLocal->pTargetThing));
                 fp = 1;
                 goto out_20000;
@@ -619,9 +619,9 @@ s32 sithAIUtil_AIFire(SithAIControlBlock *pLocal, f32 minDist, f32 maxDist, f32 
 
         if ((fireFlags & 1) && F5_PTR(SithThing, pLocal->pTargetThing)->state_5 == SITH_MT_PHYSICS) {
             if (F5_PTR(SithThing, pLocal->pTargetThing)->physVelX != 0.0f || F5_PTR(SithThing, pLocal->pTargetThing)->physVelY != 0.0f || F5_PTR(SithThing, pLocal->pTargetThing)->physVelZ != 0.0f) {
-                f32 x = targetDir.x * f20;
-                f32 y = targetDir.y * f20;
-                f32 z = targetDir.z * f20;
+                f32 x = targetDir.x * valF;
+                f32 y = targetDir.y * valF;
+                f32 z = targetDir.z * valF;
                 predictVec.x = x;
                 predictVec.y = y;
                 predictVec.z = z;
@@ -638,10 +638,10 @@ s32 sithAIUtil_AIFire(SithAIControlBlock *pLocal, f32 minDist, f32 maxDist, f32 
         }
 
         if (fireFlags & 2) {
-            predictVec.x = pLocal->toTarget.x * f20;
-            predictVec.y = pLocal->toTarget.y * f20;
-            predictVec.z = (pLocal->toTarget.z * f20) + (2.0f * ((pLocal->distance / f20) * 0.5f));
-            f30 = math_scalar_util_2(&targetDir, &predictVec) / f20;
+            predictVec.x = pLocal->toTarget.x * valF;
+            predictVec.y = pLocal->toTarget.y * valF;
+            predictVec.z = (pLocal->toTarget.z * valF) + (2.0f * ((pLocal->distance / valF) * 0.5f));
+            valF2 = math_scalar_util_2(&targetDir, &predictVec) / valF;
             lobFactor = 1;
         }
 
@@ -657,35 +657,35 @@ s32 sithAIUtil_AIFire(SithAIControlBlock *pLocal, f32 minDist, f32 maxDist, f32 
             }
         }
 
-        if (s2 != 0) {
+        if (itemInfo != 0) {
             s32 res;
-            if (F5_PTR(void, s0->pAttachedThing) != 0 && (F5_PTR(SithThing, s0->pAttachedThing)->attachFlags & SITH_ATTACH_TAIL)) {
+            if (F5_PTR(void, thing->pAttachedThing) != 0 && (F5_PTR(SithThing, thing->pAttachedThing)->attachFlags & SITH_ATTACH_TAIL)) {
                 sithAIMove_StartQuetzStrike(pLocal);
             }
             if (weaponNum < 0) {
                 weaponNum = 0;
             }
-            sithSoundClass_PlayModeRandom(s0, weaponNum + 0x6A);
-            s0->weaponVecX = targetDir.x;
-            s0->weaponVecY = targetDir.y;
-            s0->weaponVecZ = targetDir.z;
-            res = sithWeapon_AIFireProjectile(s0, s2, &targetDir, pLocal->weaponFirePos, 0, s7, f30, lobFactor, 0);
+            sithSoundClass_PlayModeRandom(thing, weaponNum + 0x6A);
+            thing->weaponVecX = targetDir.x;
+            thing->weaponVecY = targetDir.y;
+            thing->weaponVecZ = targetDir.z;
+            res = sithWeapon_AIFireProjectile(thing, itemInfo, &targetDir, pLocal->weaponFirePos, 0, val, valF2, lobFactor, 0);
             if (res == 0) {
                 return 0;
             }
-            sithCog_ThingSendMessageEx(s0, res, 0x24, (s32)s2->weaponDamage, s2->message_ex_u32, weaponNum, 0);
+            sithCog_ThingSendMessageEx(thing, res, 0x24, (s32)itemInfo->weaponDamage, itemInfo->message_ex_u32, weaponNum, 0);
         } else {
-            s2 = sithInventory_GetType(s0->curWeaponID);
-            if (s2 == 0 || F5_PTR(void, s2->pCog) == 0) {
+            itemInfo = sithInventory_GetType(thing->curWeaponID);
+            if (itemInfo == 0 || F5_PTR(void, itemInfo->pCog) == 0) {
                 goto out_20000;
             }
-            s0->weaponVecX = targetDir.x - pLocal->toTarget.x;
-            s0->weaponVecY = targetDir.y - pLocal->toTarget.y;
-            s0->weaponVecZ = targetDir.z - pLocal->toTarget.z;
-            if ((sithWeapon_HasWeaponSelected(s0) != 0 && sithWeapon_IsAiming(s0) == 0) || sithWeapon_IsMountingWeapon(s0) != 0) {
+            thing->weaponVecX = targetDir.x - pLocal->toTarget.x;
+            thing->weaponVecY = targetDir.y - pLocal->toTarget.y;
+            thing->weaponVecZ = targetDir.z - pLocal->toTarget.z;
+            if ((sithWeapon_HasWeaponSelected(thing) != 0 && sithWeapon_IsAiming(thing) == 0) || sithWeapon_IsMountingWeapon(thing) != 0) {
                 goto out_20000;
             }
-            sithCog_SendMessageEx(F5_PTR(void, s2->pCog), 1, 0, 0, 3, s0->idx, 0, burstCount, 0, 0, 0);
+            sithCog_SendMessageEx(F5_PTR(void, itemInfo->pCog), 1, 0, 0, 3, thing->idx, 0, burstCount, 0, 0, 0);
         }
 
         if (!(fireFlags & 8)) {
@@ -707,16 +707,16 @@ out_20000:
 s32 sithAIUtil_CanWalk_ExplicitSector(SithAIControlBlock *pLocal, s32 startPosWord, s32 pStartSectorWord, s8 *pbNoCollisionByte) {
     SithVec3Padded surfNormalVec;
     SithVec3Padded vertPosVec;
-    SithThing *s0 = F5_PTR(SithThing, pLocal->pOwner);
-    s32 s1;
+    SithThing *thing = F5_PTR(SithThing, pLocal->pOwner);
+    s32 val;
     SithAiWpDrawSlot *slot;
     f32 dist;
     f32 eps = 0.001f;
 
-    surfNormalVec.x = s0->orient.rvec.z;
-    s1 = 8;
-    surfNormalVec.y = s0->orient.lvec.z;
-    surfNormalVec.z = s0->orient.uvec.z;
+    surfNormalVec.x = thing->orient.rvec.z;
+    val = 8;
+    surfNormalVec.y = thing->orient.lvec.z;
+    surfNormalVec.z = thing->orient.uvec.z;
     if (pLocal->modeU.mode & SITHAI_MODE_WALLCRAWLING) {
         surfNormalVec.x = -surfNormalVec.x;
         surfNormalVec.y = -surfNormalVec.y;
@@ -731,42 +731,42 @@ s32 sithAIUtil_CanWalk_ExplicitSector(SithAIControlBlock *pLocal, s32 startPosWo
         surfNormalVec.z = def_plane_nrm_x[2];
     }
 
-    dist = sithPhysics_GetThingHeight(s0) + F5_PTR(SithAIClass, pLocal->ai_class_or_instinct_recs_ptr)->rank;
-    sithCollision_SearchForCollisions(pStartSectorWord, s0, startPosWord, &surfNormalVec, dist, eps, 0);
+    dist = sithPhysics_GetThingHeight(thing) + F5_PTR(SithAIClass, pLocal->ai_class_or_instinct_recs_ptr)->rank;
+    sithCollision_SearchForCollisions(pStartSectorWord, thing, startPosWord, &surfNormalVec, dist, eps, 0);
 
     while ((slot = sithCollision_PopStack()) != 0) {
         if (slot->flags_u8 & 0x60) {
             u16 cflg = F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[slot->idx_u16 & 0xFFF].flags;
             if (cflg & 0x20) {
-                s1 = 0;
+                val = 0;
                 break;
             }
-            if (!(*F5_PTR(u16, s0->inSector.pInSector) & 2) && (cflg & 2) && (s0->flagsU.flags & SITH_TF_WATERDESTROYED)) {
-                s1 = 0;
+            if (!(*F5_PTR(u16, thing->inSector.pInSector) & 2) && (cflg & 2) && (thing->flagsU.flags & SITH_TF_WATERDESTROYED)) {
+                val = 0;
                 break;
             }
         }
         if (slot->flags_u8 & 2) {
             u32 tf = F5_PTR(SithAiWpTriRef, slot->pSurface)->flags;
             if ((tf & 8) || (pLocal->allowedSurfaceTypes != 0 ? !(tf & pLocal->allowedSurfaceTypes) : (tf & 0x200000))) {
-                s1 = 0;
+                val = 0;
                 break;
             }
             if (F5_PTR(SithAiWpTriRef, slot->pSurface)->flags & 1) {
-                s1 = 1;
-                if ((s0->flags3U.flags3 & SITH_PF_ALIGNUP) && (s0->attachFlags & SITH_ATTACH_SURFACE) && &F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[s0->surfIdxU.surfIdx_s] != F5_PTR(SithAiWpTriRef, slot->pSurface)) {
+                val = 1;
+                if ((thing->flags3U.flags3 & SITH_PF_ALIGNUP) && (thing->attachFlags & SITH_ATTACH_SURFACE) && &F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[thing->surfIdxU.surfIdx_s] != F5_PTR(SithAiWpTriRef, slot->pSurface)) {
                     vertPosVec.x = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithAiWpTriRef, slot->pSurface)->v0 & 0x3FFF].x * 6.103515625e-05f;
                     vertPosVec.y = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithAiWpTriRef, slot->pSurface)->v0 & 0x3FFF].y * 6.103515625e-05f;
                     vertPosVec.z = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithAiWpTriRef, slot->pSurface)->v0 & 0x3FFF].z * 6.103515625e-05f;
                     if (vertPosVec.z < 0.788f) {
-                        s1 = 2;
+                        val = 2;
                     }
                 }
             } else {
-                s1 = 2;
+                val = 2;
             }
             if (pbNoCollisionByte != 0) {
-                if ((s0->attachFlags & SITH_ATTACH_SURFACE) && &F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[s0->surfIdxU.surfIdx_s] == F5_PTR(SithAiWpTriRef, slot->pSurface)) {
+                if ((thing->attachFlags & SITH_ATTACH_SURFACE) && &F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[thing->surfIdxU.surfIdx_s] == F5_PTR(SithAiWpTriRef, slot->pSurface)) {
                     *pbNoCollisionByte = 0;
                 } else {
                     *pbNoCollisionByte = 1;
@@ -775,26 +775,26 @@ s32 sithAIUtil_CanWalk_ExplicitSector(SithAIControlBlock *pLocal, s32 startPosWo
             break;
         }
         if (slot->flags_u8 & 1) {
-            if (((F5_PTR(sSithAiModelTargetEntry, slot->s_sith_lo_model_ent3_c_ptr)->flags_u16 & 4) && &((SithThing *)((WorldCtx *)world_ptr)->things)[F5_PTR(sSithAiModelTargetEntry, slot->s_sith_lo_model_ent3_c_ptr)->surfIdx & 0xFFF] == s0) ||
-                (F5_PTR(SithThing, s0->pAttachedThing) != 0 && (F5_PTR(SithThing, s0->pAttachedThing)->attachFlags & SITH_ATTACH_TAIL)) ||
+            if (((F5_PTR(sSithAiModelTargetEntry, slot->s_sith_lo_model_ent3_c_ptr)->flags_u16 & 4) && &((SithThing *)((WorldCtx *)world_ptr)->things)[F5_PTR(sSithAiModelTargetEntry, slot->s_sith_lo_model_ent3_c_ptr)->surfIdx & 0xFFF] == thing) ||
+                (F5_PTR(SithThing, thing->pAttachedThing) != 0 && (F5_PTR(SithThing, thing->pAttachedThing)->attachFlags & SITH_ATTACH_TAIL)) ||
                 (F5_PTR(sSithAiModelTargetEntry, slot->s_sith_lo_model_ent3_c_ptr)->flags_u32 & 0x40) ||
                 (F5_PTR(sSithAiModelTargetEntry, slot->s_sith_lo_model_ent3_c_ptr)->flags_u8 & 0xA)) {
-                s1 = 1;
+                val = 1;
                 if (pbNoCollisionByte != 0) {
-                    if ((s0->attachFlags & SITH_ATTACH_THINGFACE) && &((SithThing *)((WorldCtx *)world_ptr)->things)[s0->surfIdxU.surfIdx_h & 0xFFF] == F5_PTR(sSithAiModelTargetEntry, slot->s_sith_lo_model_ent3_c_ptr)) {
+                    if ((thing->attachFlags & SITH_ATTACH_THINGFACE) && &((SithThing *)((WorldCtx *)world_ptr)->things)[thing->surfIdxU.surfIdx_h & 0xFFF] == F5_PTR(sSithAiModelTargetEntry, slot->s_sith_lo_model_ent3_c_ptr)) {
                         *pbNoCollisionByte = 0;
                     } else {
-                        *pbNoCollisionByte = s1;
+                        *pbNoCollisionByte = val;
                     }
                 }
             } else {
-                s1 = 4;
+                val = 4;
             }
             break;
         }
     }
     rs3d_draw_slot_idx -= 1;
-    return s1;
+    return val;
 }
 /* --- member 8: sithAIUtil_MakeRandPoint --- */
 
@@ -804,44 +804,44 @@ s32 sithAIUtil_MakeRandPoint(SithAIControlBlock *pLocal, rdVector3 *pPos, u32 fl
     SithVec3Padded toMovePosVec;
     SithVec3Padded angleEulerVec;
     SithVec3Padded toMovePos;
-    s32 s6;
-    SithThing *s2;
-    s32 s0;
+    s32 val;
+    SithThing *thing;
+    s32 flags;
 
-    s6 = 0;
-    s2 = F5_PTR(SithThing, pLocal->pOwner);
+    val = 0;
+    thing = F5_PTR(SithThing, pLocal->pOwner);
     if (pPos == 0 || pDir == 0 || pDestPoint == 0) {
         return 0;
     }
 
-    s0 = flagsWord & 4;
+    flags = flagsWord & 4;
     sithAIUtil_mkPointCurFlags = 0;
     sithAIUtil_pMkPointCurLocal = 0;
-    if (s0 == 0) {
+    if (flags == 0) {
         pDir->z = 0.0f;
         vec3_normalize(pDir);
     }
 
     if (flagsWord & 6) {
-        f32 f22 = 0.0f;
-        f32 f20;
-        if (s0 != 0) {
-            f22 = angleFloat;
+        f32 valF = 0.0f;
+        f32 valF2;
+        if (flags != 0) {
+            valF = angleFloat;
         }
-        f20 = 0.0f;
+        valF2 = 0.0f;
         if (flagsWord & 2) {
-            f20 = angleFloat;
+            valF2 = angleFloat;
         }
         if (flagsWord & 0x4000) {
-            if (f22 != 0.0f) {
-                f22 *= (f32)rand_next() * 0.00003051f;
+            if (valF != 0.0f) {
+                valF *= (f32)rand_next() * 0.00003051f;
             }
-            if (f20 != 0.0f) {
-                f20 *= (f32)rand_next() * 0.00003051f;
+            if (valF2 != 0.0f) {
+                valF2 *= (f32)rand_next() * 0.00003051f;
             }
         }
-        angleEulerVec.x = f22;
-        angleEulerVec.y = f20;
+        angleEulerVec.x = valF;
+        angleEulerVec.y = valF2;
         angleEulerVec.z = 0.0f;
         if ((flagsWord & 0x8000) && ((f32)rand_next() * 0.00003051f > 0.5f)) {
             angleEulerVec.x = -angleEulerVec.x;
@@ -849,24 +849,24 @@ s32 sithAIUtil_MakeRandPoint(SithAIControlBlock *pLocal, rdVector3 *pPos, u32 fl
             angleEulerVec.z = -angleEulerVec.z;
         }
         xform_euler_wrap_trio(&randDirVec, pDir, &angleEulerVec);
-        s6 = 1;
+        val = 1;
     } else if (flagsWord & 1) {
-        toMovePos.x = s2->orient.rvec.z;
-        toMovePos.y = s2->orient.lvec.z;
-        toMovePos.z = s2->orient.uvec.z;
+        toMovePos.x = thing->orient.rvec.z;
+        toMovePos.y = thing->orient.lvec.z;
+        toMovePos.z = thing->orient.uvec.z;
         {
             f32 x = (toMovePos.y * pDir->z) - (toMovePos.z * pDir->y);
             f32 y = (toMovePos.z * pDir->x) - (toMovePos.x * pDir->z);
             f32 z = (toMovePos.x * pDir->y) - (toMovePos.y * pDir->x);
-            f32 f16 = x, f12 = y, f10 = z;
+            f32 valF3 = x, valF4 = y, valF5 = z;
             randDirVec.x = x;
             randDirVec.y = y;
             randDirVec.z = z;
             if (flagsWord & 0x800) {
-                if ((f16 * pLocal->moveDirection.x + f12 * pLocal->moveDirection.y + f10 * pLocal->moveDirection.z) < 0.0f) {
-                    randDirVec.x = -f16;
-                    randDirVec.y = -f12;
-                    randDirVec.z = -f10;
+                if ((valF3 * pLocal->moveDirection.x + valF4 * pLocal->moveDirection.y + valF5 * pLocal->moveDirection.z) < 0.0f) {
+                    randDirVec.x = -valF3;
+                    randDirVec.y = -valF4;
+                    randDirVec.z = -valF5;
                 }
             } else {
                 if ((flagsWord & 0x8000) && ((f32)rand_next() * 0.00003051f > 0.5f)) {
@@ -886,23 +886,23 @@ s32 sithAIUtil_MakeRandPoint(SithAIControlBlock *pLocal, rdVector3 *pPos, u32 fl
                     xform_euler_wrap_pair(&randDirVec, &angleEulerVec);
                 }
             }
-            s6 = 1;
+            val = 1;
         }
     }
 
-    if (s6 != 0) {
+    if (val != 0) {
         if (flagsWord & 0x101700) {
-            s32 a0;
+            s32 val2;
             sithAIUtil_AIGetMovePos(pLocal, flagsWord, &toMovePos);
-            toMovePosVec.x = toMovePos.x - s2->pos.x;
-            toMovePosVec.y = toMovePos.y - s2->pos.y;
-            toMovePosVec.z = toMovePos.z - s2->pos.z;
+            toMovePosVec.x = toMovePos.x - thing->pos.x;
+            toMovePosVec.y = toMovePos.y - thing->pos.y;
+            toMovePosVec.z = toMovePos.z - thing->pos.z;
             vec3_normalize((rdVector3 *)&toMovePosVec);
-            a0 = 1;
+            val2 = 1;
             if (!((randDirVec.x * toMovePosVec.x + randDirVec.y * toMovePosVec.y + randDirVec.z * toMovePosVec.z) > 0.0f)) {
-                a0 = 0;
+                val2 = 0;
             }
-            if (((((flagsWord & 0x100500) != 0) & (a0 == 0)) != 0) || ((((flagsWord & 0x1200) != 0) & (a0 != 0)) != 0)) {
+            if (((((flagsWord & 0x100500) != 0) & (val2 == 0)) != 0) || ((((flagsWord & 0x1200) != 0) & (val2 != 0)) != 0)) {
                 if (flagsWord & 2) {
                     angleEulerVec.x = -angleEulerVec.x;
                     angleEulerVec.y = -angleEulerVec.y;
@@ -922,7 +922,7 @@ s32 sithAIUtil_MakeRandPoint(SithAIControlBlock *pLocal, rdVector3 *pPos, u32 fl
             f32 d = *pDownCos;
             if ((d < 0.0f) ? (-d > 0.00001f) : (d > 0.00001f)) {
                 if (*pDownCos == 0.0f) {
-                    s6 = 0;
+                    val = 0;
                 } else {
                     sithAIUtil_randPointDir.x = pDir->x;
                     sithAIUtil_randPointDir.y = pDir->y;
@@ -947,11 +947,11 @@ s32 sithAIUtil_MakeRandPoint(SithAIControlBlock *pLocal, rdVector3 *pPos, u32 fl
                     { f32 v = *pDownCos; if (v < 0.0f) v = -v; *pDownCos = v; }
                 }
             } else {
-                s6 = 0;
+                val = 0;
             }
         }
     }
-    return s6;
+    return val;
 }
 
 /* --- member 9: sithAIUtil_RetryMakeRandPoint --- */
@@ -1430,31 +1430,31 @@ void sithAIUtil_GetXYZHeadingVector(void *pThing, F5Vec3f *pDest) {
 s32 sithAIUtil_IsThingMoving(void *pThing) {
     s32 bMoving;
     s32 hasLinVel;
-    u8 t4;
-    u8 t5;
+    u8 thingType;
+    u8 byteVal;
     void *p;
 
     bMoving = 0;
     if (pThing == NULL) {
         return 0;
     }
-    t4 = ((SithThing *)pThing)->type;
-    if (t4 != 0) {
-        if (t4 == 2) {
+    thingType = ((SithThing *)pThing)->type;
+    if (thingType != 0) {
+        if (thingType == 2) {
             p = F5_PTR(void, ((SithThing *)pThing)->pAIControl);
             if (p == NULL) {
                 return 0;
             }
             bMoving = *(s32 *)&((SithActorCombatState *)p)->timer_color_view.flags_f32 & 1;
         } else {
-            t5 = ((SithThing *)pThing)->state_5;
-            if (t5 == 1) {
+            byteVal = ((SithThing *)pThing)->state_5;
+            if (byteVal == 1) {
                 hasLinVel = 0;
                 if (((SithThing *)pThing)->physVelX != 0.0f || ((SithThing *)pThing)->physVelY != 0.0f || ((SithThing *)pThing)->physVelZ != 0.0f) {
                     hasLinVel = 1;
                 }
                 bMoving = hasLinVel | (((SithThing *)pThing)->physAngVel.x != 0.0f || ((SithThing *)pThing)->physAngVel.y != 0.0f || ((SithThing *)pThing)->physAngVel.z != 0.0f);
-            } else if (t5 == 2) {
+            } else if (byteVal == 2) {
                 bMoving = ((SithThing *)pThing)->motionFlags & 1;
             }
         }

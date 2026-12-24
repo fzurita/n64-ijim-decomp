@@ -245,14 +245,14 @@ u32 sithSoundClass_GetModeEntry(u16 *table_ptr,int rec_idx)
 
 
 s32 sithSoundClass_PlayModeEntry(SithThing *pActor, s32 playModeWord, SithSoundPlayRec *pSndRec, f32 volumeFloat, s32 sndIdxWord) {
-    u16 *f6;
+    u16 *halfPtr;
     f32 minDurationFloat;
     f32 durationFloat;
     s32 bEmitAlert;
     u8 soundFlagsByte;
 
-    f6 = pSndRec->sound_ids;
-    if (f6[sndIdxWord] == 0) {
+    halfPtr = pSndRec->sound_ids;
+    if (halfPtr[sndIdxWord] == 0) {
         return -1;
     }
     volumeFloat *= (f32)pSndRec->store_handle_u16 * 0.004f;
@@ -366,5 +366,5 @@ s32 sithSoundClass_PlayModeEntry(SithThing *pActor, s32 playModeWord, SithSoundP
     if (bEmitAlert != 0) {
         sithAIAwareness_CreateEvent(pActor->inSector.sectorIndex, ((u8 *)&pActor->pos), 0, (f32)pSndRec->duration_float * 0.6f * 0.0625f, pActor);
     }
-    return sithSoundMixer_PlaySoundThing(*f6, pActor, volumeFloat, minDurationFloat, durationFloat, soundFlagsByte);
+    return sithSoundMixer_PlaySoundThing(*halfPtr, pActor, volumeFloat, minDurationFloat, durationFloat, soundFlagsByte);
 }

@@ -52,7 +52,7 @@ void *cgso_asset_ctx_construct(void) {
 /* --- member 1: tile_slot_acquire_refcount --- */
 
 
-u8 *tile_slot_acquire_refcount(s32 a0, s32 a1) {
+u8 *tile_slot_acquire_refcount(s32 groupId, s32 blockIdx) {
     Rs3dLoTileCtx *ctx = F5_PTR(Rs3dLoTileCtx, ((WorldCtx *)world_ptr)->tile_ctx);
     s32 slot;
     u32 m;
@@ -60,7 +60,7 @@ u8 *tile_slot_acquire_refcount(s32 a0, s32 a1) {
     s32 sz;
     u8 *dst;
 
-    slot = tile_chain_slot_find(ctx, a0, a1);
+    slot = tile_chain_slot_find(ctx, groupId, blockIdx);
     if (slot != 0xFF) {
         ctx->refs[slot]++;
         ring_head_update(F5_PTR(LruRing, ctx->ring), (u8)slot);
@@ -93,15 +93,15 @@ u8 *tile_slot_acquire_refcount(s32 a0, s32 a1) {
     } else {
         ring_slot_stamp_set(F5_PTR(LruRing, ctx->ring), (u8)slot);
     }
-    meta = (Rs3dLoTileMeta *)(F5_PTR(Rs3dLoTileCtx, ((WorldCtx *)world_ptr)->tile_ctx)->meta_base + F5_PTR(u16, ((Rs3dLoTileCtx *)((WorldCtx *)world_ptr)->tile_ctx)->group_offsets)[a0]);
-    tile_slot_list_insert(ctx, a0, a1, slot);
+    meta = (Rs3dLoTileMeta *)(F5_PTR(Rs3dLoTileCtx, ((WorldCtx *)world_ptr)->tile_ctx)->meta_base + F5_PTR(u16, ((Rs3dLoTileCtx *)((WorldCtx *)world_ptr)->tile_ctx)->group_offsets)[groupId]);
+    tile_slot_list_insert(ctx, groupId, blockIdx, slot);
     ctx->refs[slot] = 1;
     dst = ctx->slots[slot];
     sz = 0x80;
-    if ((meta->words << 2) < (a1 << 7) + 0x80) {
-        sz = (meta->words << 2) - (a1 << 7);
+    if ((meta->words << 2) < (blockIdx << 7) + 0x80) {
+        sz = (meta->words << 2) - (blockIdx << 7);
     }
-    rom_block_read_wait(ctx->rom_handle, meta->offset + (a1 << 7), sz, dst);
+    rom_block_read_wait(ctx->rom_handle, meta->offset + (blockIdx << 7), sz, dst);
     return dst;
 }
 

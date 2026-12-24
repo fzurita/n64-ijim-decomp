@@ -498,27 +498,27 @@ void record_table64_insert(void *new_rec_ptr)
 
 
 s32 simple_quad_node_build(Rs3dLoParticlePageTableObj *quadObjPtr) {
-    SithActorCombatState *s2 = &quadObjPtr->sub;
-    Rs3dLoParticleQuadNodeSub *s1 = (F5_PTR_LOAD(&s2->owner_eye_pos_flt, Rs3dLoParticleQuadNodeSub));
-    f32 *m = s1->mtx;
-    s32 *link = &s1->next;
+    SithActorCombatState *actorState = &quadObjPtr->sub;
+    Rs3dLoParticleQuadNodeSub *particleQuadNodeSub = (F5_PTR_LOAD(&actorState->owner_eye_pos_flt, Rs3dLoParticleQuadNodeSub));
+    f32 *m = particleQuadNodeSub->mtx;
+    s32 *link = &particleQuadNodeSub->next;
     s32 c;
     f32 z;
     f32 s;
     s32 *head;
     s32 old;
 
-    s1->life_step = frame_dt * s2->pos.z;
+    particleQuadNodeSub->life_step = frame_dt * actorState->pos.z;
     c = F5_PTR_LOAD(&wp_ctx_ptr, WpCtx)->tint_scale * 255.0f;
-    s1->col[3] = 0xFF;
-    s1->col[0] = c;
-    s1->col[1] = c;
-    s1->col[2] = c;
-    s = s2->turnRate * 0.1f;
+    particleQuadNodeSub->col[3] = 0xFF;
+    particleQuadNodeSub->col[0] = c;
+    particleQuadNodeSub->col[1] = c;
+    particleQuadNodeSub->col[2] = c;
+    s = actorState->turnRate * 0.1f;
     matrix_scale_init(m, s, s, s);
-    rot_matrix_angle_scaled_call(m, s2->pos.y);
-    if (s2->flags_view.flags & 2) {
-        math_scalar_util_3(m, F5_PTR(void, s2->util_3_s32 + 0x40), m);
+    rot_matrix_angle_scaled_call(m, actorState->pos.y);
+    if (actorState->flags_view.flags & 2) {
+        math_scalar_util_3(m, F5_PTR(void, actorState->util_3_s32 + 0x40), m);
         z = 0.0f;
         m[11] = z;
         m[10] = z;

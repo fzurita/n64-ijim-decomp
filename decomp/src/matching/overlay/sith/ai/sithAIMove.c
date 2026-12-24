@@ -100,7 +100,7 @@ extern u8 rdroid_zeroVector3;
 void sithAIMove_Update(SithThing *pThing) {
     f32 vec[16];
     SithAIControlBlock *sub;
-    u32 f8;
+    u32 flags4;
 
     if (g_sith_ai_move_enabled == 0) {
         return;
@@ -110,15 +110,15 @@ void sithAIMove_Update(SithThing *pThing) {
     }
 
     sub = F5_PTR(SithAIControlBlock, pThing->pAIControl);
-    f8 = sub->modeU.mode;
-    if ((f8 & 0x1100) == 0x1000 && !(pThing->flags2U.flags2 & SITH_AF_NOSLOPEMOVE)) {
+    flags4 = sub->modeU.mode;
+    if ((flags4 & 0x1100) == 0x1000 && !(pThing->flags2U.flags2 & SITH_AF_NOSLOPEMOVE)) {
         return;
     }
     if (pThing->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING | SITH_TF_DISABLED)) {
         return;
     }
 
-    if ((sub->submodeU.submode & SITHAI_SUBMODE_LOOK_AT_MOVEPOS) && (f8 & 0x1) && !(f8 & 0x2000)) {
+    if ((sub->submodeU.submode & SITHAI_SUBMODE_LOOK_AT_MOVEPOS) && (flags4 & 0x1) && !(flags4 & 0x2000)) {
         vec[0] = sub->movePos.x;
         vec[1] = sub->movePos.y;
         vec[2] = sub->movePos.z;
@@ -449,8 +449,8 @@ void sithAIMove_UpdateMove(SithAIControlBlock *pLocal) {
     SithVec3Padded v158;
     SithThing *p16;
     s32 s18;
-    f32 f20;
-    f32 f22;
+    f32 timeVal;
+    f32 valF;
     f32 dot;
     s32 r;
 
@@ -471,14 +471,14 @@ void sithAIMove_UpdateMove(SithAIControlBlock *pLocal) {
     vD8.z = p16->orient.uvec.y;
     pLocal->submodeU.submode &= ~0x4004;
 
-    f20 = p16->maxThrust * frame_dt * pLocal->moveSpeed;
+    timeVal = p16->maxThrust * frame_dt * pLocal->moveSpeed;
     v18.x = p16->pos.x;
     v18.y = p16->pos.y;
     v18.z = p16->pos.z;
     v58.x = pLocal->movePos.x;
     v58.y = pLocal->movePos.y;
     v58.z = pLocal->movePos.z;
-    f22 = sithAIMove_GetGoalTolerance(pLocal, &v18, &v58);
+    valF = sithAIMove_GetGoalTolerance(pLocal, &v18, &v58);
 
     pLocal->moveDirection.x = v58.x - v18.x;
     pLocal->moveDirection.y = v58.y - v18.y;
@@ -486,9 +486,9 @@ void sithAIMove_UpdateMove(SithAIControlBlock *pLocal) {
     pLocal->moveDistance = vec3_normalize(&pLocal->moveDirection.x);
 
     if (!(pLocal->submodeU.submode & SITHAI_SUBMODE_LOOK_AT_MOVEPOS)) {
-        v98.x = pLocal->moveDirection.x * f20;
-        v98.y = pLocal->moveDirection.y * f20;
-        v98.z = pLocal->moveDirection.z * f20;
+        v98.x = pLocal->moveDirection.x * timeVal;
+        v98.y = pLocal->moveDirection.y * timeVal;
+        v98.z = pLocal->moveDirection.z * timeVal;
     } else {
         dot = vD8.x * pLocal->moveDirection.x + vD8.y * pLocal->moveDirection.y + vD8.z * pLocal->moveDirection.z;
         if (dot < 0.3f) {
@@ -496,10 +496,10 @@ void sithAIMove_UpdateMove(SithAIControlBlock *pLocal) {
         } else if (1.0f < dot) {
             dot = 1.0f;
         }
-        f20 *= dot;
-        v98.x = vD8.x * f20;
-        v98.y = vD8.y * f20;
-        v98.z = vD8.z * f20;
+        timeVal *= dot;
+        v98.x = vD8.x * timeVal;
+        v98.y = vD8.y * timeVal;
+        v98.z = vD8.z * timeVal;
     }
 
     v98.x = ((v98.x < 0.0f ? -v98.x : v98.x) > 1e-05f) ? v98.x : 0.0f;
@@ -574,7 +574,7 @@ void sithAIMove_UpdateMove(SithAIControlBlock *pLocal) {
         sithAI_EmitEvent(pLocal, 0x2000, 0);
     }
     if (s18 == 0) {
-        if (pLocal->moveDistance <= f22) {
+        if (pLocal->moveDistance <= valF) {
             s18 = 1;
         }
     }
@@ -608,16 +608,16 @@ f32 sithAIMove_GetGoalTolerance(SithAIControlBlock *pLocal, rdVector3 *pFromPosV
     SithVec3Padded v50;
     SithVec3Padded v90;
     SithVec3Padded vD0;
-    SithAiGoalMotionState *s0;
-    s32 s3;
-    s32 s5;
-    f32 f22;
+    SithAiGoalMotionState *goalMotionState;
+    s32 val2;
+    s32 val3;
+    f32 valF;
     f32 norm;
     f32 val;
 
-    s0 = F5_PTR(SithAiGoalMotionState, pLocal->pOwner);
-    if ((*F5_PTR(u16, s0->u16_ptr) & 2) || (s0->flags_u32 & 0x2000)) {
-        val = (f32)s0->val_u16 * F5_INV_FX12_F;
+    goalMotionState = F5_PTR(SithAiGoalMotionState, pLocal->pOwner);
+    if ((*F5_PTR(u16, goalMotionState->u16_ptr) & 2) || (goalMotionState->flags_u32 & 0x2000)) {
+        val = (f32)goalMotionState->val_u16 * F5_INV_FX12_F;
         if (val < 0.05f) {
             return val;
         }
@@ -625,73 +625,73 @@ f32 sithAIMove_GetGoalTolerance(SithAIControlBlock *pLocal, rdVector3 *pFromPosV
     }
 
     if ((pLocal->modeU.mode) & SITHAI_MODE_WALLCRAWLING) {
-        s3 = 0;
-        s5 = 0;
-        val = (f32)s0->val_u16 * F5_INV_FX12_F;
+        val2 = 0;
+        val3 = 0;
+        val = (f32)goalMotionState->val_u16 * F5_INV_FX12_F;
         norm = 0.0f;
-        if (!(val < 0.03f)) { f22 = 0.03f; } else { f22 = val; }
-        if (s0->mode_code_u8 == 0x14) {
-            return f22;
+        if (!(val < 0.03f)) { valF = 0.03f; } else { valF = val; }
+        if (goalMotionState->mode_code_u8 == 0x14) {
+            return valF;
         }
 
         v50.x = pGoalPosVec->x - pFromPosVec->x;
         v50.y = pGoalPosVec->y - pFromPosVec->y;
         v50.z = pGoalPosVec->z - pFromPosVec->z;
 
-        if (((v50.x < 0.0f) ? (-v50.x <= f22) : (v50.x <= f22))) {
-            s3 = 1;
+        if (((v50.x < 0.0f) ? (-v50.x <= valF) : (v50.x <= valF))) {
+            val2 = 1;
             v50.x = 0.0f;
             pGoalPosVec->x = pFromPosVec->x;
         }
-        if (((v50.y < 0.0f) ? (-v50.y <= f22) : (v50.y <= f22))) {
-            s3++;
+        if (((v50.y < 0.0f) ? (-v50.y <= valF) : (v50.y <= valF))) {
+            val2++;
             v50.y = 0.0f;
             pGoalPosVec->y = pFromPosVec->y;
         }
-        if (((v50.z < 0.0f) ? (-v50.z <= f22) : (v50.z <= f22))) {
-            s3++;
+        if (((v50.z < 0.0f) ? (-v50.z <= valF) : (v50.z <= valF))) {
+            val2++;
             v50.z = 0.0f;
             pGoalPosVec->z = pFromPosVec->z;
         }
 
-        if (s0->flags_u16 & 1) {
+        if (goalMotionState->flags_u16 & 1) {
             u32 idx;
             f32 dot;
             norm = vec3_normalize(&v50);
-            idx = F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[s0->idx_s32].norm_idx & 0x3FFF;
+            idx = F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[goalMotionState->idx_s32].norm_idx & 0x3FFF;
             v10.x = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].x * 6.103515625e-05f;
             v10.y = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].y * 6.103515625e-05f;
             v10.z = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].z * 6.103515625e-05f;
             dot = v50.x * v10.x + v50.y * v10.y + v50.z * v10.z;
             if (((dot < 0.0f) ? (-dot < 0.996f) : (dot < 0.996f))) {
-                s5 = 1;
+                val3 = 1;
             }
         }
 
-        if (s5 != 0) {
-            return f22;
+        if (val3 != 0) {
+            return valF;
         }
-        if (s3 == 2) {
+        if (val2 == 2) {
             goto copy_vec;
         }
-        if (norm <= (f32)s0->val_u16 * F5_INV_FX12_F * 2.0f) {
+        if (norm <= (f32)goalMotionState->val_u16 * F5_INV_FX12_F * 2.0f) {
             goto copy_vec;
         }
         sithAIMove_Unreachable(pLocal);
-        return f22;
+        return valF;
     }
 
-    val = (f32)s0->val_u16 * F5_INV_FX12_F;
-    if (!(val < 0.03f)) { f22 = 0.03f; } else { f22 = val; }
-    pFromPosVec->z = s0->posZ;
-    pGoalPosVec->z = s0->posZ;
+    val = (f32)goalMotionState->val_u16 * F5_INV_FX12_F;
+    if (!(val < 0.03f)) { valF = 0.03f; } else { valF = val; }
+    pFromPosVec->z = goalMotionState->posZ;
+    pGoalPosVec->z = goalMotionState->posZ;
 
     if ((*(u32 *)&pLocal->submodeU.submode) & SITHAI_SUBMODE_LOOK_AT_MOVEPOS) {
         f32 d1;
         f32 d2;
-        vD0.x = s0->v_d_x;
-        vD0.y = s0->v_d_y;
-        vD0.z = s0->v_d_z;
+        vD0.x = goalMotionState->v_d_x;
+        vD0.y = goalMotionState->v_d_y;
+        vD0.z = goalMotionState->v_d_z;
 
         v50.x = pFromPosVec->x + vD0.x * 0.05f;
         v50.y = pFromPosVec->y + vD0.y * 0.05f;
@@ -710,7 +710,7 @@ copy_vec:
             pGoalPosVec->z = pFromPosVec->z;
         }
     }
-    return f22;
+    return valF;
 }
 /* --- member 5: sithAIMove_CheckWalkMove --- */
 
@@ -2463,13 +2463,13 @@ void sithAIMove_AISetLookThing(void *pLocal, void *pLookThingPtr) {
 }
 
 /* --- member 22: sithAIMove_AIJump --- */
-void sithAIMove_AIJump(void *pLocal, void *movePos, f32 a3) {
+void sithAIMove_AIJump(void *pLocal, void *movePos, f32 jumpVel) {
     ((SithAIControlBlock *)pLocal)->movePos.x = ((rdVector3 *)movePos)->x;
     ((SithAIControlBlock *)pLocal)->movePos.y = ((rdVector3 *)movePos)->y;
     ((SithAIControlBlock *)pLocal)->movePos.z = ((rdVector3 *)movePos)->z;
     ((SithAIControlBlock *)pLocal)->moveSpeed = 2.0f;
     if (sithPuppet_PlayForceMoveMode((s32)((SithAIControlBlock *)pLocal)->pOwner, 0x10, 0, 0.05f) < 0) {
-        sithPlayerActions_ClimbMove((s32)((SithAIControlBlock *)pLocal)->pOwner, a3, 0);
+        sithPlayerActions_ClimbMove((s32)((SithAIControlBlock *)pLocal)->pOwner, jumpVel, 0);
     }
     ((SithAIControlBlock *)pLocal)->msecPauseMoveUntil = (u32)(gate_thresh_f + 2000.0f);
     ((SithAIControlBlock *)pLocal)->modeU.mode_s |= SITHAI_MODE_MOVING;

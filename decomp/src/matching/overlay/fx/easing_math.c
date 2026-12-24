@@ -50,9 +50,9 @@ void vec3_weighted_lerp(float *arg_base_1,float *arg_base_2,float *arg_base_3,fl
 f32 sine_curve_range_norm_f64(f32 t, f32 a, f32 b) {
     s32 neg;
     f32 x;
-    f32 s0;
-    f32 s1;
-    f32 s2;
+    f32 angle;
+    f32 angle2;
+    f32 angle3;
     f32 res;
 
     if (t < 0.0f) {
@@ -62,10 +62,10 @@ f32 sine_curve_range_norm_f64(f32 t, f32 a, f32 b) {
         neg = 0;
     }
     x = t * (b - a) + a;
-    s0 = math_sin(a * 360.0f * 0.017453292f);
-    s1 = math_sin(b * 360.0f * 0.017453292f);
-    s2 = math_sin(x * 360.0f * 0.017453292f);
-    res = (s2 - s0) / (s1 - s0);
+    angle = math_sin(a * 360.0f * 0.017453292f);
+    angle2 = math_sin(b * 360.0f * 0.017453292f);
+    angle3 = math_sin(x * 360.0f * 0.017453292f);
+    res = (angle3 - angle) / (angle2 - angle);
     if (neg != 0) {
         res = -res;
     }

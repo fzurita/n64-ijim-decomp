@@ -81,7 +81,7 @@ FontObj *font_loader(char *name, u8 lang, s32 flags) {
 s32 texmat_block_entries_instantiate(Rs3dLoBlkArg *texBlockPtr, s32 texOffsetWord) {
     s16 s;
     F5Ptr32 ptr;
-    s32 a2;
+    s32 val;
     F5Ptr32 p2;
     u8 *res;
     u16 i;
@@ -97,11 +97,11 @@ s32 texmat_block_entries_instantiate(Rs3dLoBlkArg *texBlockPtr, s32 texOffsetWor
             rec->tex_off = texOffsetWord;
             texOffsetWord = texture_upload_mip_levels_swizzled(texOffsetWord, 4, entry->w, entry->h, 1, &ptr, 0);
             if (F5_PTR(void, rec->dl_ptr) != 0) {
-                u8 *f24 = F5_PTR(void, rec->dl_ptr);
-                p2 = (F5Ptr32)(u32)(f24 + 0xF8);
+                u8 *ptr2 = F5_PTR(void, rec->dl_ptr);
+                p2 = (F5Ptr32)(u32)(ptr2 + 0xF8);
                 s = 0;
-                a2 = rec->tex_off;
-                dl_timg_texture_load_commands_emit(f24, rec, 0, 0, 1, &s, &a2, 0, &p2);
+                val = rec->tex_off;
+                dl_timg_texture_load_commands_emit(ptr2, rec, 0, 0, 1, &s, &val, 0, &p2);
             }
         }
     }

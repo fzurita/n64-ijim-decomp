@@ -703,31 +703,59 @@ static u32 puppet_track_id_to_ptr(int32_t thing_idx, int8_t track_idx)
 }
 
 /* Stable enum IDs for RdPuppetTrack::done_callback */
+typedef enum WsPuppetCbId {
+    WS_PUPPET_CB_NONE           = 0,
+    WS_PUPPET_CB_DEFAULT        = 1,
+    WS_PUPPET_CB_PLAY_IDLE      = 2,
+    WS_PUPPET_CB_PLAYER_CTRL    = 3,
+    WS_PUPPET_CB_VEHICLE_CTRL   = 4,
+    WS_PUPPET_CB_AI_MOVE        = 5,
+    WS_PUPPET_CB_WHIP_CLIMB     = 6,
+    WS_PUPPET_CB_CLIMB_DISMOUNT = 7
+} WsPuppetCbId;
+
+typedef enum WsCogWaitStatus {
+    WS_COG_STATUS_RUNNING    = 1,
+    WS_COG_WAIT_THING_4      = 4,
+    WS_COG_WAIT_PUPPET_TRACK = 5,
+    WS_COG_WAIT_SOUND_CHAN   = 6,
+    WS_COG_WAIT_THING_7      = 7,
+    WS_COG_WAIT_THING_9      = 9,
+    WS_COG_WAIT_THING_11     = 11
+} WsCogWaitStatus;
+
+#define WS_THING_OFF_SPRITE_QUAD     0x124u
+#define WS_THING_OFF_PARTICLE_OWNER  0x130u
+#define WS_THING_OFF_EXPL_SPAWNED    0x148u
+#define WS_THING_OFF_ACTOR_PARENT    0x150u
+#define WS_THING_OFF_VOICE_CHAN      0x180u
+#define WS_AI_OFF_TX_THINGS          0x2FCu
+
 static uint8_t puppet_cb_to_enum(u32 fn_va)
 {
-    if (fn_va == 0) return 0;
-    if (fn_va == (u32)(uintptr_t)&sithPuppet_DefaultCallback)          return 1;
-    if (fn_va == (u32)(uintptr_t)&sithPuppet_PlayIdleMode)             return 2;
-    if (fn_va == (u32)(uintptr_t)&sithPlayerControls_PuppetCallback)   return 3;
-    if (fn_va == (u32)(uintptr_t)&sithVehicleControls_PuppetCallback)  return 4;
-    if (fn_va == (u32)(uintptr_t)&sithAIMove_PuppetCallback)           return 5;
-    if (fn_va == (u32)(uintptr_t)&sithWhip_WhipClimbPuppetCallback)    return 6;
-    if (fn_va == (u32)(uintptr_t)&sithWhip_ClimbDismountPuppetCallback) return 7;
+    if (fn_va == 0) return WS_PUPPET_CB_NONE;
+    if (fn_va == (u32)(uintptr_t)&sithPuppet_DefaultCallback)          return WS_PUPPET_CB_DEFAULT;
+    if (fn_va == (u32)(uintptr_t)&sithPuppet_PlayIdleMode)             return WS_PUPPET_CB_PLAY_IDLE;
+    if (fn_va == (u32)(uintptr_t)&sithPlayerControls_PuppetCallback)   return WS_PUPPET_CB_PLAYER_CTRL;
+    if (fn_va == (u32)(uintptr_t)&sithVehicleControls_PuppetCallback)  return WS_PUPPET_CB_VEHICLE_CTRL;
+    if (fn_va == (u32)(uintptr_t)&sithAIMove_PuppetCallback)           return WS_PUPPET_CB_AI_MOVE;
+    if (fn_va == (u32)(uintptr_t)&sithWhip_WhipClimbPuppetCallback)    return WS_PUPPET_CB_WHIP_CLIMB;
+    if (fn_va == (u32)(uintptr_t)&sithWhip_ClimbDismountPuppetCallback) return WS_PUPPET_CB_CLIMB_DISMOUNT;
     fprintf(stderr, "[pc_worldsnap] WARN: unknown puppet done_callback 0x%08x\n", fn_va);
-    return 0;
+    return WS_PUPPET_CB_NONE;
 }
 
 static u32 puppet_enum_to_cb(uint8_t id)
 {
-    switch (id) {
-        case 1: return (u32)(uintptr_t)&sithPuppet_DefaultCallback;
-        case 2: return (u32)(uintptr_t)&sithPuppet_PlayIdleMode;
-        case 3: return (u32)(uintptr_t)&sithPlayerControls_PuppetCallback;
-        case 4: return (u32)(uintptr_t)&sithVehicleControls_PuppetCallback;
-        case 5: return (u32)(uintptr_t)&sithAIMove_PuppetCallback;
-        case 6: return (u32)(uintptr_t)&sithWhip_WhipClimbPuppetCallback;
-        case 7: return (u32)(uintptr_t)&sithWhip_ClimbDismountPuppetCallback;
-        default: return 0;
+    switch ((WsPuppetCbId)id) {
+        case WS_PUPPET_CB_DEFAULT:        return (u32)(uintptr_t)&sithPuppet_DefaultCallback;
+        case WS_PUPPET_CB_PLAY_IDLE:      return (u32)(uintptr_t)&sithPuppet_PlayIdleMode;
+        case WS_PUPPET_CB_PLAYER_CTRL:    return (u32)(uintptr_t)&sithPlayerControls_PuppetCallback;
+        case WS_PUPPET_CB_VEHICLE_CTRL:   return (u32)(uintptr_t)&sithVehicleControls_PuppetCallback;
+        case WS_PUPPET_CB_AI_MOVE:        return (u32)(uintptr_t)&sithAIMove_PuppetCallback;
+        case WS_PUPPET_CB_WHIP_CLIMB:     return (u32)(uintptr_t)&sithWhip_WhipClimbPuppetCallback;
+        case WS_PUPPET_CB_CLIMB_DISMOUNT: return (u32)(uintptr_t)&sithWhip_ClimbDismountPuppetCallback;
+        default:                          return 0;
     }
 }
 
@@ -1047,7 +1075,7 @@ static void write_chunk_THNG(ws_buf_t *b, uint16_t *out_live_count)
         int32_t cog_idx      = ptr_to_cog_idx((u32)src->pCog);
         int32_t cap_cog_idx  = ptr_to_cog_idx(src->pCaptureCog);
         int32_t animtbl_idx  = ptr_to_animtable_idx((u32)src->pAnimTable);
-        int32_t aiclass_idx  = (src->controlType == 2) ? ptr_to_aiclass_idx((u32)src->id_s32) : -1;
+        int32_t aiclass_idx  = (src->controlType == SITH_CT_AI) ? ptr_to_aiclass_idx((u32)src->id_s32) : -1;
 
         int32_t actor_parent_idx = -1;
         int32_t expl_spawned_idx = -1;
@@ -1055,31 +1083,31 @@ static void write_chunk_THNG(ws_buf_t *b, uint16_t *out_live_count)
         int32_t particle_owner_idx = -1;
         if (src->type == SITH_THING_ACTOR || src->type == SITH_THING_CORPSE || src->type == SITH_THING_PLAYER) {
             u32 ap = 0;
-            memcpy(&ap, (const u8 *)src + 0x150, 4);
+            memcpy(&ap, (const u8 *)src + WS_THING_OFF_ACTOR_PARENT, 4);
             actor_parent_idx = ptr_to_thing_idx(ap);
-            memset((u8 *)&norm + 0x150, 0, 4);
+            memset((u8 *)&norm + WS_THING_OFF_ACTOR_PARENT, 0, 4);
             /* Reset transient voice sound channel */
             s32 neg1 = -1;
-            memcpy((u8 *)&norm + 0x180, &neg1, 4);
+            memcpy((u8 *)&norm + WS_THING_OFF_VOICE_CHAN, &neg1, 4);
         } else if (src->type == SITH_THING_EXPLOSION) {
             u32 sp = 0;
-            memcpy(&sp, (const u8 *)src + 0x148, 4);
+            memcpy(&sp, (const u8 *)src + WS_THING_OFF_EXPL_SPAWNED, 4);
             expl_spawned_idx = ptr_to_thing_idx(sp);
-            memset((u8 *)&norm + 0x148, 0, 4);
+            memset((u8 *)&norm + WS_THING_OFF_EXPL_SPAWNED, 0, 4);
         } else if (src->type == SITH_THING_SPRITE) {
             sprite_attach_idx = ptr_to_thing_idx(src->flags2U.flags2);
             norm.flags2U.flags2 = 0;
-            memset((u8 *)&norm + 0x124, 0, 4); /* transient quad inst */
+            memset((u8 *)&norm + WS_THING_OFF_SPRITE_QUAD, 0, 4); /* transient quad inst */
         } else if (src->type == SITH_THING_PARTICLE) {
             u32 op = 0;
-            memcpy(&op, (const u8 *)src + 0x130, 4);
+            memcpy(&op, (const u8 *)src + WS_THING_OFF_PARTICLE_OWNER, 4);
             particle_owner_idx = ptr_to_thing_idx(op);
-            memset((u8 *)&norm + 0x130, 0, 8); /* owner + transient table64 handle */
+            memset((u8 *)&norm + WS_THING_OFF_PARTICLE_OWNER, 0, 8); /* owner + transient table64 handle */
         }
 
         int32_t path_static_idx = -1;
         uint32_t sub_mask = 0;
-        if (src->state_5 == 2 && src->flags3U.flags3 != 0) {
+        if (src->state_5 == SITH_MT_PATH && src->flags3U.flags3 != 0) {
             if (src->p_obj_byte == 0) {
                 path_static_idx = ptr_to_path_rec_idx(src->flags3U.flags3);
             } else if (src->numEntries > 0) {
@@ -1221,9 +1249,9 @@ static void write_chunk_SIAI(ws_buf_t *b)
         int32_t tx_idx[4];
         for (int k = 0; k < 4; k++) {
             u32 tp = 0;
-            memcpy(&tp, (const u8 *)src + 0x2FC + k * 4, 4);
+            memcpy(&tp, (const u8 *)src + WS_AI_OFF_TX_THINGS + (size_t)k * 4u, 4);
             tx_idx[k] = ptr_to_thing_idx(tp);
-            memset(raw + 0x2FC + k * 4, 0, 4);
+            memset(raw + WS_AI_OFF_TX_THINGS + (size_t)k * 4u, 0, 4);
         }
 
         uint8_t has_wpnt = (src->pWpntThing != 0) ? 1u : 0u;
@@ -1385,11 +1413,14 @@ static void encode_cog_wait(u8 status, u32 target, s32 sig,
 {
     *out_a = (int32_t)target;
     *out_b = sig;
-    switch (status) {
-        case 4: case 7: case 9: case 11: /* SithThing* */
+    switch ((WsCogWaitStatus)status) {
+        case WS_COG_WAIT_THING_4:
+        case WS_COG_WAIT_THING_7:
+        case WS_COG_WAIT_THING_9:
+        case WS_COG_WAIT_THING_11:
             *out_a = ptr_to_thing_idx(target);
             break;
-        case 5: { /* RdPuppetTrack* + KtrkEntry* */
+        case WS_COG_WAIT_PUPPET_TRACK: {
             int32_t tidx = -1;
             int8_t tridx = -1;
             ptr_to_puppet_track_id(target, &tidx, &tridx);
@@ -1397,7 +1428,7 @@ static void encode_cog_wait(u8 status, u32 target, s32 sig,
             *out_b = ptr_to_ktrk_idx((u32)sig);
             break;
         }
-        case 6: /* transient AudioChanSlot* -> resume immediately on load */
+        case WS_COG_WAIT_SOUND_CHAN: /* transient AudioChanSlot* -> resume immediately on load */
             *out_a = -1;
             break;
         default:
@@ -1410,26 +1441,29 @@ static void decode_cog_wait(u8 *io_status, int32_t a, int32_t b,
 {
     *out_target = (u32)a;
     *out_sig = b;
-    switch (*io_status) {
-        case 4: case 7: case 9: case 11:
+    switch ((WsCogWaitStatus)*io_status) {
+        case WS_COG_WAIT_THING_4:
+        case WS_COG_WAIT_THING_7:
+        case WS_COG_WAIT_THING_9:
+        case WS_COG_WAIT_THING_11:
             *out_target = thing_idx_to_ptr(a);
-            if (*out_target == 0) *io_status = 1; /* resume if thing missing */
+            if (*out_target == 0) *io_status = WS_COG_STATUS_RUNNING;
             break;
-        case 5: {
+        case WS_COG_WAIT_PUPPET_TRACK: {
             u32 tp = (a >= 0) ? puppet_track_id_to_ptr(a >> 4, (int8_t)(a & 0xF)) : 0;
             u32 kp = ktrk_idx_to_ptr(b);
             if (tp && kp) {
                 *out_target = tp;
                 *out_sig = (s32)kp;
             } else {
-                *io_status = 1;
+                *io_status = WS_COG_STATUS_RUNNING;
                 *out_target = 0;
                 *out_sig = 0;
             }
             break;
         }
-        case 6: /* transient sound wait: resume COG cleanly */
-            *io_status = 1;
+        case WS_COG_WAIT_SOUND_CHAN: /* transient sound wait: resume COG cleanly */
+            *io_status = WS_COG_STATUS_RUNNING;
             *out_target = 0;
             break;
         default:
@@ -1966,18 +2000,18 @@ static int read_chunk_THNG(ws_rd_t *r)
         /* Type-specific pointers */
         if (dst->type == SITH_THING_ACTOR || dst->type == SITH_THING_CORPSE || dst->type == SITH_THING_PLAYER) {
             u32 ap = thing_idx_to_ptr(actor_parent_idx);
-            memcpy((u8 *)dst + 0x150, &ap, 4);
+            memcpy((u8 *)dst + WS_THING_OFF_ACTOR_PARENT, &ap, 4);
         } else if (dst->type == SITH_THING_EXPLOSION) {
             u32 sp = thing_idx_to_ptr(expl_spawned_idx);
-            memcpy((u8 *)dst + 0x148, &sp, 4);
+            memcpy((u8 *)dst + WS_THING_OFF_EXPL_SPAWNED, &sp, 4);
         } else if (dst->type == SITH_THING_SPRITE) {
             dst->flags2U.flags2 = thing_idx_to_ptr(sprite_attach_idx);
         } else if (dst->type == SITH_THING_PARTICLE) {
             u32 op = thing_idx_to_ptr(particle_owner_idx);
-            memcpy((u8 *)dst + 0x130, &op, 4);
+            memcpy((u8 *)dst + WS_THING_OFF_PARTICLE_OWNER, &op, 4);
         }
 
-        if (dst->state_5 == 2 && dst->p_obj_byte == 0 && path_static_idx >= 0) {
+        if (dst->state_5 == SITH_MT_PATH && dst->p_obj_byte == 0 && path_static_idx >= 0) {
             dst->flags3U.flags3 = path_rec_idx_to_ptr(path_static_idx);
         }
 
@@ -2162,7 +2196,7 @@ static int read_chunk_SIAI(ws_rd_t *r)
         ai->pGoalThing = thing_idx_to_ptr(goal_idx);
         for (int k = 0; k < 4; k++) {
             u32 tp = thing_idx_to_ptr(tx_idx[k]);
-            memcpy((u8 *)ai + 0x2FC + k * 4, &tp, 4);
+            memcpy((u8 *)ai + WS_AI_OFF_TX_THINGS + (size_t)k * 4u, &tp, 4);
         }
         if (has_wpnt) {
             SithThing *wt = (SithThing *)heap_alloc(sizeof(SithThing), 0);

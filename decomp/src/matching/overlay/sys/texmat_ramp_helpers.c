@@ -100,7 +100,7 @@ s32 texmat_link_consumer_c(char *name, u16 idx, s32 texDataOffArg) {
     char buf[0x40];
     s16 s;
     F5Ptr32 ptr;
-    s32 a2;
+    s32 val;
     F5Ptr32 p2;
     Rs3dLoTexmatResHeader *res;
     s32 ret;
@@ -113,11 +113,11 @@ s32 texmat_link_consumer_c(char *name, u16 idx, s32 texDataOffArg) {
     rec = &((InstRec *)inst_rec_tbl)[((TexMatSlot *)texmat_table)[idx].inst_idx];
     rec->tex_off = texDataOffArg;
     if (F5_PTR(void, rec->dl_ptr) != 0) {
-        u8 *f24 = F5_PTR(void, rec->dl_ptr);
-        p2 = (F5Ptr32)(u32)(f24 + 0xF8);
+        u8 *ptr2 = F5_PTR(void, rec->dl_ptr);
+        p2 = (F5Ptr32)(u32)(ptr2 + 0xF8);
         s = 0;
-        a2 = texDataOffArg;
-        dl_timg_texture_load_commands_emit(f24, rec, 0, 0, 1, &s, &a2, 0, &p2);
+        val = texDataOffArg;
+        dl_timg_texture_load_commands_emit(ptr2, rec, 0, 0, 1, &s, &val, 0, &p2);
     }
     heap_free(res);
     return ret;

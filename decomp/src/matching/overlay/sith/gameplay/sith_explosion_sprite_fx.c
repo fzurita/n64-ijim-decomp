@@ -141,8 +141,8 @@ void sithExplosion_UpdateExpandFade(SithExplosionExpandFade *pExplode) {
     SithVec3Padded posVecA;
     SithVec3Padded posVecB;
     ParticleSlot *sub = F5_PTR(SithExplosionParticleSub, pExplode->particle_slot_handle);
-    f32 f16;
-    f32 f18;
+    f32 valF;
+    f32 valF2;
     f32 dt;
     f32 denom;
 
@@ -150,19 +150,19 @@ void sithExplosion_UpdateExpandFade(SithExplosionExpandFade *pExplode) {
         return;
     }
 
-    f16 = (f32)sub->pos_z256;
+    valF = (f32)sub->pos_z256;
     posVecA.x = pExplode->from_pos_x;
     posVecA.y = pExplode->from_pos_y;
     posVecA.z = pExplode->from_pos_z;
     posVecB.x = pExplode->to_pos_x;
     posVecB.y = pExplode->to_pos_y;
     posVecB.z = pExplode->to_pos_z;
-    f18 = f16 * 0.001f;
+    valF2 = valF * 0.001f;
 
-    if ((f32)pExplode->expand_time_xy == gate_thresh_f + f16) {
+    if ((f32)pExplode->expand_time_xy == gate_thresh_f + valF) {
         pExplode->anim_flags &= ~0x1000;
     }
-    if ((f32)pExplode->expand_time_z == gate_thresh_f + f16) {
+    if ((f32)pExplode->expand_time_z == gate_thresh_f + valF) {
         pExplode->anim_flags &= ~0x800;
     }
 
@@ -171,37 +171,37 @@ void sithExplosion_UpdateExpandFade(SithExplosionExpandFade *pExplode) {
             dt = (f32)pExplode->expand_time_z - gate_thresh_f;
             posVecB.x = pExplode->from_pos_x;
             posVecB.y = pExplode->from_pos_y;
-            posVecB.z = sithExplosion_Lerp(pExplode->from_pos_z, pExplode->to_pos_z, dt, f16);
-            f18 = ((f32)pExplode->expand_time_z - gate_thresh_f) * 0.001f;
-            sithAnimate_StartSpriteSizeAnim(F5_PTR(SithExplosionParticleSub, pExplode->particle_slot_handle), &posVecA, &posVecB, f18);
+            posVecB.z = sithExplosion_Lerp(pExplode->from_pos_z, pExplode->to_pos_z, dt, valF);
+            valF2 = ((f32)pExplode->expand_time_z - gate_thresh_f) * 0.001f;
+            sithAnimate_StartSpriteSizeAnim(F5_PTR(SithExplosionParticleSub, pExplode->particle_slot_handle), &posVecA, &posVecB, valF2);
             pExplode->anim_flags &= ~0x1000;
         } else if ((f32)pExplode->expand_time_z == gate_thresh_f) {
             dt = (f32)pExplode->expand_time_xy - gate_thresh_f;
-            posVecB.x = sithExplosion_Lerp(pExplode->from_pos_x, pExplode->to_pos_x, dt, f16);
-            posVecB.y = sithExplosion_Lerp(pExplode->from_pos_y, pExplode->to_pos_y, dt, f16);
+            posVecB.x = sithExplosion_Lerp(pExplode->from_pos_x, pExplode->to_pos_x, dt, valF);
+            posVecB.y = sithExplosion_Lerp(pExplode->from_pos_y, pExplode->to_pos_y, dt, valF);
             posVecB.z = pExplode->from_pos_z;
-            f18 = ((f32)pExplode->expand_time_xy - gate_thresh_f) * 0.001f;
-            sithAnimate_StartSpriteSizeAnim(F5_PTR(SithExplosionParticleSub, pExplode->particle_slot_handle), &posVecA, &posVecB, f18);
+            valF2 = ((f32)pExplode->expand_time_xy - gate_thresh_f) * 0.001f;
+            sithAnimate_StartSpriteSizeAnim(F5_PTR(SithExplosionParticleSub, pExplode->particle_slot_handle), &posVecA, &posVecB, valF2);
             pExplode->anim_flags &= ~0x800;
         } else {
-            f18 = (((pExplode->expand_time_xy < pExplode->expand_time_z) ? (f32)pExplode->expand_time_xy : (f32)pExplode->expand_time_z) - gate_thresh_f) * 0.001f;
-            sithAnimate_StartSpriteSizeAnim(F5_PTR(SithExplosionParticleSub, pExplode->particle_slot_handle), &posVecA, &posVecB, f18);
+            valF2 = (((pExplode->expand_time_xy < pExplode->expand_time_z) ? (f32)pExplode->expand_time_xy : (f32)pExplode->expand_time_z) - gate_thresh_f) * 0.001f;
+            sithAnimate_StartSpriteSizeAnim(F5_PTR(SithExplosionParticleSub, pExplode->particle_slot_handle), &posVecA, &posVecB, valF2);
         }
         sithExplosion_bExpandFadeSet = 1;
     } else if (pExplode->expand_time_z != pExplode->expand_time_xy) {
         if ((f32)pExplode->expand_time_z <= gate_thresh_f && (pExplode->anim_flags & 0x800)) {
             if (pExplode->expand_time_z < pExplode->expand_time_xy) {
                 dt = (f32)pExplode->expand_time_xy - gate_thresh_f;
-                posVecB.x = sithExplosion_Lerp(pExplode->from_pos_x, pExplode->to_pos_x, dt, f16);
-                posVecB.y = sithExplosion_Lerp(pExplode->from_pos_y, pExplode->to_pos_y, dt, f16);
+                posVecB.x = sithExplosion_Lerp(pExplode->from_pos_x, pExplode->to_pos_x, dt, valF);
+                posVecB.y = sithExplosion_Lerp(pExplode->from_pos_y, pExplode->to_pos_y, dt, valF);
                 posVecB.z = pExplode->from_pos_z;
-                f18 = ((f32)pExplode->expand_time_xy - gate_thresh_f) * 0.001f;
+                valF2 = ((f32)pExplode->expand_time_xy - gate_thresh_f) * 0.001f;
             } else {
-                denom = (gate_thresh_f + f16) - (f32)pExplode->expand_time_xy;
+                denom = (gate_thresh_f + valF) - (f32)pExplode->expand_time_xy;
                 dt = gate_thresh_f - (f32)pExplode->expand_time_xy;
                 posVecA.z = sithExplosion_Lerp(pExplode->from_pos_z, pExplode->to_pos_z, dt, denom);
             }
-            sithAnimate_StartSpriteSizeAnim(F5_PTR(SithExplosionParticleSub, pExplode->particle_slot_handle), &posVecA, &posVecB, f18);
+            sithAnimate_StartSpriteSizeAnim(F5_PTR(SithExplosionParticleSub, pExplode->particle_slot_handle), &posVecA, &posVecB, valF2);
             pExplode->expand_time_z = (u32)gate_thresh_f;
             pExplode->anim_flags &= ~0x800;
         } else if ((f32)pExplode->expand_time_xy <= gate_thresh_f) {
@@ -210,22 +210,22 @@ void sithExplosion_UpdateExpandFade(SithExplosionExpandFade *pExplode) {
                     dt = (f32)pExplode->expand_time_z - gate_thresh_f;
                     posVecB.x = pExplode->from_pos_x;
                     posVecB.y = pExplode->from_pos_y;
-                    posVecB.z = sithExplosion_Lerp(pExplode->from_pos_z, pExplode->to_pos_z, dt, f16);
-                    f18 = ((f32)pExplode->expand_time_z - gate_thresh_f) * 0.001f;
+                    posVecB.z = sithExplosion_Lerp(pExplode->from_pos_z, pExplode->to_pos_z, dt, valF);
+                    valF2 = ((f32)pExplode->expand_time_z - gate_thresh_f) * 0.001f;
                 } else {
-                    denom = (gate_thresh_f + f16) - (f32)pExplode->expand_time_z;
+                    denom = (gate_thresh_f + valF) - (f32)pExplode->expand_time_z;
                     dt = gate_thresh_f - (f32)pExplode->expand_time_z;
                     posVecA.x = sithExplosion_Lerp(pExplode->from_pos_x, pExplode->to_pos_x, dt, denom);
                     posVecA.y = sithExplosion_Lerp(pExplode->from_pos_y, pExplode->to_pos_y, dt, denom);
                 }
-                sithAnimate_StartSpriteSizeAnim(F5_PTR(SithExplosionParticleSub, pExplode->particle_slot_handle), &posVecA, &posVecB, f18);
+                sithAnimate_StartSpriteSizeAnim(F5_PTR(SithExplosionParticleSub, pExplode->particle_slot_handle), &posVecA, &posVecB, valF2);
                 pExplode->expand_time_xy = (u32)gate_thresh_f;
                 pExplode->anim_flags &= ~0x1000;
             }
         }
     } else if ((f32)pExplode->expand_time_z <= gate_thresh_f) {
         if ((pExplode->anim_flags & 0x1000) && (pExplode->anim_flags & 0x800)) {
-            sithAnimate_StartSpriteSizeAnim(F5_PTR(SithExplosionParticleSub, pExplode->particle_slot_handle), &posVecA, &posVecB, f18);
+            sithAnimate_StartSpriteSizeAnim(F5_PTR(SithExplosionParticleSub, pExplode->particle_slot_handle), &posVecA, &posVecB, valF2);
             pExplode->anim_flags &= ~0x1800;
         }
     }

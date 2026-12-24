@@ -32,16 +32,16 @@ void sithVoice_UpdateLipSync(s32 *pThing)
   noChannelSentinelMinus1 = -1;
   pThingSoundSlotBlock = pThing;
   pThingSoundSlotBlock = pThingSoundSlotBlock + 0x104;
-  soundChannelHandle = ((SithThing *)((s8 *)pThingSoundSlotBlock - 0x104))->voice_snd_chan;
+  soundChannelHandle = SITH_THING_FROM_ACTOR_SUB(pThingSoundSlotBlock)->voice_snd_chan;
   if (soundChannelHandle != noChannelSentinelMinus1)
   {
     if ((*pThing) & 0x202)
     {
       sithSoundMixer_FadeVolume(soundChannelHandle, 0, 0.2f);
     }
-    if (sithSoundMixer_IsChannelActive(((SithThing *)((s8 *)pThingSoundSlotBlock - 0x104))->voice_snd_chan) == 0)
+    if (sithSoundMixer_IsChannelActive(SITH_THING_FROM_ACTOR_SUB(pThingSoundSlotBlock)->voice_snd_chan) == 0)
     {
-      ((SithThing *)((s8 *)pThingSoundSlotBlock - 0x104))->voice_snd_chan = -1;
+      SITH_THING_FROM_ACTOR_SUB(pThingSoundSlotBlock)->voice_snd_chan = -1;
     }
   }
 }

@@ -60,27 +60,27 @@ void hwStartRSPTask(void) {
 
 #define CUR (((VOICE_REC *)voice_rec_tbl_pp)[*((u16 *)active_ctr_ptr_pp)])
 
-void hwSealStudioRec(u32 a0, PAIR *a1, void *a2, u8 studio, u16 a4, u32 a5, u8 a6, u32 a7, u8 a8) {
+void hwSealStudioRec(u32 outBuf, PAIR *srcPairs, void *studioMask, u8 studio, u16 sealFlags, u32 mixerCmd, u8 cbMask, u32 auxBuf, u8 cbRemMask) {
     if (CUR.cnt == 0) {
         CUR.sub[0].src0_len = 0;
-        CUR.sub[0].studio_buf = a1[(studio * 2) + salAuxFrame].dl_cmd_word_or_studio_voice_word;
+        CUR.sub[0].studio_buf = srcPairs[(studio * 2) + salAuxFrame].dl_cmd_word_or_studio_voice_word;
     } else {
-        CUR.sub[CUR.cnt - 1].studio_buf = a1[(studio * 2) + salAuxFrame].dl_cmd_word_or_studio_voice_word;
+        CUR.sub[CUR.cnt - 1].studio_buf = srcPairs[(studio * 2) + salAuxFrame].dl_cmd_word_or_studio_voice_word;
     }
-    if (a0 != 0) {
-        CUR.out_buf = a0;
-        CUR.seal_flags = a4;
-        CUR.src_pairs = (u32)a1;
+    if (outBuf != 0) {
+        CUR.out_buf = outBuf;
+        CUR.seal_flags = sealFlags;
+        CUR.src_pairs = (u32)srcPairs;
         CUR.mixer_scratch_u.mixer_scratch_h = mixer_scratch_pp;
     } else {
         CUR.seal_flags = 0;
     }
-    CUR.mixer_cmd = a5;
-    CUR.cb_mask = a6;
-    CUR.cb_rem_mask = a8;
-    CUR.aux_buf = a7;
+    CUR.mixer_cmd = mixerCmd;
+    CUR.cb_mask = cbMask;
+    CUR.cb_rem_mask = cbRemMask;
+    CUR.aux_buf = auxBuf;
     CUR.mix_buf = (F5Ptr32)msx_hw_studio_mix_bufs[studio];
-    CUR.studio_mask = (F5Ptr32)(u32)a2;
+    CUR.studio_mask = (F5Ptr32)(u32)studioMask;
     if ((CUR.studio_obj_u.studio_obj_h = msx_hw_studio_bufs[studio]) != 0) {
         s32 v = msx_hw_studio_sample_pos[studio];
         msx_hw_studio_sample_pos[studio] = v + 0xC0;

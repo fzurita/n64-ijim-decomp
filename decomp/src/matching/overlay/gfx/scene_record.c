@@ -162,8 +162,8 @@ void *scene_record_pool_build(s32 poolKindWord)
 void camera_motion_probe_ring_build(Rs3dLoMotionCtx *ctx, F5_PTR_CELL(void) *splice_anchor_pp) {
     F5Vec3sPadded delta;
     F5Vec3sPadded next;
-    SithVec3Padded v0;
-    SithVec3Padded v1;
+    SithVec3Padded vec;
+    SithVec3Padded vec2;
     f32 *cull = F5_PTR_GET(motion_cull_ctx_pp, f32);
     s32 cx;
     s32 cy;
@@ -222,36 +222,36 @@ void camera_motion_probe_ring_build(Rs3dLoMotionCtx *ctx, F5_PTR_CELL(void) *spl
                 u8 *wp = F5_PTR(u8, off + *(s32 *)(F5_PTR_LOAD((&wp_ctx_ptr), u8)));
                 Vec3s *p0 = (Vec3s *)(wp + 0x12E);
                 Vec3s *p1 = (Vec3s *)(wp + 0x134);
-                v0.x = (f32)p0->x * F5_INV_FX8_F;
-                v0.y = (f32)p0->y * F5_INV_FX8_F;
-                v0.z = (f32)p0->z * F5_INV_FX8_F;
-                v1.x = (f32)p1->x * F5_INV_FX8_F;
-                v1.y = (f32)p1->y * F5_INV_FX8_F;
-                v1.z = (f32)p1->z * F5_INV_FX8_F;
+                vec.x = (f32)p0->x * F5_INV_FX8_F;
+                vec.y = (f32)p0->y * F5_INV_FX8_F;
+                vec.z = (f32)p0->z * F5_INV_FX8_F;
+                vec2.x = (f32)p1->x * F5_INV_FX8_F;
+                vec2.y = (f32)p1->y * F5_INV_FX8_F;
+                vec2.z = (f32)p1->z * F5_INV_FX8_F;
 
-                v0.x -= F5_PTR_GET(motion_cull_ctx_pp, f32)[0];
-                v0.y -= F5_PTR_GET(motion_cull_ctx_pp, f32)[1];
-                v0.z -= F5_PTR_GET(motion_cull_ctx_pp, f32)[2];
-                v0.x *= 12.5f;
-                v0.y *= 12.5f;
-                v0.z *= 12.5f;
+                vec.x -= F5_PTR_GET(motion_cull_ctx_pp, f32)[0];
+                vec.y -= F5_PTR_GET(motion_cull_ctx_pp, f32)[1];
+                vec.z -= F5_PTR_GET(motion_cull_ctx_pp, f32)[2];
+                vec.x *= 12.5f;
+                vec.y *= 12.5f;
+                vec.z *= 12.5f;
 
-                v1.x -= F5_PTR_GET(motion_cull_ctx_pp, f32)[0];
-                v1.y -= F5_PTR_GET(motion_cull_ctx_pp, f32)[1];
-                v1.z -= F5_PTR_GET(motion_cull_ctx_pp, f32)[2];
-                v1.x *= 12.5f;
-                v1.y *= 12.5f;
-                v1.z *= 12.5f;
+                vec2.x -= F5_PTR_GET(motion_cull_ctx_pp, f32)[0];
+                vec2.y -= F5_PTR_GET(motion_cull_ctx_pp, f32)[1];
+                vec2.z -= F5_PTR_GET(motion_cull_ctx_pp, f32)[2];
+                vec2.x *= 12.5f;
+                vec2.y *= 12.5f;
+                vec2.z *= 12.5f;
 
-                if (!(v1.x < -32.0f) && !(v1.y < -32.0f) && !(v1.z < -8.0f) &&
-                    !(v0.x > 32.0f) && !(v0.y > 32.0f) && !(v0.z > 24.0f)) {
+                if (!(vec2.x < -32.0f) && !(vec2.y < -32.0f) && !(vec2.z < -8.0f) &&
+                    !(vec.x > 32.0f) && !(vec.y > 32.0f) && !(vec.z > 24.0f)) {
                     u32 count;
-                    CLAMP_TO(v0.x, v0.x, -32.0f, 32.0f, -32.0f, 32.0f);
-                    CLAMP_TO(v0.y, v0.y, -32.0f, 32.0f, -32.0f, 32.0f);
-                    CLAMP_TO(v0.z, v0.z, -8.0f, 24.0f, -8.0f, 24.0f);
-                    CLAMP_TO(v1.x, v1.x, -32.0f, 32.0f, -32.0f, 32.0f);
-                    CLAMP_TO(v1.y, v1.y, -32.0f, 32.0f, -32.0f, 32.0f);
-                    CLAMP_TO(v1.z, v1.z, -8.0f, 24.0f, -8.0f, 24.0f);
+                    CLAMP_TO(vec.x, vec.x, -32.0f, 32.0f, -32.0f, 32.0f);
+                    CLAMP_TO(vec.y, vec.y, -32.0f, 32.0f, -32.0f, 32.0f);
+                    CLAMP_TO(vec.z, vec.z, -8.0f, 24.0f, -8.0f, 24.0f);
+                    CLAMP_TO(vec2.x, vec2.x, -32.0f, 32.0f, -32.0f, 32.0f);
+                    CLAMP_TO(vec2.y, vec2.y, -32.0f, 32.0f, -32.0f, 32.0f);
+                    CLAMP_TO(vec2.z, vec2.z, -8.0f, 24.0f, -8.0f, 24.0f);
 
                     count = ctx->count;
                     if (count < 0x10) {
@@ -259,12 +259,12 @@ void camera_motion_probe_ring_build(Rs3dLoMotionCtx *ctx, F5_PTR_CELL(void) *spl
                         Vec3s *ra = (Vec3s *)(ring + 0xD1D0);
                         Vec3s *rb = (Vec3s *)(ring + 0xD1D8);
                         ctx->count = count + 1;
-                        ra->x = (s16)(v0.x * 256.0f);
-                        ra->y = (s16)(v0.y * 256.0f);
-                        ra->z = (s16)(v0.z * 256.0f);
-                        rb->x = (s16)(v1.x * 256.0f);
-                        rb->y = (s16)(v1.y * 256.0f);
-                        rb->z = (s16)(v1.z * 256.0f);
+                        ra->x = (s16)(vec.x * 256.0f);
+                        ra->y = (s16)(vec.y * 256.0f);
+                        ra->z = (s16)(vec.z * 256.0f);
+                        rb->x = (s16)(vec2.x * 256.0f);
+                        rb->y = (s16)(vec2.y * 256.0f);
+                        rb->z = (s16)(vec2.z * 256.0f);
                     }
                 }
             }

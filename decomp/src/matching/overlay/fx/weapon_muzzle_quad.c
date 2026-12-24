@@ -100,37 +100,37 @@ Rs3dLoMuzzleDiscHolder *weapon_muzzle_disc_build(void) {
 void weapon_muzzle_quad_place(Rs3dLoMuzzleDiscBuildArg *pThing) {
     F5Vec3fPadded muzzleOffsetVec;
     F5Vec3fPadded muzzleMat;
-    u8 *a3 = F5_PTR(u8, ((WorldCtx *)world_ptr)->muzzle_obj);
+    u8 *ptr = F5_PTR(u8, ((WorldCtx *)world_ptr)->muzzle_obj);
     if (g_sys_bLowMemSkipFx == 0) {
-        if (((SithWorldRenderFlagsSub *)a3)->flags_s32 != 0xF) {
-            Rs3dLoMuzzleQuadPlaceCfg *s2 = &rs3d_lo_tbl20_ae4_table[pThing->weapon_muzzle_quad_place_tbl_idx];
-            if (s2->to_dst > 0.0f) {
+        if (((SithWorldRenderFlagsSub *)ptr)->flags_s32 != 0xF) {
+            Rs3dLoMuzzleQuadPlaceCfg *muzzleQuadPlaceCfg = &rs3d_lo_tbl20_ae4_table[pThing->weapon_muzzle_quad_place_tbl_idx];
+            if (muzzleQuadPlaceCfg->to_dst > 0.0f) {
                 s32 idx = 0;
-                Rs3dLoMuzzleQuadSlot *s0;
-                void *s1;
+                Rs3dLoMuzzleQuadSlot *muzzleQuadSlot;
+                void *ptr2;
                 f32 s;
-                for (idx = 0; idx < 4 && (*(u32 *)&((SithWorldRenderFlagsSub *)a3)->flags_s32 & (1 << idx)); idx++) {
+                for (idx = 0; idx < 4 && (*(u32 *)&((SithWorldRenderFlagsSub *)ptr)->flags_s32 & (1 << idx)); idx++) {
                 }
-                s0 = (Rs3dLoMuzzleQuadSlot *)(a3 + idx * 0x8C);
-                ((SithWorldRenderFlagsSub *)a3)->flags_s32 |= (1 << idx);
-                s1 = ((Rs3dLoMuzzleQuadSlot *)s0)->quad_sub_buf;
-                get_node_world_matrix_via_link_chain_to_dst(pThing, sithModel_FindMeshEntryByKey(pThing->to_dst_s32, sithModel_GetMeshIndex(pThing, 8)), s1);
-                muzzleOffsetVec.x = s2->muzzle_offset_vec_x * 0.1f;
-                muzzleOffsetVec.y = s2->muzzle_offset_vec_y * 0.1f;
-                muzzleOffsetVec.z = s2->muzzle_offset_vec_z * 0.1f;
-                math_scalar_util_4(s1, &muzzleOffsetVec, &muzzleOffsetVec);
-                rot_matrix_angle_fill(&muzzleMat, -s2->roll_angle);
-                s = s2->scale * 0.008f;
+                muzzleQuadSlot = (Rs3dLoMuzzleQuadSlot *)(ptr + idx * 0x8C);
+                ((SithWorldRenderFlagsSub *)ptr)->flags_s32 |= (1 << idx);
+                ptr2 = ((Rs3dLoMuzzleQuadSlot *)muzzleQuadSlot)->quad_sub_buf;
+                get_node_world_matrix_via_link_chain_to_dst(pThing, sithModel_FindMeshEntryByKey(pThing->to_dst_s32, sithModel_GetMeshIndex(pThing, 8)), ptr2);
+                muzzleOffsetVec.x = muzzleQuadPlaceCfg->muzzle_offset_vec_x * 0.1f;
+                muzzleOffsetVec.y = muzzleQuadPlaceCfg->muzzle_offset_vec_y * 0.1f;
+                muzzleOffsetVec.z = muzzleQuadPlaceCfg->muzzle_offset_vec_z * 0.1f;
+                math_scalar_util_4(ptr2, &muzzleOffsetVec, &muzzleOffsetVec);
+                rot_matrix_angle_fill(&muzzleMat, -muzzleQuadPlaceCfg->roll_angle);
+                s = muzzleQuadPlaceCfg->scale * 0.008f;
                 matrix_scale_mul(&muzzleMat, s, s, s);
-                math_scalar_util_3(&muzzleMat, s1, s1);
-                s0->muzzle_offset_vec_x = muzzleOffsetVec.x;
-                s0->muzzle_offset_vec_y = muzzleOffsetVec.y;
-                s0->muzzle_offset_vec_z = muzzleOffsetVec.z;
-                s0->lifetime = 1.0f;
-                s0->decay_rate = 1.0f / s2->to_dst;
-                s0->color_r = s2->color_r;
-                s0->color_g = s2->color_g;
-                s0->color_b = s2->color_b;
+                math_scalar_util_3(&muzzleMat, ptr2, ptr2);
+                muzzleQuadSlot->muzzle_offset_vec_x = muzzleOffsetVec.x;
+                muzzleQuadSlot->muzzle_offset_vec_y = muzzleOffsetVec.y;
+                muzzleQuadSlot->muzzle_offset_vec_z = muzzleOffsetVec.z;
+                muzzleQuadSlot->lifetime = 1.0f;
+                muzzleQuadSlot->decay_rate = 1.0f / muzzleQuadPlaceCfg->to_dst;
+                muzzleQuadSlot->color_r = muzzleQuadPlaceCfg->color_r;
+                muzzleQuadSlot->color_g = muzzleQuadPlaceCfg->color_g;
+                muzzleQuadSlot->color_b = muzzleQuadPlaceCfg->color_b;
             }
         }
     }

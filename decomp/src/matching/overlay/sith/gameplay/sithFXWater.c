@@ -213,22 +213,22 @@ void sithFX_CreateRaftRipple(SithThing *pThing)
   SithWpNorm *nptr;
   SithWpNorm *verts;
   u16 *cell;
-  f32 s1;
-  f32 s2;
+  f32 scale;
+  f32 valF;
   f32 d;
   if (!(pThing->attachFlags & SITH_ATTACH_SURFACE))
   {
     return;
   }
   tgt = sithTemplate_MasterFileGetTemplateByIndex(0xE);
-  s1 = ((f32) pThing->movesizeU.movesize) * F5_INV_FX12_F;
+  scale = ((f32) pThing->movesizeU.movesize) * F5_INV_FX12_F;
   a.z = 1.0f;
   b.z = 0.0f;
-  s2 = s1 * 4.0f;
-  a.x = s1;
-  a.y = s1;
-  b.x = s2;
-  b.y = s2;
+  valF = scale * 4.0f;
+  a.x = scale;
+  a.y = scale;
+  b.x = valF;
+  b.y = valF;
   pos.x = pThing->pos.x;
   pos.y = pThing->pos.y;
   pos.z = pThing->pos.z;

@@ -352,21 +352,21 @@ void bank_slot_rate_advance(BankSlot *pBankSlot, f32 alphaScale, f32 rateScale) 
     {
         u8 idx2;
         s32 slot2;
-        u8 a2;
+        u8 scale;
         CaptionCtx *ctx2;
         CaptionRec *rec2;
         void *hdr2;
 
         slot2 = pBankSlot->slot_idx + 1;
         idx2 = pBankSlot->ctx_idx;
-        a2 = (u32)(alphaScale * pBankSlot->alpha);
+        scale = (u32)(alphaScale * pBankSlot->alpha);
         ctx2 = F5_PTR(CaptionCtx, g_caption_ctx_table[idx2]);
         if (ctx2->slot_mask & (1 << slot2)) {
             rec2 = &F5_PTR(CaptionRec, ctx2->recs)[slot2];
-            rec2->a = a2;
+            rec2->a = scale;
             hdr2 = F5_PTR(void, ctx2->layer_hdr);
             if (hdr2 != NULL) {
-                layer_record_dispatch(hdr2, (s32)rec2, (a2 != 0) ? (rec2->count != 0) : 0);
+                layer_record_dispatch(hdr2, (s32)rec2, (scale != 0) ? (rec2->count != 0) : 0);
             }
         }
     }

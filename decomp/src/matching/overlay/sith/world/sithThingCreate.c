@@ -167,17 +167,17 @@ void sithThing_Initialize(SithThing *pObj) {
 
 
 SithThing *sithThing_CreateFromTemplate(SithThing *pTemplateThing, s32 posWord, s32 orientWord, void *pSector, s32 parentThingWord) {
-    u8 f4;
+    u8 thingType;
     s32 idx;
     SithThing *obj;
     SithThing *ret;
     void *mat;
     SithThingMeshHeader *sub;
 
-    f4 = pTemplateThing->type;
-    if ((g_sys_bLowMemSkipFx == 0) || (obj = NULL, ((f4 == 0xD) | (f4 == 0xB)) == 0)) {
+    thingType = pTemplateThing->type;
+    if ((g_sys_bLowMemSkipFx == 0) || (obj = NULL, ((thingType == 0xD) | (thingType == 0xB)) == 0)) {
         idx = sithThing_GetFreeThingIndex();
-        if ((idx < 0) & (f4 != 0xB)) {
+        if ((idx < 0) & (thingType != 0xB)) {
             sithThing_PurgeGarbageThings();
             idx = sithThing_GetFreeThingIndex();
         }
@@ -187,7 +187,7 @@ SithThing *sithThing_CreateFromTemplate(SithThing *pTemplateThing, s32 posWord, 
             SithThing *slot = &F5_PTR(SithThing, ((SithTemplateSpawnWorld *)world_ptr)->things)[idx];
             sithThing_zeroInitSlotAndRenderData(slot);
             slot->idx = idx;
-            slot->type = f4;
+            slot->type = thingType;
             obj = slot;
         }
     }
@@ -255,7 +255,7 @@ SithThing *sithThing_CreateFromTemplate(SithThing *pTemplateThing, s32 posWord, 
 
 
 SithThing *sithThing_CreateThing(SithThing *pTemplateThing, SithThing *pMarkerThing) {
-    SithVec3Padded v1;
+    SithVec3Padded vec;
     SithVec3Padded v2;
     SithVec3Padded v3;
     SithVec3Padded v4;
@@ -264,16 +264,16 @@ SithThing *sithThing_CreateThing(SithThing *pTemplateThing, SithThing *pMarkerTh
 
     switch (pTemplateThing->aux90U.aux90 & 7) {
         case RD_THING_MODEL3:
-            world_cell_vec3_read_scaled(F5_PTR(SithThingMeshHeader, pTemplateThing->aux88U.aux88p), &v1);
+            world_cell_vec3_read_scaled(F5_PTR(SithThingMeshHeader, pTemplateThing->aux88U.aux88p), &vec);
             break;
         case RD_THING_SPRITE3:
-            sprite_rec_vec3_copy(F5_PTR(SithThingMeshHeader, pTemplateThing->aux88U.aux88p), &v1);
+            sprite_rec_vec3_copy(F5_PTR(SithThingMeshHeader, pTemplateThing->aux88U.aux88p), &vec);
             break;
         default: {
             f32 z = 0.0f;
-            v1.z = z;
-            v1.y = z;
-            v1.x = z;
+            vec.z = z;
+            vec.y = z;
+            vec.x = z;
             break;
         }
     }
@@ -300,10 +300,10 @@ SithThing *sithThing_CreateThing(SithThing *pTemplateThing, SithThing *pMarkerTh
             break;
         }
     }
-    v1.x -= v2.x;
-    v1.y -= v2.y;
-    v1.z -= v2.z;
-    math_scalar_util_5(((s32 *)&pMarkerThing->orient), &v1, &v3);
+    vec.x -= v2.x;
+    vec.y -= v2.y;
+    vec.z -= v2.z;
+    math_scalar_util_5(((s32 *)&pMarkerThing->orient), &vec, &v3);
     v4.x = pMarkerThing->pos.x + v3.x;
     v4.y = pMarkerThing->pos.y + v3.y;
     v4.z = pMarkerThing->pos.z + v3.z;
@@ -317,7 +317,7 @@ SithThing *sithThing_CreateThing(SithThing *pTemplateThing, SithThing *pMarkerTh
         return 0;
     }
     if (res->state_5 == SITH_MT_PATH && pMarkerThing->state_5 == SITH_MT_PATH && pMarkerThing->flags3U.flags3_s != 0 && res->flags3U.flags3_s == 0) {
-        sithPathMove_Create(res, pMarkerThing, &v1);
+        sithPathMove_Create(res, pMarkerThing, &vec);
     }
     return res;
 }

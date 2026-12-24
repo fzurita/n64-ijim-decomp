@@ -30,16 +30,16 @@ static __inline__ f32 lookup_vol(u32 v) {
 void salCalcVolume(s16 *outL, s16 *outR, u32 vol, u32 pan, u32 span, s16 *outS, u32 auxVol, s16 *outAux) {
   f32 v;
   f32 t;
-  f32 v0;
-  f32 v1;
+  f32 valF;
+  f32 valF2;
   u32 hi;
 
   v = lookup_vol(vol);
 
   hi = span >> 22;
   t = (f32)(span & 0x3FFFFF) * 0.0000002384185791015625f;
-  v0 = (1.0f - t) * audio_pan_gain_lookup_table[hi] + t * audio_pan_gain_lookup_table[hi + 1];
-  *outS = (s16)(s32)((v * v0) * 0.7078999876976013f * F5_S16_MAX_F);
+  valF = (1.0f - t) * audio_pan_gain_lookup_table[hi] + t * audio_pan_gain_lookup_table[hi + 1];
+  *outS = (s16)(s32)((v * valF) * 0.7078999876976013f * F5_S16_MAX_F);
 
   span = 0x800000 - span;
   if (span > 0x7FFFFF) {
@@ -47,8 +47,8 @@ void salCalcVolume(s16 *outL, s16 *outR, u32 vol, u32 pan, u32 span, s16 *outS, 
   }
   hi = span >> 22;
   t = (f32)(span & 0x3FFFFF) * 0.0000002384185791015625f;
-  v1 = (1.0f - t) * audio_pan_gain_lookup_table[hi] + t * audio_pan_gain_lookup_table[hi + 1];
-  v = v * v1;
+  valF2 = (1.0f - t) * audio_pan_gain_lookup_table[hi] + t * audio_pan_gain_lookup_table[hi + 1];
+  v = v * valF2;
 
   if (pan == 0x800000) {
     *outL = (s16)(s32)(v * 0.7078999876976013f * F5_S16_MAX_F);
@@ -56,8 +56,8 @@ void salCalcVolume(s16 *outL, s16 *outR, u32 vol, u32 pan, u32 span, s16 *outS, 
   } else {
     hi = pan >> 22;
     t = (f32)(pan & 0x3FFFFF) * 0.0000002384185791015625f;
-    v0 = (1.0f - t) * audio_pan_gain_lookup_table[hi] + t * audio_pan_gain_lookup_table[hi + 1];
-    *outL = (s16)(s32)((v * v0) * F5_S16_MAX_F);
+    valF = (1.0f - t) * audio_pan_gain_lookup_table[hi] + t * audio_pan_gain_lookup_table[hi + 1];
+    *outL = (s16)(s32)((v * valF) * F5_S16_MAX_F);
 
     pan = 0x800000 - pan;
     if (pan > 0x7FFFFF) {
@@ -65,8 +65,8 @@ void salCalcVolume(s16 *outL, s16 *outR, u32 vol, u32 pan, u32 span, s16 *outS, 
     }
     hi = pan >> 22;
     t = (f32)(pan & 0x3FFFFF) * 0.0000002384185791015625f;
-    v1 = (1.0f - t) * audio_pan_gain_lookup_table[hi] + t * audio_pan_gain_lookup_table[hi + 1];
-    *outR = (s16)(s32)((v * v1) * F5_S16_MAX_F);
+    valF2 = (1.0f - t) * audio_pan_gain_lookup_table[hi] + t * audio_pan_gain_lookup_table[hi + 1];
+    *outR = (s16)(s32)((v * valF2) * F5_S16_MAX_F);
   }
 
   v = lookup_vol(auxVol);
@@ -79,25 +79,25 @@ void salCalcVolume(s16 *outL, s16 *outR, u32 vol, u32 pan, u32 span, s16 *outS, 
 /* @rodata_f32 0x45800000=kRodata_sndGetPitch_4096_f32 0x4f000000=kRodata_sndGetPitch_two31_f32 */
 
 
-u32 sndGetPitch(u32 a0, u32 a1) {
-  u32 hi;
-  f32 f;
-  if (a1 == 0xFFFFFFFF) {
-    a1 = 0x40005622;
+u32 sndGetPitch(u32 noteKey, u32 packedBasePitch) {
+  u32 baseKey;
+  f32 freq;
+  if (packedBasePitch == F5_INVALID_U32) {
+    packedBasePitch = 0x40005622;
   }
-  a0 &= 0xFF;
-  hi = a1 >> 24;
-  if (a0 != hi) {
-    f = (f32)(a1 & 0xFFFFFF);
-    if (a0 > hi) {
-      f *= snd_pitch_float_table[a0 - hi];
+  noteKey &= 0xFF;
+  baseKey = packedBasePitch >> 24;
+  if (noteKey != baseKey) {
+    freq = (f32)(packedBasePitch & 0xFFFFFF);
+    if (noteKey > baseKey) {
+      freq *= snd_pitch_float_table[noteKey - baseKey];
     } else {
-      f *= snd_pitch_float_table_first[hi - a0];
+      freq *= snd_pitch_float_table_first[baseKey - noteKey];
     }
   } else {
-    f = (f32)(a1 & 0xFFFFFF);
+    freq = (f32)(packedBasePitch & 0xFFFFFF);
   }
-  return (u32)((f * 4096.0f) / (f32)mix_tscale_den_w);
+  return (u32)((freq * 4096.0f) / (f32)mix_tscale_den_w);
 }
 
 /* --- member 2: hwScaleSemitone --- */

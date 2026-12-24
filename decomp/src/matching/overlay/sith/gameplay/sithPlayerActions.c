@@ -501,7 +501,7 @@ void sithPlayerActions_ClimbMove(SithThing *pThing, f32 pSurf, s32 climbDir) {
     SithVec3Padded climbMoveDirVec;
     SithVec3Padded localClimbDirVec;
     SithVec3Padded worldClimbDirVec;
-    SithPlayerClimbMoveState *s2 = ((SithPlayerClimbMoveState *)&pThing->flags3U.flags3);
+    SithPlayerClimbMoveState *playerClimbMoveState = ((SithPlayerClimbMoveState *)&pThing->flags3U.flags3);
 
     if ((pThing->type) != 2 && (pThing->type) != 10) {
         return;
@@ -554,7 +554,7 @@ void sithPlayerActions_ClimbMove(SithThing *pThing, f32 pSurf, s32 climbDir) {
         pThing->forceMoveStartPos.x = pThing->pos.x;
         pThing->forceMoveStartPos.y = pThing->pos.y;
         pThing->forceMoveStartPos.z = pThing->pos.z;
-        s2->angVelY = 0.0f;
+        playerClimbMoveState->angVelY = 0.0f;
         switch (climbDir) {
         case SITH_JUMP_DIR_BACK:
             pThing->moveStatusU.moveStatus_s = SITHPLAYERMOVE_JUMPBACK;
@@ -566,13 +566,13 @@ void sithPlayerActions_ClimbMove(SithThing *pThing, f32 pSurf, s32 climbDir) {
             break;
         case SITH_JUMP_DIR_FWD:
             (*(s16 *)&pThing->movesizeU.movesize_s) = 0xF5;
-            sithPuppet_PlayMode(pThing, 0x11, 0, s2->angVelY);
+            sithPuppet_PlayMode(pThing, 0x11, 0, playerClimbMoveState->angVelY);
             pThing->moveStatusU.moveStatus_s = SITHPLAYERMOVE_JUMPFWD;
             break;
         default:
-            s2->x = climbMoveDirVec.x;
-            s2->y = climbMoveDirVec.y;
-            s2->z = climbMoveDirVec.z;
+            playerClimbMoveState->x = climbMoveDirVec.x;
+            playerClimbMoveState->y = climbMoveDirVec.y;
+            playerClimbMoveState->z = climbMoveDirVec.z;
             break;
         }
     }
@@ -1716,8 +1716,8 @@ s32 sithPlayerActions_ProbeClimbMove(SithThing *pThing, rdVector3 *pPointVec, u8
             vertPosVec.z = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[n->norm_idx & SITH_SURF_NRM_IDX_MASK].z * 6.1035156e-05f;
             nf0 = n->flags;
             if (nf0 & 0x00200001) {
-                u8 f7 = pThing->moveStatusU.moveStatus;
-                if ((u32)(f7 - 4) < 2 && (nf0 & 0x00060000)) {
+                u8 byteVal = pThing->moveStatusU.moveStatus;
+                if ((u32)(byteVal - 4) < 2 && (nf0 & 0x00060000)) {
                     ret = 0;
                     break;
                 }
@@ -1730,7 +1730,7 @@ s32 sithPlayerActions_ProbeClimbMove(SithThing *pThing, rdVector3 *pPointVec, u8
                     if ((dot < 0.8f) && (dot > 0.69f)) {
                         if (pThing->flags2U.flags2 & SITH_AF_CONTROLSDISABLED) {
                             ret = 1;
-                        } else if (f7 != 2) {
+                        } else if (byteVal != 2) {
                             ret = 0;
                         } else {
                             f32 d2;
@@ -1779,14 +1779,14 @@ s32 sithPlayerActions_ProbeClimbMove(SithThing *pThing, rdVector3 *pPointVec, u8
             }
             break;
         } else if (flags & 1) {
-            SithThing *s8 = ((SithActorUpdateArg *)slot->hit_actor_view.actor);
-            if (!(s8->flagsU.flags & SITH_TF_STANDON) && s8->type != SITH_THING_ITEM) {
+            SithThing *thing = ((SithActorUpdateArg *)slot->hit_actor_view.actor);
+            if (!(thing->flagsU.flags & SITH_TF_STANDON) && thing->type != SITH_THING_ITEM) {
                 ret = 0;
                 break;
             }
             ret = 1;
             if (pHitFlagByte != 0) {
-                if ((pThing->attachFlags & SITH_ATTACH_THINGFACE) && &((WorldObj *)((World *)world_ptr)->things)[pThing->surfIdxU.surfIdx_h & 0xFFF] == (WorldObj *)s8) {
+                if ((pThing->attachFlags & SITH_ATTACH_THINGFACE) && &((WorldObj *)((World *)world_ptr)->things)[pThing->surfIdxU.surfIdx_h & 0xFFF] == (WorldObj *)thing) {
                     *pHitFlagByte = 0;
                 } else {
                     *pHitFlagByte = ret;

@@ -1544,7 +1544,7 @@ void title_letter_wheel_alpha_set(TitleAnimCtx *grp, f32 alpha) {
 
 void title_letter_wheel_char_scale_set(CapMixerBlock *pEmitter, u8 channelIdxByte, f32 quadScaleFloat)
 {
-  F5Vec3fPadded v1;
+  F5Vec3fPadded vec;
   F5Vec3fPadded v2;
   F5Vec3fPadded v3;
   f32 angle;
@@ -1562,12 +1562,12 @@ void title_letter_wheel_char_scale_set(CapMixerBlock *pEmitter, u8 channelIdxByt
   vz = math_sin(angle) * 2.5f;
   v2.x = 0.0f;
   v2.z = 0.0f;
-  v1.y = 0.0f;
+  vec.y = 0.0f;
   v2.y = 1.0f;
-  v1.x = vx;
-  v1.z = vz;
-  vec3_normalize((F5Vec3f *) (&v1));
-  math_scalar_util_6((F5Vec3f *) (&v3), (F5Vec3f *) (&v1), (F5Vec3f *) (&v2));
+  vec.x = vx;
+  vec.z = vz;
+  vec3_normalize((F5Vec3f *) (&vec));
+  math_scalar_util_6((F5Vec3f *) (&v3), (F5Vec3f *) (&vec), (F5Vec3f *) (&v2));
   scale = (adv * 0.0125f) * 0.8f;
   v3.x *= scale;
   v3.y *= scale;
@@ -2591,17 +2591,17 @@ void title_save_slot_backdrops_update(TitleAnimArgU *pAnimCtxU) {
 
 TitleLogoTexPair *title_logo_artwork_create(void) {
     TitleLogoTexPair *pair;
-    TextPageObj *t0;
-    TextPageObj *t1;
+    TextPageObj *textPage;
+    TextPageObj *textPage2;
     LayerRec *layer;
 
     pair = heap_alloc(0xBCU, 0);
     mem_zero_dcache(pair, 0xBC);
     set_texture_load_pending_from_callback_arg((u32)&g_title_logo_strip_heights);
 
-    t0 = texture_loader_main((s32)"logo", 0x10, 0x50, 0);
-    layer = F5_PTR(LayerRec, t0->layer);
-    F5_PTR_STORE(&pair->obj0, void, t0);
+    textPage = texture_loader_main((s32)"logo", 0x10, 0x50, 0);
+    layer = F5_PTR(LayerRec, textPage->layer);
+    F5_PTR_STORE(&pair->obj0, void, textPage);
     layer->scale_y = 1.5f;
     layer->scale_x = 1.5f;
     layer->pos_x = -217.5f;
@@ -2611,11 +2611,11 @@ TitleLogoTexPair *title_logo_artwork_create(void) {
     layer->alpha = 0x5A;
     layer->flags |= 0x1003;
 
-    t1 = texture_loader_main((s32)"logo_text", 0x40, 0x28, 0);
+    textPage2 = texture_loader_main((s32)"logo_text", 0x40, 0x28, 0);
     {
         f32 py = -135.0f;
-        layer = F5_PTR(LayerRec, t1->layer);
-        F5_PTR_STORE(&pair->obj1, void, t1);
+        layer = F5_PTR(LayerRec, textPage2->layer);
+        F5_PTR_STORE(&pair->obj1, void, textPage2);
         layer->scale_y = 1.0f;
         layer->scale_x = 1.0f;
         layer->pos_x = 40.0f;
@@ -2713,7 +2713,7 @@ void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList,
   }
   if ((0.0f < pChan4->anim_t) && (pChan4->anim_t < 1.0f))
   {
-    f32 f20 = float_fmod_wrap(pChan4->anim_t * 18.0f, 1.0f);
+    f32 valF = float_fmod_wrap(pChan4->anim_t * 18.0f, 1.0f);
     CaptionRec *s18 = ((CaptionRec *)&pChan4->chan4_ptrs_view.s.p_chan4_sword32);
     CaptionRec *prev;
     s32 i;
@@ -2728,11 +2728,11 @@ void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList,
     }
 
     s18->count++;
-    s18->r = (u8) ((u32) ((math_ease_in_out_quad(f20) * 127.0f) + 128.0f));
-    v = (u32) (math_ease_in_out_quad(f20) * 255.0f);
+    s18->r = (u8) ((u32) ((math_ease_in_out_quad(valF) * 127.0f) + 128.0f));
+    v = (u32) (math_ease_in_out_quad(valF) * 255.0f);
     s18->b = v;
     s18->g = v;
-    s18->a = (u8) ((u32) (f20 * 255.0f));
+    s18->a = (u8) ((u32) (valF * 255.0f));
     prev = F5_PTR(CaptionRec, pElemList->caption_rec_ptr);
     F5_PTR_STORE(&pElemList->caption_rec_ptr, CaptionRec, s18);
     s18->next = (u32)prev;

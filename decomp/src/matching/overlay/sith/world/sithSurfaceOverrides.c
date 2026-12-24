@@ -116,17 +116,17 @@ void sithSurface_SetSurfaceMaterial(s32 *pThingRecWord, s32 keyWord) {
         SlotEntry_SithWorld *entry = &tbl->entries[tbl->count++];
         u16 h;
         s32 flags;
-        ActorB *unk8;
+        ActorB *actorB;
         entry->mode_code_u8 = 0;
         h = sithSurface_getDefaultMaterialIndex(pThingRecWord);
-        unk8 = ((ActorB *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->head_base), void)));
+        actorB = ((ActorB *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->head_base), void)));
         flags = *pThingRecWord;
         entry->id_u16 = h;
         entry->cur_mat_idx = h;
         entry->valid_code_s32 = 3;
         entry->id_s32 = 0;
         *pThingRecWord = flags | 0x100;
-        entry->id = (ActorB *)pThingRecWord - unk8;
+        entry->id = (ActorB *)pThingRecWord - actorB;
         slot = entry;
     }
 
