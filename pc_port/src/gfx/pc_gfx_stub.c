@@ -115,9 +115,9 @@ void pc_gfx_tag_matrix_split(uint32_t phys, uint32_t matrix_id, uint32_t cam_slo
     (void)model16;
     (void)is_world_offset;
 }
-void pc_gfx_tag_texrect_stretch(uint32_t dl_phys, int stretch) {
+void pc_gfx_tag_texrect_stretch(uint32_t dl_phys, int mode) {
     (void)dl_phys;
-    (void)stretch;
+    (void)mode;
 }
 
 void pc_gfx_shutdown(void) {

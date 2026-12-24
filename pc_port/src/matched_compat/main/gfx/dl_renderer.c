@@ -5,8 +5,30 @@
 #include "types.h"
 #include "f5_fpu_intrinsics.h"
 
-extern void pc_gfx_tag_texrect_stretch(u32 dl_phys, s32 stretch);
+#define F5_LAYER_PC_ANCHOR_LEFT  0x40000000U
+#define F5_LAYER_PC_ANCHOR_RIGHT 0x80000000U
+extern void pc_gfx_tag_texrect_stretch(u32 dl_phys, s32 mode);
 static s32 g_pc_quad_stretch_hint = 0;
+
+/* RT64 converts G_TEXRECT 10.2 fixed-point coords to whole N64 pixels via
+ * (x + 3) >> 2. Fractional quarter-pixel shadow offsets cause adjacent glyphs
+ * in the same string to snap to different pixel offsets (e.g. 0 vs 1 px or
+ * 1 vs 2 px) depending on each glyph's subpixel phase. Snap scaled shadow
+ * offsets to a non-zero multiple of 4 quarter-pixels (whole N64 pixels) so
+ * every glyph in a string gets an identical drop-shadow offset. */
+static f32 pc_snap_shadow_qpx(s8 raw_d, f32 scale) {
+    f32 q;
+    s32 px;
+    if (raw_d == 0) {
+        return 0.0f;
+    }
+    q = ((f32)raw_d) * scale;
+    px = (q >= 0.0f) ? (s32)(q * 0.25f + 0.5f) : (s32)(q * 0.25f - 0.5f);
+    if (px == 0) {
+        px = (raw_d > 0) ? 1 : -1;
+    }
+    return (f32)(px * 4);
+}
 
 /* --- member 0 (head): dl_parity_buffer_set_activate --- */
 extern u32 os_running_thread;
@@ -3816,18 +3838,25 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
       p->words.dl_arg_word = 1;
     }
     dl_renderer_table[(s16) (g_dl_renderer_table_cursor++)] = (u32)dl_start;
-    /* [pc_port widescreen] Pause/inventory sepia background tiles capture the
-     * full rendered framebuffer (4:3 or widescreen) via readbackFramebufferToRDRAM;
-     * tag their G_TEXRECTs for G_EX_ASPECT_STRETCH so they fill the viewport
+    /* [pc_port widescreen] Corner-anchored HUD layers override to left/right
+     * viewport edges; fullscreen pause/inventory sepia snapshot tiles stretch
      * edge-to-edge 1:1 instead of squishing into the 4:3 center. */
-    g_pc_quad_stretch_hint = (!(pLayer->flags & 0x10) &&
+    if (pLayer->flags & F5_LAYER_PC_ANCHOR_LEFT) {
+        g_pc_quad_stretch_hint = 2;
+    } else if (pLayer->flags & F5_LAYER_PC_ANCHOR_RIGHT) {
+        g_pc_quad_stretch_hint = 3;
+    } else if (!(pLayer->flags & 0x10) &&
         (pLayer->flags & 0x400002U) == 0x400002U &&
         pLayer->colors[0].r == 0x80 &&
         pLayer->colors[0].g == 0x5D &&
         pLayer->colors[0].b == 0x40 &&
         base_x <= 0.0f && base_y <= 0.0f &&
         (base_x + w * (f32)pLayer->w) >= (f32)(coldtbl_ptr.w << 2) - 4.0f &&
-        (base_y + h * (f32)pLayer->h) >= (f32)(coldtbl_ptr.h << 2) - 4.0f) ? 1 : 0;
+        (base_y + h * (f32)pLayer->h) >= (f32)(coldtbl_ptr.h << 2) - 4.0f) {
+        g_pc_quad_stretch_hint = 1;
+    } else {
+        g_pc_quad_stretch_hint = 0;
+    }
     for (mat = min_mat; mat <= max_mat; mat++)
     {
       next_mat = mat + 1;
@@ -3977,6 +4006,13 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
         g_dl_xlu_sprite_draw_nodes[stamp_index++].dl = (u32)dl_start;
         dn->next = (u32)prev;
       }
+    }
+    if (pLayer->flags & F5_LAYER_PC_ANCHOR_LEFT) {
+        g_pc_quad_stretch_hint = 2;
+    } else if (pLayer->flags & F5_LAYER_PC_ANCHOR_RIGHT) {
+        g_pc_quad_stretch_hint = 3;
+    } else {
+        g_pc_quad_stretch_hint = 0;
     }
     for (mat = min_mat; mat <= max_mat; mat++)
     {
@@ -4157,16 +4193,16 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
               p->words.dl_cmd_word = F5_G_SETPRIMCOLOR_LOD;
               p->words.dl_arg_word = (((((u32) col_ptr->r) << 24) | (((u32) col_ptr->g) << 16)) | (((u32) col_ptr->b) << 8)) | ((u32) col_ptr->a);
             }
-            qx += ((f32) pLayer->shadow_dx) * pLayer->scale_x;
-            qy += ((f32) pLayer->shadow_dy) * pLayer->scale_y;
+            qx += pc_snap_shadow_qpx(pLayer->shadow_dx, pLayer->scale_x);
+            qy += pc_snap_shadow_qpx(pLayer->shadow_dy, pLayer->scale_y);
             dl_quad_emit((s16) ((s32) qx), (s16) ((s32) qy), (s16) ((s32) (qx + w)), (s16) ((s32) (qy + h)), quad_sx, quad_sy, pLayer->flags);
           }
           else
             if (pLayer->flags & 0x80)
           {
             s32 sh_a;
-            f32 sdx = ((f32) pLayer->shadow_dx) * pLayer->scale_x;
-            f32 sdy = ((f32) pLayer->shadow_dy) * pLayer->scale_y;
+            f32 sdx = pc_snap_shadow_qpx(pLayer->shadow_dx, pLayer->scale_x);
+            f32 sdy = pc_snap_shadow_qpx(pLayer->shadow_dy, pLayer->scale_y);
             col_ptr = &pLayer->shadow_col;
             if (F5_PTR_GET(dl_write_cursor_ptr, Gfx) >= F5_PTR_GET(dl_capacity_watermark, Gfx))
             {
@@ -4266,6 +4302,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
 
       }
     }
+    g_pc_quad_stretch_hint = 0;
 
   }
   F5_PTR_GET(dl_write_cursor_ptr, Gfx)->words.dl_cmd_word = G_ENDDL;
