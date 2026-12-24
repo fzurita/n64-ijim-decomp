@@ -216,6 +216,11 @@ fi
 if [ -f "$ROOT/patches/rt64_widescreen_vi_aspect.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_widescreen_vi_aspect.patch"
 fi
+# Apply the IJIM Naboo GBI constants/enums cleanup patch (named NABOO_DMEM_*
+# addresses, NabooMoveMemSub / NabooGeomGenMode enums, and dmaSegmented locals).
+if [ -f "$ROOT/patches/rt64_naboo_constants.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_constants.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
