@@ -23,6 +23,7 @@ extern void __osSetCompare(unsigned int);
 
 int main(int argc, char **argv)
 {
+    pc_guestmem_ensure_low_brk(argv);
     const char *rom = NULL;
     for (int i = 1; i < argc; i++) {
         if (strncmp(argv[i], "--rom=", 6) == 0)

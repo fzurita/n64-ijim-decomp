@@ -34,6 +34,12 @@ typedef enum {
     PC_SWAP_BE16,       /* big-endian 16-bit halves -> host */
 } pc_swap_mode_t;
 
+/* On Linux 6.10+, brk ASLR can randomize [heap] up to +1 GiB above end_data,
+ * colliding with the fixed [0x20000000,0x30000000) fiber stack pool or the
+ * [0x40000000,0xC0000000) guest VA mirror. Call at the top of main() before
+ * allocating; if brk landed too high, disables ASLR and re-execs once. */
+void pc_guestmem_ensure_low_brk(char **argv);
+
 /* Reserve + back the guest VA space. Returns 0 on success. */
 int pc_guestmem_init(void);
 

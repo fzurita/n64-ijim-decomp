@@ -4177,6 +4177,7 @@ static void boot_post_load_hook(void)
 
 int main(int argc, char **argv)
 {
+    pc_guestmem_ensure_low_brk(argv);
 #ifdef _WIN32
     setvbuf(stderr, NULL, _IONBF, 0);
     AddVectoredExceptionHandler(1, win_crash_veh);
