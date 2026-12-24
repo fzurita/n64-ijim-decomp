@@ -120,7 +120,7 @@ void sithThing_Initialize(SithThing *pObj) {
             idx--;
             pObj->count_s32 = (u32)&((u8 *)((WorldCtx *)world_ptr)->sub11c_recs)[idx * 284];
             if (player_ctrl_ptr != 0) {
-                sithSoundClass_PlayModeRandom(pObj, 1);
+                sithSoundClass_PlayModeRandom(pObj, SITHSOUNDCLASS_CREATE);
             }
         }
     }
@@ -144,7 +144,7 @@ void sithThing_Initialize(SithThing *pObj) {
         obj_group_nodes_init(pObj);
     }
     if (((u32)pObj->pCog) != 0) {
-        sithCog_SendMessageEx(((u32)pObj->pCog), 0x2E, 3, pObj->idx, 0, 0, 0, 0, 0, 0, 0);
+        sithCog_SendMessageEx(((u32)pObj->pCog), SITHCOG_MSG_INITIALIZED, 3, pObj->idx, 0, 0, 0, 0, 0, 0, 0);
     }
     if (pObj->state_5 == SITH_MT_PHYSICS) {
         if (pObj->flags3U.flags3 & (SITH_PF_FLOORSTICK | SITH_PF_WALLSTICK)) {
@@ -163,7 +163,6 @@ void sithThing_Initialize(SithThing *pObj) {
     }
 }
 /* --- member 1: sithThing_CreateFromTemplate --- */
-/* match_v105: prof=gcc295_w32_o2_r4k_asn64 */
 
 
 SithThing *sithThing_CreateFromTemplate(SithThing *pTemplateThing, s32 posWord, s32 orientWord, void *pSector, s32 parentThingWord) {
@@ -238,7 +237,7 @@ SithThing *sithThing_CreateFromTemplate(SithThing *pTemplateThing, s32 posWord, 
             math_scalar_util_5(mat, ((u8 *)&obj->physVelX), ((u8 *)&obj->physVelX));
         }
         if (((void *)obj->pCog) != NULL) {
-            sithCog_SendMessageEx(F5_PTR(void, obj->pCog), 0xF, 3, obj->idx, 0, 0, 0, 0, 0, 0, 0);
+            sithCog_SendMessageEx(F5_PTR(void, obj->pCog), SITHCOG_MSG_CREATED, 3, obj->idx, 0, 0, 0, 0, 0, 0, 0);
         }
         if (obj->type != SITH_THING_EXPLOSION) {
             if (obj->from_template_u16 != 0) {

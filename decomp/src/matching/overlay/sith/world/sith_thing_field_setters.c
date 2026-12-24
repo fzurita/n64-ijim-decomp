@@ -129,7 +129,6 @@ s32 sithCogFunctionThing_IsModePlaying(s32 unusedArg0, s32 cellIndex, SithThing 
   return 0;
 }
 /* --- member 1: sithCogFunctionThing_ThingLight --- */
-/* imp_v102: prof=gcc295_fpfix_o2_r4k_asn64 ex=436/480 dw=11 */
 
 
 void sithCogFunctionThing_ThingLight(s32 unusedArg0, f32 transitionTimeFloat, f32 lightIntensityFloat, F5Vec3f *pSrcColor, SithThingColorTarget *pThing) {
@@ -1275,7 +1274,6 @@ s32 sithCogFunctionThing_IsThingModelName(s32 unusedArg0, s32 expectedModelType,
 }
 
 /* --- member 77: thing_has_motion_or_ai_flags --- */
-/* match_v100: prof=gcc295_fpfix_o2_r4k_cop1_gas0 */
 
 
 s32 thing_has_motion_or_ai_flags(s32 unusedArg0, SithThing *thingPtr) {
@@ -1391,7 +1389,6 @@ s32 sithCogFunctionThing_MoveThingToPos(s32 unusedArg0, f32 moveTimeFloat, F5Vec
 }
 
 /* --- member 84: sithCogFunctionThing_MoveToFrameImpl --- */
-/* match_v100: prof=gcc295_fpfix_o2_r4k_cop1_gas0 */
 void sithCogFunctionThing_MoveToFrameImpl(s32 unusedArg1, f32 moveRateScaleFloat, s32 rec_index_arg, s32 idx_gated_rec_ptr)
 {
   f32 gain_f;

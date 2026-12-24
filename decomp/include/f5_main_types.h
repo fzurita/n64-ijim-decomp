@@ -387,8 +387,8 @@ typedef struct InstRec {
 #endif /* !IJIM_F5_OVL_TYPES_H: ovl InstRec (f5_ovl_types.h) is the canon when co-included */
 
 typedef struct InstNode {
-    /* 0x00 */ u32 next; /* HANDLE of struct InstNode* next (Wave25-W6 chained pilot) */
-    /* 0x04 */ u32 prev; /* HANDLE of struct InstNode* prev (Wave25-W6 chained pilot) */
+    /* 0x00 */ u32 next; /* HANDLE of struct InstNode* next */
+    /* 0x04 */ u32 prev; /* HANDLE of struct InstNode* prev */
     /* 0x08 */ u16 age;
     /* 0x0A */ u16 rec_idx;
     /* 0x0C */ u8 tex_state;
@@ -600,7 +600,6 @@ typedef struct HobNode {
     /* 0x40 */ u32 xlu_chunk_head;
 } HobNode; /* sizeof == 0x44 */
 
-/* ---- Wave 10A canonical main engine/drive/task/sprite structs ---- */
 
 /* DriveRelayEntry (0x14 B): drive relay ring item at drive_relay_entry_entries[] */
 typedef struct DriveRelayEntry {
@@ -674,14 +673,14 @@ typedef struct SyncQueueGate {
     /* 0x2C */ s32 mq;
 } SyncQueueGate; /* sizeof == 0x30 */
 
-/* EngineMsg8 (0x08 B): 8-byte engine message buffer (VI / drive completion) */
-typedef struct EngineMsg8 {
+/* EngineMsgPacket (0x08 B): 8-byte engine message buffer (VI / drive completion) */
+typedef struct EngineMsgPacket {
     /* 0x00 */ u8 kind;
     /* 0x01 */ u8 pad_01;
     /* 0x02 */ u8 flags;
     /* 0x03 */ u8 prio;
     /* 0x04 */ union { u32 ptr; s32 ptr_s; } msg_ptr_u;
-} EngineMsg8; /* sizeof == 0x08 */
+} EngineMsgPacket; /* sizeof == 0x08 */
 
 /* SpriteListRec (0x18 B): main sprite render dispatch list context */
 typedef struct SpriteListRec {
@@ -777,48 +776,48 @@ typedef struct
     struct
     {
 #ifdef PC_PORT
-      u16 f2;
-      u16 f0;
+      u16 flags_lo;
+      u16 flags_hi;
 #else
-      u16 f0;
-      u16 f2;
+      u16 flags_hi;
+      u16 flags_lo;
 #endif
     } h;
   } u0;
   u16 mat_idx;
-  u16 f6;
-  f32 f8;
-  f32 fC;
-  u8 f10;
-  u8 f11;
-  u8 f12;
-  u8 f13;
-  u32 f14;
-  u32 f18;
-  u16 f1C;
-  u16 f1E;
-  f32 f20;
-  f32 f24;
-  F5Ptr32 f28;
-  f32 f2C;
-  u16 f30;
-  u16 f32;
-  u16 f34;
+  u16 particle_count;
+  f32 quad_w;
+  f32 quad_h;
+  u8 color_r;
+  u8 color_g;
+  u8 color_b;
+  u8 color_a;
+  u32 color_lut_ptr;
+  u32 size_lut_ptr;
+  u16 color_lut_count;
+  u16 size_lut_count;
+  f32 fade_dist;
+  f32 fade_dist_scaled;
+  F5Ptr32 chunk_list_head;
+  f32 step_dt;
+  u16 vel_x;
+  u16 vel_y;
+  u16 vel_z;
   u16 pad36;
-  u8 f38[0x10];
-  u8 f48[0x10];
-  u32 f58;
+  u8 bounds_box[0x10];
+  u8 spawn_box[0x10];
+  u32 clip_boxes_ptr;
   union
   {
-    s32 f5C;
+    s32 clip_box_count;
     struct
     {
 #ifdef PC_PORT
-      u8 f5F;
+      u8 clip_box_count_u8;
       u8 pad5C[3];
 #else
       u8 pad5C[3];
-      u8 f5F;
+      u8 clip_box_count_u8;
 #endif
     } b;
   } u5C;

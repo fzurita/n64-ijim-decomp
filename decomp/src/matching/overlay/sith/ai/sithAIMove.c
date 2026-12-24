@@ -238,7 +238,7 @@ void sithAIMove_UpdateMineCar(SithAIControlBlock *pLocal) {
     v10.z = pLocal->lookPos.z - vD0.z;
 
     aux88_attach_table_lazy_alloc(((u16 * *)&obj->aux88U.aux88p));
-    xform_euler_wrap_trio(&v110, &v210, &F5_PTR(SithLoJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx]);
+    xform_euler_wrap_trio(&v110, &v210, &F5_PTR(SithJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx]);
 
     neg_dot = -(v110.x * v1D0.x + v110.y * v1D0.y + v110.z * v1D0.z);
     v190.x = v110.x + v1D0.x * neg_dot;
@@ -275,9 +275,9 @@ void sithAIMove_UpdateMineCar(SithAIControlBlock *pLocal) {
             dot_fwd = v50.x * v210.x + v50.y * v210.y + v50.z * v210.z;
             dot_right = v50.x * v250.x + v50.y * v250.y + v50.z * v250.z;
             out_ang = 90.0f - math_scalar_util(dot_fwd) * F5_RAD2DEG_F;
-            F5_PTR(SithLoJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx].yaw = out_ang;
+            F5_PTR(SithJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx].yaw = out_ang;
             if (dot_right > 0.0f) {
-                F5_PTR(SithLoJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx].yaw = -out_ang;
+                F5_PTR(SithJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx].yaw = -out_ang;
             }
         } else {
             v90.x = 0.0f;
@@ -292,9 +292,9 @@ void sithAIMove_UpdateMineCar(SithAIControlBlock *pLocal) {
             dot_fwd = v190.x * v210.x + v190.y * v210.y + v190.z * v210.z;
             dot_right = v190.x * v250.x + v190.y * v250.y + v190.z * v250.z;
             out_ang = 90.0f - math_scalar_util(dot_fwd) * F5_RAD2DEG_F;
-            F5_PTR(SithLoJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx].yaw = out_ang;
+            F5_PTR(SithJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx].yaw = out_ang;
             if (dot_right >= 0.0f) {
-                F5_PTR(SithLoJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx].yaw = -out_ang;
+                F5_PTR(SithJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx].yaw = -out_ang;
             }
 
             if (angle < 0.0f) {
@@ -1281,7 +1281,7 @@ void sithAIMove_SetSubMode(SithAiMoveAnimHolder *holder, u32 state_byte, u32 ani
     case SITHPUPPETSUBMODE_FALL:
       if (anim_id == 1)
     {
-      if (sithPuppet_PlayForceMoveMode((s32) actor, 0x37, (s32) sithAIMove_PuppetCallback, 0.05f) >= 0)
+      if (sithPuppet_PlayForceMoveMode((s32) actor, SITHPUPPETSUBMODE_LAND, (s32) sithAIMove_PuppetCallback, 0.05f) >= 0)
       {
         state_byte = 0x10;
       }
@@ -1307,11 +1307,11 @@ void sithAIMove_SetSubMode(SithAiMoveAnimHolder *holder, u32 state_byte, u32 ani
       {
         case SITHPUPPETSUBMODE_STAND2WALK:
           actor->physVelX = (actor->physVelY = (actor->physVelZ = 0.0f));
-          sithSoundClass_PlayModeFirst(actor, 0x83);
+          sithSoundClass_PlayModeFirst(actor, SITHSOUNDCLASS_STAND2WALK);
           break;
 
         case SITHPUPPETSUBMODE_WALK2STAND:
-          sithSoundClass_PlayModeFirst(actor, 0x84);
+          sithSoundClass_PlayModeFirst(actor, SITHSOUNDCLASS_WALK2STAND);
           break;
 
       }
@@ -1361,14 +1361,14 @@ void sithAIMove_PuppetCallback(SithThing *pThing, s32 trackNumWord, s32 markerTy
     case RDKEYMARKER_DIED:
         switch (pThing->moveStatusU.moveStatus) {
         case SITHPLAYERMOVE_KNOCKEDOUT:
-            sithSoundClass_PlayModeRandom(pThing, 0x7B);
+            sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_RESERVED1);
             break;
         case SITHPLAYERMOVE_RUNOVER:
-            sithSoundClass_PlayModeRandom(pThing, 0x7C);
+            sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_RESERVED2);
             break;
         case SITHPLAYERMOVE_ROLLING_LEFT:
         case SITHPLAYERMOVE_ROLLING_RIGHT:
-            sithSoundClass_PlayModeRandom(pThing, 0x7D);
+            sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_RESERVED3);
             break;
         default:
             sithPuppet_DefaultCallback(pThing, trackNumWord, markerTypeWord);
@@ -1437,7 +1437,7 @@ void sithAIMove_PuppetCallback(SithThing *pThing, s32 trackNumWord, s32 markerTy
 
         switch (pThing->moveStatusU.moveStatus) {
         case SITHPLAYERMOVE_STILL:
-            sithPuppet_PlayMode(pThing, 1, 0, 0.05f);
+            sithPuppet_PlayMode(pThing, SITHPUPPETSUBMODE_STAND, 0, 0.05f);
             break;
         case SITHPLAYERMOVE_WALKING:
             if (vec->velX == 0.0f && vec->velY == 0.0f && vec->velZ == 0.0f) {
@@ -1447,7 +1447,7 @@ void sithAIMove_PuppetCallback(SithThing *pThing, s32 trackNumWord, s32 markerTy
                 vec->velY *= 1.06f;
                 vec->velZ *= 1.06f;
             }
-            sithPuppet_PlayMode(pThing, 2, 0, 0.05f);
+            sithPuppet_PlayMode(pThing, SITHPUPPETSUBMODE_WALK, 0, 0.05f);
             break;
         case SITHPLAYERMOVE_RUNNING:
             if (vec->velX == 0.0f && vec->velY == 0.0f && vec->velZ == 0.0f) {
@@ -1458,7 +1458,7 @@ void sithAIMove_PuppetCallback(SithThing *pThing, s32 trackNumWord, s32 markerTy
                 vec->velY *= 1.27f;
                 vec->velZ *= 1.27f;
             }
-            sithPuppet_PlayMode(pThing, 3, 0, 0.05f);
+            sithPuppet_PlayMode(pThing, SITHPUPPETSUBMODE_RUN, 0, 0.05f);
             break;
         }
         break;
@@ -1597,7 +1597,7 @@ s32 sithAIMove_AISetMovePos(SithAIControlBlock *pLocal, rdVector3 *moveToPos, f3
         pLocal->moveStartPos.x = sub2->pos.x;
         pLocal->moveStartPos.y = sub2->pos.y;
         pLocal->moveStartPos.z = sub2->pos.z;
-        sithSoundClass_PlayModeFirst(sub2, 5);
+        sithSoundClass_PlayModeFirst(sub2, SITHSOUNDCLASS_MOVING);
     }
     sithAIUtil_AISetMode(pLocal, 1U);
     if (pLocal->modeU.mode_s & SITHAI_MODE_WANTALLEVENTS) {
@@ -1762,10 +1762,10 @@ after_probe:
         sithAIMove_StopAIMovement(pLocal);
         if (bRight == 0) {
             F5_PTR(SithThing, pLocal->pOwner)->moveStatusU.moveStatus = SITHPLAYERMOVE_STRAFING_LEFT;
-            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), 8, (void *)sithAIMove_PuppetCallback, 0.05f);
+            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), SITHPUPPETSUBMODE_STRAFELEFT, (void *)sithAIMove_PuppetCallback, 0.05f);
         } else {
             F5_PTR(SithThing, pLocal->pOwner)->moveStatusU.moveStatus = SITHPLAYERMOVE_STRAFING_RIGHT;
-            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), 9, (void *)sithAIMove_PuppetCallback, 0.05f);
+            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), SITHPUPPETSUBMODE_STRAFERIGHT, (void *)sithAIMove_PuppetCallback, 0.05f);
         }
         child = F5_PTR(SithThing, pLocal->pTargetThing);
         if (child != NULL) {
@@ -1794,10 +1794,10 @@ after_probe:
         sithAIMove_ResetAILook(pLocal);
         if (bRight == 0) {
             F5_PTR(SithThing, pLocal->pOwner)->moveStatusU.moveStatus = SITHPLAYERMOVE_ROLLING_LEFT;
-            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), 6, (void *)sithAIMove_PuppetCallback, 0.05f);
+            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), SITHPUPPETSUBMODE_HOPLEFT, (void *)sithAIMove_PuppetCallback, 0.05f);
         } else {
             F5_PTR(SithThing, pLocal->pOwner)->moveStatusU.moveStatus = SITHPLAYERMOVE_ROLLING_RIGHT;
-            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), 7, (void *)sithAIMove_PuppetCallback, 0.05f);
+            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), SITHPUPPETSUBMODE_HOPRIGHT, (void *)sithAIMove_PuppetCallback, 0.05f);
         }
         if (pLocal != NULL) {
             pLocal->submodeU.submode &= ~1U;
@@ -1810,36 +1810,36 @@ after_probe:
     if (armedModeState & 4) {
         if (bRight == 0) {
             F5_PTR(SithThing, pLocal->pOwner)->moveStatusU.moveStatus = SITHPLAYERMOVE_TURNING_LEFT_45_DEGREES;
-            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), 0x2A, (void *)sithAIMove_PuppetCallback, 0.05f);
+            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), SITHPUPPETSUBMODE_WHIPCLIMBUP, (void *)sithAIMove_PuppetCallback, 0.05f);
         } else {
             F5_PTR(SithThing, pLocal->pOwner)->moveStatusU.moveStatus = SITHPLAYERMOVE_TURNING_RIGHT_45_DEGREES;
-            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), 0x2B, (void *)sithAIMove_PuppetCallback, 0.05f);
+            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), SITHPUPPETSUBMODE_WHIPCLIMBDOWN, (void *)sithAIMove_PuppetCallback, 0.05f);
         }
         return 1;
     }
     if (armedModeState & 8) {
         if (bRight == 0) {
             F5_PTR(SithThing, pLocal->pOwner)->moveStatusU.moveStatus = SITHPLAYERMOVE_TURNING_LEFT_90_DEGREES;
-            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), 0x2C, (void *)sithAIMove_PuppetCallback, 0.05f);
+            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), SITHPUPPETSUBMODE_WHIPCLIMBLEFT, (void *)sithAIMove_PuppetCallback, 0.05f);
         } else {
             F5_PTR(SithThing, pLocal->pOwner)->moveStatusU.moveStatus = SITHPLAYERMOVE_TURNING_RIGHT_90_DEGREES;
-            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), 0x2D, (void *)sithAIMove_PuppetCallback, 0.05f);
+            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), SITHPUPPETSUBMODE_WHIPCLIMBRIGHT, (void *)sithAIMove_PuppetCallback, 0.05f);
         }
         return 1;
     }
     if (armedModeState & 0x10) {
         if (bRight == 0) {
             F5_PTR(SithThing, pLocal->pOwner)->moveStatusU.moveStatus = SITHPLAYERMOVE_TURNING_LEFT_135_DEGREES;
-            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), 0x2E, (void *)sithAIMove_PuppetCallback, 0.05f);
+            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), SITHPUPPETSUBMODE_WHIPCLIMBDISMOUNT, (void *)sithAIMove_PuppetCallback, 0.05f);
         } else {
             F5_PTR(SithThing, pLocal->pOwner)->moveStatusU.moveStatus = SITHPLAYERMOVE_TURNING_RIGHT_135_DEGREES;
-            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), 0x2F, (void *)sithAIMove_PuppetCallback, 0.05f);
+            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), SITHPUPPETSUBMODE_WHIPSWINGMOUNT, (void *)sithAIMove_PuppetCallback, 0.05f);
         }
         return 1;
     }
     if (armedModeState & 0x20) {
         F5_PTR(SithThing, pLocal->pOwner)->moveStatusU.moveStatus = SITHPLAYERMOVE_TURNING_180_DEGREES;
-        sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), 0x28, (void *)sithAIMove_PuppetCallback, 0.05f);
+        sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), SITHPUPPETSUBMODE_WHIPCLIMBMOUNT, (void *)sithAIMove_PuppetCallback, 0.05f);
         return 1;
     }
     if (armedModeState & 0x40) {
@@ -1847,7 +1847,7 @@ after_probe:
         if ((((dot < 0.0f) ? (-dot >= 80.0f) : (dot >= 80.0f))) &&
             (((dot < 0.0f) ? (-dot <= 100.0f) : (dot <= 100.0f)))) {
             F5_PTR(SithThing, pLocal->pOwner)->moveStatusU.moveStatus = SITHPLAYERMOVE_MOUNTING_WALL;
-            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), 0x21, (void *)sithAIMove_PuppetCallback, 0.05f);
+            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), SITHPUPPETSUBMODE_MOUNTWALL, (void *)sithAIMove_PuppetCallback, 0.05f);
             return 1;
         }
         if ((((dot < 0.0f) ? (-dot >= 60.0f) : (dot >= 60.0f))) &&
@@ -1880,7 +1880,7 @@ after_probe:
             phys->orient.lvec.y = orientColBVec.y;
             phys->orient.uvec.y = orientColBVec.z;
             F5_PTR(SithThing, pLocal->pOwner)->moveStatusU.moveStatus = SITHPLAYERMOVE_MOUNTING_WALL;
-            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), 0x21, (void *)sithAIMove_PuppetCallback, 0.05f);
+            sithPuppet_PlayMode(F5_PTR(SithThing, pLocal->pOwner), SITHPUPPETSUBMODE_MOUNTWALL, (void *)sithAIMove_PuppetCallback, 0.05f);
             return 1;
         }
         if ((dot < 0.0f) ? (-dot > 40.0f) : (dot > 40.0f)) {
@@ -2468,7 +2468,7 @@ void sithAIMove_AIJump(void *pLocal, void *movePos, f32 jumpVel) {
     ((SithAIControlBlock *)pLocal)->movePos.y = ((rdVector3 *)movePos)->y;
     ((SithAIControlBlock *)pLocal)->movePos.z = ((rdVector3 *)movePos)->z;
     ((SithAIControlBlock *)pLocal)->moveSpeed = 2.0f;
-    if (sithPuppet_PlayForceMoveMode((s32)((SithAIControlBlock *)pLocal)->pOwner, 0x10, 0, 0.05f) < 0) {
+    if (sithPuppet_PlayForceMoveMode((s32)((SithAIControlBlock *)pLocal)->pOwner, SITHPUPPETSUBMODE_JUMPUP, 0, 0.05f) < 0) {
         sithPlayerActions_ClimbMove((s32)((SithAIControlBlock *)pLocal)->pOwner, jumpVel, 0);
     }
     ((SithAIControlBlock *)pLocal)->msecPauseMoveUntil = (u32)(gate_thresh_f + 2000.0f);
@@ -2497,7 +2497,7 @@ void sithAIMove_SetGoalReached(SithAIControlBlock *pLocal) {
 
     sithAI_EmitEvent(pLocal, 0x800, 0);
     if (pLocal->modeU.mode_s & SITHAI_MODE_BLOCK) {
-        sithCog_ThingSendMessageEx(pLocal->pOwner, 0, 0xB, 0, 0, 0, 0);
+        sithCog_ThingSendMessageEx(pLocal->pOwner, 0, SITHCOG_MSG_ARRIVED, 0, 0, 0, 0);
     }
     if (!(pLocal->submodeU.submode_s & 0x4000) && !(pLocal->modeU.mode_s & SITHAI_MODE_TRAVERSEWPNTS)) {
         sithAIMove_StopAIMovement(pLocal);
@@ -2544,7 +2544,7 @@ void sithAIMove_SetGoalReached(SithAIControlBlock *pLocal) {
 
 void sithAIMove_Unreachable(SithAIControlBlock *ai) {
     if (ai->modeU.mode_s & SITHAI_MODE_BLOCK) {
-        sithCog_ThingSendMessageEx(ai->pOwner, 0, 5, 0, 0, 0, 0);
+        sithCog_ThingSendMessageEx(ai->pOwner, 0, SITHCOG_MSG_BLOCKED, 0, 0, 0, 0);
         return;
     }
     sithAIMove_StopAIMovement(ai);
@@ -2561,7 +2561,7 @@ void sithAIMove_StopAIMovement(SithAIControlBlock *ai) {
         ai->modeU.mode_s |= SITHAI_MODE_MOVING;
     } else {
         f32 z = 0.0f;
-        sithSoundClass_StopMode(ai->pOwner, 5);
+        sithSoundClass_StopMode(ai->pOwner, SITHSOUNDCLASS_MOVING);
         owner = F5_PTR(SithThing, ai->pOwner);
         owner->physVelZ = z;
         owner->physVelY = z;

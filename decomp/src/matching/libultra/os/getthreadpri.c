@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osGetThreadPri (legacy: os_get_thread_pri) @ 0x400406c0 (24 B, profile=ido53_o2_mul) */
+/* MATCHING TIER-1 C FUNCTION: osGetThreadPri @ 0x400406c0 (24 B, profile=ido53_o2_mul) */
 /* libultra: src/os/getthreadpri.c (osGetThreadPri) */
 #include "types.h"
 

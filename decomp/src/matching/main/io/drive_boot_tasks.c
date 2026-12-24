@@ -332,7 +332,6 @@ void drive_handle_slot_allocate(u32 *handleIdxOut) {
 }
 
 /* --- member 7: inst_rec_table_author_family --- */
-/* improved_v63: dist 75.838->94.720% exact 536->588/1504 dw 355->229 | gcc295_fpfix_o2_r4k_cop1_gas0 | 64/78 BBs MATCH, stack=0 branch=0; fixed 3-branch dma tail-merge, post-call total_out, next_out/avail_out order, prologue *arg0=0; remaining: 1 extra insn (+4B) at if(flags&0x400) delay-slot addiu dup + buf48/flags strict-aliasing reorder */
 
 
 s32 inst_rec_table_author_family(u8 *pStatusOutByte) {

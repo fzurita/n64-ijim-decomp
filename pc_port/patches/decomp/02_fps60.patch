@@ -57,7 +57,7 @@
  /* --- member 20: sithAIMove_AISetLookPos --- */
 --- a/overlay/sith/engine/sithCamera.c
 +++ b/overlay/sith/engine/sithCamera.c
-@@ -624,6 +624,7 @@
+@@ -623,6 +623,7 @@
                  f32 cur;
                  f32 target_s;
                  f32 res;
@@ -65,7 +65,7 @@
                  if (diff_yaw >= 0.0f) {
                      cur = pPlayerCtrl->yawVel;
                      target_s = pPlayerCtrl->yawSpeedMax;
-@@ -631,7 +632,7 @@
+@@ -630,7 +631,7 @@
                          goto decel_u130;
                      }
                      {
@@ -74,7 +74,7 @@
                          res = (n < target_s) ? n : target_s;
                      }
                      pPlayerCtrl->yawVel = res;
-@@ -639,13 +640,13 @@
+@@ -638,13 +639,13 @@
                      cur = pPlayerCtrl->yawVel;
                      target_s = -pPlayerCtrl->yawSpeedMax;
                      if (cur < target_s) {
@@ -90,7 +90,7 @@
                              res = (target_s < n) ? n : target_s;
                          }
                          pPlayerCtrl->yawVel = res;
-@@ -692,7 +693,7 @@
+@@ -691,7 +692,7 @@
              if (FABS_M(diff_p) < 0.05f) {
                  pPlayerCtrl->curPitch = sithCamera_targetPitchDeg;
              } else {
@@ -99,7 +99,7 @@
                  f32 step_p;
                  f32 np;
                  if (diff_p >= 0.0f) {
-@@ -1231,7 +1232,7 @@
+@@ -1230,7 +1231,7 @@
  
      if ((sithCamera_camInfo.vecPosOffset.x != 0.0f) || (sithCamera_camInfo.vecPosOffset.y != 0.0f) || (sithCamera_camInfo.vecPosOffset.z != 0.0f) ||
          (sithCamera_camInfo.vecAngleOffset.x != 0.0f) || (sithCamera_camInfo.vecAngleOffset.y != 0.0f) || (sithCamera_camInfo.vecAngleOffset.z != 0.0f)) {
@@ -119,7 +119,7 @@
      phys->velocity.x *= 0.5f;
      phys->velocity.y *= 0.5f;
      phys->velocity.z *= 0.5f;
-@@ -779,8 +779,11 @@
+@@ -778,8 +778,11 @@
              aux88_attach_table_lazy_alloc(((u8 *)&ent->aux88U.aux88));
              idx2 = sithThing_GetThingJointIndex(ent, 0xA);
              idx3 = sithThing_GetThingJointIndex(ent, 9);
@@ -145,7 +145,7 @@
              F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->flags_u16 = val;
              if ((s8)kind == 1 && (u32)(val & 0x7FFF) >= 0x191U) {
                  F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->flags_u16 = val & 0x8000;
-@@ -665,7 +666,7 @@
+@@ -664,7 +665,7 @@
              }
              if (moveSpeed < -0.04f) {
                  next_anim = 4;
@@ -154,7 +154,7 @@
                      sithFX_CreateWaterRipple(actor);
                  }
              } else if (moveSpeed > 0.04f) {
-@@ -673,7 +674,7 @@
+@@ -672,7 +673,7 @@
                      next_anim = 3;
                  } else {
                      next_anim = 2;
@@ -165,7 +165,7 @@
                  }
 --- a/overlay/sith/engine/sithVehiclePhysics.c
 +++ b/overlay/sith/engine/sithVehiclePhysics.c
-@@ -626,7 +626,7 @@
+@@ -625,7 +625,7 @@
                      f32 neg;
                      dot *= (slip_reference_height_cell - pWheel->nrm.z);
                      dot *= slip_response_gain_cell;
@@ -174,7 +174,7 @@
                      pWheelSubBlock->velocity.x += _sf[1].x * neg;
                      pWheelSubBlock->velocity.y += _sf[1].y * neg;
                      pWheelSubBlock->velocity.z += _sf[1].z * neg;
-@@ -669,7 +669,7 @@
+@@ -668,7 +668,7 @@
                      f32 neg;
                      dot *= (slip_reference_height_cell - pWheel->nrm.z);
                      dot *= slip_response_gain_cell;
@@ -183,7 +183,7 @@
                      pWheelSubBlock->velocity.x += _sf[1].x * neg;
                      pWheelSubBlock->velocity.y += _sf[1].y * neg;
                      pWheelSubBlock->velocity.z += _sf[1].z * neg;
-@@ -712,7 +712,7 @@
+@@ -711,7 +711,7 @@
                      f32 neg;
                      dot *= (slip_reference_height_cell - pWheel->nrm.z);
                      dot *= slip_response_gain_cell;
@@ -192,7 +192,7 @@
                      pWheelSubBlock->velocity.x += _sf[1].x * neg;
                      pWheelSubBlock->velocity.y += _sf[1].y * neg;
                      pWheelSubBlock->velocity.z += _sf[1].z * neg;
-@@ -755,7 +755,7 @@
+@@ -754,7 +754,7 @@
                      f32 neg;
                      dot *= (slip_reference_height_cell - pWheel->nrm.z);
                      dot *= slip_response_gain_cell;
@@ -201,7 +201,7 @@
                      pWheelSubBlock->velocity.x += _sf[1].x * neg;
                      pWheelSubBlock->velocity.y += _sf[1].y * neg;
                      pWheelSubBlock->velocity.z += _sf[1].z * neg;
-@@ -2093,7 +2093,8 @@
+@@ -2091,7 +2091,8 @@
          phys->disp.z += v210.z;
          if ((((ctx->numTorqueWheels >= 2) && (v210.z < 0.0f)) && (phys->velocity.z > 0.0f)) && (vec3_length(((rdVector3 *)&phys->velocity)) < (phys->maxForward * 0.95f)))
          {
@@ -211,7 +211,7 @@
          }
        }
      }
-@@ -3414,7 +3415,10 @@
+@@ -3411,7 +3412,10 @@
    Rs3dDrawSlot *slot;
    s32 flag;
    flag = 1;
@@ -240,7 +240,7 @@
      if (((s32)s->pUserBlock) != 0 && sithPlayerActions_IsPlayerInvisible() != 0) {
 --- a/overlay/sith/gameplay/sithPlayerControls.c
 +++ b/overlay/sith/gameplay/sithPlayerControls.c
-@@ -893,8 +893,9 @@
+@@ -892,8 +892,9 @@
        {
          f32 rate;
          f32 negX;
@@ -252,7 +252,7 @@
          phys->angularVelocity.y = rate;
          negX = -sithPlayerControls_vecActorFwdXY.x;
          v10.x = sithPlayerControls_vecActorFwdXY.y;
-@@ -1280,14 +1281,16 @@
+@@ -1279,14 +1280,16 @@
          f32 dy2 = 2.0f * cached_dot_vec_x_f.y;
          if ((cached_dot_vec_x_f.x < 0.0f) ? ((-cached_dot_vec_x_f.x) < dy2) : (cached_dot_vec_x_f.x < dy2))
          {
@@ -271,7 +271,7 @@
            }
            else
            {
-@@ -1296,7 +1299,8 @@
+@@ -1295,7 +1298,8 @@
          }
          if (sithPlayerControls_vecStickInput.x != 0.0f)
          {
@@ -281,7 +281,7 @@
          }
          else
          {
-@@ -1382,13 +1386,15 @@
+@@ -1381,13 +1385,15 @@
  
      if (FABS(cached_dot_vec_x_f.x) < cached_dot_vec_x_f.y * 0.5f) {
          if (can_up != 0) {
@@ -299,7 +299,7 @@
          } else {
              sithPhysics_ResetThingMovement(ent);
          }
-@@ -1514,11 +1520,13 @@
+@@ -1513,11 +1519,13 @@
          vec.x = sy;
          vec.y = -sx;
          if ((vec.x * c0 + (vec.y * c1)) > zero) {
@@ -315,7 +315,7 @@
          }
          c = __cosf(ang);
          s = math_sin(ang);
-@@ -2510,12 +2518,22 @@
+@@ -2508,12 +2516,22 @@
          if (F5_PTR(AiInfo, pThing->pAIControl) == NULL) {
              return;
          }
@@ -344,16 +344,16 @@
          }
      }
      if ((pThing->type != SITH_THING_ACTOR) & (pThing->type != SITH_THING_PLAYER)) {
-@@ -2733,7 +2751,7 @@
+@@ -2731,7 +2749,7 @@
              pThing->moveStatusU.moveStatus = SITHPLAYERMOVE_FALLING;
-             { f32 z0 = 0.0f; sithPuppet_PlayMode(pThing, 0x13, 0, z0); }
+             { f32 z0 = 0.0f; sithPuppet_PlayMode(pThing, SITHPUPPETSUBMODE_FALL, 0, z0); }
              sithPhysics_ResetThingMovement(pThing);
 -            pThing->physThrustY = (f32)((f64)frame_dt * 30.0);
 +            pThing->physThrustY = (pc_physics_fps_mode() >= 60) ? 1.0f : (f32)((f64)frame_dt * 30.0);
              sithPhysics_FindFloor(pThing, 0);
              return;
          }
-@@ -2766,7 +2784,8 @@
+@@ -2764,7 +2782,8 @@
              return;
          }
          if (sithPlayerControls_vecStickInput.x != 0.0f) {
@@ -363,7 +363,7 @@
          } else {
              pPhysicsInfo->angularVelocity.y = 0.0f;
          }
-@@ -2798,8 +2817,9 @@
+@@ -2796,8 +2815,9 @@
          }
          if (input_held_buttons(0) & A_BUTTON) {
              if (sithPlayerControls_bJumpPressed == 0) {
@@ -374,7 +374,7 @@
              } else {
                  pPhysicsInfo->thrust.y = (pActorInfoSub->maxThrust + pActorInfoSub->extraThrust) * 0.9f * 0.9f;
              }
-@@ -2876,7 +2896,7 @@
+@@ -2874,7 +2894,7 @@
                  if (sithPlayerControls_bUseActionUsed == 0 && sithPlayerActions_ProbeClimbMove(pActor, &thrustPosVec, &hitInfoArr) == 0) {
                      return;
                  }
@@ -382,8 +382,8 @@
 +                camCtrl->offset.y = (actorState->pos.z + actorState->pos.y) * 50.0f * ((pc_physics_fps_mode() >= 60) ? 1.0f : (frame_dt * 30.0f));
                  if (sithPlayerControls_bUseActionUsed != 0) {
                      pActor->moveStatusU.moveStatus = SITHPLAYERMOVE_RUNNING;
-                     sithPuppet_PlayMode(pActor, 3, 0, 0.25f);
-@@ -2892,7 +2912,7 @@
+                     sithPuppet_PlayMode(pActor, SITHPUPPETSUBMODE_RUN, 0, 0.25f);
+@@ -2890,7 +2910,7 @@
              break;
          case SITHPLAYERMOVE_WALKING:
              if (sithPlayerControls_bSlideProbeActive != 0) {
@@ -391,9 +391,9 @@
 +                camCtrl->offset.y = (actorState->pos.z + actorState->pos.y) * 50.0f * ((pc_physics_fps_mode() >= 60) ? 1.0f : (frame_dt * 30.0f));
                  if (sithPlayerControls_bUseActionUsed != 0) {
                      pActor->moveStatusU.moveStatus = SITHPLAYERMOVE_RUNNING;
-                     sithPuppet_PlayMode(pActor, 3, 0, 0.25f);
-@@ -2916,7 +2936,7 @@
-                 sithPuppet_PlayMode(pActor, 2, 0, 0.25f);
+                     sithPuppet_PlayMode(pActor, SITHPUPPETSUBMODE_RUN, 0, 0.25f);
+@@ -2914,7 +2934,7 @@
+                 sithPuppet_PlayMode(pActor, SITHPUPPETSUBMODE_WALK, 0, 0.25f);
              }
          case SITHPLAYERMOVE_LEAPFWD:
 -            camCtrl->offset.y = (actorState->pos.z + actorState->pos.y) * 50.0f * frame_dt * 30.0f;
@@ -401,7 +401,7 @@
              break;
      }
  }
-@@ -3914,7 +3934,7 @@
+@@ -3911,7 +3931,7 @@
          if (tgt->type == SITH_THING_FREE || (tgt->flagsU.flags_s & (SITH_TF_DESTROYED | SITH_TF_INVISIBLE | SITH_TF_DYING))) {
              F5_PTR_STORE((&sithPlayerControls_pStickyTargetThing), SithThing, 0);
          }
@@ -412,7 +412,7 @@
              }
 --- a/overlay/sith/gameplay/sithVehicleControls.c
 +++ b/overlay/sith/gameplay/sithVehicleControls.c
-@@ -679,15 +679,16 @@
+@@ -677,15 +677,16 @@
    }
    {
      f32 t = sub->rotThrust.y;
@@ -440,18 +440,19 @@
              if (actorUpdateRec->endurance > 15000.0f) {
 -                if (((sithTime_curFrame + pThing->idx) & 7) == 0) {
 +                if (((sithTime_curFrame + pThing->idx) & (pc_physics_fps_mode() >= 60 ? 0xF : 7)) == 0) {
-                     sithSoundClass_PlayModeRandom(pThing, 0x69);
+                     sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_GASP);
                  }
              }
-@@ -330,7 +330,7 @@
-         sithSoundClass_PlayModeRandom(pThing, 0x5F);
+@@ -330,8 +330,8 @@
+         sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_HURTFISTS);
          break;
      case SITH_DAMAGE_DROWN:
 -        if (!((sithTime_curFrame + ((SithThing *)pThing)->idx) & 0xF)) {
 +        if (!((sithTime_curFrame + ((SithThing *)pThing)->idx) & (pc_physics_fps_mode() >= 60 ? 0x1F : 0xF))) {
-             sithSoundClass_PlayModeRandom(pThing, 0x61);
+             sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_DROWNING);
          }
          break;
+     case SITH_DAMAGE_BONK:
 --- a/overlay/sith/world/sithThing.c
 +++ b/overlay/sith/world/sithThing.c
 @@ -101,14 +101,31 @@
@@ -508,7 +509,7 @@
                  sithFX_UpdateSpriteTintPulse(actor);
 --- a/overlay/sys/mode5_boot_resource_load.c
 +++ b/overlay/sys/mode5_boot_resource_load.c
-@@ -243,7 +243,9 @@
+@@ -242,7 +242,9 @@
      }
      dl_frame_seal();
      scene_mutex_unlock();
@@ -522,22 +523,22 @@
 --- a/overlay/ui/hud_value_health_render.c
 +++ b/overlay/ui/hud_value_health_render.c
 @@ -878,10 +878,15 @@
-                     F5_PTR(Rs3dLoRecBits, rec->bits)->lo += val3 * 3;
+                     F5_PTR(HudTimedBitsWord, rec->bits)->lo += scrollSteps * 3;
                      goto do_emit;
                  case TEX_FX_DUAL_TILE_OPPOSING_SCROLL:
--                    F5_PTR(Rs3dLoRecBits, rec->bits)->mid += 1;
--                    F5_PTR(Rs3dLoRecBits, rec->bits)[4].mid -= 1;
--                    F5_PTR(Rs3dLoRecBits, rec->bits)->lo += 2;
--                    F5_PTR(Rs3dLoRecBits, rec->bits)[4].lo -= 2;
+-                    F5_PTR(HudTimedBitsWord, rec->bits)->mid += 1;
+-                    F5_PTR(HudTimedBitsWord, rec->bits)[4].mid -= 1;
+-                    F5_PTR(HudTimedBitsWord, rec->bits)->lo += 2;
+-                    F5_PTR(HudTimedBitsWord, rec->bits)[4].lo -= 2;
 +                    {
 +                        extern s32 sithTime_curFrame;
 +                        if (pc_physics_fps_mode() < 60 || (sithTime_curFrame & 1) == 0) {
-+                            F5_PTR(Rs3dLoRecBits, rec->bits)->mid += 1;
-+                            F5_PTR(Rs3dLoRecBits, rec->bits)[4].mid -= 1;
-+                            F5_PTR(Rs3dLoRecBits, rec->bits)->lo += 2;
-+                            F5_PTR(Rs3dLoRecBits, rec->bits)[4].lo -= 2;
++                            F5_PTR(HudTimedBitsWord, rec->bits)->mid += 1;
++                            F5_PTR(HudTimedBitsWord, rec->bits)[4].mid -= 1;
++                            F5_PTR(HudTimedBitsWord, rec->bits)->lo += 2;
++                            F5_PTR(HudTimedBitsWord, rec->bits)[4].lo -= 2;
 +                        }
 +                    }
                      continue;
                  case TEX_FX_FIXED_UV_OFFSET:
-                     F5_PTR(Rs3dLoRecBits, rec->bits)->mid = 0xF;
+                     F5_PTR(HudTimedBitsWord, rec->bits)->mid = 0xF;

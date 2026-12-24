@@ -255,7 +255,7 @@ got_e:
         return 0;
     }
     extra = 0;
-    if (((DriveSlot *)((u32)driveSlotIdx * sizeof(DriveSlot) + (u8 *)drive_slot_entries))->read_inhibit != 0 && e->stored_size != -1) {
+    if (drive_slot_entries[driveSlotIdx].read_inhibit != 0 && e->stored_size != -1) {
         extra = ((e->flags & 0x44) == 0) << 6;
     }
     return (e->flags & 4) ? (e->stored_size + extra) : (e->raw_size + extra);

@@ -28,8 +28,8 @@ extern void cast_walk_rec_init_triple(void *arg0, f32 arg1, f32 arg2, f32 arg3);
 extern s32 sithSoundMixer_PlaySound(s32 arg0, s32 arg1, s32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, f32 arg7, s32 arg8);
 extern u32 world_ptr;
 
-Rs3dLoStickyLockCtxObj *sticky_lock_ctx_construct(void) {
-    Rs3dLoStickyLockCtxObj *obj = (Rs3dLoStickyLockCtxObj *)heap_alloc(0x154, 0);
+Rs3dStickyLockCtxObj *sticky_lock_ctx_construct(void) {
+    Rs3dStickyLockCtxObj *obj = (Rs3dStickyLockCtxObj *)heap_alloc(0x154, 0);
     u32 i;
     mem_zero_dcache(obj, 0x154);
     obj->node_ptr_slot = (u32)(&obj->render_node);
@@ -50,9 +50,9 @@ Rs3dLoStickyLockCtxObj *sticky_lock_ctx_construct(void) {
 /* @rodata_f32 0x3d4ccccd=kRodata_target_sticky_lock_update_0p05_f32 0x3eb33333=kStickyLock_AlphaMinBase 0x3f000000=kStickyLock_DistPadding 0x3f266666=kStickyLock_AlphaLockSpan 0x3f800000=kRodata_target_sticky_lock_update_one_f32,kRodata_target_sticky_lock_update_one_f32_b,kRodata_target_sticky_lock_update_one_f32_c 0x3faccccd=kRodata_target_sticky_lock_update_1p35_f32 0x40400000=kStickyLock_FadeInRate 0x40600000=kRodata_target_sticky_lock_update_3p5_f32 0x40800000=kStickyLock_FadeOutRate,kStickyLock_LockInRate 0x41000000=kRodata_target_sticky_lock_update_8_f32 0x41800000=kStickyLock_BlueUnlockedSpan 0x42700000=kRodata_target_sticky_lock_update_60_f32 0x43160000=kStickyLock_GreenUnlockedSpan 0x43480000=kStickyLock_EaseLockShrink 0x437f0000=kRodata_target_sticky_lock_update_255_f32 0x43af0000=kStickyLock_EaseBaseOffset 0x44960000=kStickyLock_EaseOuterSpan 0x4f000000=kStickyLock_UintToFloatBias */
 
 
-void target_sticky_lock_update(Rs3dLoTargetObj *pTargetObj, F5_PTR_CELL(Rs3dLoTargetObj) *ppPrevTarget) {
+void target_sticky_lock_update(Rs3dTargetObj *pTargetObj, F5_PTR_CELL(Rs3dTargetObj) *ppPrevTarget) {
     EngineGameState *sub;
-    Rs3dLoVec3u *pos;
+    Rs3dVec3u *pos;
     f32 dist;
     f32 clamped;
     f32 ease1;
@@ -66,7 +66,7 @@ void target_sticky_lock_update(Rs3dLoTargetObj *pTargetObj, F5_PTR_CELL(Rs3dLoTa
     s32 b;
     s32 r;
     s32 i;
-    Rs3dLoStickyLockElem *elems;
+    Rs3dStickyLockElem *elems;
 
     if ((F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing))->curWeaponID != 0 && (sithPlayerControls_pStickyTargetThing != 0 || target_sticky_lock_pp != 0)) {
         if (sithPlayerControls_pStickyTargetThing == target_sticky_lock_pp) {
@@ -112,7 +112,7 @@ void target_sticky_lock_update(Rs3dLoTargetObj *pTargetObj, F5_PTR_CELL(Rs3dLoTa
     }
 
     if (sub != 0) {
-        pos = ((Rs3dLoVec3u *)&sub->next_state);
+        pos = ((Rs3dVec3u *)&sub->next_state);
         pTargetObj->pos = *pos;
     } else {
         pos = &pTargetObj->pos;
@@ -167,8 +167,8 @@ void target_sticky_lock_update(Rs3dLoTargetObj *pTargetObj, F5_PTR_CELL(Rs3dLoTa
 
     cast_walk_rec_init_triple(&pTargetObj->init_triple_u8, ((F5Vec3f *)pos)->x, ((F5Vec3f *)pos)->y, ((F5Vec3f *)pos)->z);
     {
-        Rs3dLoTargetObj *next = F5_PTR_LOAD(ppPrevTarget, Rs3dLoTargetObj);
-        F5_PTR_STORE(ppPrevTarget, Rs3dLoTargetObj, pTargetObj);
+        Rs3dTargetObj *next = F5_PTR_LOAD(ppPrevTarget, Rs3dTargetObj);
+        F5_PTR_STORE(ppPrevTarget, Rs3dTargetObj, pTargetObj);
         pTargetObj->next = next;
     }
 }

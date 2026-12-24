@@ -35,7 +35,7 @@ typedef struct ActorSlot ActorSlot;
 typedef struct sSithPlayerClimbMoveState SithPlayerClimbMoveState;
 typedef struct sSithPuppetTrackTable SithPuppetTrackTable;
 typedef struct sSithCollisionTargetThing SithCollisionTargetThing;
-typedef struct sSithMountWallSlot Ovl04MountWallSlot;
+typedef struct sSithMountWallSlot SithMountWallSlot;
 typedef struct sSithPlayerProbeVecBlock SithPlayerProbeVecBlock;
 typedef struct sSithPlayerCollSurfNode SithPlayerCollSurfNode;
 typedef struct sDrawSlot DrawSlot;
@@ -59,7 +59,7 @@ typedef struct AnimTbl AnimTbl;
 typedef struct AnimSlot AnimSlot;
 typedef struct Actor SithGeneralMoveActor;
 typedef struct SurfEntry SurfEntry;
-#ifndef IJIM_F5_OVL_UI_TYPES_H /* wave19_w1: ui-first already defined struct F5Mtx4x4Buf + typedef */
+#ifndef IJIM_F5_OVL_UI_TYPES_H
 typedef struct F5Mtx4x4Buf F5Mtx4x4Buf;
 #endif
 typedef struct SithPlayerMotionSub SithPlayerMotionSub;
@@ -108,7 +108,7 @@ typedef struct sSithClimbShimmyPadSample SithClimbShimmyPadSample;
 /* wave19_w1: AnimTrack typedef deleted (zero users store+repo; ui-side
    AnimTrack=RdPuppetTrack is canon; struct sAnimTrack tag unaffected). */
 typedef struct sAnimSys AnimSys;
-typedef struct sGain5 Gain5;
+typedef struct sSithPuppetAnimGains SithPuppetAnimGains;
 typedef struct sGainSlot GainSlot;
 typedef union sSithPuppetFlagWord SithPuppetFlagWord;
 typedef struct sSithPuppetMoveAnimSys SithPuppetMoveAnimSys;
@@ -151,14 +151,14 @@ typedef struct sSithAnimMoveSeqElem SithAnimMoveSeqElem;
 typedef struct sSithAnimMoveSeqArg SithAnimMoveSeqArg;
 typedef struct sSithWorldSlotLinkTable SithWorldSlotLinkTable;
 typedef struct sActorB ActorB;
-typedef struct sSlotEntry SlotEntry_SithWorld; /* wave19_w1: renamed from SlotEntry (ui SlotEntry canon) */
+typedef struct sSlotEntry SlotEntry_SithWorld;
 typedef struct sSlotTable SlotTable;
-typedef struct sSithSlotField6Entry SithSlotField6Entry;
-typedef struct sSithSlotField6Table SithSlotField6Table;
+typedef struct sSithWallCelOverrideEntry SithWallCelOverrideEntry;
+typedef struct sSithWallCelOverrideTable SithWallCelOverrideTable;
 typedef struct sSithSlotFieldCEntry SithSlotFieldCEntry;
 typedef struct sSithSlotFieldCTable SithSlotFieldCTable;
-typedef struct sSithSlotFlagBit0Entry SithSlotFlagBit0Entry;
-typedef struct sSithSlotFlagBit0Table SithSlotFlagBit0Table;
+typedef struct sSithLightModeOverrideEntry SithLightModeOverrideEntry;
+typedef struct sSithLightModeOverrideTable SithLightModeOverrideTable;
 typedef struct sSurface Surface;
 typedef struct sSithWeaponActorSub SithWeaponActorSub;
 typedef struct SithWeaponUpdateSub SithWeaponUpdateSub;
@@ -177,7 +177,7 @@ typedef struct sSithActiveChainNodeRec SithActiveChainNodeRec;
 typedef struct sSithActiveChainNodeTable SithActiveChainNodeTable;
 typedef struct SithSwimBubbleState SithSwimBubbleState;
 typedef struct SithAttachedFxSub SithAttachedFxSub;
-typedef struct sVec3s SithRaftRippleVec3s; /* wave19_w1: was struct Vec3s stray tag */
+typedef struct sVec3s SithRaftRippleVec3s;
 typedef struct SithFxSectorSub SithFxSectorSub;
 typedef struct OptionsTexMatEntry OptionsTexMatEntry;
 typedef SithThing SithThingHandleAlias;
@@ -191,7 +191,7 @@ typedef struct SithMeshSwapMgr SithMeshSwapMgr;
 typedef struct sSithSlotEntryTail SithSlotEntryTail;
 typedef struct sSithJeepWheelContactNorm SithJeepWheelContactNorm;
 typedef struct sSlotNode SlotNode;
-typedef struct sOutArg1 OutArg1;
+typedef struct sSithJeepWheelContactOut SithJeepWheelContactOut;
 typedef struct sCorner Corner;
 typedef struct sSithJeepWheelsArg SithJeepWheelsArg;
 typedef struct sCornerRec CornerRec;
@@ -213,7 +213,7 @@ typedef struct sSolverResult SolverResult;
 typedef struct sActorSub ActorSub;
 typedef struct sSithMineCarTrackActorDef SithMineCarTrackActorDef;
 typedef struct sActorAux ActorAux;
-typedef struct sArg5Solver Arg5Solver;
+typedef struct sSithTrackSegmentSolver SithTrackSegmentSolver;
 typedef struct sSithMineCarFxState SithMineCarFxState;
 typedef struct sSithMineCarFxVehicleCfg SithMineCarFxVehicleCfg;
 typedef struct sSithMineCarFxPhysState SithMineCarFxPhysState;
@@ -289,7 +289,6 @@ struct sSithPathFrameEntry {
     f32 pyr[3];
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithPathFrameTable -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithPathFrameTable {
     u32 ptr; /* HANDLE of SithPathFrameEntry* ptr */
     u8 pad4[0x66];
@@ -325,16 +324,12 @@ union SithPhysicsUpdateFlags {
 };
 
 
-
-
-
-/* WAVE24-W1 HANDLE (design A): pointer fields of SithPhysicsAttachObj -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct SithPhysicsAttachObj {
     u8 pad0[0x24];
     u32 floor552_a8_ptr; /* HANDLE of SithFloorThrustSurface* f24 */
     u8 pad28[0x18];
     u8 util_5_u8[0x144];
-    SithPhysicsInfo sith_physics_info_sith_physics_info; /* was Sub552A8_410552a8 @0x184 */
+    SithPhysicsInfo sith_physics_info_sith_physics_info;
 };
 
 struct sSurfObj {
@@ -368,7 +363,6 @@ struct sPhysBlock {
   rdVector3 disp;
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sActor -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sActor {
   u8 pad00[4];
   u8 type;
@@ -394,7 +388,7 @@ struct sActor {
   PhysBlock phys;
 };
 
-#ifndef IJIM_F5_OVL_RS3D_TYPES_H /* wave19_w1: rs3d-first already defined struct sVec3s */
+#ifndef IJIM_F5_OVL_RS3D_TYPES_H
 struct sVec3s {
     s16 x, y, z;
 };
@@ -418,10 +412,6 @@ struct sSectorInfo {
     s16 nrm_y;
     s16 nrm_z; 
 };
-
-
-
-
 
 
 struct sSithCollisionHitSlot {
@@ -448,7 +438,6 @@ struct sSithPlayerClimbMoveState {
 };
 
 
-
 struct sSithPuppetTrackTable {
     SithPuppetAnimTrack items[1];
 };
@@ -471,10 +460,9 @@ struct sSithPlayerProbeVecBlock {
 
 struct sSithPlayerCollSurfNode {
     s32 flags;    /* was f0: SithSurfRec.flags@0 anchor (SearchForCollision assigns DrawSlot.f10 to SithSurfRec*) */
-    u16 norm_idx; /* was f4: SithSurfRec.norm_idx@4 anchor (verts_08 index &0x3FFF) */
+    u16 norm_idx;
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sDrawSlot -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sDrawSlot {
     u8 slot_flags_byte_a;
     u8 pad1[7];
@@ -492,13 +480,10 @@ struct sDrawSlot {
 };
 
 
-
-
 struct sObjSub {
     u16 modelFlags;
     u16 model_id;
 };
-
 
 
 struct sHitObj {
@@ -506,7 +491,6 @@ struct sHitObj {
 };
 
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sHitRec -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sHitRec {
     u8 kind;
     u8 pad01[0xB];
@@ -528,7 +512,6 @@ struct sWorldObj {
     u8 pad00[0x1FC];
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sWorld -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sWorld {
     u8 pad00[0x14];
     u32 things; /* HANDLE of WorldObj* f14 */
@@ -561,15 +544,7 @@ struct sSithActorUpdateArg {
 };
 
 
-
-
-
-
-
-
-
 struct SithPuppetTrackTable { SithPuppetAnimTrack items[1]; };
-
 
 
 struct sSithPuppetEventTable {
@@ -600,8 +575,6 @@ struct sSithClimbPuppetSlotTable {
 };
 
 
-
-/* WAVE24-W1 HANDLE (design A): pointer fields of sMultiObj -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sMultiObj {
     s32 anim_flags;
     u8 pad04[0x58];
@@ -621,10 +594,6 @@ struct AnimSlot {
 };
 
 
-
-
-
-/* WAVE24-W1 HANDLE (design A): pointer fields of Actor -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct Actor {
   s32 flags;
   u8 type;
@@ -654,7 +623,7 @@ struct Actor {
   u8 bForceMovePlay;
   s8 bControlsDisabled;
   u8 pad156[0x2E];
-  SithPhysicsInfo phys; /* was PhysInfo @0x184 */
+  SithPhysicsInfo phys;
   u8 pad1AC[0x40];
   u8 pathMoveFlags;
   u8 pad1ED[0x0F];
@@ -667,14 +636,13 @@ struct SurfEntry {
 };
 
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of World -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct World {
   u8 pad00[0x14];
   u32 actors; /* HANDLE of SithGeneralMoveActor* actors */
 };
 
 
-#ifndef IJIM_F5_OVL_UI_TYPES_H /* wave19_w1: ui-first F5Mtx4x4Buf def wins in co-include */
+#ifndef IJIM_F5_OVL_UI_TYPES_H
 struct F5Mtx4x4Buf {
     s32 d[16];
 };
@@ -692,8 +660,6 @@ struct SithPlayerMotionSub {
 };
 
 
-
-
 struct SithPlayerTurnThrustSub {
     u8 pad0[0x18];
     f32 maxRotVelocity;
@@ -702,14 +668,12 @@ struct SithPlayerTurnThrustSub {
 struct WaterSurfVecS16 { s16 x; s16 y; s16 z; };
 
 
-
 struct sActorDef {
   u16 modelFlags;
   u16 id;
 };
 
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of ActorObj -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct ActorObj {
   s32 flags;
   u8 pad04[3];
@@ -751,8 +715,6 @@ struct ActorObj {
 };
 
 
-
-/* WAVE24-W1 HANDLE (design A): pointer fields of AiInfo -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct AiInfo {
     /* 0x000 */ u8 pad00[0x08];
     /* 0x008 */ u32 flags;
@@ -763,8 +725,6 @@ struct AiInfo {
 };
 
 
-
-/* WAVE24-W1 HANDLE (design A): pointer fields of TargetChainNode -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct TargetChainNode {
     /* 0x00 */ s32 distSq;
     /* 0x04 */ u32 actor; /* HANDLE of SithThing* actor */
@@ -774,8 +734,6 @@ struct TargetChainNode {
 };
 
 
-
-/* WAVE24-W1 HANDLE (design A): pointer fields of SithClimbMountSlot -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct SithClimbMountSlot {
     u32 flags_u32;
     u8 pad4[0x10];
@@ -790,7 +748,6 @@ struct SithClimbMountPuppet {
     SithClimbMountSlot slots[4];
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of SithClimbMountActor -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct SithClimbMountActor {
     u8 pad0[7];
     s8 moveStatus;
@@ -814,11 +771,6 @@ struct sSithDriveThrustStepState {
     f32 extraSpeed;
     f32 maxThrust;
 };
-
-
-
-
-
 
 
 struct sSithFaceBboxCenter {
@@ -873,7 +825,6 @@ struct SithThingCmdParamView {
   u16 cmd_submit_u16;
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of SithSlotOwnerPtrView -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct SithSlotOwnerPtrView {
   u8 _pad[8];
   u32 other_thing; /* HANDLE of u8* fld */
@@ -884,7 +835,6 @@ struct SithSlotActionDistView {
   f32 hitDist;
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of SithHitSurfacePtrView -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct SithHitSurfacePtrView {
   u8 _pad[136];
   u32 model_aux; /* HANDLE of u8* fld */
@@ -950,9 +900,6 @@ struct sSithFloorClearanceVec3s { s16 x, y, z; };
 struct sSithFloorClearanceFlags { u8 pad0[2]; u16 flags_u16; };
 
 
-
-
-/* WAVE24-W1 HANDLE (design A): pointer fields of sChainNode -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sChainNode {
     f32 dist2;
     u32 actor; /* HANDLE of sSithClimbActor* actor */
@@ -961,9 +908,6 @@ struct sChainNode {
     s8 chain_prev;
     s8 chain_next;
 };
-
-
-
 
 
 struct sItemWrap {
@@ -979,23 +923,17 @@ struct sSithClimbShimmyPadSample {
 };
 
 
-
-
-
-
-
-
 struct sAnimSys {
   u32 pad00;
   sAnimTrack tracks[4];
 };
 
-struct sGain5 {
+struct sSithPuppetAnimGains {
   f32 v[5];
 };
 
 struct sGainSlot {
-  Gain5 g;
+  SithPuppetAnimGains g;
   u8 pad[0x2C];
 };
 
@@ -1006,7 +944,6 @@ union sSithPuppetFlagWord {
         u16 lo;
     } h;
 };
-
 
 
 struct sSithPuppetMoveAnimSys {
@@ -1022,8 +959,6 @@ struct sActorInfo {
 };
 
 
-
-
 struct sSithPuppetActivatePool {
     s32 bPaused;
     sSithPuppetActivateSlot slots[4];
@@ -1033,7 +968,6 @@ struct sSithPuppetActorFlagRec {
     u8 pad0[0xC];
     s32 flags_s32;
 };
-
 
 
 struct sSithPuppetCommitPoolA {
@@ -1048,7 +982,6 @@ struct sEvSlotRes {
 };
 
 
-
 struct sSithPuppetCommitPoolB {
     s32 bPaused;
     sSithPuppetCommitSlotB slots[4];
@@ -1058,13 +991,10 @@ struct sSithPuppetCommitPoolB {
 typedef SithWpNorm sSlotData;
 
 
-
-
 struct sSithPuppetSynchTrackSet {
     u32 bPaused;
     RdPuppetTrack items[5];
 };
-
 
 
 struct sSithPuppetLocalVelState {
@@ -1074,12 +1004,10 @@ struct sSithPuppetLocalVelState {
   f32 vel_z;
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of Node -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct Node {
     u32 next; /* HANDLE of struct Node* next */
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sScaleCtx -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sScaleCtx {
     u32 nodeListHead; /* HANDLE of Node* head */
     u32 glow_node_head; /* HANDLE of SithWorldRenderDstNode* f4 */
@@ -1109,18 +1037,6 @@ struct sSithWorldMat4x3Pad {
 };
 
 
-
-
-
-
-
-
-
-
-
-
-
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithVisSweepSector -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithVisSweepSector {
     u8 pad0[0x36];
     u16 packed_props;
@@ -1128,7 +1044,6 @@ struct sSithVisSweepSector {
     u8 pad3C[4];
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithVisSweepCtx -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithVisSweepCtx {
     u32 s_arg0_sub0_ptr; /* HANDLE of sSithSectorPropHeader* f0 */
     u8 pad4[0xC];
@@ -1141,8 +1056,6 @@ struct sSithVisSweepCtx {
 };
 
 
-
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithVisSweepProp -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithVisSweepProp {
     F5Vec3f rot;
     F5Vec3f pos;
@@ -1184,7 +1097,6 @@ struct sSithSpriteTintAgeSub {
     f32 ageSec;
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithSpriteTintPulseState -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithSpriteTintPulseState {
     u32 pOwnerThing; /* HANDLE of SithThing* unk0 */
     u8 jointIdx;
@@ -1202,7 +1114,6 @@ struct sSithSpriteTintWorld {
 };
 
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithActorDistanceFadeState -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithActorDistanceFadeState {
   u8 pad0[0xC];
   f32 width;
@@ -1214,8 +1125,6 @@ struct sSithActorDistanceFadeState {
 };
 
 
-
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithAnimMoveSeqElem -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithAnimMoveSeqElem {
   f32 startX;
   f32 startY;
@@ -1238,16 +1147,12 @@ struct sSithAnimMoveSeqElem {
   f32 fadeRates[10];
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithAnimMoveSeqArg -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithAnimMoveSeqArg {
   s32 count;
   u32 elems[1]; /* HANDLEs of SithAnimMoveSeqElem* elems[1] */
 };
 
 
-
-
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithWorldSlotLinkTable -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithWorldSlotLinkTable {
     u8 pad0[4];
     u32 ptrs[1]; /* HANDLEs of u8* ptrs[1] */
@@ -1271,11 +1176,11 @@ struct sSlotEntry {
 struct sSlotTable {
     u8 pad0[8];
     u32 count;
-    SlotEntry_SithWorld entries[1]; /* wave19_w1 */
+    SlotEntry_SithWorld entries[1];
 };
 
 
-struct sSithSlotField6Entry {
+struct sSithWallCelOverrideEntry {
     u16 id;
     u16 cur_val;
     u16 target_val;
@@ -1285,10 +1190,10 @@ struct sSithSlotField6Entry {
     s32 valid_code_s32;
 };
 
-struct sSithSlotField6Table {
+struct sSithWallCelOverrideTable {
     u8 pad0[8];
     u32 count;
-    SithSlotField6Entry entries[1];
+    SithWallCelOverrideEntry entries[1];
 };
 
 
@@ -1309,7 +1214,7 @@ struct sSithSlotFieldCTable {
 };
 
 
-struct sSithSlotFlagBit0Entry {
+struct sSithLightModeOverrideEntry {
     u16 id;
     u16 orig_mat_idx;
     u16 cur_mat_idx;
@@ -1319,15 +1224,11 @@ struct sSithSlotFlagBit0Entry {
     F5S32Long valid_code_s32;
 };
 
-struct sSithSlotFlagBit0Table {
+struct sSithLightModeOverrideTable {
     u8 pad0[8];
     u32 count;
-    SithSlotFlagBit0Entry entries[1];
+    SithLightModeOverrideEntry entries[1];
 };
-
-
-
-
 
 
 struct sSurface {
@@ -1335,10 +1236,6 @@ struct sSurface {
     u16 nrm_idx;
     u16 pad06;
 };
-
-
-
-
 
 
 struct sSithWeaponActorSub {
@@ -1381,7 +1278,6 @@ struct SithCollisionTargetThing {
     u8 moveType;
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of SithCollisionHitSlot -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct SithCollisionHitSlot {
     u8 hitFlags;
     u8 pad1[7];
@@ -1396,16 +1292,12 @@ struct sSithWorldVecPad {
 };
 
 
-
-/* WAVE24-W1 HANDLE (design A): pointer fields of SithWeaponImpactInfo -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct SithWeaponImpactInfo {
     u8 pad0[0x10];
     u32 hit_surf; /* HANDLE of void* f10 */
     u8 pad14[0x10];
     u8 util_5_u8[0x10];
 };
-
-
 
 
 struct sSithWeaponSurfCollisionState {
@@ -1430,14 +1322,12 @@ struct SithHolsterSlotDesc {
 };
 
 
-
 struct SithAiTargetPosSub {
     u8 pad0[0x1EC];
     f32 targetPosX;
     f32 targetPosY;
     f32 targetPosZ;
 };
-
 
 
 struct SithWhipAimTrackSlot {
@@ -1463,7 +1353,6 @@ struct sSithWhipSwingThing {
     rdVector3 cull_submit_rd_vector3;
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sOvlActor -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithActorPosView {
   u32 flags;
   u8 pad4[0x20];
@@ -1531,7 +1420,6 @@ struct sSithActiveChainNodeTable {
 
 struct SithSwimBubbleState { f32 stream_age; f32 last_spawn_time; s32 bubble_pos_z; };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of SithAttachedFxSub -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct SithAttachedFxSub {
     u32 flags_u32;
     u8 pad4[0x1C];
@@ -1542,12 +1430,6 @@ struct SithAttachedFxSub {
 };
 
 
-
-
-
-
-
-
 /* wave19_w1: stray struct Vec3s deleted (clashed with ui struct Vec3s tag;
    layout-identical s16x3; SithRaftRippleVec3s repointed to sVec3s). */
 
@@ -1556,30 +1438,16 @@ struct SithFxSectorSub {
 };
 
 
-
-
-
-
-
-
 struct OptionsTexMatEntry {
     u16 flags;
     u16 texmat_table_word;
 };
 
 
-
-
-
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithTemplateSpawnWorld -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithTemplateSpawnWorld {
     u8 pad0[0x14];
     u32 things; /* HANDLE of SithThing* f14 */
 };
-
-
-
-
 
 
 struct SithMeshSwapPoolEntry {
@@ -1604,10 +1472,9 @@ struct SithMeshSwapModelHdr {
 
 struct SithMeshSwapNode {
     u8 pad0[0x12];
-    u8 flags; /* was f12: |=2 on bind (sithThing_BindMeshSwapEntries) */
+    u8 flags;
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of SithMeshSwapMgrSlot -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct SithMeshSwapMgrSlot {
     s16 swap_entry_key;
     u8 count_u8;
@@ -1615,21 +1482,10 @@ struct SithMeshSwapMgrSlot {
     u32 ovl77_node_ptr; /* HANDLE of SithMeshSwapNode* f4 */
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of SithMeshSwapMgr -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct SithMeshSwapMgr {
     u32 ovl77_slot_array; /* HANDLE of SithMeshSwapMgrSlot* f0 */
     u16 count_u16; /* @0x04 (sithThing_AddSwapEntry count; Ovl77Mgr_41077ac0 count_u16) */
 };
-
-
-
-
-
-
-
-
-
-
 
 
 struct sSithSlotEntryTail {
@@ -1640,13 +1496,11 @@ struct sSithSlotEntryTail {
 };
 
 
-
 struct sSithJeepWheelContactNorm {
   u32 flags;
-  u16 norm_idx; /* was f4: verts_08 index &0x3FFF (UpdateJeepWheelContact) */
+  u16 norm_idx;
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSlotNode -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSlotNode {
   u8 pad00[0x10];
   u32 sp_e_x; /* HANDLE of SithJeepWheelContactNorm* f10 */
@@ -1654,7 +1508,7 @@ struct sSlotNode {
 };
 
 
-struct sOutArg1 {
+struct sSithJeepWheelContactOut {
   s32 contactState;
   f32 neg_penetration_float;
   f32 maxImpulse;
@@ -1687,8 +1541,6 @@ struct sSithJeepWheelsArg {
 };
 
 
-
-
 struct sJointCtx {
     u8 pad0[8];
     f32 scale;
@@ -1707,9 +1559,6 @@ struct sBodyVel {
 };
 
 
-
-
-
 typedef struct sSithJeepFxTimer {
   f32 updateInterval;
   f32 updateTimer;
@@ -1717,7 +1566,7 @@ typedef struct sSithJeepFxTimer {
 
 struct sSithJeepPhysicsBlock {
   s32 type;
-  SithVehicleExhaustSlot sub; /* was Sub4 @0x04 */
+  SithVehicleExhaustSlot sub;
   u8 pad4C[0x18];
   rdVector3 wheelOffset;
   u8 pad70[0x30];
@@ -1741,7 +1590,6 @@ struct sSithExhaustFxVelState {
     u8 pad50[0xC];
     rdVector3 off;       /* 0x5C -> obj+0x1E0 */
 };
-
 
 
 struct sSithMineCarPartsList {
@@ -1769,7 +1617,6 @@ struct sSithMineCarUserCfg {
 };
 
 
-
 struct sVehicleCfg {
   s32 kind;
   SithVehicleExhaustSlot exhaustInfo;
@@ -1789,8 +1636,6 @@ struct sPhysCtx {
   u8 pad105[7];
   u8 bSkidding;
 };
-
-
 
 
 struct sSithMineCarPhysState {
@@ -1871,9 +1716,7 @@ struct sActorAux {
 };
 
 
-
-
-struct sArg5Solver {
+struct sSithTrackSegmentSolver {
   rdVector3 pts[4];
   f32 u[4];
   f32 v[4];
@@ -1966,14 +1809,10 @@ struct sS32x4Pad {
 };
 
 
-
-
-
 struct sTriTbl {
   SithWpNorm items[1];
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithRaftWallProbeResult -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithRaftWallProbeResult {
   u32 pSurface; /* HANDLE of void* f0 */
   f32 dot;
@@ -2006,13 +1845,6 @@ struct sSithVehiclePuppetPhysState {
 };
 
 
-
-
-
-
-
-
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithVehicleBoardActor -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithVehicleBoardActor {
   u8 pad_0[0x7];
   u8 state;
@@ -2032,10 +1864,9 @@ struct sSithVehicleBoardActor {
   u8 pad_B6[0x9F];
   s8 bControlsDisabled;
   u8 pad_156[0x2E];
-  SithPhysicsInfo sub; /* was Sub184_410837e8 @0x184 */
+  SithPhysicsInfo sub;
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of sSithVehicleDirCheckActor -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct sSithVehicleDirCheckActor {
   u8 pad0[0x24];
   u32 pInSector; /* HANDLE of void* f24 */
@@ -2049,7 +1880,6 @@ struct sSlotSurf {
 };
 
 
-
 struct sSithVehicleExitMtxPad {
     f32 m[3][3];
     u8 _pad[0x1c];
@@ -2060,7 +1890,6 @@ struct sSithVehicleExitHeightSub {
     s16 height_scaled; /* was fA: *0.00390625f - GetThingHeight -> z_off (ExitVehicle) */
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of SithVehicleExitActor -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct SithVehicleExitActor {
     u32 flags_u32;
     u8 _pad4[3];
@@ -2140,8 +1969,6 @@ struct sSndTbl {
 };
 
 
-
-
 struct SndRec {
     u8 sound_flags_byte;
     u8 f6_idx;
@@ -2151,14 +1978,12 @@ struct SndRec {
     u16 sound_ids[1];
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of NodeHdr -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct NodeHdr {
     u16 flags;
     u8 pad2[0x36];
     u32 firstThing; /* HANDLE of struct NodeObj* head */
 };
 
-/* WAVE24-W1 HANDLE (design A): pointer fields of NodeObj -> u32 guest handles; names/offsets unchanged, cast-on-use at sites. */
 struct NodeObj {
     u32 flags;
     u8 pad4[0x20];
@@ -2171,9 +1996,6 @@ struct NodeObj {
     f32 y;
     f32 z;
 };
-
-
-
 
 
 /* sithThing_ScaleCombatDamage (0x4106eea0) */

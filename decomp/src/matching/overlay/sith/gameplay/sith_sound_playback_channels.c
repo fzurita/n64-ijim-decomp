@@ -50,7 +50,6 @@ s32 sithCogFunctionSound_PlaySoundGlobal(SithSoundPlaySlot *outRec, u8 storeFlag
 }
 
 /* --- member 2: sithCogFunctionSound_PlaySoundThing --- */
-/* match_v102: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 s32 sithCogFunctionSound_PlaySoundThing(s32 unusedSender, s32 soundFlags, f32 durationRaw, f32 minDurationRaw, f32 volumeFloat, SithThing *pActor, u16 soundId) {

@@ -29,13 +29,13 @@ extern void rot_matrix_angle_scaled_call(void *, f32);
 extern void math_scalar_util_3(void *, void *, void *);
 extern void vec3_add_inplace(void *, f32, f32, f32);
 
-Rs3dLoParticleLut *particle_lut_build(void) {
-    SithLoMtx4f randUnitVec;
-    Rs3dLoParticleLut *tbl = heap_alloc(sizeof(Rs3dLoParticleLut), 0);
+Rs3dParticleLut *particle_lut_build(void) {
+    SithMtx4f randUnitVec;
+    Rs3dParticleLut *tbl = heap_alloc(sizeof(Rs3dParticleLut), 0);
     s32 i;
     f32 tmp;
 
-    mem_zero_dcache(tbl, sizeof(Rs3dLoParticleLut));
+    mem_zero_dcache(tbl, sizeof(Rs3dParticleLut));
 
     for (i = 0; i < 64; i++) {
         (tbl->cool_fade_colors + i)->r = 255 - i * 3;
@@ -157,14 +157,13 @@ Rs3dLoParticleLut *particle_lut_build(void) {
 }
 
 /* --- member 1: particle_system_alloc --- */
-/* wave89: native rodata */
 
 
 void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 allocSizeBytes) {
-    Rs3dLoParticleSys *sys;
+    Rs3dParticleSys *sys;
     RenderNode *node;
-    Rs3dLoParticleChunk *chunk;
-    Rs3dLoParticleState *states;
+    Rs3dParticleChunk *chunk;
+    Rs3dParticleState *states;
     s32 n_chunks;
     s32 chunk_bytes;
     s32 state_bytes;
@@ -176,10 +175,10 @@ void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 
     sys = heap_alloc(0xF0, 0);
     mem_zero_dcache(sys, 0xF0);
     n_chunks = (allocSizeBytes + 0x1F) >> 5;
-    sys->chunks = (u32)heap_alloc(n_chunks * sizeof(Rs3dLoParticleChunk), 0);
+    sys->chunks = (u32)heap_alloc(n_chunks * sizeof(Rs3dParticleChunk), 0);
     sys->states = (u32)heap_alloc(n_chunks << 8, 0);
-    mem_zero_dcache(F5_PTR(Rs3dLoParticleChunk, sys->chunks), n_chunks * sizeof(Rs3dLoParticleChunk));
-    mem_zero_dcache(F5_PTR(Rs3dLoParticleState, sys->states), n_chunks << 8);
+    mem_zero_dcache(F5_PTR(Rs3dParticleChunk, sys->chunks), n_chunks * sizeof(Rs3dParticleChunk));
+    mem_zero_dcache(F5_PTR(Rs3dParticleState, sys->states), n_chunks << 8);
     sys->node_list_head = (u32)(&sys->first_node);
     node = &sys->node;
     sys->type = sysTypeCode;
@@ -190,8 +189,8 @@ void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 
 
     switch (sysTypeCode) {
     case PARTICLE_SYS_RADIAL_FOUNTAIN:
-        states = F5_PTR(Rs3dLoParticleState, sys->states);
-        chunk = F5_PTR(Rs3dLoParticleChunk, sys->chunks);
+        states = F5_PTR(Rs3dParticleState, sys->states);
+        chunk = F5_PTR(Rs3dParticleChunk, sys->chunks);
         for (i = 0; i < 32; i++) {
             s32 vx = (s16)((rand_next() & 0xFF) - 0x7F);
             chunk->vels[i].vx = vx;
@@ -217,10 +216,10 @@ void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 
         break;
 
     case PARTICLE_SYS_WEATHER_STREAM:
-        states = F5_PTR(Rs3dLoParticleState, sys->states);
+        states = F5_PTR(Rs3dParticleState, sys->states);
         chunk = NULL;
         for (k = 0; k < n_chunks; k++) {
-            chunk = &F5_PTR(Rs3dLoParticleChunk, sys->chunks)[k];
+            chunk = &F5_PTR(Rs3dParticleChunk, sys->chunks)[k];
             for (i = 0; i < 32; i++) {
                 chunk->vels[i].vx = (rand_next() & 0x1FF) - 0xFF;
                 chunk->vels[i].vy = (rand_next() & 0x1FF) - 0xFF;
@@ -253,8 +252,8 @@ void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 
         break;
 
     case PARTICLE_SYS_SPHERE_BURST:
-        states = F5_PTR(Rs3dLoParticleState, sys->states);
-        chunk = F5_PTR(Rs3dLoParticleChunk, sys->chunks);
+        states = F5_PTR(Rs3dParticleState, sys->states);
+        chunk = F5_PTR(Rs3dParticleChunk, sys->chunks);
         for (i = 0; i < 32; i++) {
             chunk->vels[i].vx = (rand_next() & 0x3F) - 0x1F;
             chunk->vels[i].vy = (rand_next() & 0x3F) - 0x1F;
@@ -264,7 +263,7 @@ void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 
         chunk->free_head = -1;
         chunk->next = (u32)NULL;
         for (i = 0; i < 32; i++) {
-            Rs3dLoParticleState *st = &states[i];
+            Rs3dParticleState *st = &states[i];
             s32 val = (s32)(4096.0f / (((f32)rand_next() * 0.00003051f * 0.5f) + 0.15f));
             if (val > 0) {
                 st->life = (val > 0x7FFF) ? 0x7FFF : val;
@@ -284,8 +283,8 @@ void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 
         break;
 
     case PARTICLE_SYS_SPLASH:
-        states = F5_PTR(Rs3dLoParticleState, sys->states);
-        chunk = F5_PTR(Rs3dLoParticleChunk, sys->chunks);
+        states = F5_PTR(Rs3dParticleState, sys->states);
+        chunk = F5_PTR(Rs3dParticleChunk, sys->chunks);
         for (i = 0; i < 32; i++) {
             chunk->vels[i].vy = rand_next() & 0x1F;
         }
@@ -308,10 +307,10 @@ void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 
         break;
 
     case PARTICLE_SYS_DISC_SPRAY:
-        states = F5_PTR(Rs3dLoParticleState, sys->states);
+        states = F5_PTR(Rs3dParticleState, sys->states);
         chunk = NULL;
         for (k = 0; k < n_chunks; k++) {
-            chunk = &F5_PTR(Rs3dLoParticleChunk, sys->chunks)[k];
+            chunk = &F5_PTR(Rs3dParticleChunk, sys->chunks)[k];
             for (i = 0; i < 32; i++) {
                 chunk->vels[i].vx = (rand_next() & 0x3F) - 0x20;
                 chunk->vels[i].vy = (rand_next() & 0x3F) - 0x20;
@@ -338,8 +337,8 @@ void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 
         break;
 
     case PARTICLE_SYS_SPARK_PUFF:
-        states = F5_PTR(Rs3dLoParticleState, sys->states);
-        chunk = F5_PTR(Rs3dLoParticleChunk, sys->chunks);
+        states = F5_PTR(Rs3dParticleState, sys->states);
+        chunk = F5_PTR(Rs3dParticleChunk, sys->chunks);
         chunk->states = (u32)states;
         chunk->lut_a = (u32)(pBaseBuf + 0x440);
         chunk->free_head = -1;
@@ -365,8 +364,8 @@ void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 
         break;
 
     case PARTICLE_SYS_RISING_MIST:
-        states = F5_PTR(Rs3dLoParticleState, sys->states);
-        chunk = F5_PTR(Rs3dLoParticleChunk, sys->chunks);
+        states = F5_PTR(Rs3dParticleState, sys->states);
+        chunk = F5_PTR(Rs3dParticleChunk, sys->chunks);
         chunk->states = (u32)states;
         chunk->lut_a = (u32)(pBaseBuf + 0x440);
         chunk->free_head = -1;
@@ -391,8 +390,8 @@ void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 
         break;
 
     case PARTICLE_SYS_SHOCKWAVE_RING:
-        states = F5_PTR(Rs3dLoParticleState, sys->states);
-        chunk = F5_PTR(Rs3dLoParticleChunk, sys->chunks);
+        states = F5_PTR(Rs3dParticleState, sys->states);
+        chunk = F5_PTR(Rs3dParticleChunk, sys->chunks);
         for (i = 0; i < 32; i++) {
             f32 angle = (f32)rand_next() * 0.00003051f * 360.0f * F5_DEG2RAD_F;
             f32 partSpeed = ((f32)rand_next() * 0.00003051f * 45.0f) + 175.0f;
@@ -417,8 +416,8 @@ void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 
         break;
 
     case PARTICLE_SYS_RISING_SMOKE:
-        states = F5_PTR(Rs3dLoParticleState, sys->states);
-        chunk = F5_PTR(Rs3dLoParticleChunk, sys->chunks);
+        states = F5_PTR(Rs3dParticleState, sys->states);
+        chunk = F5_PTR(Rs3dParticleChunk, sys->chunks);
         for (i = 0; i < 32; i++) {
             chunk->vels[i].vx = (rand_next() & 0x7F) - 0x40;
             chunk->vels[i].vy = (rand_next() & 0x7F) - 0x40;
@@ -443,8 +442,8 @@ void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 
         break;
     }
 
-    idx_val = F5_PTR(Rs3dLoParticleSysWpEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->render_entries)[F5_PTR(s16, F5_PTR_GET(wp_ctx_ptr, WpCtx)->mat_indices)[entryIdxU16]].tex_idx;
-    sys->cur_block = (u32)F5_PTR(Rs3dLoParticleChunk, sys->chunks);
+    idx_val = F5_PTR(Rs3dParticleSysWpEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->render_entries)[F5_PTR(s16, F5_PTR_GET(wp_ctx_ptr, WpCtx)->mat_indices)[entryIdxU16]].tex_idx;
+    sys->cur_block = (u32)F5_PTR(Rs3dParticleChunk, sys->chunks);
     sys->tex_idx = idx_val;
     node_pending_pair_clear(node);
     obj_texture_instance_coldtbl_register(node);
@@ -452,7 +451,7 @@ void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 
 }
 /* --- member 2: record_table64_age_sweep --- */
 
-void record_table64_age_sweep(RecordTable64 *recordTablePtr) {
+void record_table64_age_sweep(ParticleAgeSweepTable *recordTablePtr) {
     s32 i;
     for (i = 0; i < 64; i++) {
         void *p = recordTablePtr->entries[i];
@@ -474,10 +473,10 @@ void record_table64_age_sweep(RecordTable64 *recordTablePtr) {
 void record_table64_insert(void *new_rec_ptr)
 {
   s32 slot_idx;
-  RecordTable64 *tbl;
+  ParticleAgeSweepTable *tbl;
 
   if (new_rec_ptr != NULL) {
-    tbl = F5_PTR_LOAD(&((WorldCtx *)world_ptr)->age_sweep_u32, RecordTable64);
+    tbl = F5_PTR_LOAD(&((WorldCtx *)world_ptr)->age_sweep_u32, ParticleAgeSweepTable);
     for (slot_idx = 0; slot_idx < 64; slot_idx++) {
       if (tbl->entries[slot_idx] == NULL) {
         tbl->entries[slot_idx] = new_rec_ptr;
@@ -497,9 +496,9 @@ void record_table64_insert(void *new_rec_ptr)
 /* @rodata_f32 0x437f0000=kSimpleQuadNode_Color255Scale 0x3dcccccd=kSimpleQuadNode_SizeScale */
 
 
-s32 simple_quad_node_build(Rs3dLoParticlePageTableObj *quadObjPtr) {
+s32 simple_quad_node_build(Rs3dParticlePageTableObj *quadObjPtr) {
     SithActorCombatState *actorState = &quadObjPtr->sub;
-    Rs3dLoParticleQuadNodeSub *particleQuadNodeSub = (F5_PTR_LOAD(&actorState->owner_eye_pos_flt, Rs3dLoParticleQuadNodeSub));
+    Rs3dParticleQuadNodeSub *particleQuadNodeSub = (F5_PTR_LOAD(&actorState->owner_eye_pos_flt, Rs3dParticleQuadNodeSub));
     f32 *m = particleQuadNodeSub->mtx;
     s32 *link = &particleQuadNodeSub->next;
     s32 c;

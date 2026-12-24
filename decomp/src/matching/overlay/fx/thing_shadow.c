@@ -18,7 +18,7 @@ typedef struct
 typedef struct 
 {
   u8 pad0[0x3F];
-  u8 f3F;
+  u8 shadow_idx;
 } WorldNode;
 typedef struct 
 {
@@ -30,45 +30,45 @@ typedef struct
 typedef struct 
 {
   u8 pad0[0x32];
-  u16 f32;
+  u16 static_shadow_count;
 } ShadowWpCtxView;
 typedef struct 
 {
   u8 pad0[8];
-  s32 f8;
+  s32 dl_cmd;
   u8 padC[0x14];
-  union { s32 i; f32 f; } f20;
-  union { s32 i; f32 f; } f24;
+  union { s32 i; f32 f; } mesh_desc;
+  union { s32 i; f32 f; } verts;
   u8 pad28[0x1C];
-} Sub44;
+} ShadowQuadRenderNode;
 typedef struct 
 {
-  s32 f0;
-  F5Ptr32 f4;
-  Sub44 items[3];
-  s32 fD4;
+  s32 sector_shadows;
+  F5Ptr32 sshw_buf;
+  ShadowQuadRenderNode items[3];
+  s32 default_group;
 } ShadowCtx;
 typedef struct 
 {
   u8 pad0[8];
-  F5Ptr32 f8;
-  s32 fC;
+  F5Ptr32 prims;
+  s32 prim_count;
 } ShadowQuadMeshHdr;
 typedef struct 
 {
-  s32 f0;
-  s32 f4;
-  s32 f8;
+  s32 prim_flags;
+  s32 layout;
+  s32 mat_packed;
   u8 padC[2];
-  s16 fE;
-  s16 f10;
-  s16 f12;
+  s16 vtx_idx1;
+  s16 vtx_idx2;
+  s16 vtx_idx3;
   u8 pad14[6];
-  s16 f1A;
-  s16 f1C;
-  s16 f1E;
-  s16 f20;
-  s32 f24;
+  s16 v1;
+  s16 u2;
+  s16 v2;
+  s16 u3;
+  s32 color_rgba;
 } ShadowQuadDrawDesc;
 extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern u32 world_ptr;
@@ -81,13 +81,13 @@ extern void mesh_poly_stream_emit();
 extern s32 tex_desc_load_register(const char *, s32, s32);
 extern void node_pending_pair_clear();
 extern void record_emit_driver();
-extern Rs3dLoGroupRec * group_rec_alloc_init();
+extern Rs3dGroupRec * group_rec_alloc_init();
 
 extern u32 mesh_stream_buf_base;
 extern u8 g_shadow_joint_probe_indices[];
 extern u8 sithThing_GetThingJointIndex(s32, u8);
 extern u8 g_sys_bLowMemSkipFx;
-extern F5_PTR_CELL(F5_PTR_CELL(Rs3dLoShadowGroupSub)) g_sithRender_pActiveCameraCtx;
+extern F5_PTR_CELL(F5_PTR_CELL(Rs3dShadowGroupSub)) g_sithRender_pActiveCameraCtx;
 extern s32 shadow_surface_cast(SithThing *pEnt, f32 *pOutNormalArr, f32 *pOutVertPosArr, f32 extraDistFloat);
 extern void math_scalar_util_6();
 extern f32 sithPhysics_GetThingHeight();
@@ -95,7 +95,7 @@ extern f32 vec3_normalize(void *arg0);
 extern void get_node_world_matrix_via_link_chain_to_dst(void *arg0, s32 arg1, void *arg2);
 extern u16 *link_word_tile_cell_lookup(void *);
 extern void sithCollision_SearchForCollisions(s32, s32, F5Vec3f *, F5Vec3f *, f32, f32, s32);
-extern Rs3dLoHitRec *sithCollision_PopStack(void);
+extern Rs3dHitRec *sithCollision_PopStack(void);
 extern void sithSurface_GetFaceVertexAndNormal(s32, f32 *, f32 *);
 extern s32 rs3d_draw_slot_idx;
 extern f32 nearest_entry_pos_query(SithThing *, F5Vec3f *, f32);
@@ -112,45 +112,45 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
   s32 off;
   s32 idx;
   WorldNode *node;
-  Sub44 *sub;
+  ShadowQuadRenderNode *sub;
   ctx = (ShadowCtx *) heap_alloc(0xD8, 0U);
   mem_zero_dcache(ctx, 0xD8);
-  if ((F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(ShadowWpCtxView)), ShadowWpCtxView))->f32 != 0)
+  if ((F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(ShadowWpCtxView)), ShadowWpCtxView))->static_shadow_count != 0)
   {
-    void *p = heap_alloc((F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(ShadowWpCtxView)), ShadowWpCtxView))->f32 * 0x44, 0U); s32 n = (F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(ShadowWpCtxView)), ShadowWpCtxView))->f32 * 0x44; ctx->f0 = (s32)p; mem_zero_dcache(p, n);
+    void *p = heap_alloc((F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(ShadowWpCtxView)), ShadowWpCtxView))->static_shadow_count * 0x44, 0U); s32 n = (F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(ShadowWpCtxView)), ShadowWpCtxView))->static_shadow_count * 0x44; ctx->sector_shadows = (s32)p; mem_zero_dcache(p, n);
     sprintf(buf, "level/l%02ld/sshw", levelNum);
     idx = 0;
     i = 0;
-    ctx->f4 = (F5Ptr32)(u32)res_load_by_name(buf);
+    ctx->sshw_buf = (F5Ptr32)(u32)res_load_by_name(buf);
     node = F5_PTR(WorldNode, (*F5_PTR(ShadowWorldView, world_ptr)).nodes);
     if ((*F5_PTR(ShadowWorldView, world_ptr)).count != 0)
     {
       off = 0;
- do { do { if (node->f3F != 0) { mesh_poly_stream_emit(ctx, node, ctx->f0 + off); off += 0x44; node->f3F = idx; idx++; } i++; node++; } while (i < (*F5_PTR(ShadowWorldView, world_ptr)).count); } while (0);
+ do { do { if (node->shadow_idx != 0) { mesh_poly_stream_emit(ctx, node, ctx->sector_shadows + off); off += 0x44; node->shadow_idx = idx; idx++; } i++; node++; } while (i < (*F5_PTR(ShadowWorldView, world_ptr)).count); } while (0);
     }
-    heap_free(F5_PTR(void, ctx->f4));
+    heap_free(F5_PTR(void, ctx->sshw_buf));
   }
   do { mem_zero_dcache(&meshDesc, 0x10); } while (0);
   mem_zero_dcache(&primDesc, 0x28);
-  meshDesc.f8 = (F5Ptr32)(u32)&primDesc;
-  meshDesc.fC = 1;
-  primDesc.f0 = 0xE;
-  primDesc.f4 = 0x0A0C9005;
-  primDesc.f8 = F5_PACK_MAT_ONLY(tex_desc_load_register("shad_streak", 0, 0x20000000));
+  meshDesc.prims = (F5Ptr32)(u32)&primDesc;
+  meshDesc.prim_count = 1;
+  primDesc.prim_flags = 0xE;
+  primDesc.layout = 0x0A0C9005;
+  primDesc.mat_packed = F5_PACK_MAT_ONLY(tex_desc_load_register("shad_streak", 0, 0x20000000));
   sub = &ctx->items[0];
-  primDesc.f24 = -1;
-  primDesc.f1A = 0x1000;
-  primDesc.f1C = 0x1000;
-  primDesc.f1E = 0x1000;
-  primDesc.f20 = 0x1000;
-  primDesc.fE = 1;
-  primDesc.f10 = 2;
-  primDesc.f12 = 3;
+  primDesc.color_rgba = -1;
+  primDesc.v1 = 0x1000;
+  primDesc.u2 = 0x1000;
+  primDesc.v2 = 0x1000;
+  primDesc.u3 = 0x1000;
+  primDesc.vtx_idx1 = 1;
+  primDesc.vtx_idx2 = 2;
+  primDesc.vtx_idx3 = 3;
   verts[0].z = 0.0f;
   verts[1].z = 0.0f;
   verts[2].z = 0.0f;
   verts[3].z = 0.0f;
-  sub->f8 = 0x104009;
+  sub->dl_cmd = 0x104009;
   verts[0].x = -0.01f;
   verts[0].y = 0.005f;
   verts[1].x = -0.01f;
@@ -159,8 +159,8 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
   verts[2].y = -0.09f;
   verts[3].x = 0.01f;
   verts[3].y = 0.005f;
-  sub->f20.i = (s32) &meshDesc;
-  sub->f24.i = (s32) verts;
+  sub->mesh_desc.i = (s32) &meshDesc;
+  sub->verts.i = (s32) verts;
   node_pending_pair_clear(sub);
   record_emit_driver(sub);
   verts[0].z = 0.0f;
@@ -175,11 +175,11 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
   verts[2].y = -0.05f;
   verts[3].x = 0.05f;
   verts[3].y = 0.05f;
-  primDesc.f8 = F5_PACK_MAT_ONLY(tex_desc_load_register("shad_round", 0, 0x20000000));
+  primDesc.mat_packed = F5_PACK_MAT_ONLY(tex_desc_load_register("shad_round", 0, 0x20000000));
   sub = &ctx->items[1];
-  sub->f8 = 0x104009;
-  sub->f20.i = (s32) &meshDesc;
-  sub->f24.i = (s32) verts;
+  sub->dl_cmd = 0x104009;
+  sub->mesh_desc.i = (s32) &meshDesc;
+  sub->verts.i = (s32) verts;
   node_pending_pair_clear(sub);
   record_emit_driver(sub);
   verts[0].x = -0.05f;
@@ -194,22 +194,22 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
   verts[1].y = -0.1f;
   verts[2].y = -0.1f;
   verts[3].y = 0.1f;
-  primDesc.f8 = F5_PACK_MAT_ONLY(tex_desc_load_register("shad_square", 0, 0x20000000));
+  primDesc.mat_packed = F5_PACK_MAT_ONLY(tex_desc_load_register("shad_square", 0, 0x20000000));
   sub = &ctx->items[2];
-  sub->f8 = 0x104009;
-  sub->f20.i = (s32) &meshDesc;
-  sub->f24.i = (s32) verts;
+  sub->dl_cmd = 0x104009;
+  sub->mesh_desc.i = (s32) &meshDesc;
+  sub->verts.i = (s32) verts;
   node_pending_pair_clear(sub);
   record_emit_driver(sub);
-  ctx->fD4 = group_rec_alloc_init(ctx, 0, 1);
+  ctx->default_group = group_rec_alloc_init(ctx, 0, 1);
   return ctx;
 }
 
 /* --- member 1: mesh_poly_stream_emit --- */
 
 
-void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dLoMeshPolyEmitArg *pMeshDesc, Rs3dLoShadowStreamArg *pEmitCtx) {
-    Rs3dLoLocalCtx local;
+void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dMeshPolyEmitArg *pMeshDesc, Rs3dShadowStreamArg *pEmitCtx) {
+    PolyStreamLocalCtx local;
     u32 *out;
     u8 *p;
     u32 i;
@@ -234,12 +234,12 @@ void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dLoMeshPolyEmitArg *pMesh
     p = &F5_PTR(u8, pMeshBase->mq)[pMeshDesc->idx_u16];
     i = 0;
     if (local.count != 0) {
-        Rs3dLoMeshPolyWpEntry *wp_entries = F5_PTR(Rs3dLoMeshPolyWpEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->render_entries);
+        Rs3dMeshPolyWpEntry *wp_entries = F5_PTR(Rs3dMeshPolyWpEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->render_entries);
         do {
             u16 tex_idx = *(u16 *)(p + 2);
             u16 poly_cnt = *(u16 *)p;
-            Rs3dLoSrcTri *src = (Rs3dLoSrcTri *)(p + 4);
-            Rs3dLoMeshPolyWpEntry *entry;
+            Rs3dSrcTri *src = (Rs3dSrcTri *)(p + 4);
+            Rs3dMeshPolyWpEntry *entry;
             u32 n_words;
             u32 total_words;
             u32 hdr;
@@ -259,8 +259,8 @@ void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dLoMeshPolyEmitArg *pMesh
             dst2 = (u16 *)(out + n_words);
             for (j = 0; j < poly_cnt; j++) {
                 dst1[j] = src->c;
-                ((Rs3dLoDstPair *)dst2)[j].a = src->a;
-                ((Rs3dLoDstPair *)dst2)[j].b = src->b;
+                ((PolyIndexPair *)dst2)[j].a = src->a;
+                ((PolyIndexPair *)dst2)[j].b = src->b;
                 src++;
             }
             out += total_words;
@@ -277,19 +277,18 @@ void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dLoMeshPolyEmitArg *pMesh
     pEmitCtx->saved_driver_out = temp;
 }
 /* --- member 2: group_rec_alloc_init --- */
-/* match_v102: prof=gcc295_o2_r4k */
 
 
-Rs3dLoGroupRec *group_rec_alloc_init(s32 basePtrWord, s32 probeKeyWord, s32 modeFlagWord) {
+Rs3dGroupRec *group_rec_alloc_init(s32 basePtrWord, s32 probeKeyWord, s32 modeFlagWord) {
     s32 n = (modeFlagWord & 3) ? 1 : 2;
     s32 sz = n * 0x84 + 0xC;
-    Rs3dLoGroupRec *rec = (Rs3dLoGroupRec *)heap_alloc(sz, 0);
+    Rs3dGroupRec *rec = (Rs3dGroupRec *)heap_alloc(sz, 0);
     s32 i;
     Rs3dGroupMeshEntry *elems;
     mem_zero_dcache(rec, sz);
     elems = (Rs3dGroupMeshEntry *)rec->elems_base;
     for (i = 0; i < n; i++) {
-        Rs3dLoGroupAllocSub *s = ((Rs3dLoGroupAllocSub *)&elems[i].render_sub_buf[0]);
+        Rs3dGroupAllocSub *s = ((Rs3dGroupAllocSub *)&elems[i].render_sub_buf[0]);
         u8 *p8 = (u8 *)&elems[i].node_head;
         elems[i].node_list_ptr = (u32)p8;
         elems[i].node_head = (u32)s;
@@ -322,13 +321,13 @@ Rs3dLoGroupRec *group_rec_alloc_init(s32 basePtrWord, s32 probeKeyWord, s32 mode
 /* --- member 3: thing_shadow_quad_build --- */
 
 
-void thing_shadow_quad_build(SithThing *pThing, Rs3dLoObjWrap *pShadowWrap, f32 shadowScaleFloat, u8 shadowModeByte) {
+void thing_shadow_quad_build(SithThing *pThing, ThingShadowWrap *pShadowWrap, f32 shadowScaleFloat, u8 shadowModeByte) {
     F5Vec3fPadded v10;
     F5Vec3fPadded v50;
     F5Vec3fPadded v90;
     F5Vec3fPadded vD0;
     f32 valF;
-    Rs3dLoShadowGroupSub *p1;
+    Rs3dShadowGroupSub *p1;
     f32 *m;
     f32 dot;
     f32 sc;
@@ -351,8 +350,8 @@ void thing_shadow_quad_build(SithThing *pThing, Rs3dLoObjWrap *pShadowWrap, f32 
     }
 
     }
-    p1 = F5_PTR(Rs3dLoShadowGroupSub, pShadowWrap->shadow_group_ptr);
-    m = F5_PTR(Rs3dLoMat4, p1->mat_ptr)->m;
+    p1 = F5_PTR(Rs3dShadowGroupSub, pShadowWrap->shadow_group_ptr);
+    m = F5_PTR(ShadowOrientMat, p1->mat_ptr)->m;
     v90.x = pThing->orient.rvec.y;
     v90.y = pThing->orient.lvec.y;
     v90.z = pThing->orient.uvec.y;
@@ -361,7 +360,7 @@ void thing_shadow_quad_build(SithThing *pThing, Rs3dLoObjWrap *pShadowWrap, f32 
 
     dot = (vD0.x * (pThing->pos.x - v10.x) + vD0.y * (pThing->pos.y - v10.y) + vD0.z * (pThing->pos.z - v10.z)) / vD0.z;
     {
-        f32 sc2 = (f32)F5_PTR(Rs3dLoThingShadowScale, pThing->aux88U.aux88p)->shadow_scale_q12 * F5_INV_FX12_F * 10.0f;
+        f32 sc2 = (f32)F5_PTR(Rs3dThingShadowScale, pThing->aux88U.aux88p)->shadow_scale_q12 * F5_INV_FX12_F * 10.0f;
         f32 scale = sc2 * shadowScaleFloat;
     m[9] = pThing->pos.x;
     m[10] = pThing->pos.y;
@@ -400,10 +399,10 @@ void thing_shadow_quad_build(SithThing *pThing, Rs3dLoObjWrap *pShadowWrap, f32 
     m[5] = vD0.y;
     m[8] = vD0.z;
 
-    F5_PTR(Rs3dLoShadowGroupSub, pShadowWrap->shadow_group_ptr)->p_thing = (u8)(u32)((f32)pThing->alpha * 0.65f * valF * (f32)pThing->shadowAlpha * F5_INV_U8_F);
-    if (F5_PTR(Rs3dLoShadowGroupSub, pShadowWrap->shadow_group_ptr)->p_thing != 0) {
-        Rs3dLoShadowGroupSub *old = F5_PTR_LOAD(F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dLoShadowGroupSub)), Rs3dLoShadowGroupSub);
-        F5_PTR_STORE(F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dLoShadowGroupSub)), Rs3dLoShadowGroupSub, p1);
+    F5_PTR(Rs3dShadowGroupSub, pShadowWrap->shadow_group_ptr)->p_thing = (u8)(u32)((f32)pThing->alpha * 0.65f * valF * (f32)pThing->shadowAlpha * F5_INV_U8_F);
+    if (F5_PTR(Rs3dShadowGroupSub, pShadowWrap->shadow_group_ptr)->p_thing != 0) {
+        Rs3dShadowGroupSub *old = F5_PTR_LOAD(F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dShadowGroupSub)), Rs3dShadowGroupSub);
+        F5_PTR_STORE(F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dShadowGroupSub)), Rs3dShadowGroupSub, p1);
         p1->next = old;
     }
     }
@@ -411,12 +410,12 @@ void thing_shadow_quad_build(SithThing *pThing, Rs3dLoObjWrap *pShadowWrap, f32 
 /* --- member 4: walk_shadow_pair_build --- */
 
 
-void walk_shadow_pair_build(SithThing *pThing, s32 *pRecTableBase, Rs3dLoShadowSrcPosVec2 *pSrcPosVec, f32 blendFactorFloat) {
+void walk_shadow_pair_build(SithThing *pThing, s32 *pRecTableBase, Rs3dShadowSrcPosVec2 *pSrcPosVec, f32 blendFactorFloat) {
     F5Vec3fPadded surfPointVec;
     F5Vec3fPadded crossVec;
     F5Vec3fPadded deltaDirVec;
     F5Vec3fPadded surfNormal;
-    Rs3dLoShadowMatrixBuf nodeMatrixVec;
+    Rs3dShadowMatrixBuf nodeMatrixVec;
     u8 *pNodePtrTbl;
     s32 *pScaleWord;
     GfxMatrixListNode *pRecSlot;
@@ -438,7 +437,7 @@ void walk_shadow_pair_build(SithThing *pThing, s32 *pRecTableBase, Rs3dLoShadowS
     s32 unusedS7;
     void *pShadowRec;
     void *pShadowBase;
-    Rs3dLoShadowOutMat34 *pShadowOutRec;
+    Rs3dShadowOutMat34 *pShadowOutRec;
     if (g_sys_bLowMemSkipFx == 0) {
         if ((pThing->alpha != 0) && (pThing->shadowAlpha != 0)) {
             if (shadow_surface_cast(pThing, &surfNormal, &surfPointVec, 0.1f) != 0) {
@@ -470,7 +469,7 @@ void walk_shadow_pair_build(SithThing *pThing, s32 *pRecTableBase, Rs3dLoShadowS
                         pRecSlot = F5_PTR(GfxMatrixListNode, *pRecTableBase + footIdx * 0x84);
                         pShadowBase = F5_PTR(void, pRecSlot->matrix_buf_or_pal_item_ptr);
                         get_node_world_matrix_via_link_chain_to_dst(pThing, pNodePtrTbl[footIdx], &nodeMatrixVec);
-                        pShadowOutRec = (Rs3dLoShadowOutMat34 *)((u8 *)pShadowBase + 4);
+                        pShadowOutRec = (Rs3dShadowOutMat34 *)((u8 *)pShadowBase + 4);
                         pShadowOutRec->cross_vec_x = crossVec.x;
                         pShadowOutRec->cross_vec_y = crossVec.y;
                         pShadowOutRec->cross_vec_z = crossVec.z;
@@ -526,20 +525,20 @@ s32 shadow_surface_cast(SithThing *pEnt, f32 *pOutNormalArr, f32 *pOutVertPosArr
         return 0;
     }
     if ((pEnt->attachFlags) & SITH_ATTACH_SURFACE) {
-        u16 *vp = link_word_tile_cell_lookup(&F5_PTR(Rs3dLoShadowCastTriEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[(pEnt->surfIdxU.surfIdx_s)]);
+        u16 *vp = link_word_tile_cell_lookup(&F5_PTR(Rs3dShadowCastTriEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[(pEnt->surfIdxU.surfIdx_s)]);
         u16 ni;
         pOutVertPosArr[0] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*vp].x * F5_INV_FX8_F;
         pOutVertPosArr[1] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*vp].y * F5_INV_FX8_F;
         pOutVertPosArr[2] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*vp].z * F5_INV_FX8_F;
-        ni = F5_PTR(Rs3dLoShadowCastTriEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[(*(s32 *)&pEnt->surfIdxU.surfIdx_s)].n & 0x3FFF;
+        ni = F5_PTR(Rs3dShadowCastTriEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[(*(s32 *)&pEnt->surfIdxU.surfIdx_s)].n & 0x3FFF;
         pOutNormalArr[0] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[ni].x * F5_INV_FX14_F;
-        pOutNormalArr[1] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(Rs3dLoShadowCastTriEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[(pEnt->surfIdxU.surfIdx_s)].n & 0x3FFF].y * F5_INV_FX14_F;
-        pOutNormalArr[2] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(Rs3dLoShadowCastTriEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[(pEnt->surfIdxU.surfIdx_s)].n & 0x3FFF].z * F5_INV_FX14_F;
+        pOutNormalArr[1] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(Rs3dShadowCastTriEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[(pEnt->surfIdxU.surfIdx_s)].n & 0x3FFF].y * F5_INV_FX14_F;
+        pOutNormalArr[2] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(Rs3dShadowCastTriEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[(pEnt->surfIdxU.surfIdx_s)].n & 0x3FFF].z * F5_INV_FX14_F;
     } else if ((pEnt->attachFlags) & SITH_ATTACH_THINGFACE) {
         sithSurface_GetFaceVertexAndNormal((pEnt->surfIdxU.surfIdx_s), pOutVertPosArr, pOutNormalArr);
     } else {
         f32 dist = sithPhysics_GetThingHeight(pEnt) + extraDistFloat;
-        Rs3dLoHitRec *rec;
+        Rs3dHitRec *rec;
         vec.x = 0.0f;
         vec.y = 0.0f;
         vec.z = -1.0f;
@@ -576,10 +575,10 @@ done:
 /* --- member 6: thing_shadow_update --- */
 
 
-void thing_shadow_update(SithThing *pThing, Rs3dLoThingShadowUpdateArg *pShadowList) {
+void thing_shadow_update(SithThing *pThing, Rs3dThingShadowUpdateArg *pShadowList) {
     f32 scores[16];
     F5Vec3fPadded pos;
-    Rs3dLoShadowLinkSub *node;
+    Rs3dShadowLinkSub *node;
     u8 flags;
 
     if (g_sys_bLowMemSkipFx != 0) {
@@ -588,14 +587,14 @@ void thing_shadow_update(SithThing *pThing, Rs3dLoThingShadowUpdateArg *pShadowL
     if (pThing->alpha == 0 || pThing->shadowAlpha == 0) {
         return;
     }
-    node = F5_PTR(Rs3dLoShadowLinkSub, pThing->pShadowNodes);
+    node = F5_PTR(Rs3dShadowLinkSub, pThing->pShadowNodes);
     flags = node->flags;
     if (flags & 3) {
         thing_shadow_quad_build(pThing, node, 1.0f, 0);
         return;
     }
     if (flags & 8) {
-        Rs3dLoThingShadowElem *arr50 = pShadowList->lights;
+        Rs3dThingShadowElem *arr50 = pShadowList->lights;
         s32 count = pShadowList->count190;
         s32 j;
         for (j = 0; j < count; j++) {
@@ -636,9 +635,9 @@ void thing_shadow_update(SithThing *pThing, Rs3dLoThingShadowUpdateArg *pShadowL
 /* --- member 7: obj_group_nodes_init --- */
 
 
-void obj_group_nodes_init(Rs3dLoShadowThingObj *obj) {
+void obj_group_nodes_init(Rs3dShadowThingObj *obj) {
     if ((obj->render_flags & 7) == 1) {
-        u16 w = F5_PTR(Rs3dLoShadowObjAxisSub, obj->aux_sub)->axis_w;
+        u16 w = F5_PTR(Rs3dShadowObjAxisSub, obj->aux_sub)->axis_w;
         switch ((u32)(w & 0x3000) >> 12) {
         case THING_SHADOW_BLOB: {
             u32 flg = 1;
@@ -653,8 +652,8 @@ void obj_group_nodes_init(Rs3dLoShadowThingObj *obj) {
             break;
         case THING_SHADOW_JOINT_DUAL:
             obj->shadow_node = (u32)group_rec_alloc_init(((s32)((WorldCtx *)world_ptr)->group_rec_base), obj, 0xC);
-            if (F5_PTR(Rs3dLoNodeBlk, obj->shadow_node) != NULL) {
-                F5_PTR(Rs3dLoNodeBlk, obj->shadow_node)->next_blk = group_rec_alloc_init(((s32)((WorldCtx *)world_ptr)->group_rec_base), obj, 0xC);
+            if (F5_PTR(Rs3dNodeBlk, obj->shadow_node) != NULL) {
+                F5_PTR(Rs3dNodeBlk, obj->shadow_node)->next_blk = group_rec_alloc_init(((s32)((WorldCtx *)world_ptr)->group_rec_base), obj, 0xC);
             }
             break;
         }

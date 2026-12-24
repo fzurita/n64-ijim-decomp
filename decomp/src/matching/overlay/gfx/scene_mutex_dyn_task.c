@@ -31,7 +31,7 @@ extern s32 stream_buffer;
 extern s32 queue_sync_acquire_gate(void *);
 extern u32 drive_sync_wait_result();
 extern s32 drive_completion_release(void *, void *, void *, u16);
-extern s32 mesh_omod_record_build(Rs3dLoMeshMgr *, Rs3dLoMeshRec *, u32);
+extern s32 mesh_omod_record_build(Rs3dMeshMgr *, Rs3dMeshRec *, u32);
 extern void atlas_tex_reload_pending_mask_slots(WorldAnimTable *);
 extern void atlas_tmem_run_alloc_compact_and_dl_reemit(WorldAnimTable *);
 extern void *heap_alloc();
@@ -48,7 +48,7 @@ extern s32 g_level_pnts_path_fmt;
 extern s32 g_level_gsrf_path_fmt;
 extern s32 g_mesh_stream_task_name;
 extern void engine_task_start();
-extern struct Rs3dLoTaskFlagS16View engine_task_completion_block;
+extern struct Rs3dTaskFlagS16View engine_task_completion_block;
 extern void heap_free();
 extern void drive_ring_post_close();
 extern void engine_task_destroy();
@@ -86,7 +86,7 @@ void sector_tiles_load_new(WpAsyncTaskCtx *pTileLoadCtx) {
 
 
 void sector_tile_window_update(WpCtx *pWpCtx, u16 tileWindowIdxWord) {
-    Rs3dLoSectorTileWindowSub *sectorTileWindowSub = F5_PTR(Rs3dLoSectorTileWindowSub, pWpCtx->dyn_task_ctx);
+    Rs3dSectorTileWindowSub *sectorTileWindowSub = F5_PTR(Rs3dSectorTileWindowSub, pWpCtx->dyn_task_ctx);
     u8 *src;
     s32 i;
 
@@ -99,8 +99,8 @@ void sector_tile_window_update(WpCtx *pWpCtx, u16 tileWindowIdxWord) {
     } else {
         src = sectorTileWindowSub->buf240;
     }
-    g_sys_bLowMemForceEvict = ((u32)coldtbl_record_bytes_total() <= 0x17BFFU || F5_PTR(Rs3dLoTileWindowWorldCtx, ((WorldCtx *)world_ptr)->atlas_ctx)->bytes_total_u8 != 0 || pWpCtx->free_cnt < 6U);
-    g_sys_bLowMemSkipFx = ((u32)coldtbl_record_bytes_total() <= 0x17BFFU || F5_PTR(Rs3dLoTileWindowWorldCtx, ((WorldCtx *)world_ptr)->atlas_ctx)->bytes_total_u8 != 0 || level_change_state_w < 6);
+    g_sys_bLowMemForceEvict = ((u32)coldtbl_record_bytes_total() <= 0x17BFFU || F5_PTR(Rs3dTileWindowWorldCtx, ((WorldCtx *)world_ptr)->atlas_ctx)->bytes_total_u8 != 0 || pWpCtx->free_cnt < 6U);
+    g_sys_bLowMemSkipFx = ((u32)coldtbl_record_bytes_total() <= 0x17BFFU || F5_PTR(Rs3dTileWindowWorldCtx, ((WorldCtx *)world_ptr)->atlas_ctx)->bytes_total_u8 != 0 || level_change_state_w < 6);
     for (i = 0; i < 0xC0; i++) {
         s32 idx = sectorTileWindowSub->scan_idx + i;
         s32 byte_idx;
@@ -134,13 +134,13 @@ void sector_tile_window_update(WpCtx *pWpCtx, u16 tileWindowIdxWord) {
 
 
 void mesh_stream_worker(s32 *pSyncWordPtr) {
-    Rs3dLoMeshMgr *mgr;
-    Rs3dLoWpStream *st;
+    Rs3dMeshMgr *mgr;
+    Rs3dWpStream *st;
     u8 *mask;
 
     drive_sync_wait_result(*pSyncWordPtr);
-    mgr = ((Rs3dLoMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr);
-    st = F5_PTR(Rs3dLoWpStream, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx);
+    mgr = ((Rs3dMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr);
+    st = F5_PTR(Rs3dWpStream, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx);
     if (!(((ModeTableEntry *)mode_desc_tbl_pp)->mode_flags & 8) || g_sith_mempakExpansionEnabled != 0) {
         mask = st->mask0;
     } else {
@@ -155,13 +155,13 @@ void mesh_stream_worker(s32 *pSyncWordPtr) {
         osRecvMesg(F5_PTR(void, st->mesg_q), 0, 1);
         for (i = 0; i < F5_PTR(ModeTableEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->mode_flags; i++) {
             if (mgr->count != 0 && (coldtbl_record_bytes_total() > 0x14000U || scene_mode_progress_latch == 2)) {
-                Rs3dLoMeshRec *rec;
+                Rs3dMeshRec *rec;
                 u16 id;
                 s32 n;
                 osRecvMesg((F5_PTR_LOAD(&(mgr->mq), F5_PTR_CELL(void))), 0, 1);
                 mgr->busy = 1;
                 n = mgr->count - 1;
-                rec = F5_PTR(Rs3dLoMeshRec, mgr->queue[(u16)n]);
+                rec = F5_PTR(Rs3dMeshRec, mgr->queue[(u16)n]);
                 mgr->count = n;
                 id = rec->model_id;
                 osSendMesg((F5_PTR_LOAD(&(mgr->mq), F5_PTR_CELL(void))), 0, 0);
@@ -251,16 +251,16 @@ void engine_task_kickoff_completion_release(WpCtx *ownerCtx) {
 void wp_ctx_drive_close_sync(void *wpCtxPtr) {
     void *driveStatePtr;
 
-    driveStatePtr = F5_PTR(void, ((struct Rs3dLoWpDriveStateView *)(wpCtxPtr))->drive_state);
-    osRecvMesg(((struct Rs3dLoDriveSyncView *)(driveStatePtr))->sync_acquire_s32, 0, 1);
+    driveStatePtr = F5_PTR(void, ((struct Rs3dWpDriveStateView *)(wpCtxPtr))->drive_state);
+    osRecvMesg(((struct Rs3dDriveSyncView *)(driveStatePtr))->sync_acquire_s32, 0, 1);
     engine_task_completion_block.kickoff_done = 1;
-    drive_completion_release(((u32)gamemain_selfcopy_arg_w), F5_PTR(void, F5_PTR(struct Rs3dLoDriveTaskView, driveStatePtr)->completion_release_s32), &engine_task_completion_block, 0);
-    osSendMesg(((struct Rs3dLoDriveSyncView *)(driveStatePtr))->sync_acquire_s32, 0, 0);
+    drive_completion_release(((u32)gamemain_selfcopy_arg_w), F5_PTR(void, F5_PTR(struct Rs3dDriveTaskView, driveStatePtr)->completion_release_s32), &engine_task_completion_block, 0);
+    osSendMesg(((struct Rs3dDriveSyncView *)(driveStatePtr))->sync_acquire_s32, 0, 0);
     drive_sync_wait_result(gamemain_selfcopy_arg_w);
-    engine_task_destroy(((struct Rs3dLoDriveTaskView *)(driveStatePtr))->completion_release_s32);
-    heap_free(((struct Rs3dLoDriveSyncView *)(driveStatePtr))->sync_acquire_s32);
-    drive_ring_post_close(((struct Rs3dLoDriveCloseAView *)(driveStatePtr))->post_close_s32);
-    drive_ring_post_close(((struct Rs3dLoDriveCloseBView *)(driveStatePtr))->post_close_s32);
+    engine_task_destroy(((struct Rs3dDriveTaskView *)(driveStatePtr))->completion_release_s32);
+    heap_free(((struct Rs3dDriveSyncView *)(driveStatePtr))->sync_acquire_s32);
+    drive_ring_post_close(((struct DriveRingCloseAView *)(driveStatePtr))->post_close_s32);
+    drive_ring_post_close(((struct DriveRingCloseBView *)(driveStatePtr))->post_close_s32);
 }
 /* --- member 6: sector_pending_bits_test --- */
 

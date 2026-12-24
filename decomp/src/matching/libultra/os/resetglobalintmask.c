@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: __osResetGlobalIntMask (legacy: irq_guarded_const_write_401) @ 0x40040a20 (88 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: __osResetGlobalIntMask @ 0x40040a20 (88 B, profile=ido53_o1_mul) */
 /* ultralib: src/os/resetglobalintmask.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osRestoreInt os_enable_interrupts

@@ -1,7 +1,6 @@
 /* MATCHING TIER-1 C FUNCTION: active_chain_node_record_table_build @ 0x41074660 (688 B, profile=gcc2951_w32_o2_r4k_asn64) */
 #include "sith_types.h"
 #include "sith_world_types.h"
-/* imp_v108: prof=gcc295_fpfix_o2_r4k_asn64_fnoalias size=688/688 ex=652/688 dw=12 */
 
 
 extern void *heap_alloc(u32 size, u16 flags);

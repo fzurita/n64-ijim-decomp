@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osJamMesg (legacy: osJamMesg) @ 0x4003d480 (336 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osJamMesg @ 0x4003d480 (336 B, profile=ido53_o1_mul) */
 /* ultralib: src/os/jammesg.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osEnqueueAndYield os_thread_suspend_park

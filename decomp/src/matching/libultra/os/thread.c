@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: __osDequeueThread (legacy: os_thread_dequeue) @ 0x40041e30 (64 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: __osDequeueThread @ 0x40041e30 (64 B, profile=ido53_o1_mul) */
 /* ultralib: src/os/thread.c (iso:__osDequeueThread, BUILD_VERSION=9) */
 typedef unsigned char u8;
 typedef unsigned short u16;

@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osCreateThread (legacy: osCreateThread) @ 0x4003c460 (324 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osCreateThread @ 0x4003c460 (324 B, profile=ido53_o1_mul) */
 #include "f5_constants.h"
 /* ultralib: src/os/createthread.c (BUILD_VERSION=9) */
 #define __osActiveQueue os_created_thread_list

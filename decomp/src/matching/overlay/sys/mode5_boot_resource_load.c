@@ -26,8 +26,8 @@ extern void pad_edge_filter_per_channel(void);
 extern void arm_poll_timer(f32 pollIntervalFloat);
 extern u32 input_pressed_buttons(u32);
 extern s32 actor_state_gate_pred();
-extern void inv_menu_open(Rs3dLoSceneStepCtx *, void *, s32);
-extern void inv_menu_close(Rs3dLoSceneStepCtx *, void *);
+extern void inv_menu_open(Rs3dSceneStepCtx *, void *, s32);
+extern void inv_menu_close(Rs3dSceneStepCtx *, void *);
 extern void mode5_render_pump();
 extern s32 scene_frame_step_seal_pred();
 extern void world_ctx_teardown_all(void);
@@ -67,12 +67,12 @@ extern s32 sithSoundMixer_UpdateSectorAmbient();
 
 s32 poll_mode_progress(void) {
     u8 boot_ctx_buf[0xC0];
-    Rs3dLoSceneStepCtx *scene_ctx;
+    Rs3dSceneStepCtx *scene_ctx;
     s32 step_sealed;
 
     scene_boot_march(boot_ctx_buf, mode_progress_state_byte, 0);
     g_engine_game_state.mode_advance_flag = 0;
-    scene_ctx = F5_PTR(Rs3dLoSceneStepCtx, ((WorldCtx *)world_ptr)->tex_rec_sub);
+    scene_ctx = F5_PTR(Rs3dSceneStepCtx, ((WorldCtx *)world_ptr)->tex_rec_sub);
     step_sealed = 0;
 
     while (1) {
@@ -107,7 +107,7 @@ s32 poll_mode_progress(void) {
                 }
                 break;
             case SCENE_PAUSE_STATE_ENTERING_MENU:
-                if (F5_PTR(Rs3dLoSceneFadeState, ((WorldCtx *)world_ptr)->sprite_tex)->endur_scale == 0.0f && ((Rs3dLoSceneFadeState *)((WorldCtx *)world_ptr)->sprite_tex)->health_scale == 0.0f) {
+                if (F5_PTR(Rs3dSceneFadeState, ((WorldCtx *)world_ptr)->sprite_tex)->endur_scale == 0.0f && ((Rs3dSceneFadeState *)((WorldCtx *)world_ptr)->sprite_tex)->health_scale == 0.0f) {
                     if ((*F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(u32)), u32)) & 0x202) {
                         inv_menu_open(scene_ctx, boot_ctx_buf, 1);
                     } else {
@@ -148,15 +148,14 @@ done:
     return 2;
 }
 /* --- member 1: actor_state_gate_pred --- */
-/* match_v102: prof=gcc295_fpfix_o2_mgas_cop1_gas0 */
 
 
 s32 actor_state_gate_pred(void) {
-    Rs3dLoActorGateWorld *sub;
+    Rs3dActorGateWorld *sub;
     SithThing *actor;
     u8 type;
 
-    sub = F5_PTR(Rs3dLoActorGateWorld, ((WorldCtx *)world_ptr)->sprite_tex);
+    sub = F5_PTR(Rs3dActorGateWorld, ((WorldCtx *)world_ptr)->sprite_tex);
     if (sub->id_s32 != 0) {
         return 0;
     }
@@ -248,8 +247,8 @@ s32 scene_frame_step_seal_pred(void *sceneFrameCtxPtr, s32 sceneStepArg1) {
     dc0_retry_wait();
     scene_mutex_lock();
     ring_cursor_zeroer();
-    ((Rs3dLoCamSceneStepCtx *)sceneFrameCtxPtr)->scene_state_b = 0;
-    ((Rs3dLoCamSceneStepCtx *)sceneFrameCtxPtr)->scene_state_a = 0;
+    ((Rs3dCamSceneStepCtx *)sceneFrameCtxPtr)->scene_state_b = 0;
+    ((Rs3dCamSceneStepCtx *)sceneFrameCtxPtr)->scene_state_a = 0;
     (*(s32 *)(sceneFrameCtxPtr)) = 0;
     sithSoundMixer_UpdateSectorAmbient();
     cameraStepPredResult = ~inv_menu_process(sceneFrameCtxPtr, sceneStepArg1) != 0;

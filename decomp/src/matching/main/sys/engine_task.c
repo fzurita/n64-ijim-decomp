@@ -131,7 +131,7 @@ u32 drive_sync_wait_result(SyncQueueGate *sync)
 
 /* --- member 7: drive_completion_release --- */
 
-s32 drive_completion_release(SyncQueueGate *srcGateObjPtr, SyncQueueGate *destGateObjPtr, EngineMsg8 *msgObjPtr, u16 sendFlagsWord) {
+s32 drive_completion_release(SyncQueueGate *srcGateObjPtr, SyncQueueGate *destGateObjPtr, EngineMsgPacket *msgObjPtr, u16 sendFlagsWord) {
     msgObjPtr->flags = 0;
     msgObjPtr->msg_ptr_u.ptr = (u32)&srcGateObjPtr->mq;
     msgObjPtr->prio = srcGateObjPtr->prio;
@@ -147,7 +147,7 @@ retry:
 
 /* --- member 8: packet_flag40_mark_and_queue_send --- */
 
-void packet_flag40_mark_and_queue_send(EngineMsg8 *packet)
+void packet_flag40_mark_and_queue_send(EngineMsgPacket *packet)
 {
   packet->flags |= 0x40;
   osJamMesg(packet->msg_ptr_u.ptr, packet, 1);

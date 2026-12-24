@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osRecvMesg (legacy: osRecvMesg) @ 0x400408e0 (312 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osRecvMesg @ 0x400408e0 (312 B, profile=ido53_o1_mul) */
 /* ultralib: src/os/recvmesg.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osEnqueueAndYield os_thread_suspend_park

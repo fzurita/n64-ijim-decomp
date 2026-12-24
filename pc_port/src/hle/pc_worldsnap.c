@@ -144,8 +144,8 @@ extern s16 sithAI_lastUsedAIIndex;
 extern u8 sith_ai_table[150];
 extern u16 rs3d_byte_counter_h;
 extern f32 sithAIAwareness_numEvents;
-extern SithLoKeyRecord key_record_table_cell[32];
-extern SithLoWpNode ai_waypoint_node_table_60[60];
+extern SithKeyRecord key_record_table_cell[32];
+extern SithAiWpNode ai_waypoint_node_table_60[60];
 extern SithWpTurnCacheEntry sithAIUtil_aWpntOwners[10];
 extern u32 sithAIUtil_activeWpntLayer;
 
@@ -1030,7 +1030,7 @@ static void write_chunk_WRLD(ws_buf_t *b)
     /* 7. Screen tint flash state */
     if (w->screen_tint_state) {
         wb_u8(b, 1u);
-        wb_bytes(b, (const void *)(uintptr_t)w->screen_tint_state, sizeof(Rs3dLoScreenTintFlashObj));
+        wb_bytes(b, (const void *)(uintptr_t)w->screen_tint_state, sizeof(Rs3dScreenTintFlashObj));
     } else {
         wb_u8(b, 0u);
     }
@@ -1290,12 +1290,12 @@ static void write_chunk_SIAI(ws_buf_t *b)
     /* Awareness events */
     wb_f32(b, sithAIAwareness_numEvents);
     for (int i = 0; i < 32; i++) {
-        SithLoKeyRecord rec = key_record_table_cell[i];
+        SithKeyRecord rec = key_record_table_cell[i];
         int32_t sec_idx = ptr_to_sector_idx((u32)rec.transmitting_range_s32);
         int32_t thg_idx = ptr_to_thing_idx((u32)rec.thing);
         rec.transmitting_range_s32 = 0;
         rec.thing = 0;
-        wb_bytes(b, &rec, sizeof(SithLoKeyRecord));
+        wb_bytes(b, &rec, sizeof(SithKeyRecord));
         wb_s32(b, sec_idx);
         wb_s32(b, thg_idx);
     }
@@ -1877,7 +1877,7 @@ static int read_chunk_WRLD(ws_rd_t *r)
         if (w->color_ramp) memcpy((void *)(uintptr_t)w->color_ramp, tmp, 0x34);
     }
     if (wr_u8(r)) {
-        Rs3dLoScreenTintFlashObj tmp;
+        Rs3dScreenTintFlashObj tmp;
         if (!wr_bytes(r, &tmp, sizeof(tmp))) return 0;
         if (w->screen_tint_state)
             memcpy((void *)(uintptr_t)w->screen_tint_state, &tmp, sizeof(tmp));
@@ -2233,7 +2233,7 @@ static int read_chunk_SIAI(ws_rd_t *r)
     /* Awareness events */
     sithAIAwareness_numEvents = wr_f32(r);
     for (int i = 0; i < 32; i++) {
-        if (!wr_bytes(r, &key_record_table_cell[i], sizeof(SithLoKeyRecord))) return 0;
+        if (!wr_bytes(r, &key_record_table_cell[i], sizeof(SithKeyRecord))) return 0;
         int32_t sec_idx = wr_s32(r);
         int32_t thg_idx = wr_s32(r);
         key_record_table_cell[i].transmitting_range_s32 = (s32)sector_idx_to_ptr(sec_idx);
@@ -2785,7 +2785,7 @@ int pc_worldsnap_poll_frame(void *scene_ctx_ptr, void *boot_ctx_buf)
         mode_cell_ptr = (s32)target_level;
         g_engine_game_state.mode_advance_flag = 0;
         if (scene_ctx_ptr) {
-            ((Rs3dLoSceneStepCtx *)scene_ctx_ptr)->quit_flag = 1;
+            ((Rs3dSceneStepCtx *)scene_ctx_ptr)->quit_flag = 1;
         }
         return 1; /* caller jumps to done: -> world_ctx_teardown_all() -> returns 1 -> immediate reload */
     }

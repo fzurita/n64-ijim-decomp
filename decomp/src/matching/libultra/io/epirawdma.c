@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osEPiRawStartDma (legacy: osEPiRawStartDma) @ 0x4003de50 (548 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osEPiRawStartDma @ 0x4003de50 (548 B, profile=ido53_o1_mul) */
 #include "f5_constants.h"
 /* ultralib: src/io/epirawdma.c (BUILD_VERSION=6) */
 #define OS_READ 0

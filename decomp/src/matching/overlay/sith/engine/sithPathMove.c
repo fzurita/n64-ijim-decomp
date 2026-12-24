@@ -6,7 +6,6 @@
 #include "sith_types.h"
 
 /* --- member 0 (head): sithPathMove_FollowNextPath --- */
-/* match_v102: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 extern f32 sithPathMove_MoveToPos();
@@ -220,7 +219,7 @@ void sithPathMove_UpdateMove(SithThing *pThing) {
     if (!((timeRemaining < 0.0f) ? (-timeRemaining > 0.00001f) : (timeRemaining > 0.00001f)) || pPath->time_remaining == 0.0f) {
         pPath->flags_u8 &= 0xFE;
     } else if (pPath->count_u8 >= 3 && (pThing->flagsU.flags_s & SITH_TF_COGLINKED)) {
-        sithCog_ThingSendMessageEx(pThing, 0, 5, 0, 0, 0, 0);
+        sithCog_ThingSendMessageEx(pThing, 0, SITHCOG_MSG_BLOCKED, 0, 0, 0, 0);
     }
 }
 /* --- member 4: sithPathMove_SkipToFrame --- */
@@ -241,13 +240,12 @@ void sithPathMove_SkipToFrame(SithThing *pThing, s32 frame, f32 velocity) {
         pathVelState->move_flags &= 0xBF;
     }
     if (!(pathVelState->move_flags & 0x40)) {
-        sithSoundClass_PlayModeFirst(pThing, 3);
-        sithSoundClass_PlayModeFirst(pThing, 5);
+        sithSoundClass_PlayModeFirst(pThing, SITHSOUNDCLASS_STARTMOVE);
+        sithSoundClass_PlayModeFirst(pThing, SITHSOUNDCLASS_MOVING);
     }
     sithPathMove_MoveToPos(pThing, pathVelState->to_pos_s32 + pathVelState->to_pos_s8 * 0x18);
 }
 /* --- member 5: sithPathMove_MoveToFrame --- */
-/* match_v100: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 void sithPathMove_MoveToFrame(SithThing *thingPtr, s32 frameIndex, f32 moveSpeedWord)
@@ -270,8 +268,8 @@ void sithPathMove_MoveToFrame(SithThing *thingPtr, s32 frameIndex, f32 moveSpeed
   sub->frame_index = frameIndex;
   if (!(sub->path_move_state & 0x40))
   {
-    sithSoundClass_PlayModeFirst(thingPtr, 3);
-    sithSoundClass_PlayModeFirst(thingPtr, 5);
+    sithSoundClass_PlayModeFirst(thingPtr, SITHSOUNDCLASS_STARTMOVE);
+    sithSoundClass_PlayModeFirst(thingPtr, SITHSOUNDCLASS_MOVING);
   }
   sithPathMove_FollowNextPath(thingPtr);
 }
@@ -286,8 +284,8 @@ void sithPathMove_StartMoveToPos(s32 actorPtrWord, f32 *pTargetPosArr, f32 *pMov
     pathFlagsByte = pPathMoveState->path_move_state | 0x12;
     pPathMoveState->path_move_state = pathFlagsByte;
     if (!(pathFlagsByte & 0x40)) {
-        sithSoundClass_PlayModeFirst(actorPtrWord, 3);
-        sithSoundClass_PlayModeFirst(actorPtrWord, 5);
+        sithSoundClass_PlayModeFirst(actorPtrWord, SITHSOUNDCLASS_STARTMOVE);
+        sithSoundClass_PlayModeFirst(actorPtrWord, SITHSOUNDCLASS_MOVING);
     }
     pPathMoveState->targetPosQ10[0] = (s16)(s32)(pTargetPosArr[0] * 1024.0f);
     pPathMoveState->targetPosQ10[1] = (s16)(s32)(pTargetPosArr[1] * 1024.0f);
@@ -345,7 +343,7 @@ void sithPathMove_SendMessageBlocked(u32 *flags_rec)
 
 {
   if ((*flags_rec & SITH_TF_COGLINKED) != 0) {
-    sithCog_ThingSendMessageEx(flags_rec,0,5,0,0,0,0);
+    sithCog_ThingSendMessageEx(flags_rec,0,SITHCOG_MSG_BLOCKED,0,0,0,0);
   }
   return;
 }
@@ -383,12 +381,12 @@ void sithPathMove_Finish(void *thingPtrWord) {
     ((struct sSithPathMoveToFrameState *)pathMoveInfoPtr)->path_move_state_f6_e = 0;
     ((struct sSithPathMoveToFrameState *)pathMoveInfoPtr)->path_active = 0;
     if (!(((struct sSithPathMoveToFrameState *)pathMoveInfoPtr)->path_move_state & 0x40)) {
-        sithSoundClass_StopMode(thingPtrWord, 5);
-        sithSoundClass_PlayModeFirst(thingPtrWord, 4);
+        sithSoundClass_StopMode(thingPtrWord, SITHSOUNDCLASS_MOVING);
+        sithSoundClass_PlayModeFirst(thingPtrWord, SITHSOUNDCLASS_STOPMOVE);
     }
     ((struct sSithPathMoveToFrameState *)pathMoveInfoPtr)->path_move_state = (u8) (((struct sSithPathMoveToFrameState *)pathMoveInfoPtr)->path_move_state & 0xA8);
     if (((SithThing *)thingPtrWord)->flagsU.flags_s & SITH_TF_COGLINKED) {
-        sithCog_ThingSendMessageEx(thingPtrWord, 0, 0xB, 0, 0, 0, 0);
+        sithCog_ThingSendMessageEx(thingPtrWord, 0, SITHCOG_MSG_ARRIVED, 0, 0, 0, 0);
     }
 }
 /* --- member 12: sithPathMove_PathMovePause --- */
@@ -403,7 +401,7 @@ s32 sithPathMove_PathMovePause(s32 pThing) {
         return 0;
     }
     if (!(pathModeByte & 0x40)) {
-        sithSoundClass_StopMode(pThing, 5);
+        sithSoundClass_StopMode(pThing, SITHSOUNDCLASS_MOVING);
     }
     ((struct sSithPathMoveToFrameState *)pPathMoveState)->path_move_state = ((struct sSithPathMoveToFrameState *)pPathMoveState)->path_move_state | 0x80;
     return 1;
@@ -420,7 +418,7 @@ s32 sithPathMove_PathMoveResume(s32 pThing) {
         return 0;
     }
     if (!(pathModeByte & 0x40)) {
-        sithSoundClass_PlayModeFirst(pThing, 5);
+        sithSoundClass_PlayModeFirst(pThing, SITHSOUNDCLASS_MOVING);
     }
     ((struct sSithPathMoveToFrameState *)pPathMoveState)->path_move_state = ((struct sSithPathMoveToFrameState *)pPathMoveState)->path_move_state & 0x7F;
     return 1;

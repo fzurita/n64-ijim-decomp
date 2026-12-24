@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osAiSetNextBuffer (legacy: osAiSetNextBuffer) @ 0x4003afb0 (164 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osAiSetNextBuffer @ 0x4003afb0 (164 B, profile=ido53_o1_mul) */
 /* libultra: src/io/aisetnextbuf.c (osAiSetNextBuffer) */
 typedef unsigned char u8;
 typedef signed char s8;

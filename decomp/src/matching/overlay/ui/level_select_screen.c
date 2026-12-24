@@ -636,7 +636,6 @@ void level_select_score_panel_build(LevelSelectPanelCtx *pScorePanel, s32 glyphC
 }
 
 /* --- member 6: level_select_treasures_panel_update --- */
-/* imp_v102: prof=gcc295_fpfix_o2_r4k_cop1_gas0 ex=484/492 dw=16 */
 
 
 void level_select_treasures_panel_update(LevelSelectPanelCtx *pTexmatCtx, s32 textCtxWord, s32 texBitmaskWord) {

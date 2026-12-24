@@ -33,11 +33,11 @@ extern void sithAIUtil_RandomRotate(float *jitter_vec,float jitter_scale);
 extern void sithCog_SendMessageEx(void *, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
 extern void sithCog_ThingSendMessageEx(SithThing *, s32, s32, s32, u32, s32, s32);
 extern void sithPuppet_PlayForceMoveMode(SithThing *, s32, s32, f32);
-extern s32 sithWeapon_AIFireProjectile(SithThing *, SithLoItemInfo *, SithVec3Padded *, u8 *, s32, s32, f32, s32, s32);
+extern s32 sithWeapon_AIFireProjectile(SithThing *, SithAiWeaponInfo *, SithVec3Padded *, u8 *, s32, s32, f32, s32, s32);
 extern s32 sithWeapon_IsAiming(SithThing *);
 extern s32 sithWeapon_IsMountingWeapon(SithThing *);
 extern s32 sithSoundClass_PlayModeRandom();
-extern SithLoItemInfo *sithInventory_GetType(s32);
+extern SithAiWeaponInfo *sithInventory_GetType(s32);
 extern f32 sith_ai_util_ai_float_table[];
 extern f32 sith_thing_scale_combat_float_table_first[];
 extern u8 g_engine_game_state;
@@ -525,7 +525,7 @@ s32 sithAIUtil_AIFire(SithAIControlBlock *pLocal, f32 minDist, f32 maxDist, f32 
     SithVec3Padded ownerLVec;
     s32 lobFactor;
     SithThing *thing;
-    SithLoItemInfo *itemInfo;
+    SithAiWeaponInfo *itemInfo;
     f32 valF;
     f32 valF2;
     s32 fp = 0;
@@ -673,7 +673,7 @@ s32 sithAIUtil_AIFire(SithAIControlBlock *pLocal, f32 minDist, f32 maxDist, f32 
             if (res == 0) {
                 return 0;
             }
-            sithCog_ThingSendMessageEx(thing, res, 0x24, (s32)itemInfo->weaponDamage, itemInfo->message_ex_u32, weaponNum, 0);
+            sithCog_ThingSendMessageEx(thing, res, SITHCOG_MSG_FIRE, (s32)itemInfo->weaponDamage, itemInfo->message_ex_u32, weaponNum, 0);
         } else {
             itemInfo = sithInventory_GetType(thing->curWeaponID);
             if (itemInfo == 0 || F5_PTR(void, itemInfo->pCog) == 0) {
@@ -685,7 +685,7 @@ s32 sithAIUtil_AIFire(SithAIControlBlock *pLocal, f32 minDist, f32 maxDist, f32 
             if ((sithWeapon_HasWeaponSelected(thing) != 0 && sithWeapon_IsAiming(thing) == 0) || sithWeapon_IsMountingWeapon(thing) != 0) {
                 goto out_20000;
             }
-            sithCog_SendMessageEx(F5_PTR(void, itemInfo->pCog), 1, 0, 0, 3, thing->idx, 0, burstCount, 0, 0, 0);
+            sithCog_SendMessageEx(F5_PTR(void, itemInfo->pCog), SITHCOG_MSG_ACTIVATE, 0, 0, 3, thing->idx, 0, burstCount, 0, 0, 0);
         }
 
         if (!(fireFlags & 8)) {
@@ -804,11 +804,11 @@ s32 sithAIUtil_MakeRandPoint(SithAIControlBlock *pLocal, rdVector3 *pPos, u32 fl
     SithVec3Padded toMovePosVec;
     SithVec3Padded angleEulerVec;
     SithVec3Padded toMovePos;
-    s32 val;
+    s32 bHasRandDir;
     SithThing *thing;
     s32 flags;
 
-    val = 0;
+    bHasRandDir = 0;
     thing = F5_PTR(SithThing, pLocal->pOwner);
     if (pPos == 0 || pDir == 0 || pDestPoint == 0) {
         return 0;
@@ -823,25 +823,25 @@ s32 sithAIUtil_MakeRandPoint(SithAIControlBlock *pLocal, rdVector3 *pPos, u32 fl
     }
 
     if (flagsWord & 6) {
-        f32 valF = 0.0f;
-        f32 valF2;
+        f32 pitchAngle = 0.0f;
+        f32 yawAngle;
         if (flags != 0) {
-            valF = angleFloat;
+            pitchAngle = angleFloat;
         }
-        valF2 = 0.0f;
+        yawAngle = 0.0f;
         if (flagsWord & 2) {
-            valF2 = angleFloat;
+            yawAngle = angleFloat;
         }
         if (flagsWord & 0x4000) {
-            if (valF != 0.0f) {
-                valF *= (f32)rand_next() * 0.00003051f;
+            if (pitchAngle != 0.0f) {
+                pitchAngle *= (f32)rand_next() * 0.00003051f;
             }
-            if (valF2 != 0.0f) {
-                valF2 *= (f32)rand_next() * 0.00003051f;
+            if (yawAngle != 0.0f) {
+                yawAngle *= (f32)rand_next() * 0.00003051f;
             }
         }
-        angleEulerVec.x = valF;
-        angleEulerVec.y = valF2;
+        angleEulerVec.x = pitchAngle;
+        angleEulerVec.y = yawAngle;
         angleEulerVec.z = 0.0f;
         if ((flagsWord & 0x8000) && ((f32)rand_next() * 0.00003051f > 0.5f)) {
             angleEulerVec.x = -angleEulerVec.x;
@@ -849,7 +849,7 @@ s32 sithAIUtil_MakeRandPoint(SithAIControlBlock *pLocal, rdVector3 *pPos, u32 fl
             angleEulerVec.z = -angleEulerVec.z;
         }
         xform_euler_wrap_trio(&randDirVec, pDir, &angleEulerVec);
-        val = 1;
+        bHasRandDir = 1;
     } else if (flagsWord & 1) {
         toMovePos.x = thing->orient.rvec.z;
         toMovePos.y = thing->orient.lvec.z;
@@ -858,15 +858,15 @@ s32 sithAIUtil_MakeRandPoint(SithAIControlBlock *pLocal, rdVector3 *pPos, u32 fl
             f32 x = (toMovePos.y * pDir->z) - (toMovePos.z * pDir->y);
             f32 y = (toMovePos.z * pDir->x) - (toMovePos.x * pDir->z);
             f32 z = (toMovePos.x * pDir->y) - (toMovePos.y * pDir->x);
-            f32 valF3 = x, valF4 = y, valF5 = z;
+            f32 crossX = x, crossY = y, crossZ = z;
             randDirVec.x = x;
             randDirVec.y = y;
             randDirVec.z = z;
             if (flagsWord & 0x800) {
-                if ((valF3 * pLocal->moveDirection.x + valF4 * pLocal->moveDirection.y + valF5 * pLocal->moveDirection.z) < 0.0f) {
-                    randDirVec.x = -valF3;
-                    randDirVec.y = -valF4;
-                    randDirVec.z = -valF5;
+                if ((crossX * pLocal->moveDirection.x + crossY * pLocal->moveDirection.y + crossZ * pLocal->moveDirection.z) < 0.0f) {
+                    randDirVec.x = -crossX;
+                    randDirVec.y = -crossY;
+                    randDirVec.z = -crossZ;
                 }
             } else {
                 if ((flagsWord & 0x8000) && ((f32)rand_next() * 0.00003051f > 0.5f)) {
@@ -886,23 +886,23 @@ s32 sithAIUtil_MakeRandPoint(SithAIControlBlock *pLocal, rdVector3 *pPos, u32 fl
                     xform_euler_wrap_pair(&randDirVec, &angleEulerVec);
                 }
             }
-            val = 1;
+            bHasRandDir = 1;
         }
     }
 
-    if (val != 0) {
+    if (bHasRandDir != 0) {
         if (flagsWord & 0x101700) {
-            s32 val2;
+            s32 bTowardMovePos;
             sithAIUtil_AIGetMovePos(pLocal, flagsWord, &toMovePos);
             toMovePosVec.x = toMovePos.x - thing->pos.x;
             toMovePosVec.y = toMovePos.y - thing->pos.y;
             toMovePosVec.z = toMovePos.z - thing->pos.z;
             vec3_normalize((rdVector3 *)&toMovePosVec);
-            val2 = 1;
+            bTowardMovePos = 1;
             if (!((randDirVec.x * toMovePosVec.x + randDirVec.y * toMovePosVec.y + randDirVec.z * toMovePosVec.z) > 0.0f)) {
-                val2 = 0;
+                bTowardMovePos = 0;
             }
-            if (((((flagsWord & 0x100500) != 0) & (val2 == 0)) != 0) || ((((flagsWord & 0x1200) != 0) & (val2 != 0)) != 0)) {
+            if (((((flagsWord & 0x100500) != 0) & (bTowardMovePos == 0)) != 0) || ((((flagsWord & 0x1200) != 0) & (bTowardMovePos != 0)) != 0)) {
                 if (flagsWord & 2) {
                     angleEulerVec.x = -angleEulerVec.x;
                     angleEulerVec.y = -angleEulerVec.y;
@@ -922,7 +922,7 @@ s32 sithAIUtil_MakeRandPoint(SithAIControlBlock *pLocal, rdVector3 *pPos, u32 fl
             f32 d = *pDownCos;
             if ((d < 0.0f) ? (-d > 0.00001f) : (d > 0.00001f)) {
                 if (*pDownCos == 0.0f) {
-                    val = 0;
+                    bHasRandDir = 0;
                 } else {
                     sithAIUtil_randPointDir.x = pDir->x;
                     sithAIUtil_randPointDir.y = pDir->y;
@@ -947,11 +947,11 @@ s32 sithAIUtil_MakeRandPoint(SithAIControlBlock *pLocal, rdVector3 *pPos, u32 fl
                     { f32 v = *pDownCos; if (v < 0.0f) v = -v; *pDownCos = v; }
                 }
             } else {
-                val = 0;
+                bHasRandDir = 0;
             }
         }
     }
-    return val;
+    return bHasRandDir;
 }
 
 /* --- member 9: sithAIUtil_RetryMakeRandPoint --- */
@@ -1000,7 +1000,6 @@ s32 sithAIUtil_RetryMakeRandPoint(s32 pLocal, rdVector3 *pPos, f32 moveDistFloat
 }
 
 /* --- member 10: sithAIUtil_CheckPathToPos --- */
-/* wave80: exact=2544/2544B (+900B) op=2544/2544B dist=100.0% dw=0 | gcc295_fpfix_o2_r4k_asn64 */
 
 
 s32 sithAIUtil_CheckPathToPos(SithAIControlBlock *pLocal, s32 startSectorWord, rdVector3 *pStartPos, s32 flagsWord, f32 minMoveDistFloat, f32 moveDistFloat, f32 radiusFloat, rdVector3 *pDirection, rdVector3 *pDestPos) {
@@ -1555,10 +1554,10 @@ s32 sithAIUtil_CheckPathToPoint(void *sourceThing, F5Vec3f *targetPosVec, f32 ca
         if (fl & 0x60) {
             continue;
         }
-        if ((fl & 2) && (F5_PTR(WorldRec8, slot->hit_surf_view.surf)->flags & 0x8000)) {
+        if ((fl & 2) && (F5_PTR(WorldSurfaceRec, slot->hit_surf_view.surf)->flags & 0x8000)) {
             continue;
         }
-        if ((fl & 2) && rejectFlagByte == 0 && (F5_PTR(WorldRec8, slot->hit_surf_view.surf)->flags & 1)) {
+        if ((fl & 2) && rejectFlagByte == 0 && (F5_PTR(WorldSurfaceRec, slot->hit_surf_view.surf)->flags & 1)) {
             continue;
         }
         {
@@ -1581,9 +1580,9 @@ s32 sithAIUtil_MakeRoamPos(SithAIControlBlock *pLocal, rdVector3 *pPos, f32 minD
     s32 curresult;
     u32 i;
 
-    local.x = F5_PTR(SithAisSithLoActor, pLocal->pOwner)->local_x;
-    local.y = F5_PTR(SithAisSithLoActor, pLocal->pOwner)->local_y;
-    local.z = F5_PTR(SithAisSithLoActor, pLocal->pOwner)->local_z;
+    local.x = F5_PTR(SithAiRoamPosActor, pLocal->pOwner)->local_x;
+    local.y = F5_PTR(SithAiRoamPosActor, pLocal->pOwner)->local_y;
+    local.z = F5_PTR(SithAiRoamPosActor, pLocal->pOwner)->local_z;
 
     i = 0;
 outer_loop:
@@ -1591,11 +1590,11 @@ outer_loop:
         return 0;
     }
 inner_loop:
-    curresult = sithAIUtil_CheckPathToPos(pLocal, F5_PTR(SithAisSithLoActor, pLocal->pOwner)->to_pos_s32, &F5_PTR(SithAisSithLoActor, pLocal->pOwner)->to_pos_rd_vector3, (bSomeBool == 0) ? 0x80010 : 0x10, minDist, moveDist, 0.0f, ((rdVector3 *)&local), pDestPos);
+    curresult = sithAIUtil_CheckPathToPos(pLocal, F5_PTR(SithAiRoamPosActor, pLocal->pOwner)->to_pos_s32, &F5_PTR(SithAiRoamPosActor, pLocal->pOwner)->to_pos_rd_vector3, (bSomeBool == 0) ? 0x80010 : 0x10, minDist, moveDist, 0.0f, ((rdVector3 *)&local), pDestPos);
     if (curresult != 0) {
         goto done;
     }
-    if (sithAIUtil_RetryMakeRandPoint(pLocal, &F5_PTR(SithAisSithLoActor, pLocal->pOwner)->to_pos_rd_vector3, moveDist, ((rdVector3 *)&local), pDestPos) != 0) {
+    if (sithAIUtil_RetryMakeRandPoint(pLocal, &F5_PTR(SithAiRoamPosActor, pLocal->pOwner)->to_pos_rd_vector3, moveDist, ((rdVector3 *)&local), pDestPos) != 0) {
         goto inner_loop;
     }
     i++;
@@ -1607,7 +1606,6 @@ done:
     return curresult != 0;
 }
 /* --- member 20: sithAIUtil_MakePathPos --- */
-/* imp_v100: prof=gcc295_fpfix_o2_r4k_asn64 ex=216/264 dw=12 */
 
 
 s32 sithAIUtil_MakePathPos(SithAIControlBlock *pLocal, rdVector3 *pPos, f32 minDistFloat, f32 moveDistFloat, f32 angleDegFloat, u32 pathFlagsArg, rdVector3 *pDirection, rdVector3 *pDestPos) {
@@ -1623,10 +1621,10 @@ s32 sithAIUtil_MakePathPos(SithAIControlBlock *pLocal, rdVector3 *pPos, f32 minD
         flags |= 0x80010;
     }
 loop:
-    if (sithAIUtil_CheckPathToPos(pLocal, F5_PTR(SithAisSithLoActor, pLocal->pOwner)->to_pos_s32, &F5_PTR(SithAisSithLoActor, pLocal->pOwner)->to_pos_rd_vector3, flags, minDistFloat, moveDistFloat, 0.0f, pDirection, pDestPos) != 0) {
+    if (sithAIUtil_CheckPathToPos(pLocal, F5_PTR(SithAiRoamPosActor, pLocal->pOwner)->to_pos_s32, &F5_PTR(SithAiRoamPosActor, pLocal->pOwner)->to_pos_rd_vector3, flags, minDistFloat, moveDistFloat, 0.0f, pDirection, pDestPos) != 0) {
         return 1;
     }
-    if (sithAIUtil_RetryMakeRandPoint(pLocal, &F5_PTR(SithAisSithLoActor, pLocal->pOwner)->to_pos_rd_vector3, moveDistFloat, pDirection, pDestPos) != 0) {
+    if (sithAIUtil_RetryMakeRandPoint(pLocal, &F5_PTR(SithAiRoamPosActor, pLocal->pOwner)->to_pos_rd_vector3, moveDistFloat, pDirection, pDestPos) != 0) {
         goto loop;
     }
     return 0;

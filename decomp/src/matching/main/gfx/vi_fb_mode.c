@@ -57,7 +57,7 @@ extern FrameRecTbl vi_frame_record_table;
 extern void vi_mutex_acquire();
 extern void sync_release_pair_post_b();
 extern void osViSwapBuffer();
-extern EngineMsg8 g_vi_gfx_task_msg;
+extern EngineMsgPacket g_vi_gfx_task_msg;
 typedef struct ViLatchCfg {
     u32 type;
     u32 flags;
@@ -151,7 +151,7 @@ extern u32 dl_cursor_snapshot_w;
 extern u8 gspF5Indi_Naboo_ucode_start[];
 extern u8 gspF5Indi_Naboo_ucode_data[];
 extern void osInvalDCache(void);
-extern EngineMsg8 vi_ring_type2_msg_msgq;
+extern EngineMsgPacket vi_ring_type2_msg_msgq;
 extern s32 audio_cmd_ring_lock_buf;
 extern s32 __osSpDeviceBusy(void);
 extern s32 __osSpRawStartDma(s32, s32, s32, s32);
@@ -219,7 +219,6 @@ void fb_mode_apply_tweak_words(void) {
     mix_tweak_word_b_w = mix_tweak_word_a_w = 0;
 }
 /* --- member 1: vi_mode_record_setup --- */
-/* wave92: vi_mode_record_setup */
 
 void vi_mode_record_setup(
     s16 width, s16 height, u16 vTop, u16 vBot,
@@ -532,7 +531,7 @@ skip_swap:
 
 
 void ai_done_rsp_task_launch_loop(void) {
-    EngineMsg8 *msg;
+    EngineMsgPacket *msg;
 
     ai_done_rsp_msgq_first = 0x81;
     osCreateMesgQueue(((u8 *)(&ai_done_response_ring)), (s32)ai_done_rsp_msgq_buf_second, 8);
@@ -628,7 +627,7 @@ void ai_done_rsp_task_launch_loop(void) {
 
 
 typedef struct SlotRec {
-    u32 f0;
+    u32 dl_word0;
     u32 dl_word1;
 } SlotRec;
 
@@ -669,7 +668,6 @@ void attract_state_word_set_b(s32 stored_word)
 }
 
 /* --- member 9: fb_display_mode_reinit_cycle --- */
-/* match_v100: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 void fb_display_mode_reinit_cycle(void) {
     ViMode *dst = &vi_mode_block;

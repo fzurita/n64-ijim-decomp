@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osCreatePiManager (legacy: osCreatePiManager) @ 0x4003fc70 (392 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osCreatePiManager @ 0x4003fc70 (392 B, profile=ido53_o1_mul) */
 /* ultralib: src/io/pimgr.c (orig, BUILD_VERSION=6) */
 #define __osDisableInt os_disable_interrupts
 #define __osPiAccessQueueEnabled pi_devmgr_mutex_flag_w

@@ -33,18 +33,6 @@ struct NOTE;
 struct ADSR_N64;
 
 
-
-
-
-
-
-
-
-
-
-
-
-
 typedef struct JoybusPadReply {
     u8 pad0[6];
 } JoybusPadReply;
@@ -165,15 +153,10 @@ typedef struct ColdTblFlaggedTexOwner {
 } ColdTblFlaggedTexOwner;
 
 
-
-
-
-
 typedef struct SND_SEQVOLDEF {
   u8 track;
   u8 volGroup;
 } SND_SEQVOLDEF;
-
 
 
 typedef struct LAYER {

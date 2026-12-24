@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osCreateMesgQueue (legacy: osCreateMesgQueue) @ 0x4003c430 (44 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osCreateMesgQueue @ 0x4003c430 (44 B, profile=ido53_o1_mul) */
 /* libultra: src/os/createmesgqueue.c (osCreateMesgQueue) */
 
 #include "f5_main_types.h"

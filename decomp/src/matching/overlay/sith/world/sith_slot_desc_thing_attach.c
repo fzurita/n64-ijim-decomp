@@ -5,7 +5,6 @@
 #include "sith_types.h"
 
 /* --- member 0 (head): sithInventory_ChangeInventory --- */
-/* match_v100: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 extern void hud_expired_slots_clear_bind(s32 arg0);
 extern s32 sithCog_SendMessageEx();
@@ -52,7 +51,7 @@ after_clamp:
     pSlotState->val = (s16)clampedValue;
     if (oldValueFloat != ((f32)((s16)clampedValue))) {
         if (pSlotDesc->pCog != 0) {
-            sithCog_SendMessageEx(F5_PTR(void, pSlotDesc->pCog), 0x14, 0, 0, 3, (s32)pThing->idx, slotIdx, 0, 0, 0, 0);
+            sithCog_SendMessageEx(F5_PTR(void, pSlotDesc->pCog), SITHCOG_MSG_CHANGED, 0, 0, 3, (s32)pThing->idx, slotIdx, 0, 0, 0, 0);
         }
         slotFlagsByte = pSlotState->flags | 1;
         pSlotState->flags = slotFlagsByte;
@@ -68,8 +67,6 @@ set_bound:
 }
 
 /* --- member 1: sithInventory_SetInventory --- */
-/* imp_v109: prof=gcc295_w32_o2_r4k_asn64 size=312/312 ex=252/312 dw=12 */
-/* imp_v100: prof=gcc295_w32_o2_r4k_asn64 ex=296/312 dw=45 */
 
 
 s16 sithInventory_SetInventory(SithThing *pSlotOwnerObj, s32 slotIdx, f32 slotValFloat)
@@ -93,7 +90,7 @@ s16 sithInventory_SetInventory(SithThing *pSlotOwnerObj, s32 slotIdx, f32 slotVa
     {
         if (F5_PTR(void, desc->pCog) != 0)
         {
-            sithCog_SendMessageEx(F5_PTR(void, desc->pCog), 0x14, 0, 0, 3, pSlotOwnerObj->idx, slotIdx, 0, 0, 0, 0);
+            sithCog_SendMessageEx(F5_PTR(void, desc->pCog), SITHCOG_MSG_CHANGED, 0, 0, 3, pSlotOwnerObj->idx, slotIdx, 0, 0, 0, 0);
         }
         state->flags |= 1;
         if (!(state->flags & 8))
@@ -105,7 +102,6 @@ s16 sithInventory_SetInventory(SithThing *pSlotOwnerObj, s32 slotIdx, f32 slotVa
     return state->val;
 }
 /* --- member 2: sithInventory_SetSwimmingInventory --- */
-/* match_v100: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 static inline void sithInventory_SetInventoryDisabledInline(u32 idx, u8 enable) {
@@ -145,11 +141,11 @@ void sithInventory_SelectItem(void *thingPtr, s32 newSlotIndex) {
         oldSlotIndex = *(F5_PTR_LOAD((&slot_state_tbl_ptr), s16));
         desc = sithInventory_GetType(oldSlotIndex);
         if (desc[3] != 0) {
-            sithCog_SendMessageEx(desc[3], 0x12, 1, oldSlotIndex, 3, ((SithThing *)thingPtr)->idx, 0, 0, 0, 0, 0);
+            sithCog_SendMessageEx(desc[3], SITHCOG_MSG_DESELECTED, 1, oldSlotIndex, 3, ((SithThing *)thingPtr)->idx, 0, 0, 0, 0, 0);
         }
         desc = sithInventory_GetType(newSlotIndex);
         if (desc[3] != 0) {
-            sithCog_SendMessageEx(desc[3], 0x11, 1, newSlotIndex, 3, ((SithThing *)thingPtr)->idx, 0, 0, 0, 0, 0);
+            sithCog_SendMessageEx(desc[3], SITHCOG_MSG_SELECTED, 1, newSlotIndex, 3, ((SithThing *)thingPtr)->idx, 0, 0, 0, 0, 0);
         }
         *F5_PTR_LOAD((&slot_state_tbl_ptr), s16) = newSlotIndex;
     }
@@ -296,15 +292,15 @@ s32 sithInventory_IsWeapon(int slot_idx)
 
 /* --- member 15: sithInventory_GetInventoryMinimum --- */
 typedef struct SlotDescMinValEntry {
-    u32 f0;
-    u16 f4;
-    u16 f6;
-    u32 f8;
-    u32 fc;
+    u32 flags_min_u32;
+    u16 max_val;
+    u16 mesh_idx;
+    u32 holster_pad_u32;
+    u32 pCog;
 } SlotDescMinValEntry;
 
 f32 sithInventory_GetInventoryMinimum(s32 slot_idx) {
-    return (f32)(F5_PTR_LOAD((&slot_desc_res_ptr), SlotDescMinValEntry))[slot_idx].f4;
+    return (f32)(F5_PTR_LOAD((&slot_desc_res_ptr), SlotDescMinValEntry))[slot_idx].max_val;
 }
 
 /* --- member 16: sithInventory_SetInventoryFlags --- */

@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osStartThread (legacy: osStartThread) @ 0x40041b80 (336 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osStartThread @ 0x40041b80 (336 B, profile=ido53_o1_mul) */
 /* ultralib: src/os/startthread.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osDispatchThread os_dispatch_next_thread

@@ -681,7 +681,7 @@ static void swap_hob_submesh_list(uint8_t *buf, uint8_t *vis, size_t sz, uint32_
             vis[off - 4] = 1;
             swap32_at(buf, sz, off - 4);
         }
-        /* Rs3dLoHobNode / RenderNode header (0x00..0x2B):
+        /* Rs3dHobGeomNode / RenderNode header (0x00..0x2B):
          *   +0x00..+0x13: 5 x u32
          *   +0x14..+0x17: F5ColorRGBA (4 x u8 raw)
          *   +0x18..+0x1B: u32
@@ -693,7 +693,7 @@ static void swap_hob_submesh_list(uint8_t *buf, uint8_t *vis, size_t sz, uint32_
         swap16_at(buf, sz, off + 0x1E);
         swap32_span(buf, sz, off + 0x20, 3);
 
-        /* Rs3dLoHobSpriteStagerSub chain */
+        /* Rs3dHobSpriteStagerSub chain */
         uint32_t p = sub5;
         while (p && p + 16 <= sz && !vis[p]) {
             vis[p] = 1;
@@ -791,7 +791,7 @@ static void swap_hob(uint8_t *buf, size_t sz)
         swap16_at(buf, sz, moff + 0x3A);       /* objs_word */
         swap32_span(buf, sz, moff + 0x3C, 14); /* +0x3C..+0x73 */
 
-        /* f14: Sub14/Off8PairList { u16 countA, u16 countB, {u32 flags, u32 src}[countA] }
+        /* f14: Sub14/HobJointRelocList { u16 countA, u16 countB, {u32 flags, u32 src}[countA] }
          * Total size is exactly 4 + countA * 8 bytes (entries start at +4;
          * walk_hmt_member_records views +8+8*j as reloc_offset = entries[j].src). */
         if (p_f14 && p_f14 + 4 <= sz && !vis[p_f14]) {
@@ -864,10 +864,10 @@ static void swap_level_wrld(uint8_t *buf, size_t sz)
     swap16_span(buf, sz, 0x4C, 108);  /* 0x4C..0x123: u16/s16 indices/maps/kthg[10] */
     /* 0x124..0x12D: u8 texmat_ids_idx[10] -> raw */
     if (sz > 0x12E)
-        swap16_span(buf, sz, 0x12E, (sz - 0x12E) / 2); /* Rs3dLoWpBoundsS16[24] (6 x s16) */
+        swap16_span(buf, sz, 0x12E, (sz - 0x12E) / 2); /* Rs3dWpBoundsS16[24] (6 x s16) */
 }
 
-/* level/lXX/esrf: Rs3dLoTileArg[] (8 B: u32 pad0, u16 flags, u8 key_fld, u8 idx_fld) */
+/* level/lXX/esrf: Rs3dTileArg[] (8 B: u32 pad0, u16 flags, u8 key_fld, u8 idx_fld) */
 static void swap_level_esrf(uint8_t *buf, size_t sz)
 {
     for (size_t off = 0; off + 8 <= sz; off += 8) {
@@ -1006,7 +1006,7 @@ static void swap_level_thng(uint8_t *buf, size_t sz)
         swap_sith_thing_one(buf, sz, off);
 }
 
-/* level/lXX/pthg: Rs3dLoGateHdr[] (0x3C = 60 B); +0x18..+0x3B is embedded Rs3dLoInstOwner */
+/* level/lXX/pthg: Rs3dGateHdr[] (0x3C = 60 B); +0x18..+0x3B is embedded Rs3dInstOwner */
 static void swap_level_pthg(uint8_t *buf, size_t sz)
 {
     for (size_t off = 0; off + 0x3C <= sz; off += 0x3C) {
@@ -1025,7 +1025,7 @@ static void swap_level_ptry(uint8_t *buf, size_t sz)
         swap16_at(buf, sz, off);
 }
 
-/* level/lXX/ktrk: Rs3dLoPagedAnimItem[] (0x38 = 56 B) */
+/* level/lXX/ktrk: Rs3dPagedAnimItem[] (0x38 = 56 B) */
 static void swap_level_ktrk(uint8_t *buf, size_t sz)
 {
     for (size_t off = 0; off + 0x38 <= sz; off += 0x38) {
@@ -1050,7 +1050,7 @@ static void swap_level_sprt(uint8_t *buf, size_t sz)
     }
 }
 
-/* level/lXX/clnk: SithLoLinkRec[] (6 B: u16 id, u16 mask, u8 cog_idx, u8 link_id) */
+/* level/lXX/clnk: SithLinkRec[] (6 B: u16 id, u16 mask, u8 cog_idx, u8 link_id) */
 static void swap_level_clnk(uint8_t *buf, size_t sz)
 {
     for (size_t off = 0; off + 6 <= sz; off += 6) {
@@ -1363,7 +1363,7 @@ void __wrap_codec_backref_decompress(void *src, void *dst)
         swap16_span((uint8_t *)dst, decomp_sz, 0, decomp_sz / 2);
 }
 
-/* Locate the matching Rs3dLoOmodHdr in world_ptr->mesh_mgr for a level/ogeo read */
+/* Locate the matching Rs3dOmodHdr in world_ptr->mesh_mgr for a level/ogeo read */
 static const uint8_t *find_omod_hdr_for_ogeo(uint32_t offset, uint32_t size)
 {
     if (!world_ptr) return NULL;
@@ -1395,7 +1395,7 @@ static const uint8_t *find_omod_hdr_for_ogeo(uint32_t offset, uint32_t size)
     return NULL;
 }
 
-/* Locate the matching Rs3dLoOmodHdr in world_ptr->mesh_mgr for a level/ogeo
+/* Locate the matching Rs3dOmodHdr in world_ptr->mesh_mgr for a level/ogeo
  * vertex+normal tail read by mesh_vertex_slot_alloc (rom_block_read_wait). */
 static const uint8_t *find_omod_hdr_for_ogeo_verts(uint32_t offset, uint32_t size)
 {
@@ -1587,7 +1587,7 @@ void __wrap_rom_block_read_wait(int32_t romHandle, int32_t romOffsetBytes,
     fd_resolve_path(romHandle, path, sizeof(path));
 
     if (strcmp(path, "level/text") == 0 && byteCount == 0x4C) {
-        /* Rs3dLoReadBuf: 2 x u32 header words + 68 B raw BE palette/data.
+        /* Rs3dReadBuf: 2 x u32 header words + 68 B raw BE palette/data.
          * When compressed (w1 & 0x100), swap u16 comp_size at off + 2. */
         swap32_span(b, sz, 0, 2);
         uint32_t w0, w1;

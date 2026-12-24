@@ -120,7 +120,7 @@ void sithActor_Update(SithThing *pThing, u32 msecDeltaTime) {
         if (!(thing->flagsU.flags & SITH_TF_SUBMERGED)) {
             if (actorUpdateRec->endurance > 15000.0f) {
                 if (((sithTime_curFrame + pThing->idx) & 7) == 0) {
-                    sithSoundClass_PlayModeRandom(pThing, 0x69);
+                    sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_GASP);
                 }
             }
             actorUpdateRec->endurance -= (f32)(msecDeltaTime * 6);
@@ -302,7 +302,7 @@ f32 sithActor_DamageActor(SithDamageActorView *pActor, SithDamageActorView *pDam
   {
     if ((((f32) rand_next()) * 3.051e-05f) < (damage * 0.05f))
     {
-      sithPuppet_PlayForceMoveMode(pActor, 0x4B, 0, 0.0f);
+      sithPuppet_PlayForceMoveMode(pActor, SITHPUPPETSUBMODE_HIT, 0, 0.0f);
     }
   }
   return damage;
@@ -321,24 +321,24 @@ void sithActor_PlayDamageSoundFx(void *pThing, u32 damageType) {
     case SITH_DAMAGE_LIGHTNING:
     case SITH_DAMAGE_LASER:
     case SITH_DAMAGE_ENERGY:
-        sithSoundClass_PlayModeRandom(pThing, 0x5D);
+        sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_HURTENERGY);
         break;
     case SITH_DAMAGE_FIRE:
-        sithSoundClass_PlayModeRandom(pThing, 0x5E);
+        sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_HURTFIRE);
         break;
     case SITH_DAMAGE_FISTS:
-        sithSoundClass_PlayModeRandom(pThing, 0x5F);
+        sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_HURTFISTS);
         break;
     case SITH_DAMAGE_DROWN:
         if (!((sithTime_curFrame + ((SithThing *)pThing)->idx) & 0xF)) {
-            sithSoundClass_PlayModeRandom(pThing, 0x61);
+            sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_DROWNING);
         }
         break;
     case SITH_DAMAGE_BONK:
-        sithSoundClass_PlayModeRandom(pThing, 0x5C);
+        sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_HURTIMPACT);
         break;
     case SITH_DAMAGE_MACHETE:
-        if (sithSoundClass_PlayModeRandom(pThing, 0x60) == 0) {
+        if (sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_HURTMACHETE) == 0) {
             u16 macheteSoundId = 0x113;
             if (((SithThing *)pThing)->flags2U.flags2_s & SITH_AF_DROID) {
                 macheteSoundId = 0x115;
@@ -348,7 +348,7 @@ void sithActor_PlayDamageSoundFx(void *pThing, u32 damageType) {
         break;
     default:
         if (((SithThing *)pThing)->type != SITH_THING_PLAYER || (!(((SithThing *)pThing)->flagsU.flags_s & SITH_TF_SUBMERGED) && !(((f32)rand_next() * 0.00003051f) > 0.5f))) {
-            sithSoundClass_PlayModeRandom(pThing, 0x5C);
+            sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_HURTIMPACT);
         }
         break;
     case SITH_DAMAGE_IMP_BLAST:
@@ -392,17 +392,17 @@ void sithActor_KillActor(void *pThing, s32 pSrcThing, s32 damageTypeWord) {
         g_engine_game_state.checkpoint_flags[actorBitIdxWord >> 5] |= 1 << (actorBitIdxWord & 0x1F);
     }
     thingFlagsWord = (((SithThing *)pThing)->flagsU.flags);
-    if (!(thingFlagsWord & 0x202) && ((curHealth = (*(f32 *)&((SithActorCombatState *)pActorSub104)->color_bytes_view.flags_s32), ((SithActorCombatState *)pActorSub104)->color_bytes_view.flags_s32 = 0.0f, ((thingFlagsWord & 0x400) == 0)) || (sithCog_ThingSendMessageEx(pThing, pSrcThing, 0xC, 0, damageTypeWord, 0, 0), (((((SithThing *)pThing)->flagsU.flags) & SITH_TF_DESTROYED) == 0)))) {
+    if (!(thingFlagsWord & 0x202) && ((curHealth = (*(f32 *)&((SithActorCombatState *)pActorSub104)->color_bytes_view.flags_s32), ((SithActorCombatState *)pActorSub104)->color_bytes_view.flags_s32 = 0.0f, ((thingFlagsWord & 0x400) == 0)) || (sithCog_ThingSendMessageEx(pThing, pSrcThing, SITHCOG_MSG_KILLED, 0, damageTypeWord, 0, 0), (((((SithThing *)pThing)->flagsU.flags) & SITH_TF_DESTROYED) == 0)))) {
         sithSoundMixer_FadeVolumeThing(pThing, 0, 0.0f, 0.02f);
         if (!((((SithThing *)pThing)->flags3U.flags3) & SITH_PF_JEEP) && ((((SithThing *)pThing)->moveStatusU.moveStatus) != 0x5F)) {
             if (damageTypeWord == 0x40) {
-                sithSoundClass_PlayModeRandom(pThing, 0x65);
+                sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_DROWNED);
             } else if ((((SithThing *)pThing)->flagsU.flags) & SITH_TF_SUBMERGED) {
-                sithSoundClass_PlayModeRandom(pThing, 0x64);
+                sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_DEATHUNDER);
             } else if (curHealth < -10.0f) {
-                sithSoundClass_PlayModeRandom(pThing, 0x63);
+                sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_DEATH2);
             } else {
-                sithSoundClass_PlayModeRandom(pThing, 0x62);
+                sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_DEATH1);
             }
         }
         sithActor_SetHeadPYR(pThing, &def_plane_org_x);
@@ -446,13 +446,13 @@ void sithActor_KillActor(void *pThing, s32 pSrcThing, s32 damageTypeWord) {
             subFlags184Word = (((SithThing *)pThing)->flags3U.flags3);
             if (subFlags184Word & 0x02000000) {
                 if ((((SithActorCombatState *)pActorSub104)->pos.x) >= 100000.0f) {
-                    sithPuppet_PlayForceMoveMode(pThing, 0x15, &sithVehicleControls_PuppetCallback, 0);
+                    sithPuppet_PlayForceMoveMode(pThing, SITHPUPPETSUBMODE_DEATH2, &sithVehicleControls_PuppetCallback, 0);
                     SITH_THING_FROM_ACTOR_SUB(pActorSub104)->puppet_mode_view.mode_code_u8_field_155 = 1;
                 } else {
-                    sithPuppet_PlayForceMoveMode(pThing, 0x14, NULL, 0);
+                    sithPuppet_PlayForceMoveMode(pThing, SITHPUPPETSUBMODE_DEATH, NULL, 0);
                 }
             } else if (subFlags184Word & 0x04000000) {
-                sithPuppet_PlayForceMoveMode(pThing, 0x14, &sithVehicleControls_PuppetCallback, 0);
+                sithPuppet_PlayForceMoveMode(pThing, SITHPUPPETSUBMODE_DEATH, &sithVehicleControls_PuppetCallback, 0);
                 SITH_THING_FROM_ACTOR_SUB(pActorSub104)->puppet_mode_view.mode_code_u8_field_155 = 1;
             } else {
                 if (damageTypeWord == 0x40000000) {
@@ -462,9 +462,9 @@ void sithActor_KillActor(void *pThing, s32 pSrcThing, s32 damageTypeWord) {
                 }
                 pWorldRowWord = world_row_u16_scaled_address((((SithThing *)pThing)->pAnimTable), (F5_PTR(SithPuppetSubSlot, ((SithThing *)pThing)->pSubE0)->scaled_address_s16), 0x15);
                 if ((curHealth < -30.0f) && (*pWorldRowWord != -1)) {
-                    sithPuppet_PlayForceMoveMode(pThing, 0x15, pfCallback, 0);
+                    sithPuppet_PlayForceMoveMode(pThing, SITHPUPPETSUBMODE_DEATH2, pfCallback, 0);
                 } else {
-                    sithPuppet_PlayForceMoveMode(pThing, 0x14, pfCallback, 0);
+                    sithPuppet_PlayForceMoveMode(pThing, SITHPUPPETSUBMODE_DEATH, pfCallback, 0);
                 }
             }
         }
@@ -566,11 +566,11 @@ f32 sithActor_DamageRaftActor(void *pActor, s32 pPerpetrator, f32 damageFloat, s
     SITH_THING_FROM_ACTOR_SUB(actorInfoBytesPtr)->endurance = (f32) (raftDamageFloat + damageFloat);
     if (damageTypeArg & 0x800000)
     {
-      sithSoundClass_PlayModeFirst(pActor, 0x41);
+      sithSoundClass_PlayModeFirst(pActor, SITHSOUNDCLASS_JUMPWOOD);
     }
     else
     {
-      sithSoundClass_PlayModeFirst(pActor, 0x59);
+      sithSoundClass_PlayModeFirst(pActor, SITHSOUNDCLASS_HITDAMAGED);
     }
     raftDamageFloat = SITH_THING_FROM_ACTOR_SUB(actorInfoBytesPtr)->endurance;
     if ((100000.0f) <= raftDamageFloat)

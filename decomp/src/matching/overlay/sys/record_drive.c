@@ -14,7 +14,7 @@ extern s32 *tex_inst_rec_ptr_by_entry_get(u16);
 extern void node_pending_pair_clear(void *);
 extern void obj_texture_instance_coldtbl_register(void *);
 
-extern F5_PTR_CELL(F5_PTR_CELL(Rs3dLoBillboardSceneNode)) g_sithRender_pActiveCameraCtx;
+extern F5_PTR_CELL(F5_PTR_CELL(Rs3dBillboardSceneNode)) g_sithRender_pActiveCameraCtx;
 extern void math_scalar_util_4(f32 *, f32 *, f32 *);
 extern s32 heap_free();
 extern s32 coldtbl_instance_flush_and_clear_obj_flag();
@@ -22,9 +22,9 @@ extern f32 frame_dt;
 extern u32 world_ptr;
 
 
-Rs3dLoTexQuadInstObj *texture_quad_instance_construct(u8 *pTexQuadDescBytes)
+Rs3dTexQuadInstObj *texture_quad_instance_construct(u8 *pTexQuadDescBytes)
 {
-  Rs3dLoTexQuadInstObj *obj = (Rs3dLoTexQuadInstObj *) heap_alloc(0xB4, 0);
+  Rs3dTexQuadInstObj *obj = (Rs3dTexQuadInstObj *) heap_alloc(0xB4, 0);
   u8 *p0c;
   u8 *p40;
   long texQuadFlagsWord;
@@ -32,45 +32,45 @@ Rs3dLoTexQuadInstObj *texture_quad_instance_construct(u8 *pTexQuadDescBytes)
   u16 idx;
   u16 val;
   mem_zero_dcache(obj, 0xB4);
-  p0c = (u8 *)&((Rs3dLoTexQuadInstObj *)obj)->node_ptr;
+  p0c = (u8 *)&((Rs3dTexQuadInstObj *)obj)->node_ptr;
   p40 = obj->node_data;
   p84 = obj->quad_prim;
   obj->scale_ptr = (s32) p0c;
   obj->node_ptr = (s32) p40;
-  ((struct Rs3dLoInstScaleView *) p0c)->scale_z = 1.0f;
+  ((struct Rs3dInstScaleView *) p0c)->scale_z = 1.0f;
   texQuadFlagsWord = 0x201;
-  ((struct Rs3dLoInstRadiusView *) p0c)->scale_y = 1.0f;
-  ((struct Rs3dLoInstDepthView *) p0c)->scale_x = 1.0f;
+  ((struct Rs3dInstRadiusView *) p0c)->scale_y = 1.0f;
+  ((struct Rs3dInstDepthView *) p0c)->scale_x = 1.0f;
   do
   {
-    ((struct Rs3dLoQuadAlphaByteView *) p40)->quad_alpha = 0x3F;
-    F5_PTR_STORE(&((Rs3dLoTexQuadInstObj *)((u8 *)p40 - 0x40))->node_data[0x20], void, p84);
-    ((struct Rs3dLoQuadFlagsU16View *) p84)->tex_quad_flags_word = texQuadFlagsWord;
+    ((struct Rs3dQuadAlphaByteView *) p40)->quad_alpha = 0x3F;
+    F5_PTR_STORE(&((Rs3dTexQuadInstObj *)((u8 *)p40 - 0x40))->node_data[0x20], void, p84);
+    ((struct Rs3dQuadFlagsU16View *) p84)->tex_quad_flags_word = texQuadFlagsWord;
     idx = ((SithThingMeshHeader *)pTexQuadDescBytes)->masked_id_or_flag_word;
-    val = F5_PTR(WpRenderEntry, ((WpCtx *)((u32)wp_ctx_ptr))->render_entries)[idx].tex_idx;
-    ((struct Rs3dLoQuadFlagsU32View *) p40)->flags_u32 = 0x121000;
+    val = F5_PTR(WpRenderEntry, F5_PTR(WpCtx, wp_ctx_ptr)->render_entries)[idx].tex_idx;
+    ((struct Rs3dQuadFlagsU32View *) p40)->flags_u32 = 0x121000;
     p84[8] = 0xFF;
     p84[9] = 0xFF;
     p84[0xA] = 0xFF;
     p84[0xB] = 0xFF;
-    ((struct Rs3dLoQuadValU16View *) p84)->tex_idx = val;
-    if (((struct Rs3dLoQuadDescFlagsView *) pTexQuadDescBytes)->flags_u8 & 4)
+    ((struct Rs3dQuadValU16View *) p84)->tex_idx = val;
+    if (((struct Rs3dQuadDescFlagsView *) pTexQuadDescBytes)->flags_u8 & 4)
     {
-      ((struct Rs3dLoQuadFlagsU32View *) p40)->flags_u32 |= 0x9000000;
+      ((struct Rs3dQuadFlagsU32View *) p40)->flags_u32 |= 0x9000000;
     }
-    if (((struct Rs3dLoQuadDescFlagsView *) pTexQuadDescBytes)->flags_u8 & 2)
+    if (((struct Rs3dQuadDescFlagsView *) pTexQuadDescBytes)->flags_u8 & 2)
     {
-      ((struct Rs3dLoQuadFlagsU32View *) p40)->flags_u32 |= 0x800;
+      ((struct Rs3dQuadFlagsU32View *) p40)->flags_u32 |= 0x800;
     }
     else
     {
-      ((struct Rs3dLoQuadFlagsU32View *) p40)->flags_u32 |= 0x40000000;
+      ((struct Rs3dQuadFlagsU32View *) p40)->flags_u32 |= 0x40000000;
     }
   }
   while (0);
   if ((*tex_inst_rec_ptr_by_entry_get(((SithThingMeshHeader *)pTexQuadDescBytes)->masked_id_or_flag_word)) & 0xAC000000)
   {
-    ((struct Rs3dLoQuadFlagsU16View *) p84)->tex_quad_flags_word |= 0x100;
+    ((struct Rs3dQuadFlagsU16View *) p84)->tex_quad_flags_word |= 0x100;
   }
   node_pending_pair_clear(p40);
   obj_texture_instance_coldtbl_register(p40);
@@ -84,8 +84,8 @@ void sprite_billboard_node_update(SithThing *pSpriteActor) {
     f32 billboardPosArr[16];
     SithThingMeshHeader *s88 = F5_PTR(SithThingMeshHeader, pSpriteActor->aux88U.aux88p);
     SithActorCombatState *s104 = ((SithActorCombatState *)&pSpriteActor->flags2U.flags2);
-    Rs3dLoBillboardSceneNode *node = F5_PTR(Rs3dLoBillboardSceneNode, s104->linked_thing_or_deadline_word);
-    Rs3dLoBillboardTailSub *tail = &node->tail;
+    Rs3dBillboardSceneNode *node = F5_PTR(Rs3dBillboardSceneNode, s104->linked_thing_or_deadline_word);
+    Rs3dBillboardTailSub *tail = &node->tail;
 
     if (s88->flags_u8 & 2) {
         tail->scale_x = s104->pos.x * 64.0f;
@@ -130,9 +130,9 @@ void sprite_billboard_node_update(SithThing *pSpriteActor) {
     math_scalar_util_4(((f32 *)&pSpriteActor->orient), billboardPosArr, node->pos);
 
     {
-        F5_PTR_CELL(Rs3dLoBillboardSceneNode) *head = F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dLoBillboardSceneNode));
-        Rs3dLoBillboardSceneNode *prev = F5_PTR_LOAD(head, Rs3dLoBillboardSceneNode);
-        F5_PTR_STORE(head, Rs3dLoBillboardSceneNode, node);
+        F5_PTR_CELL(Rs3dBillboardSceneNode) *head = F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dBillboardSceneNode));
+        Rs3dBillboardSceneNode *prev = F5_PTR_LOAD(head, Rs3dBillboardSceneNode);
+        F5_PTR_STORE(head, Rs3dBillboardSceneNode, node);
         node->next = prev;
     }
 }
@@ -196,7 +196,7 @@ void record_table16_insert(int new_rec_ptr)
 /* --- member 5: sprite_rec_vec3_copy --- */
 
 void sprite_rec_vec3_copy(s32 entryIndexWord, F5Vec3f *destVec) {
-    SpriteRec1C *entry = &F5_PTR(SpriteRec1C, ((WorldCtx *)world_ptr)->rec1c_base)[entryIndexWord];
+    WorldSpriteRecord *entry = &F5_PTR(WorldSpriteRecord, ((WorldCtx *)world_ptr)->rec1c_base)[entryIndexWord];
     destVec->x = entry->pos.x;
     destVec->y = entry->pos.y;
     destVec->z = entry->pos.z;
@@ -208,7 +208,7 @@ s32 sprite_rec_find_by_key(u32 entry_key_byte) {
     s32 i;
     WorldCtx *world = (WorldCtx *)world_ptr;
     for (i = 0; i < world->sprite_count; i++) {
-        if (F5_PTR(SpriteRec1C, world->rec1c_base)[i].key_byte == entry_key_byte) {
+        if (F5_PTR(WorldSpriteRecord, world->rec1c_base)[i].key_byte == entry_key_byte) {
             return i;
         }
     }

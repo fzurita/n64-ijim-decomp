@@ -12,7 +12,7 @@ typedef struct {
 } PadRampLutRow;
 
 typedef struct {
-    u32 f0;
+    u32 cur_track;
     s32 init_sentinel;
     u16 val_table[13][10];
     u16 inv_table[13][10];

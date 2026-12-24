@@ -85,12 +85,12 @@ typedef struct JpegParams {
 } JpegParams; /* sizeof == 0x20 (32 B) */
 
 typedef struct HuffTbl {
-    /* 0x00 */ u32 bits; /* HANDLE of u8* bits (Wave25-W12) */
+    /* 0x00 */ u32 bits; /* HANDLE of u8* bits */
     /* 0x04 */ F5Ptr32 huffsize; /* 4B HANDLE of s8* huffsize */
-    /* 0x08 */ u32 huffcode; /* HANDLE of s32* huffcode (Wave25-W12) */
+    /* 0x08 */ u32 huffcode; /* HANDLE of s32* huffcode */
     /* 0x0C */ u16 num_syms;
     /* 0x0E */ u16 pad_0e;
-    /* 0x10 */ u32 huffval; /* HANDLE of u8* huffval (Wave25-W12) */
+    /* 0x10 */ u32 huffval; /* HANDLE of u8* huffval */
     /* 0x14 */ s32 maxcode[18];    /* 1-indexed [1..16], sentinel maxcode[17] = 0xFFFFF */
     /* 0x5C */ s32 valoffset[18];  /* 1-indexed [1..16] */
     /* 0xA4 */ u32 lastk;
@@ -106,7 +106,7 @@ typedef struct CompInfo {
     /* 0x06 */ s16 last_dc;
     /* 0x08 */ s32 downsampled_width;
     /* 0x0C */ s32 downsampled_height;
-    /* 0x10 */ u32 buf; /* HANDLE of u8* buf (Wave25-W12) */
+    /* 0x10 */ u32 buf; /* HANDLE of u8* buf */
     /* 0x14 */ s32 mcu_w;
     /* 0x18 */ s32 mcu_h;
     /* 0x1C */ s32 mcu_blocks;
@@ -129,9 +129,9 @@ typedef struct JpegCtx {
     /* 0x00C */ s16 bright_b;
     /* 0x00E */ u16 pad_00e;
     /* 0x010 */ float ycc_coeffs[4];
-    /* 0x020 */ u32 buf_start; /* HANDLE of u8* buf_start (Wave25-W7 incdec pilot) */
-    /* 0x024 */ u32 cur; /* HANDLE of u8* cur (Wave25-W7 incdec pilot) */
-    /* 0x028 */ u32 stream_start; /* HANDLE of u8* stream_start (Wave25-W7 incdec pilot) */
+    /* 0x020 */ u32 buf_start; /* HANDLE of u8* buf_start */
+    /* 0x024 */ u32 cur; /* HANDLE of u8* cur */
+    /* 0x028 */ u32 stream_start; /* HANDLE of u8* stream_start */
     /* 0x02C */ u16 width;
     /* 0x02E */ u16 height;
     /* 0x030 */ u16 tile_w;
@@ -145,12 +145,12 @@ typedef struct JpegCtx {
     /* 0x03C */ u8 num_comps;
     /* 0x03D */ u8 eoi;
     /* 0x03E */ u16 pad_03e;
-    /* 0x040 */ u32 range_limit;       /* HANDLE of u8* range_limit, biased +0x100; free(range_limit - 0x100) (Wave25-W7 incdec pilot) */
-    /* 0x044 */ u32 range_limit_5bit;  /* HANDLE of u8* range_limit_5bit, biased +0x100; free(range_limit_5bit - 0x100) (Wave25-W7 incdec pilot) */
+    /* 0x040 */ u32 range_limit;       /* HANDLE of u8* range_limit, biased +0x100; free(range_limit - 0x100) */
+    /* 0x044 */ u32 range_limit_5bit;  /* HANDLE of u8* range_limit_5bit, biased +0x100; free(range_limit_5bit - 0x100) */
     /* 0x048 */ HuffTbl huff[4];
     /* 0x2E8 */ float quant_tbl[4][64];
     /* 0x6E8 */ CompInfo comp[3];
-    /* 0x76C */ u32 row_ptrs[16]; /* HANDLEs of s16* row_ptrs[] (Wave25-W7 incdec pilot) */
+    /* 0x76C */ u32 row_ptrs[16]; /* HANDLEs of s16* row_ptrs[] */
     /* 0x7AC */ u8 mcu_membership[16];
     /* 0x7BC */ u16 mcus_per_row;
     /* 0x7BE */ u16 blocks_in_mcu;
@@ -158,10 +158,10 @@ typedef struct JpegCtx {
     /* 0x7C2 */ u16 mcu_row_idx;
     /* 0x7C4 */ u16 mcu_h_px;
     /* 0x7C6 */ u16 pad_7c6;
-    /* 0x7C8 */ u32 cr_r_tab; /* HANDLE of s32* cr_r_tab (Wave25-W7 incdec pilot) */
-    /* 0x7CC */ u32 cb_b_tab; /* HANDLE of s32* cb_b_tab (Wave25-W7 incdec pilot) */
-    /* 0x7D0 */ u32 cr_g_tab; /* HANDLE of s32* cr_g_tab (Wave25-W7 incdec pilot) */
-    /* 0x7D4 */ u32 cb_g_tab; /* HANDLE of s32* cb_g_tab (Wave25-W7 incdec pilot) */
+    /* 0x7C8 */ u32 cr_r_tab; /* HANDLE of s32* cr_r_tab */
+    /* 0x7CC */ u32 cb_b_tab; /* HANDLE of s32* cb_b_tab */
+    /* 0x7D0 */ u32 cr_g_tab; /* HANDLE of s32* cr_g_tab */
+    /* 0x7D4 */ u32 cb_g_tab; /* HANDLE of s32* cb_g_tab */
     /* 0x7D8 */ u16 tile_x;
     /* 0x7DA */ u16 tile_y;
     /* 0x7DC */ u16 cur_y;
@@ -222,26 +222,26 @@ F5J_CHK_(ctx_dither, F5J_OFF_(JpegCtx, dither) == 0x7E0);
 #endif
 
 /* Complete 21-function libjpeg v6a + f5jpeg TU prototypes (0x410942C0..0x41096EB4, 11,252 B) */
-extern JpegCtx *jpeg_open(void *filename, void *params, u8 *err_out);              /* 0x410942C0 ( 524 B) legacy: title_ctx_field_store */
-extern u8 jpeg_reset_params(JpegCtx *ctx, void *params);                           /* 0x410944CC ( 408 B) legacy: title_parser_block_init */
-extern void jpeg_destroy_context(JpegCtx *ctx);                                    /* 0x41094664 ( 412 B) legacy: tile_ctx_chunk_cell_release */
-extern u8 get_app0(JpegCtx *ctx);                                                  /* 0x41094800 ( 340 B) legacy: stream_cmd_header_parse */
-extern u8 get_sof(JpegCtx *ctx);                                                   /* 0x41094954 ( 744 B) legacy: ovl_sub_41094954 */
-extern u8 get_dqt(JpegCtx *ctx);                                                   /* 0x41094C3C ( 340 B) legacy: get_dqt */
-extern u8 get_dht(JpegCtx *ctx);                                                   /* 0x41094D90 ( 384 B) legacy: get_dht */
-extern u8 get_sos(JpegCtx *ctx);                                                   /* 0x41094F10 ( 604 B) legacy: get_sos */
-extern s32 decompress_onepass(JpegCtx *ctx);                                       /* 0x4109516C ( 512 B) legacy: decompress_onepass */
-extern void jpeg_idct_float(JpegCtx *ctx, u8 ci, s16 *inptr, s32 out_x, s32 out_y);/* 0x4109536C (1304 B) legacy: jpeg_idct_float */
-extern u8 initial_setup(JpegCtx *ctx);                                             /* 0x41095884 ( 380 B) legacy: initial_setup */
-extern void decode_mcu_block(JpegCtx *ctx, u8 ci, s16 *block);                     /* 0x41095A00 ( 468 B) legacy: decode_mcu */
-extern u8 jpeg_make_d_derived_tbl_size(JpegCtx *ctx, s32 idx, u8 *bits);           /* 0x41095BD4 ( 336 B) legacy: jpeg_make_d_derived_tbl_size */
-extern u8 jpeg_make_d_derived_tbl_code(JpegCtx *ctx, s32 idx);                     /* 0x41095D24 ( 436 B) legacy: jpeg_make_d_derived_tbl_code */
-extern s32 jpeg_make_d_derived_tbl_bounds(JpegCtx *ctx, s32 idx);                  /* 0x41095ED8 ( 220 B) legacy: jpeg_make_d_derived_tbl_bounds */
-extern u8 jpeg_huff_decode(JpegCtx *ctx, u8 idx);                                  /* 0x41095FB4 ( 464 B) legacy: jpeg_huff_symbol_decode */
-extern void build_ycc_rgb_table(JpegCtx *ctx);                                     /* 0x41096184 ( 420 B) legacy: build_ycc_rgb_table */
-extern s32 jpeg_decode_tile(JpegCtx *ctx, u8 *dst, u8 swizzle);                    /* 0x41096328 (2404 B) legacy: tile_pixel_decode_writer */
-extern s32 jpeg_get_bits(JpegCtx *ctx, u8 nbits);                                  /* 0x41096C8C ( 216 B) legacy: thread_int2_81096c8c */
-extern void prepare_range_limit_table(JpegCtx *ctx);                               /* 0x41096D64 ( 240 B) legacy: prepare_range_limit_table */
-extern void jpeg_alloc_row_pool(JpegCtx *ctx);                                     /* 0x41096E54 (  96 B) legacy: parser_row_pool_alloc_init */
+extern JpegCtx *jpeg_open(void *filename, void *params, u8 *err_out);              /* 0x410942C0 ( 524 B) */
+extern u8 jpeg_reset_params(JpegCtx *ctx, void *params);                           /* 0x410944CC ( 408 B) */
+extern void jpeg_destroy_context(JpegCtx *ctx);                                    /* 0x41094664 ( 412 B) */
+extern u8 get_app0(JpegCtx *ctx);                                                  /* 0x41094800 ( 340 B) */
+extern u8 get_sof(JpegCtx *ctx);                                                   /* 0x41094954 ( 744 B) */
+extern u8 get_dqt(JpegCtx *ctx);                                                   /* 0x41094C3C ( 340 B) */
+extern u8 get_dht(JpegCtx *ctx);                                                   /* 0x41094D90 ( 384 B) */
+extern u8 get_sos(JpegCtx *ctx);                                                   /* 0x41094F10 ( 604 B) */
+extern s32 decompress_onepass(JpegCtx *ctx);                                       /* 0x4109516C ( 512 B) */
+extern void jpeg_idct_float(JpegCtx *ctx, u8 ci, s16 *inptr, s32 out_x, s32 out_y);/* 0x4109536C (1304 B) */
+extern u8 initial_setup(JpegCtx *ctx);                                             /* 0x41095884 ( 380 B) */
+extern void decode_mcu_block(JpegCtx *ctx, u8 ci, s16 *block);                     /* 0x41095A00 ( 468 B) */
+extern u8 jpeg_make_d_derived_tbl_size(JpegCtx *ctx, s32 idx, u8 *bits);           /* 0x41095BD4 ( 336 B) */
+extern u8 jpeg_make_d_derived_tbl_code(JpegCtx *ctx, s32 idx);                     /* 0x41095D24 ( 436 B) */
+extern s32 jpeg_make_d_derived_tbl_bounds(JpegCtx *ctx, s32 idx);                  /* 0x41095ED8 ( 220 B) */
+extern u8 jpeg_huff_decode(JpegCtx *ctx, u8 idx);                                  /* 0x41095FB4 ( 464 B) */
+extern void build_ycc_rgb_table(JpegCtx *ctx);                                     /* 0x41096184 ( 420 B) */
+extern s32 jpeg_decode_tile(JpegCtx *ctx, u8 *dst, u8 swizzle);                    /* 0x41096328 (2404 B) */
+extern s32 jpeg_get_bits(JpegCtx *ctx, u8 nbits);                                  /* 0x41096C8C ( 216 B) */
+extern void prepare_range_limit_table(JpegCtx *ctx);                               /* 0x41096D64 ( 240 B) */
+extern void jpeg_alloc_row_pool(JpegCtx *ctx);                                     /* 0x41096E54 (  96 B) */
 
 #endif /* IJIM_F5JPEG_TYPES_H */

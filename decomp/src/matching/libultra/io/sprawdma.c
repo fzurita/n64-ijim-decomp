@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: __osSpRawStartDma (legacy: __osSpRawStartDma) @ 0x40041370 (140 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: __osSpRawStartDma @ 0x40041370 (140 B, profile=ido53_o1_mul) */
 /* libultra: src/io/sprawdma.c (__osSpRawStartDma) */
 typedef unsigned char u8;
 typedef signed char s8;

@@ -59,7 +59,7 @@ typedef struct SithPuppetTrackTarget {
 typedef RdPuppetTrack AnimTrack;
 
 /* AnimSys: first seen 0x41090d40 */
-typedef struct UiAnimSys { /* wave19_w1: renamed from AnimSys (world AnimSys=sAnimSys canon) */
+typedef struct UiAnimSys {
 
   u32 pad0;
   RdPuppetTrack tracks[4];
@@ -112,12 +112,12 @@ typedef struct SithExplosionSpriteParams {
 /* SithActorUpdateArg: first seen 0x41089894 */
 
 /* SithVisSweepCtx: first seen 0x4109e2d4 */
-typedef struct UiArg0Ctx { /* wave19_w1: renamed from SithVisSweepCtx (world SithVisSweepCtx=sSithVisSweepCtx canon) */
+typedef struct TitleSaveSlotCaptionCtx {
 
     u8 pad0[0xC];
     u32 stage_word_slot[1];
     s32 level_name_str;
-} UiArg0Ctx;
+} TitleSaveSlotCaptionCtx;
 
 /* SithCogWaitRecord: first seen 0x41094188 */
 typedef struct SithCogWaitRecord {
@@ -177,7 +177,6 @@ typedef struct TitleSaveSlotSrcCtx {
 } TitleSaveSlotSrcCtx;
 
 /* Node: first seen 0x410abddc */
-/* wave19_w1: Node alias deleted (UiNode above is canon; world struct Node unaffected). */
 
 /* PageGridCurveNodes: first seen 0x410abddc */
 typedef struct PageGridCurveNodes {
@@ -969,7 +968,7 @@ typedef struct Quad {
 } Quad;
 
 /* SithSpriteTintAgeSub: first seen 0x410acd10 */
-typedef struct GridNodeMtxLink { /* wave19_w1: renamed from SithSpriteTintAgeSub (world SithSpriteTintAgeSub=sSithSpriteTintAgeSub canon) */
+typedef struct GridNodeMtxLink {
 
     u32 link_ptr_0;
     u8 mtx[0x30];
@@ -989,7 +988,7 @@ typedef struct GridNode {
     s16 vtx_rows;
     s16 num_verts;
     GfxMatrixListNode mtx_list_node;
-    GridNodeMtxLink mtx_link; /* wave19_w1 */
+    GridNodeMtxLink mtx_link;
     RenderNode render_node;
     SlotDescRec batch_hdr;
     u32 verts;
@@ -1030,8 +1029,8 @@ typedef struct HandleObj {
 /* InstNode: first seen 0x410ac00c */
 typedef struct InstNode {
 
-    u32 next; /* HANDLE of struct InstNode* next (Wave25-W6 chained pilot, duplicate-def twin) */
-    u32 prev; /* HANDLE of struct InstNode* prev (Wave25-W6 chained pilot, duplicate-def twin) */
+    u32 next; /* HANDLE of struct InstNode* next */
+    u32 prev; /* HANDLE of struct InstNode* prev */
     u16 age;
     u16 rec_idx;
     u8 tex_state;
@@ -1323,7 +1322,6 @@ typedef struct MenuRowDesc {
 } MenuRowDesc;
 
 
-
 /* MeshAttr: first seen 0x410a25ac */
 typedef struct MeshAttr {
 
@@ -1358,7 +1356,7 @@ typedef struct FrontendCanvasModeEntry {
 } FrontendCanvasModeEntry;
 
 /* F5Mtx4x4Buf: first seen 0x410aacbc */
-#ifndef IJIM_SITH_WORLD_TYPES_H /* wave19_w1: world-first F5Mtx4x4Buf def wins in co-include */
+#ifndef IJIM_SITH_WORLD_TYPES_H
 typedef struct F5Mtx4x4Buf {
 
     u8 data[0x40];
@@ -1832,7 +1830,7 @@ typedef struct UiParticlePhaseDesc {
 typedef UiParticleSlot ParticleSlot_WidthFoldHelperCaller;
 
 /* ParticleSlot_ParticlePhaseInit: first seen 0x410ae96c */
-typedef UiParticleSlot2 ParticleSlot_ParticlePhaseInit;
+typedef UiParticleStateSlot ParticleSlot_ParticlePhaseInit;
 
 /* ParticleSys: first seen 0x410ae6b0 */
 typedef struct ParticleSys {
@@ -1848,7 +1846,7 @@ typedef struct ParticleSys {
 typedef struct UiParticlePhaseSys {
 
     u8 pad0[0xC18];
-    UiParticleSlot2 slots[300];
+    UiParticleStateSlot slots[300];
     u8 pad6528[0x6528 - (0xC18 + 300 * 0x4C)];
     s32 count;
 } UiParticlePhaseSys;
@@ -2125,7 +2123,6 @@ typedef struct TextPageTagPrefix {
 } TextPageTagPrefix;
 
 
-
 /* SceneBundleGradTableEntry: first seen 0x410ac1c0 */
 typedef struct SceneBundleGradTableEntry {
 
@@ -2297,7 +2294,6 @@ typedef struct Vec3b {
 
 /* Vec3s: first seen 0x4108b720 */
 #if !defined(IJIM_SITH_WORLD_TYPES_H) && !defined(IJIM_F5_OVL_RS3D_TYPES_H)
-/* wave19_w1: suppressed when world/rs3d included first (Vec3s=sVec3s there). */
 typedef struct Vec3s {
 
     s16 x, y, z;
@@ -2378,9 +2374,6 @@ typedef struct LevelChangeWorldCtx {
 /* WpSub0: first seen 0x4108bb90 */
 
 /* iq_shop_carousel_item_render (0x410a8df0) */
-
-
-
 
 
 /* TitleMenuCfgScratch (0x118 B): MenuCfg_c27c layout with named scratch arrays

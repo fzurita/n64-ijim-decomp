@@ -62,12 +62,11 @@ typedef enum OptionsMenuPage {
 } OptionsMenuPage;
 
 /* --- member 0 (head): inv_menu_ctx_create --- */
-/* wave90: strip stale @rodata_f32 for native .rodata verification */
 
 
 extern void * heap_alloc(u32, u16);
 extern f32 vec3_normalize();
-extern s16 tex_desc_relay(TexNameBuf *rec, Rs3dLoTexDescReq *req);
+extern s16 tex_desc_relay(TexNameBuf *rec, Rs3dTexDescReq *req);
 extern void texmat_link_consumer_a(u32 key, s32 val);
 extern s32 vi_ready_slot_fetch();
 extern void mem_zero_dcache();
@@ -79,7 +78,7 @@ extern void font_desc_constructor(void *font, s32 a, s32 b);
 extern void glyph_advance_deltas_apply(void *font, void *a);
 extern u32 text_object_alloc_init(s32, u8, s32, s32);
 extern void text_object_canvas_pos_set(void *, f32, f32);
-extern Rs3dLoCaptionCtx * options_volume_slider_ctx_create();
+extern Rs3dSliderCtx * options_volume_slider_ctx_create();
 extern int vi_grayscale_buf_size_calc();
 extern s32 tex_atlas_tail_addr_calc(s32 a, s32 b);
 extern char *str_table_get(s32);
@@ -119,7 +118,7 @@ extern s32 sithSoundMixer_PlaySound(s32, s32, s32, f32, f32, f32, f32, f32, s32)
 extern u32 hud_quick_slot_first_dimmed_get(s32);
 extern void hud_slot_dim_flag_set(s32, u32, u8);
 extern void hud_bars_vertical_layout_set();
-extern void dl_segment_begin(Rs3dLoCamSceneDrawNode *arg0);
+extern void dl_segment_begin(Rs3dCamSceneDrawNode *arg0);
 extern void frame_counter_reset(void);
 extern void dl_clear_pass_enable_set(s32 a0);
 extern void dl_append_rect_arg_b_set(s32 a0);
@@ -130,13 +129,13 @@ extern s32 matrix_scale_init(void *dst, f32 a, f32 b, f32 c);
 extern int input_held_buttons();
 extern s32 input_pressed_buttons();
 extern void inv_ring_instances_release();
-extern void inv_ring_item_render(CameraCtrlSlot *ctx, F5_PTR_CELL(Rs3dLoNodeObj) *head, s32 row, s32 col, f32 alpha_scale);
+extern void inv_ring_item_render(CameraCtrlSlot *ctx, F5_PTR_CELL(Rs3dMatrixNodeObj) *head, s32 row, s32 col, f32 alpha_scale);
 extern void inv_menu_item_label_render();
 extern void inv_quick_slot_fly_anim_step();
 extern s32 options_menu_state_tick_and_render();
 extern void options_menu_close_and_save();
 extern s32 mgr_instance_release();
-extern void dl_instance_set_tint(Rs3dLoCamSceneMgrInst *inst, s8 *tint);
+extern void dl_instance_set_tint(Rs3dCamSceneMgrInst *inst, s8 *tint);
 extern void dl_instance_set_alpha();
 extern void group_entry_nodes_val_set_all();
 extern u8 hud_action_mode_set();
@@ -191,14 +190,14 @@ extern void audio_master_volumes_apply(void);
 extern s32 audio_voice_volume_scale(s32);
 extern void options_menu_rows_build();
 extern void options_first_selectable_row_select();
-extern void options_volume_slider_render(Rs3dLoCamScaledLinkCtx *pCamCtx, WorldCtx *pCamList, f32 alphaFloat, f32 elemYFloat, u8 scaleByte);
-extern Rs3dLoOptEntry rs3d_lo_opt_entry_entries[];
+extern void options_volume_slider_render(Rs3dCamScaledLinkCtx *pCamCtx, WorldCtx *pCamList, f32 alphaFloat, f32 elemYFloat, u8 scaleByte);
+extern OptionsBitEntry rs3d_lo_opt_entry_entries[];
 extern u16 menu_state_table[];
 extern u8 g_audio_gain_volumes[];
 extern u8 g_mempak_cur_slot_idx;
-extern Rs3dLoPadSlot *save_slot_ptr_if_occupied(u8);
-extern Rs3dLoRgba caption_mixer_const_a_w;
-extern Rs3dLoRgba caption_mixer_const_c_w;
+extern Rs3dPadSlot *save_slot_ptr_if_occupied(u8);
+extern Rs3dRgba caption_mixer_const_a_w;
+extern Rs3dRgba caption_mixer_const_c_w;
 extern u8 g_sith_mempakExpansionEnabled;
 extern void attract_state_word_set_b(u32);
 extern void ctx_record_snapshot_adopt(s32, u32);
@@ -212,9 +211,9 @@ extern s32 eeprom_settings_sync_save();
 extern void basis_orthonormalize();
 extern int math_scalar_util_6();
 
-Rs3dLoTexRecCtx *inv_menu_ctx_create(void) {
+Rs3dTexRecCtx *inv_menu_ctx_create(void) {
     char path[0x40];
-    Rs3dLoTexDescReq req;
+    Rs3dTexDescReq req;
     TexNameBuf rec;
     u16 scr_w;
     u16 scr_h;
@@ -224,26 +223,26 @@ Rs3dLoTexRecCtx *inv_menu_ctx_create(void) {
     s32 x, y;
     u16 rem;
     s32 saved_rewind;
-    Rs3dLoSpriteRec *spr;
-    Rs3dLoLightRec *l;
-    Rs3dLoTexRecCtx *ctx;
+    Rs3dTileSpriteRec *spr;
+    Rs3dLightRec *l;
+    Rs3dTexRecCtx *ctx;
 
     ctx = heap_alloc(0xADC, 0);
     mem_zero_dcache(ctx, 0xADC);
 
     ctx->font = (u32)font_loader("inv", 0xC, 1);
     ctx->title_text = (u32)text_object_alloc_init(0x40, 1, -9, 0xA);
-    F5_PTR(Rs3dLoTextNode, ctx->title_text)->r = tween_target_red_b.r;
-    F5_PTR(Rs3dLoTextNode, ctx->title_text)->g = tween_target_red_b.g;
-    F5_PTR(Rs3dLoTextNode, ctx->title_text)->b = tween_target_red_b.b;
-    F5_PTR(Rs3dLoTextNode, ctx->title_text)->a = 0xFF;
+    F5_PTR(Rs3dTextNode, ctx->title_text)->r = tween_target_red_b.r;
+    F5_PTR(Rs3dTextNode, ctx->title_text)->g = tween_target_red_b.g;
+    F5_PTR(Rs3dTextNode, ctx->title_text)->b = tween_target_red_b.b;
+    F5_PTR(Rs3dTextNode, ctx->title_text)->a = 0xFF;
     glyph_advance_deltas_apply(F5_PTR(void, ctx->font), &tex_record_ptr_value);
     font_desc_constructor(F5_PTR(void, ctx->font), -1, 0);
-    text_object_canvas_pos_set(F5_PTR(Rs3dLoTextNode, ctx->title_text), 0.5f, 0.6f);
+    text_object_canvas_pos_set(F5_PTR(Rs3dTextNode, ctx->title_text), 0.5f, 0.6f);
 
     for (i = 1; i <= 8; i++) {
         ctx->slots[i - 1] = (u32)text_object_alloc_init(0x30, 1, -9, 0xA);
-        text_object_canvas_pos_set(F5_PTR(Rs3dLoTextNode, ctx->slots[i - 1]), 0.65f, 0.75f);
+        text_object_canvas_pos_set(F5_PTR(Rs3dTextNode, ctx->slots[i - 1]), 0.65f, 0.75f);
     }
 
     vi_ready_slot_fetch(&slot, &scr_w, &scr_h);
@@ -375,7 +374,7 @@ Rs3dLoTexRecCtx *inv_menu_ctx_create(void) {
 /* --- member 1: vi_frame_grayscale_dither_pack --- */
 
 
-u8 *vi_frame_grayscale_dither_pack(Rs3dLoTexRecCtx *pTileInfo, u8 *dst) {
+u8 *vi_frame_grayscale_dither_pack(Rs3dTexRecCtx *pTileInfo, u8 *dst) {
     u16 w;
     u16 h;
     u16 *src;
@@ -435,7 +434,7 @@ u8 *vi_frame_grayscale_dither_pack(Rs3dLoTexRecCtx *pTileInfo, u8 *dst) {
 /* --- member 2: inv_menu_open --- */
 
 
-void inv_menu_open(Rs3dLoFrontendModeInitCtx *ctx, Rs3dCamRangeParams *swap, s32 mode_sel) {
+void inv_menu_open(Rs3dFrontendModeInitCtx *ctx, Rs3dCamRangeParams *swap, s32 mode_sel) {
     char buf[0x40];
     u32 raw;
     s32 seed;
@@ -487,7 +486,7 @@ void inv_menu_open(Rs3dLoFrontendModeInitCtx *ctx, Rs3dCamRangeParams *swap, s32
 /* --- member 3: inv_ring_rows_build --- */
 
 
-void inv_ring_rows_build(Rs3dLoOvlCtx *ctx) {
+void inv_ring_rows_build(InvRingMenuCtx *ctx) {
     s32 i;
     s32 row;
     s32 j;
@@ -499,7 +498,7 @@ void inv_ring_rows_build(Rs3dLoOvlCtx *ctx) {
     ctx->idx_u8[1] = 0;
     ctx->idx_u8[0] = 0;
     for (i = 0; i < 0x86; i++) {
-        if (F5_PTR(Rs3dLoRecEntry, ctx->rec_entries_ptr)[i].id != -1 && inv_ring_item_is_available(ctx, i) != 0) {
+        if (F5_PTR(InvRingItemRec, ctx->rec_entries_ptr)[i].id != -1 && inv_ring_item_is_available(ctx, i) != 0) {
                         if ((u32)i < 0xC) {
                 row = 0;
             } else if ((u32)(i - 0x15) < 5 || i == 0x27) {
@@ -536,11 +535,11 @@ void inv_ring_rows_build(Rs3dLoOvlCtx *ctx) {
     }
     for (row = 0; row < 4; row++) {
         key_idx = ctx->item_ids[row][0];
-        ctx->item_dl_insts[row][0] = dl_instance_create(0, ((s32)((WorldCtx *)world_ptr)->mesh_mgr), (u16)F5_PTR(Rs3dLoRecEntry, ctx->rec_entries_ptr)[key_idx].id);
+        ctx->item_dl_insts[row][0] = dl_instance_create(0, ((s32)((WorldCtx *)world_ptr)->mesh_mgr), (u16)F5_PTR(InvRingItemRec, ctx->rec_entries_ptr)[key_idx].id);
         if (row == 0) {
             for (j = 1; j < ctx->idx_u8[row]; j++) {
                 key_idx = ctx->item_ids[row][j];
-                ctx->item_dl_insts[row][j] = dl_instance_create(0, ((s32)((WorldCtx *)world_ptr)->mesh_mgr), (u16)F5_PTR(Rs3dLoRecEntry, ctx->rec_entries_ptr)[key_idx].id);
+                ctx->item_dl_insts[row][j] = dl_instance_create(0, ((s32)((WorldCtx *)world_ptr)->mesh_mgr), (u16)F5_PTR(InvRingItemRec, ctx->rec_entries_ptr)[key_idx].id);
             }
         }
     }
@@ -559,12 +558,11 @@ void inv_ring_rows_build(Rs3dLoOvlCtx *ctx) {
     hud_bars_vertical_layout_set(tbl, 1);
 }
 /* --- member 4: inv_menu_process --- */
-/* match_v103: prof=gcc295_fpfix_o2_r4k_asn64 rodata=0x410b5388:160 */
 
 
-s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *pCamCtx)
+s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamCtx)
 {
-    static const Rs3dLoTint3 g_options_menu_dim_tint = { 0x10, 0x10, 0x10 };
+    static const TintRgbS8 g_options_menu_dim_tint = { 0x10, 0x10, 0x10 };
   u8 match_out;
   s32 chan;
   WorldMeshMgr *sub68;
@@ -590,9 +588,9 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
   }
   {
     f32 t = pCamCtx->bg_fade_t;
-    Rs3dLoCamSceneSub *sub = &pCamCtx->bg_quad_sub;
+    Rs3dCamSceneSub *sub = &pCamCtx->bg_quad_sub;
     s32 a = (u32) ((t * t) * 255.0f);
-    Rs3dLoCamSceneSub *old_head;
+    Rs3dCamSceneSub *old_head;
     sub->alpha = (s8) a;
     {
       s32 f = 0x400002;
@@ -602,10 +600,10 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
       }
       sub->flags = f;
     }
-    old_head = (F5_PTR_LOAD(&(pDrawNode->scene_sub_head), F5_PTR_CELL(Rs3dLoCamSceneSub)));
-    F5_PTR_STORE(&(pDrawNode->scene_sub_head), F5_PTR_CELL(Rs3dLoCamSceneSub), sub);
+    old_head = (F5_PTR_LOAD(&(pDrawNode->scene_sub_head), F5_PTR_CELL(Rs3dCamSceneSub)));
+    F5_PTR_STORE(&(pDrawNode->scene_sub_head), F5_PTR_CELL(Rs3dCamSceneSub), sub);
     sub->next = (u32)old_head;
-    if ((F5_PTR_LOAD(&(pCamCtx->press_slot_ptr), F5_PTR_CELL(Rs3dLoCamPressStateSlot))) == 0)
+    if ((F5_PTR_LOAD(&(pCamCtx->press_slot_ptr), F5_PTR_CELL(Rs3dCamPressStateSlot))) == 0)
     {
       if (pCamCtx->snd_chan_handle == (-1))
       {
@@ -642,7 +640,7 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
   slot_id = pCamCtx->ids[chan][0];
   if ((pCamCtx->ring_scroll_vel[chan] == 0.0f) && (slot_id != pCamCtx->prev_action_slot_id))
   {
-    s16 kind = F5_PTR(Rs3dLoRecEntry, pCamCtx->instance_release)[slot_id].kind;
+    s16 kind = F5_PTR(InvRingItemRec, pCamCtx->instance_release)[slot_id].kind;
     if ((chan == 3) | (slot_id == 0x27))
     {
       kind = -1;
@@ -819,7 +817,7 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
           }
           if (pCamCtx->ring_scroll_vel[chan] == 0.0f)
           {
-            if (((F5_PTR_LOAD(&(pCamCtx->press_slot_ptr), F5_PTR_CELL(Rs3dLoCamPressStateSlot))) == 0) && (input_pressed_buttons(0) & (START_BUTTON | L_TRIG)))
+            if (((F5_PTR_LOAD(&(pCamCtx->press_slot_ptr), F5_PTR_CELL(Rs3dCamPressStateSlot))) == 0) && (input_pressed_buttons(0) & (START_BUTTON | L_TRIG)))
             {
               pCamCtx->scale_quantize_u8 = 1;
               goto enter_case2;
@@ -875,7 +873,7 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
               {
                 mode = 4;
               }
-              kind = F5_PTR(Rs3dLoRecEntry, pCamCtx->instance_release)[slot_id].kind;
+              kind = F5_PTR(InvRingItemRec, pCamCtx->instance_release)[slot_id].kind;
               pCamCtx->active_item_slot_id = slot_id;
               if (hud_quick_slot_assign(((f32 *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->sprite_tex), void))), mode, kind, &match_out, 0) != 0)
               {
@@ -883,10 +881,10 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
               }
               if (match_out != 0)
               {
-                Rs3dLoCamSceneMgrInst *inst = dl_instance_create(0, ((WorldMeshMgr *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->mesh_mgr), void))), (u16) F5_PTR(Rs3dLoRecEntry, pCamCtx->instance_release)[slot_id].id);
+                Rs3dCamSceneMgrInst *inst = dl_instance_create(0, ((WorldMeshMgr *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->mesh_mgr), void))), (u16) F5_PTR(InvRingItemRec, pCamCtx->instance_release)[slot_id].id);
                 pCamCtx->fly_anim_inst = (u32)inst;
                 dl_instance_set_alpha(inst, 0xFF);
-                group_entry_nodes_val_set_all(F5_PTR(Rs3dLoCamSceneMgrInst, pCamCtx->fly_anim_inst), pCamCtx->val_all_u8);
+                group_entry_nodes_val_set_all(F5_PTR(Rs3dCamSceneMgrInst, pCamCtx->fly_anim_inst), pCamCtx->val_all_u8);
                 pCamCtx->fly_anim_t = 0.0f;
                 pCamCtx->fly_quick_slot = mode;
                 pCamCtx->fly_item_kind = kind;
@@ -941,7 +939,7 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
       pCamCtx->ring_open_t = t;
       if (t < 0.0f)
       {
-        Rs3dLoCamSceneMgrInst *inst = F5_PTR(Rs3dLoCamSceneMgrInst, pCamCtx->preview_inst_ptr);
+        Rs3dCamSceneMgrInst *inst = F5_PTR(Rs3dCamSceneMgrInst, pCamCtx->preview_inst_ptr);
         pCamCtx->ring_open_t = 0.0f;
         if (inst != NULL)
         {
@@ -952,7 +950,7 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
           s32 k;
           for (k = 1; k < ((s32) pCamCtx->counts[chan]); k++)
           {
-            mgr_instance_release(((WorldMeshMgr *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->mesh_mgr), void))), (Rs3dLoCamSceneMgrInst *) F5_PTR(Rs3dLoSlotHandle, pCamCtx->slots[chan].handles[k]));
+            mgr_instance_release(((WorldMeshMgr *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->mesh_mgr), void))), (Rs3dCamSceneMgrInst *) F5_PTR(InvModelSlotHandle, pCamCtx->slots[chan].handles[k]));
             pCamCtx->slots[chan].handles[k] = (u32)(void *) 0;
           }
 
@@ -969,7 +967,7 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
           slot_id = pCamCtx->ids[chan][0];
           for (i = 1; i < ((s32) pCamCtx->counts[chan]); i++)
           {
-            pCamCtx->slots[chan].handles[i] = (u32)(Rs3dLoSlotHandle *) dl_instance_create(0, ((WorldMeshMgr *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->mesh_mgr), void))), (u16) F5_PTR(Rs3dLoRecEntry, pCamCtx->instance_release)[pCamCtx->ids[chan][i]].id);
+            pCamCtx->slots[chan].handles[i] = (u32)(InvModelSlotHandle *) dl_instance_create(0, ((WorldMeshMgr *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->mesh_mgr), void))), (u16) F5_PTR(InvRingItemRec, pCamCtx->instance_release)[pCamCtx->ids[chan][i]].id);
           }
 
           pCamCtx->id_u32 = 0;
@@ -1022,35 +1020,35 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
     }
     if (slot_id != pCamCtx->prev_preview_slot_id)
     {
-      struct { Rs3dLoTint3 rgb; u8 pad[0x3D]; } tint_buf;
-      Rs3dLoCamSceneMgrInst *old = F5_PTR(Rs3dLoCamSceneMgrInst, pCamCtx->preview_inst_ptr);
+      struct { TintRgbS8 rgb; u8 pad[0x3D]; } tint_buf;
+      Rs3dCamSceneMgrInst *old = F5_PTR(Rs3dCamSceneMgrInst, pCamCtx->preview_inst_ptr);
       WorldMeshMgr *mgr;
       tint_buf.rgb = g_options_menu_dim_tint;
       if (old != NULL)
       {
         mgr_instance_release(((WorldMeshMgr *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->mesh_mgr), void))), old);
       }
-      id = F5_PTR(Rs3dLoRecEntry, pCamCtx->instance_release)[slot_id].id;
+      id = F5_PTR(InvRingItemRec, pCamCtx->instance_release)[slot_id].id;
       mgr = ((WorldMeshMgr *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->mesh_mgr), void)));
       pCamCtx->prev_preview_slot_id = (s16) slot_id;
       pCamCtx->preview_inst_ptr = (u32)dl_instance_create(0, mgr, (u16) id);
-      dl_instance_set_tint(F5_PTR(Rs3dLoCamSceneMgrInst, pCamCtx->preview_inst_ptr), ((s8 *)&tint_buf.rgb));
+      dl_instance_set_tint(F5_PTR(Rs3dCamSceneMgrInst, pCamCtx->preview_inst_ptr), ((s8 *)&tint_buf.rgb));
       pCamCtx->preview_alpha = 0.0f;
     }
     {
-      Rs3dLoCamSceneDrawNode *inst = (Rs3dLoCamSceneDrawNode *) F5_PTR(Rs3dLoInstLinkNode, F5_PTR(Rs3dLoCamSceneMgrInst, pCamCtx->preview_inst_ptr)->node);
+      Rs3dCamSceneDrawNode *inst = (Rs3dCamSceneDrawNode *) F5_PTR(Rs3dInstLinkNode, F5_PTR(Rs3dCamSceneMgrInst, pCamCtx->preview_inst_ptr)->node);
       u8 *dst = &F5_PTR(u8, inst->u8_array)[4];
-      Rs3dLoCamSceneDrawNode *prev;
-      c_memcpy(dst, &((u8 *) F5_PTR(void, F5_PTR(Rs3dLoSlotHandle, pCamCtx->slots[chan].handles[0])->c_memcpy_u32))[0x10], 0x30);
+      Rs3dCamSceneDrawNode *prev;
+      c_memcpy(dst, &((u8 *) F5_PTR(void, F5_PTR(InvModelSlotHandle, pCamCtx->slots[chan].handles[0])->c_memcpy_u32))[0x10], 0x30);
       vec3_add_inplace(dst, -0.0004500000213738531f, 0.0004500000213738531f, 0.009999999776482582f);
-      dl_instance_set_alpha(F5_PTR(Rs3dLoCamSceneMgrInst, pCamCtx->preview_inst_ptr), (s32) ((pCamCtx->preview_alpha * 204.0f) * (*((f32 *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->sprite_tex), void))))));
-      prev = F5_PTR(struct Rs3dLoCamSceneDrawNode, pDrawNode->next);
+      dl_instance_set_alpha(F5_PTR(Rs3dCamSceneMgrInst, pCamCtx->preview_inst_ptr), (s32) ((pCamCtx->preview_alpha * 204.0f) * (*((f32 *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->sprite_tex), void))))));
+      prev = F5_PTR(struct Rs3dCamSceneDrawNode, pDrawNode->next);
       pDrawNode->next = (u32)inst;
       inst->next = (u32)prev;
       dl_segment_begin(pDrawNode);
       i = 0;
       frame_counter_reset();
-      F5_PTR_STORE(&(pDrawNode->scene_sub_head), F5_PTR_CELL(Rs3dLoCamSceneSub), (void *) 0);
+      F5_PTR_STORE(&(pDrawNode->scene_sub_head), F5_PTR_CELL(Rs3dCamSceneSub), (void *) 0);
       pDrawNode->u8_array = 0;
       pDrawNode->next = (u32)(void *) 0;
       dl_clear_pass_enable_set(0);
@@ -1075,7 +1073,7 @@ s32 inv_menu_process(Rs3dLoCamSceneDrawNode *pDrawNode, Rs3dLoCamSceneStepCtx *p
     for (j = 0; j < cnt; j++)
     {
       f32 valF = (i == chan) ? (pCamCtx->ring_scroll_pos[i]) : (0.0f);
-      id = F5_PTR(Rs3dLoSlotHandle, pCamCtx->slots[i].handles[j])->instance_create;
+      id = F5_PTR(InvModelSlotHandle, pCamCtx->slots[i].handles[j])->instance_create;
       if ((sub68->bits_a[id >> 5] & (1 << (id & 0x1F))) != 0)
       {
         inv_ring_item_render(pCamCtx, pDrawNode, i, j, valF);
@@ -1160,16 +1158,16 @@ void inv_ring_row_rotate(CameraCtrlSlot *ctx, s32 direction) {
 /* --- member 7: inv_ring_item_render --- */
 
 
-void inv_ring_item_render(CameraCtrlSlot *ctx, F5_PTR_CELL(Rs3dLoNodeObj) *head, s32 row, s32 col, f32 alpha_scale)
+void inv_ring_item_render(CameraCtrlSlot *ctx, F5_PTR_CELL(Rs3dMatrixNodeObj) *head, s32 row, s32 col, f32 alpha_scale)
 {
   f32 delta[16];
   f32 pos[16];
   f32 alpha;
-  F5_PTR_CELL(Rs3dLoNodeObj) *dl_inst;
-  Rs3dLoNodeObj *node;
+  F5_PTR_CELL(Rs3dMatrixNodeObj) *dl_inst;
+  Rs3dMatrixNodeObj *node;
   PanelItemDef *tbl;
   f32 *mtx;
-  F5_PTR_CELL(Rs3dLoNodeObj) *pDlInstance;
+  F5_PTR_CELL(Rs3dMatrixNodeObj) *pDlInstance;
   f32 s;
   f32 e2;
   if (((u32) (ctx->id_s32 - 3)) < 2)
@@ -1185,12 +1183,12 @@ void inv_ring_item_render(CameraCtrlSlot *ctx, F5_PTR_CELL(Rs3dLoNodeObj) *head,
   {
     alpha = 1.0f;
   }
-  if ((row != 3) && (sithInventory_IsInventoryAvailable(F5_PTR(Rs3dLoSplitscreenCellId, ctx->inv_items_ptr)[ctx->h[row][col]].cmd_id) == 0))
+  if ((row != 3) && (sithInventory_IsInventoryAvailable(F5_PTR(Rs3dSplitscreenCellId, ctx->inv_items_ptr)[ctx->h[row][col]].cmd_id) == 0))
   {
     alpha *= 0.5f;
   }
-  dl_inst = (F5_PTR_CELL(Rs3dLoNodeObj) *)(u32)ctx->item_dl_insts[row][col];
-  node = F5_PTR_LOAD(dl_inst, Rs3dLoNodeObj);
+  dl_inst = (F5_PTR_CELL(Rs3dMatrixNodeObj) *)(u32)ctx->item_dl_insts[row][col];
+  node = F5_PTR_LOAD(dl_inst, Rs3dMatrixNodeObj);
   mtx = node->mtx;
   tbl = &panel_texmat_menu_rows_wp_entry20_entries[ctx->h[row][col]];
   pos[0] = (f32) ((s16)tbl->buf_x);
@@ -1229,13 +1227,13 @@ void inv_ring_item_render(CameraCtrlSlot *ctx, F5_PTR_CELL(Rs3dLoNodeObj) *head,
       }
     }
   }
-  alpha *= F5_PTR(Rs3dLoHudMsgWorld, ((WorldCtx *)world_ptr)->sprite_tex)->alpha_scale;
+  alpha *= F5_PTR(Rs3dHudMsgWorld, ((WorldCtx *)world_ptr)->sprite_tex)->alpha_scale;
   if (alpha > 0.0f)
   {
     dl_instance_set_alpha(pDlInstance, (s32) (math_ease_in_out_quad(alpha) * 255.0f));
     {
-      Rs3dLoNodeObj *old = F5_PTR_LOAD(head, Rs3dLoNodeObj);
-      F5_PTR_STORE(head, Rs3dLoNodeObj, node);
+      Rs3dMatrixNodeObj *old = F5_PTR_LOAD(head, Rs3dMatrixNodeObj);
+      F5_PTR_STORE(head, Rs3dMatrixNodeObj, node);
       node->next = (u32)old;
     }
   }
@@ -1292,11 +1290,11 @@ void inv_menu_item_label_render(HudCtx *ctx, GfxMatrixListNode *q, s32 msg_id) {
     } else {
         name_table_entry_walk(buf, str_table_get(0x80));
     }
-    text_string_layout_build(buf, hud_msgcode_string_float_table[ctx->hud_msgcode_string_array_idx], 1.15f, F5_PTR(void, ctx->layout_ctx), F5_PTR(Rs3dLoHudMsgDrawNode, ctx->msg_draw_node_ptr), 1);
+    text_string_layout_build(buf, hud_msgcode_string_float_table[ctx->hud_msgcode_string_array_idx], 1.15f, F5_PTR(void, ctx->layout_ctx), F5_PTR(Rs3dHudMsgDrawNode, ctx->msg_draw_node_ptr), 1);
     {
-        LayerRec *node = F5_PTR(Rs3dLoHudMsgDrawNode, ctx->msg_draw_node_ptr);
-        if ((node->a = (u32)(ctx->alpha_scale_flt * 200.0f * ((Rs3dLoHudMsgWorld *)((WorldCtx *)world_ptr)->sprite_tex)->alpha_scale)) != 0) {
-            LayerRec *old = F5_PTR(Rs3dLoHudMsgDrawNode, q->matrix_buf_or_pal_item_ptr);
+        LayerRec *node = F5_PTR(Rs3dHudMsgDrawNode, ctx->msg_draw_node_ptr);
+        if ((node->a = (u32)(ctx->alpha_scale_flt * 200.0f * ((Rs3dHudMsgWorld *)((WorldCtx *)world_ptr)->sprite_tex)->alpha_scale)) != 0) {
+            LayerRec *old = F5_PTR(Rs3dHudMsgDrawNode, q->matrix_buf_or_pal_item_ptr);
             q->matrix_buf_or_pal_item_ptr = (u32)node;
             F5_PTR_STORE(&node->next, LayerRec, old);
         }
@@ -1308,14 +1306,14 @@ void inv_menu_item_label_render(HudCtx *ctx, GfxMatrixListNode *q, s32 msg_id) {
 void inv_menu_item_activate(HudCtx *ms, s32 slot) {
     SithThing *a;
     s32 cmd_id;
-    Rs3dLoMenuSlotFlags *s104;
+    Rs3dMenuSlotFlags *s104;
 
     if (slot == -1) {
         return;
     }
     a = F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing);
     cmd_id = F5_PTR(HudMsgSlot, ms->msg_slots)[slot].slot_id;
-    s104 = ((Rs3dLoMenuSlotFlags *)&a->flags2U.flags2);
+    s104 = ((Rs3dMenuSlotFlags *)&a->flags2U.flags2);
     if ((u32)slot < 0xC || slot == 0x77 || (u32)(slot - 0x28) < 7) {
         sithWeapon_SelectWeapon(a, cmd_id);
         return;
@@ -1323,11 +1321,11 @@ void inv_menu_item_activate(HudCtx *ms, s32 slot) {
     sithInventory_SetCurrentItem(cmd_id);
     if ((u32)(slot - 0x15) < 4 && (s104->health < s104->max_health || (a->flags2U.flags2 & SITH_AF_POISONED) != 0)) {
         SithSoundAttachSlot *obj = sithInventory_GetType(cmd_id);
-        sithCog_SendMessageEx(((s32)obj->pCog), 0x1B, 1, cmd_id, 3, a->idx, 0, 0, 0, 0, 0);
+        sithCog_SendMessageEx(((s32)obj->pCog), SITHCOG_MSG_USER0, 1, cmd_id, 3, a->idx, 0, 0, 0, 0, 0);
         sithVoice_PlayThingVoice(a, (menu_slot_action_table_first[sithTime_curFrame & 3] + 1) | 0x800, 0.5f);
     } else if (slot == 0x19 && (s104->flags & 0x2000) != 0) {
         SithSoundAttachSlot *obj = sithInventory_GetType(cmd_id);
-        sithCog_SendMessageEx(((s32)obj->pCog), 0x1B, 1, cmd_id, 3, a->idx, 0, 0, 0, 0, 0);
+        sithCog_SendMessageEx(((s32)obj->pCog), SITHCOG_MSG_USER0, 1, cmd_id, 3, a->idx, 0, 0, 0, 0, 0);
         sithVoice_PlayThingVoice(a, (menu_slot_action_table_first[rand_next() & 3] + 1) | 0x800, 0.5f);
     } else if (sithPlayerActions_Activate(a, 1) == 0 && (*F5_PTR(u16, a->inSector.pInSector) & 2) == 0) {
         s32 r;
@@ -1417,7 +1415,7 @@ void hud_quick_slots_input_update(SithThing *actor) {
 /* --- member 11: inv_quick_slot_fly_anim_step --- */
 
 void inv_quick_slot_fly_anim_step(u8 *raw_arg0, F5_PTR_CELL(GfxMatrixListNode) *head_ptr) {
-    Rs3dLoCamDissolveCtx *pCamShotState = (Rs3dLoCamDissolveCtx *)raw_arg0;
+    Rs3dCamDissolveCtx *pCamShotState = (Rs3dCamDissolveCtx *)raw_arg0;
     GfxMatrixListNode *inst;
     u8 *src;
     Rs3dQuadPosView *dst;
@@ -1431,13 +1429,13 @@ void inv_quick_slot_fly_anim_step(u8 *raw_arg0, F5_PTR_CELL(GfxMatrixListNode) *
     }
     pCamShotState->dissolve_t += frame_dt * 2.0f;
     if (pCamShotState->dissolve_t > 1.0f) {
-        mgr_instance_release(((WorldCtx *)world_ptr)->mesh_mgr, F5_PTR(Rs3dLoCamDissolveMgrInst, pCamShotState->rs3d_lo_mgr_inst_camera_shot_dissolve_lerp_s));
+        mgr_instance_release(((WorldCtx *)world_ptr)->mesh_mgr, F5_PTR(Rs3dCamDissolveMgrInst, pCamShotState->rs3d_lo_mgr_inst_camera_shot_dissolve_lerp_s));
         pCamShotState->dissolve_t = -1.0f;
         return;
     }
 
-    inst = F5_PTR(GfxMatrixListNode, F5_PTR(Rs3dLoCamDissolveMgrInst, pCamShotState->rs3d_lo_mgr_inst_camera_shot_dissolve_lerp_s)->node);
-    idx = ((Rs3dLoHudSlotBarWorld *)raw_arg0)->cur_row;
+    inst = F5_PTR(GfxMatrixListNode, F5_PTR(Rs3dCamDissolveMgrInst, pCamShotState->rs3d_lo_mgr_inst_camera_shot_dissolve_lerp_s)->node);
+    idx = ((Rs3dHudSlotBarWorld *)raw_arg0)->cur_row;
     src = &((u8 *)(F5_PTR_LOAD((u32)pCamShotState->slots[idx].ptr, void)))[0x10];
     dst = (Rs3dQuadPosView *)&F5_PTR(u8, inst->matrix_buf_or_pal_item_ptr)[4];
     c_memcpy(dst, src, 0x30);
@@ -1469,11 +1467,11 @@ void inv_quick_slot_fly_anim_step(u8 *raw_arg0, F5_PTR_CELL(GfxMatrixListNode) *
                 hud_quick_slot_assign(((WorldCtx *)world_ptr)->sprite_tex, pCamShotState->mode, pCamShotState->match_scan_u32, 0, 1);
                 pCamShotState->slot_committed = 1;
             }
-            dl_instance_set_alpha(F5_PTR(Rs3dLoCamDissolveMgrInst, pCamShotState->rs3d_lo_mgr_inst_camera_shot_dissolve_lerp_s), (s32)(math_ease_in_out_quad(1.0f - (eased - cutoff) * 3.33f) * 255.0f));
+            dl_instance_set_alpha(F5_PTR(Rs3dCamDissolveMgrInst, pCamShotState->rs3d_lo_mgr_inst_camera_shot_dissolve_lerp_s), (s32)(math_ease_in_out_quad(1.0f - (eased - cutoff) * 3.33f) * 255.0f));
         }
     }
 
-    rot_matrix_angle_neg_call(dst, -pCamShotState->slots2[((Rs3dLoHudSlotBarWorld *)raw_arg0)->cur_row].val);
+    rot_matrix_angle_neg_call(dst, -pCamShotState->slots2[((Rs3dHudSlotBarWorld *)raw_arg0)->cur_row].val);
     eased = pCamShotState->dissolve_t;
     if (eased > 0.5f) {
         eased = 1.0f - (eased - 0.5f) * 0.95f;
@@ -1489,18 +1487,17 @@ void inv_quick_slot_fly_anim_step(u8 *raw_arg0, F5_PTR_CELL(GfxMatrixListNode) *
     }
 }
 /* --- member 12: inv_treasures_panel_build --- */
-/* match_v105: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 void inv_treasures_panel_build(HudCtx *pCamCtx) {
-    Rs3dLoHudItem *item;
+    Rs3dHudItem *item;
     s32 i;
     s16 x;
     s32 total;
     u16 *ptr;
     s32 limit;
 
-    item = ((Rs3dLoHudItem *)&pCamCtx->item0);
+    item = ((Rs3dHudItem *)&pCamCtx->item0);
     item->w = 10;
     item->h = 1;
     item->flags = 0xA93;
@@ -1542,7 +1539,7 @@ void inv_treasures_panel_build(HudCtx *pCamCtx) {
         pCamCtx->item0_coords[i].x -= x >> 1;
     }
 
-    item = ((Rs3dLoHudItem *)&pCamCtx->item1);
+    item = ((Rs3dHudItem *)&pCamCtx->item1);
     item->p_cam_ctx = (u32)(&pCamCtx->item1_tile);
     item->h = 1;
     item->w = 1;
@@ -1553,7 +1550,7 @@ void inv_treasures_panel_build(HudCtx *pCamCtx) {
     item->flags = 3;
     pCamCtx->item2_coords[1].x = 0x40;
 
-    item = ((Rs3dLoHudItem *)&pCamCtx->item2);
+    item = ((Rs3dHudItem *)&pCamCtx->item2);
     item->p_cam_ctx = (u32)pCamCtx->item2_tiles;
     item->p_cam_ctx_f0_c = (u32)pCamCtx->item2_coords;
     item->w = 2;
@@ -1582,10 +1579,10 @@ void inv_treasures_panel_build(HudCtx *pCamCtx) {
 
 
 void inv_treasures_panel_render(HudCtx *ctx, GfxMatrixListNode *q, f32 alpha) {
-    Rs3dLoPalItem *p;
-    Rs3dLoPalItem *old;
+    Rs3dPalItem *p;
+    Rs3dPalItem *old;
 
-    p = ((Rs3dLoPalItem *)&ctx->item0);
+    p = ((Rs3dPalItem *)&ctx->item0);
     p->r = 0xFF;
     p->g = 0xF8;
     p->b = 0xF0;
@@ -1594,30 +1591,29 @@ void inv_treasures_panel_render(HudCtx *ctx, GfxMatrixListNode *q, f32 alpha) {
     p->g2 = 0x30;
     p->shadow_b = 0x30;
     p->shadow_a = (u32)(alpha * 160.0f);
-    old = F5_PTR(Rs3dLoPalItem, q->matrix_buf_or_pal_item_ptr);
+    old = F5_PTR(Rs3dPalItem, q->matrix_buf_or_pal_item_ptr);
     q->matrix_buf_or_pal_item_ptr = (u32)p;
     p->next = (u32)old;
 
-    p = ((Rs3dLoPalItem *)&ctx->item1);
+    p = ((Rs3dPalItem *)&ctx->item1);
     p->r = 0xE0;
     p->g = 0xD0;
     p->b = 0xC0;
     p->a = (u32)(alpha * 208.0f);
-    old = F5_PTR(Rs3dLoPalItem, q->matrix_buf_or_pal_item_ptr);
+    old = F5_PTR(Rs3dPalItem, q->matrix_buf_or_pal_item_ptr);
     q->matrix_buf_or_pal_item_ptr = (u32)p;
     p->next = (u32)old;
 
-    p = ((Rs3dLoPalItem *)&ctx->item2);
+    p = ((Rs3dPalItem *)&ctx->item2);
     p->r = 0xFF;
     p->g = 0xFF;
     p->b = 0xFF;
     p->a = (u32)(alpha * 224.0f);
-    old = F5_PTR(Rs3dLoPalItem, q->matrix_buf_or_pal_item_ptr);
+    old = F5_PTR(Rs3dPalItem, q->matrix_buf_or_pal_item_ptr);
     q->matrix_buf_or_pal_item_ptr = (u32)p;
     p->next = (u32)old;
 }
 /* --- member 14: options_menu_state_tick_and_render --- */
-/* wave78: exact=3192/3340B (+1804B) op=3320/3340B dist=99.06% dw=41 | gcc295_fpfix_o2_r4k_asn64 */
 
 
 s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
@@ -1627,7 +1623,7 @@ s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
     s32 i;
     s8 prev;
     s8 cur;
-    Rs3dLoMenuItem *item;
+    Rs3dMenuItem *item;
     u8 *vol = g_audio_gain_volumes;
 
     switch (((s8)ctx->state)) {
@@ -1644,7 +1640,7 @@ s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
         if (ctx->exit_action == 11 && ctx->exit_confirm_lock != 0) {
             f32 f;
             rate = 1.0f;
-            item = ((Rs3dLoMenuItem *)&ctx->banner[0]);
+            item = ((Rs3dMenuItem *)&ctx->banner[0]);
             f = (ctx->fade_t < 0.0f) ? 0.0f : ctx->fade_t;
             item->r = (u8)(u32)(f * 128.0f);
             item->g = (u8)(u32)(f * 93.0f);
@@ -1869,7 +1865,7 @@ s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
         f32 w;
         f32 e;
         f32 fi;
-        item = F5_PTR(Rs3dLoMenuItem, ctx->row_objs[i]);
+        item = F5_PTR(Rs3dMenuItem, ctx->row_objs[i]);
 
         {
             u32 a;
@@ -1907,7 +1903,7 @@ s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
         item->x_off = ((i & 1) ? (-w * e) : (w * e)) * fi * 0.07f;
 
         if (item->a != 0) {
-            Rs3dLoMenuItem *prev = rctx->head_base;
+            Rs3dMenuItem *prev = rctx->head_base;
             rctx->head_base = item;
             item->next = (u32)prev;
         }
@@ -1919,8 +1915,8 @@ s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
 
     if (ctx->slider_t != 0.0f) {
         u8 idx = ctx->slider_idx;
-        Rs3dLoMenuItem *item = F5_PTR(Rs3dLoMenuItem, ctx->row_objs[idx]);
-        options_volume_slider_render(ctx, rctx, ctx->slider_t, ((f32)F5_PTR(Rs3dLoItemMetric, item->metric)->h * item->scale) + 1.0f, g_audio_gain_volumes[idx]);
+        Rs3dMenuItem *item = F5_PTR(Rs3dMenuItem, ctx->row_objs[idx]);
+        options_volume_slider_render(ctx, rctx, ctx->slider_t, ((f32)F5_PTR(Rs3dItemMetric, item->metric)->h * item->scale) + 1.0f, g_audio_gain_volumes[idx]);
     }
 
     return -1;
@@ -1939,12 +1935,12 @@ static __inline__ s32 test_opt_flag(u8 b) {
     return g_engine_game_state.opt_flags.flags[b >> 5] & (1 << (b & 0x1F));
 }
 static __inline__ s32 get_opt_str(s32 idx) {
-    Rs3dLoOptionsToggleEntry *opt = &((Rs3dLoOptionsToggleEntry *)rs3d_lo_opt_entry_entries)[idx];
+    Rs3dOptionsToggleEntry *opt = &((Rs3dOptionsToggleEntry *)rs3d_lo_opt_entry_entries)[idx];
     s32 str_id;
     if (test_opt_flag(opt->bit)) {
         str_id = opt->on_str;
     } else {
-        str_id = ((Rs3dLoOptionsToggleEntry *)rs3d_lo_opt_entry_entries)[idx].off_str;
+        str_id = ((Rs3dOptionsToggleEntry *)rs3d_lo_opt_entry_entries)[idx].off_str;
     }
     return str_table_get(str_id);
 }
@@ -1958,7 +1954,7 @@ static __inline__ void add_opt_row(HudCtx *ctx, s32 idx, f32 y) {
 }
 
 void options_menu_rows_build(HudCtx *ctx, u32 mode_idx) {
-    Rs3dLoPadSlot *slot;
+    Rs3dPadSlot *slot;
     s32 has_pad;
     s32 str1, str2, str3;
     s32 val;
@@ -2060,8 +2056,8 @@ void options_menu_rows_build(HudCtx *ctx, u32 mode_idx) {
 
 /* --- member 16: options_volume_slider_ctx_create --- */
 
-Rs3dLoCaptionCtx *options_volume_slider_ctx_create(HudCtx *pCaptionSrcCtx) {
-    Rs3dLoCaptionCtx *ctx = (Rs3dLoCaptionCtx *)heap_alloc(0x84, 0);
+Rs3dSliderCtx *options_volume_slider_ctx_create(HudCtx *pCaptionSrcCtx) {
+    Rs3dSliderCtx *ctx = (Rs3dSliderCtx *)heap_alloc(0x84, 0);
     LayerRec *layer;
     LayerRec *s40;
     f32 sx, sy, ox;
@@ -2089,20 +2085,20 @@ Rs3dLoCaptionCtx *options_volume_slider_ctx_create(HudCtx *pCaptionSrcCtx) {
     layer->shadow_dx = 0x1B;
     layer->shadow_dy = 0x18;
     layer->alpha = 0x80;
-    *(Rs3dLoRgba *)&ctx->track_layer.r = caption_mixer_const_c_w;
-    *(Rs3dLoRgba *)&ctx->bar_layer.r = caption_mixer_const_a_w;
+    *(Rs3dRgba *)&ctx->track_layer.r = caption_mixer_const_c_w;
+    *(Rs3dRgba *)&ctx->bar_layer.r = caption_mixer_const_a_w;
     ctx->off_label_node = (u32)text_object_alloc_init(4, 1, -0xA, 0xA);
-    F5_PTR_STORE(&(ctx->max_label_node), F5_PTR_CELL(Rs3dLoTextNode), text_object_alloc_init(4, 1, -0xA, 0xA));
-    text_string_layout_build("Off", 0.0f, 0.0f, F5_PTR(void, pCaptionSrcCtx->layout_ctx), F5_PTR(Rs3dLoTextNode, ctx->off_label_node), 0x11);
-    text_string_layout_build("Max", 0.0f, 0.0f, F5_PTR(void, pCaptionSrcCtx->layout_ctx), F5_PTR(Rs3dLoTextNode, ctx->max_label_node), 0x11);
-    text_object_canvas_pos_set(F5_PTR(Rs3dLoTextNode, ctx->off_label_node), 0.5f, 0.6f);
-    text_object_canvas_pos_set(F5_PTR(Rs3dLoTextNode, ctx->max_label_node), 0.5f, 0.6f);
-    F5_PTR(Rs3dLoTextNode, ctx->off_label_node)->r = tween_target_red_b.r;
-    F5_PTR(Rs3dLoTextNode, ctx->off_label_node)->g = tween_target_red_b.g;
-    F5_PTR(Rs3dLoTextNode, ctx->off_label_node)->b = tween_target_red_b.b;
-    F5_PTR(Rs3dLoTextNode, ctx->max_label_node)->r = tween_target_red_b.r;
-    F5_PTR(Rs3dLoTextNode, ctx->max_label_node)->g = tween_target_red_b.g;
-    F5_PTR(Rs3dLoTextNode, ctx->max_label_node)->b = tween_target_red_b.b;
+    F5_PTR_STORE(&(ctx->max_label_node), F5_PTR_CELL(Rs3dTextNode), text_object_alloc_init(4, 1, -0xA, 0xA));
+    text_string_layout_build("Off", 0.0f, 0.0f, F5_PTR(void, pCaptionSrcCtx->layout_ctx), F5_PTR(Rs3dTextNode, ctx->off_label_node), 0x11);
+    text_string_layout_build("Max", 0.0f, 0.0f, F5_PTR(void, pCaptionSrcCtx->layout_ctx), F5_PTR(Rs3dTextNode, ctx->max_label_node), 0x11);
+    text_object_canvas_pos_set(F5_PTR(Rs3dTextNode, ctx->off_label_node), 0.5f, 0.6f);
+    text_object_canvas_pos_set(F5_PTR(Rs3dTextNode, ctx->max_label_node), 0.5f, 0.6f);
+    F5_PTR(Rs3dTextNode, ctx->off_label_node)->r = tween_target_red_b.r;
+    F5_PTR(Rs3dTextNode, ctx->off_label_node)->g = tween_target_red_b.g;
+    F5_PTR(Rs3dTextNode, ctx->off_label_node)->b = tween_target_red_b.b;
+    F5_PTR(Rs3dTextNode, ctx->max_label_node)->r = tween_target_red_b.r;
+    F5_PTR(Rs3dTextNode, ctx->max_label_node)->g = tween_target_red_b.g;
+    F5_PTR(Rs3dTextNode, ctx->max_label_node)->b = tween_target_red_b.b;
     return ctx;
 }
 /* --- member 17: vi_grayscale_buf_size_calc --- */
@@ -2118,7 +2114,7 @@ int vi_grayscale_buf_size_calc(void)
 
 /* --- member 18: inv_menu_close --- */
 
-void inv_menu_close(Rs3dLoSceneBuildArg *pSceneCtx, Rs3dCamRangeParams *pBootCtx) {
+void inv_menu_close(Rs3dSceneBuildArg *pSceneCtx, Rs3dCamRangeParams *pBootCtx) {
     osRecvMesg(F5_PTR(void, F5_PTR(WpAsyncTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->mesg), 0, 1);
     present_barrier_and_frame_record_drain();
     if (g_sith_mempakExpansionEnabled == 0) {
@@ -2283,7 +2279,7 @@ out:
 /* --- member 25: options_first_selectable_row_select --- */
 
 
-void options_first_selectable_row_select(Rs3dLoOptionsGe2SelectCtx *optionsCtxPtr) {
+void options_first_selectable_row_select(OptionsRowSelectCtx *optionsCtxPtr) {
     optionsCtxPtr->idx = 0;
     while (optionsCtxPtr->arr[optionsCtxPtr->idx] < 2) {
         optionsCtxPtr->idx++;
@@ -2293,49 +2289,49 @@ void options_first_selectable_row_select(Rs3dLoOptionsGe2SelectCtx *optionsCtxPt
 /* --- member 26: options_volume_slider_render --- */
 
 
-void options_volume_slider_render(Rs3dLoCamScaledLinkCtx *pCamCtx, WorldCtx *pCamList, f32 alphaFloat, f32 elemYFloat, u8 scaleByte) {
+void options_volume_slider_render(Rs3dCamScaledLinkCtx *pCamCtx, WorldCtx *pCamList, f32 alphaFloat, f32 elemYFloat, u8 scaleByte) {
     if (alphaFloat > 0.0f) {
-        Rs3dLoCamHud *hud = F5_PTR(Rs3dLoCamHud, pCamCtx->hud);
-        Rs3dLoCamElem *e1 = &hud->elem1;
-        Rs3dLoCamElem *e0 = &hud->elem0;
+        Rs3dCamHud *hud = F5_PTR(Rs3dCamHud, pCamCtx->hud);
+        Rs3dCamElem *e1 = &hud->elem1;
+        Rs3dCamElem *e0 = &hud->elem0;
         u32 a;
-        Rs3dLoCamElem *prev;
-        Rs3dLoCamElem *e3;
-        Rs3dLoCamElem *e2;
+        Rs3dCamElem *prev;
+        Rs3dCamElem *e3;
+        Rs3dCamElem *e2;
         u8 alpha2;
-        Rs3dLoCamElem *camElem;
-        Rs3dLoCamElem *camElem2;
+        Rs3dCamElem *camElem;
+        Rs3dCamElem *camElem2;
         f32 y2;
 
         e1->scale = (((((f32)scaleByte / 127.0f) * 0.9f) * (f32)((s16)canvas_display_mode_cfg_block.w)) / 416.0f);
         a = (u32)(alphaFloat * 255.0f);
         e0->alpha = a;
         e1->alpha = a;
-        prev = F5_PTR(Rs3dLoCamElem, pCamList->head_base);
+        prev = F5_PTR(Rs3dCamElem, pCamList->head_base);
         e0->y = elemYFloat;
         e1->y = elemYFloat;
-        F5_PTR_STORE(&pCamList->head_base, Rs3dLoCamElem, e0);
+        F5_PTR_STORE(&pCamList->head_base, Rs3dCamElem, e0);
         e0->next = (u32)prev;
         if (e1->scale > 0.001f) {
             e1->next = (u32)e0;
-            F5_PTR_STORE(&pCamList->head_base, Rs3dLoCamElem, e1);
+            F5_PTR_STORE(&pCamList->head_base, Rs3dCamElem, e1);
         }
-        e3 = F5_PTR(Rs3dLoCamElem, hud->elem3);
+        e3 = F5_PTR(Rs3dCamElem, hud->elem3);
         alpha2 = e1->alpha;
-        e2 = F5_PTR(Rs3dLoCamElem, hud->elem2);
+        e2 = F5_PTR(Rs3dCamElem, hud->elem2);
         e3->alpha = alpha2;
         e2->alpha = alpha2;
         e2->x = ((f32)((s16)canvas_display_mode_cfg_block.w) * -76.0f) / 400.0f;
         e3->x = ((f32)((s16)canvas_display_mode_cfg_block.w) * 82.0f) / 400.0f;
         y2 = elemYFloat + (((f32)((s16)canvas_display_mode_cfg_block.h) * 17.0f) / 448.0f);
         {
-            Rs3dLoCamElem *prev2;
-            camElem = F5_PTR(Rs3dLoCamElem, hud->elem2);
-            prev2 = F5_PTR(Rs3dLoCamElem, pCamList->head_base);
-            camElem2 = F5_PTR(Rs3dLoCamElem, hud->elem3);
+            Rs3dCamElem *prev2;
+            camElem = F5_PTR(Rs3dCamElem, hud->elem2);
+            prev2 = F5_PTR(Rs3dCamElem, pCamList->head_base);
+            camElem2 = F5_PTR(Rs3dCamElem, hud->elem3);
             camElem->next = (u32)prev2;
             camElem2->next = (u32)camElem;
-            F5_PTR_STORE(&pCamList->head_base, Rs3dLoCamElem, camElem2);
+            F5_PTR_STORE(&pCamList->head_base, Rs3dCamElem, camElem2);
         }
         e3->y = y2;
         e2->y = y2;

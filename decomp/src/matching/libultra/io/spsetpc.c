@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: __osSpSetPc (legacy: rsp_status_poll_busy_gate) @ 0x40041a80 (52 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: __osSpSetPc @ 0x40041a80 (52 B, profile=ido53_o1_mul) */
 #include "f5_constants.h"
 /* ultralib: src/io/spsetpc.c (BUILD_VERSION=9) */
 typedef unsigned char u8;

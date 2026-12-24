@@ -19,10 +19,10 @@ extern f32 matrix_identity_init();
 extern void node_pending_pair_clear(void *a0);
 extern void matrix_scale_init(void *a0, f32 a1, f32 a2, f32 a3);
 extern void vec3_add_inplace(void *a0, f32 a1, f32 a2, f32 a3);
-extern void object_event_layer_dispatch(Rs3dLoTexEventLayerCtx *ctx, u8 layer_id);
+extern void object_event_layer_dispatch(Rs3dTexEventLayerCtx *ctx, u8 layer_id);
 extern f32 __cosf(f32);
 extern f32 math_sin(f32);
-extern s32 append_event_triple_to_fixed8_table(Rs3dLoTexEventLayerCtx *eventTablePtrWord, s32 eventWordAValue, u8 eventByteValue, s32 eventWordCValue);
+extern s32 append_event_triple_to_fixed8_table(Rs3dTexEventLayerCtx *eventTablePtrWord, s32 eventWordAValue, u8 eventByteValue, s32 eventWordCValue);
 extern s32 caption_advance_for_tile_id(s32, u16);
 extern f32 caption_record_scale_centered(u8, u8, f32);
 extern void *dispatch_caption_records(u8, s32, u8, f32, f32);
@@ -82,7 +82,7 @@ extern s32 input_pressed_buttons(s32);
 extern f32 pad_stick_x_get(s32);
 extern f32 pad_stick_y_get(s32);
 extern F5ColorRGBA f5_color_rgba_color;
-extern Rs3dLoStickRet g_debug_wheel_selection_ret;
+extern Rs3dStickRet g_debug_wheel_selection_ret;
 extern f32 coldtbl_ratio_scale_f32(f32);
 extern void dl_segment_begin(void *);
 extern void frame_counter_reset(void);
@@ -90,33 +90,33 @@ extern void frame_counter_reset(void);
 /* --- member 0 (head): record_dl_handoff --- */
 
 
-void record_dl_handoff(Rs3dLoDlList *dlListPtrArg, s32 entryValArgCls, u8 entryKeyByteArg) {
+void record_dl_handoff(Rs3dDlList *dlListPtrArg, s32 entryValArgCls, u8 entryKeyByteArg) {
     u8 i;
     u8 j;
     for (i = 0; i < dlListPtrArg->count; i++) {
-        if ((F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dLoDlRec))[i].val == entryValArgCls) {
+        if ((F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dDlRec))[i].val == entryValArgCls) {
             return;
         }
     }
     i = 0;
-    while (i < dlListPtrArg->count && (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dLoDlRec))[i].key < entryKeyByteArg) {
+    while (i < dlListPtrArg->count && (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dDlRec))[i].key < entryKeyByteArg) {
         i++;
     }
     for (j = dlListPtrArg->count; j > i; j--) {
-        (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dLoDlRec))[j].val = (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dLoDlRec))[j - 1].val;
-        (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dLoDlRec))[j].key = (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dLoDlRec))[j - 1].key;
-        (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dLoDlRec))[j].flag = (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dLoDlRec))[j - 1].flag;
+        (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dDlRec))[j].val = (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dDlRec))[j - 1].val;
+        (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dDlRec))[j].key = (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dDlRec))[j - 1].key;
+        (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dDlRec))[j].flag = (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dDlRec))[j - 1].flag;
     }
-    (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dLoDlRec))[i].val = entryValArgCls;
-    (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dLoDlRec))[i].key = entryKeyByteArg;
-    (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dLoDlRec))[i].flag = 0;
+    (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dDlRec))[i].val = entryValArgCls;
+    (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dDlRec))[i].key = entryKeyByteArg;
+    (F5_PTR_LOAD(&dlListPtrArg->arr, Rs3dDlRec))[i].flag = 0;
     dlListPtrArg->count++;
 }
 
 /* --- member 1: zero_arg_heap_free_leaker --- */
 
 
-LayerRec *zero_arg_heap_free_leaker(Rs3dLoDlList *pDlList, s32 alphaOverrideWord) {
+LayerRec *zero_arg_heap_free_leaker(Rs3dDlList *pDlList, s32 alphaOverrideWord) {
     F5_PTR_CELL(LayerRec) *buf;
     LayerRec *obj;
     u8 i;
@@ -126,8 +126,8 @@ LayerRec *zero_arg_heap_free_leaker(Rs3dLoDlList *pDlList, s32 alphaOverrideWord
     n = 0;
     F5_PTR_SET(buf[0], LayerRec, NULL);
     for (i = 0; i < pDlList->count; i++) {
-        if (F5_PTR(Rs3dLoDlRec, pDlList->arr)[i].flag != 0) {
-            obj = F5_PTR(Rs3dLoDlRec, pDlList->arr)[i].val;
+        if (F5_PTR(Rs3dDlRec, pDlList->arr)[i].flag != 0) {
+            obj = F5_PTR(Rs3dDlRec, pDlList->arr)[i].val;
             if ((obj->flags & 1) && (obj->a == 0) && (alphaOverrideWord <= 0)) {
                 continue;
             }
@@ -149,12 +149,12 @@ LayerRec *zero_arg_heap_free_leaker(Rs3dLoDlList *pDlList, s32 alphaOverrideWord
 
 /* --- member 2: fade_record_create --- */
 
-Rs3dLoLayerTableHdr *fade_record_create(u16 capacity)
+Rs3dLayerTableHdr *fade_record_create(u16 capacity)
 {
-  Rs3dLoLayerTableHdr *hdr;
+  Rs3dLayerTableHdr *hdr;
   u32 data_buf;
 
-  hdr = (Rs3dLoLayerTableHdr *)heap_alloc(sizeof(Rs3dLoLayerTableHdr), 0);
+  hdr = (Rs3dLayerTableHdr *)heap_alloc(sizeof(Rs3dLayerTableHdr), 0);
   data_buf = (u32)heap_alloc((u32)capacity << 3, 0);
   hdr->capacity = capacity;
   hdr->entries = data_buf;
@@ -164,11 +164,11 @@ Rs3dLoLayerTableHdr *fade_record_create(u16 capacity)
 
 /* --- member 3: keyed_entry_byte_lookup --- */
 
-u8 keyed_entry_byte_lookup(Rs3dLoLayerTableHdr *hdr, s32 search_key) {
+u8 keyed_entry_byte_lookup(Rs3dLayerTableHdr *hdr, s32 search_key) {
     u8 i;
     for (i = 0; i < hdr->count; i++) {
-        if (F5_PTR(Rs3dLoKeyEntry, hdr->entries)[i].key == search_key) {
-            return F5_PTR(Rs3dLoKeyEntry, hdr->entries)[i].val;
+        if (F5_PTR(Rs3dKeyEntry, hdr->entries)[i].key == search_key) {
+            return F5_PTR(Rs3dKeyEntry, hdr->entries)[i].val;
         }
     }
     return 0;
@@ -177,11 +177,11 @@ u8 keyed_entry_byte_lookup(Rs3dLoLayerTableHdr *hdr, s32 search_key) {
 /* --- member 4: layer_record_dispatch --- */
 
 
-void layer_record_dispatch(Rs3dLoLayerTableHdr *hdr, s32 match_id, u8 state_val) {
+void layer_record_dispatch(Rs3dLayerTableHdr *hdr, s32 match_id, u8 state_val) {
     u8 i = 0;
     while (i < hdr->count) {
-        if (F5_PTR(Rs3dLoLayerRec, hdr->entries)[i].id == match_id) {
-            F5_PTR(Rs3dLoLayerRec, hdr->entries)[i].state = state_val;
+        if (F5_PTR(Rs3dLayerSortRec, hdr->entries)[i].id == match_id) {
+            F5_PTR(Rs3dLayerSortRec, hdr->entries)[i].state = state_val;
             break;
         }
         i++;
@@ -192,8 +192,8 @@ void layer_record_dispatch(Rs3dLoLayerTableHdr *hdr, s32 match_id, u8 state_val)
 /* @rodata_f32 0x3f800000=kRodata_tex_ctx_construct_one_f32 0x43870000=kRadialWheel_Sector0AngleDeg 0x43a44000=kRadialWheel_Sector1AngleDeg 0x41fc0000=kRadialWheel_Sector3AngleDeg 0x42b40000=kRodata_tex_ctx_construct_90_f32 0x43148000=kRadialWheel_Sector5AngleDeg 0x43340000=kRodata_tex_ctx_construct_180_f32 0x43538000=kRadialWheel_Sector7AngleDeg 0x3f000000=kRadialWheel_IconHalfScale 0x40e00000=kRodata_tex_ctx_construct_7_f32 0xc1800000=kRodata_tex_ctx_construct_neg_16_f32 0x3f800000=kRadialWheel_DefaultScale */
 
 
-Rs3dLoTexEventLayerCtx *tex_ctx_construct(u8 texIdxByte) {
-    Rs3dLoTexEventLayerCtx *p = (Rs3dLoTexEventLayerCtx *)heap_alloc(0x3C4, 0);
+Rs3dTexEventLayerCtx *tex_ctx_construct(u8 texIdxByte) {
+    Rs3dTexEventLayerCtx *p = (Rs3dTexEventLayerCtx *)heap_alloc(0x3C4, 0);
     u8 i;
     CaptionRec *s;
     mem_zero_dcache(p, 0x3C4);
@@ -259,7 +259,7 @@ Rs3dLoTexEventLayerCtx *tex_ctx_construct(u8 texIdxByte) {
         u8 j = 0;
         u32 f0val = 0x8A;
         for (; j < 2; j++) {
-            Rs3dLoTexLayerQuadRec *q = &p->bg_quads[j];
+            Rs3dTexLayerQuadRec *q = &p->bg_quads[j];
             q->vtx_idx_0 = j * 4;
             q->layout_word = 0x060C5000;
             q->flags = f0val;
@@ -283,12 +283,12 @@ Rs3dLoTexEventLayerCtx *tex_ctx_construct(u8 texIdxByte) {
 /* @rodata_f32 0x3c000000=kRodata_object_event_layer_dispatch_0p0078125_f32 0x3d000000=kRodata_object_event_layer_dispatch_0p03125_f32 0x3f000000=kRodata_object_event_layer_dispatch_half_f32 0x3f99999a=kRodata_object_event_layer_dispatch_1p2_f32 0x40400000=kRodata_object_event_layer_dispatch_3_f32 0x40490fdb=kRodata_object_event_layer_dispatch_pi_f32,kRodata_object_event_layer_dispatch_pi_f32_b 0x40c00000=kRodata_object_event_layer_dispatch_6_f32 0x41000000=kRodata_object_event_layer_dispatch_8_f32 0x420c0000=kRodata_object_event_layer_dispatch_35_f32 0x43b40000=kRodata_object_event_layer_dispatch_360_f32 */
 
 
-void object_event_layer_dispatch(Rs3dLoTexEventLayerCtx *ctx, u8 layer_id) {
+void object_event_layer_dispatch(Rs3dTexEventLayerCtx *ctx, u8 layer_id) {
     u8 i;
 
     ctx->count = 0;
     for (i = 0; i < 8; i++) {
-        layer_record_dispatch(F5_PTR(void, ctx->slot_layer_hdr), ((Rs3dLoEventLayerTileSlot *)&ctx->dir_slots[i]), 0);
+        layer_record_dispatch(F5_PTR(void, ctx->slot_layer_hdr), ((Rs3dEventLayerTileSlot *)&ctx->dir_slots[i]), 0);
         layer_record_dispatch(F5_PTR(void, ctx->caption_layer_hdr), &F5_PTR(CaptionRec, F5_PTR(CaptionCtx, g_caption_ctx_table[ctx->cap_idx])->recs)[i], 0);
     }
 
@@ -368,16 +368,16 @@ void object_event_layer_dispatch(Rs3dLoTexEventLayerCtx *ctx, u8 layer_id) {
 
     for (i = 0; i < ctx->count; i++) {
             CaptionCtx *cap = F5_PTR(CaptionCtx, g_caption_ctx_table[ctx->cap_idx]);
-            Rs3dLoEventLayerTileSlot *slot = &F5_PTR(CaptionRec, cap->recs)[i];
+            Rs3dEventLayerTileSlot *slot = &F5_PTR(CaptionRec, cap->recs)[i];
             u8 len = slot->len;
             f32 width;
             f32 cosv;
             f32 rx;
             f32 sinv;
             f32 yval;
-            Rs3dLoEventLayerTileSlot *rec2;
+            Rs3dEventLayerTileSlot *rec2;
             width = (f32)(caption_advance_for_tile_id(((s32)cap->font_obj_or_cap_entry_ptr), F5_PTR(u16, slot->tiles)[len - 1]) + F5_PTR(s16, slot->xs)[(len - 1) * 2]);
-            slot = ((Rs3dLoEventLayerTileSlot *)&ctx->dir_slots[i]);
+            slot = ((Rs3dEventLayerTileSlot *)&ctx->dir_slots[i]);
             cosv = __cosf((2.0f * ctx->angles[i] * F5_PI_F) / 360.0f);
             if (width > 35.0f) {
                 rx = cosv * width;
@@ -400,7 +400,7 @@ void object_event_layer_dispatch(Rs3dLoTexEventLayerCtx *ctx, u8 layer_id) {
 /* @rodata_f32 0x3fc00000=kRodata_radial_wheel_stick_update_1p5_f32 0x38d1b717=kRodata_radial_wheel_stick_update_0p0001_f32 0x3f800000=kStickMoveWheel_UnityThreshold 0x3be56042=kRodata_radial_wheel_stick_update_0p007_f32 0x3ca3d70a=kRodata_radial_wheel_stick_update_0p02_f32 0x3e19999a=kRodata_radial_wheel_stick_update_0p15_f32 0x43b40000=kRodata_radial_wheel_stick_update_360_f32,kRodata_radial_wheel_stick_update_360_f32_b,kRodata_radial_wheel_stick_update_360_f32_c,kRodata_radial_wheel_stick_update_360_f32_e,kRodata_radial_wheel_stick_update_360_f32_d 0x40c90fdb=kRodata_radial_wheel_stick_update_two_pi_f32,kRodata_radial_wheel_stick_update_two_pi_f32_b,kRodata_radial_wheel_stick_update_two_pi_f32_c,kRodata_radial_wheel_stick_update_two_pi_f32_d 0x43340000=kRodata_radial_wheel_stick_update_180_f32,kRodata_radial_wheel_stick_update_180_f32_b,kRodata_radial_wheel_stick_update_180_f32_c 0x43c80000=kRodata_radial_wheel_stick_update_400_f32 */
 
 
-Rs3dLoStickRet *radial_wheel_stick_update(Rs3dLoTexEventLayerCtx *pStickCtx) {
+Rs3dStickRet *radial_wheel_stick_update(Rs3dTexEventLayerCtx *pStickCtx) {
     SithVec3Padded deltaVec;
     SithVec3Padded zeroVec;
     SithVec3Padded moveDeltaVec;
@@ -536,11 +536,11 @@ Rs3dLoStickRet *radial_wheel_stick_update(Rs3dLoTexEventLayerCtx *pStickCtx) {
 /* MATCHING TIER-1 C FUNCTION: object_layer_clone_scaled @ 0x41003698 (512 B, profile=gcc295_fpfix_o2_r4k_cop1_gas0) */
 
 
-void object_layer_clone_scaled(Rs3dLoCloneDst *dst, Rs3dLoCloneSrc *src)
+void object_layer_clone_scaled(Rs3dCloneDst *dst, Rs3dCloneSrc *src)
 {
   F5_PTR_CELL(EngineGameState) *caption_ctx_tbl;
   u8 i;
-  Rs3dLoMtx3x4 tmp;
+  Rs3dMtx3x4 tmp;
   
   dst->fov = coldtbl_ratio_scale_f32(80.0f);
   caption_ctx_tbl = (F5_PTR_CELL(EngineGameState) *)g_caption_ctx_table;
@@ -576,7 +576,7 @@ void object_layer_clone_scaled(Rs3dLoCloneDst *dst, Rs3dLoCloneSrc *src)
 /* --- member 9: append_event_triple_to_fixed8_table --- */
 
 
-s32 append_event_triple_to_fixed8_table(Rs3dLoTexEventLayerCtx *eventTablePtrWord, s32 eventWordAValue, u8 eventByteValue, s32 eventWordCValue) {
+s32 append_event_triple_to_fixed8_table(Rs3dTexEventLayerCtx *eventTablePtrWord, s32 eventWordAValue, u8 eventByteValue, s32 eventWordCValue) {
     u8 idx;
     if (eventTablePtrWord->count < 8) {
         idx = eventTablePtrWord->count;

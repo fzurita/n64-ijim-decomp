@@ -40,9 +40,9 @@ void spawn_template3_thing_once_if_not_spawned(u32 arg_dst_obj_1,u32 staged_src_
 /* --- member 2: ensure_swim_bubble_stream_state --- */
 /* @rodata_f32 0xbf800000=kRodata_ensure_swim_bubble_stream_state_neg_one_f32,kRodata_ensure_swim_bubble_stream_state_neg_one_f32_b */
 typedef struct SwimBubbleStreamState {
-    s32 f0;
-    f32 f4;
-    s32 f8;
+    s32 stream_age;
+    f32 last_spawn_time;
+    s32 spawn_count;
 } SwimBubbleStreamState;
 
 void ensure_swim_bubble_stream_state(SithThing *streamOwnerPtr) {
@@ -51,14 +51,14 @@ void ensure_swim_bubble_stream_state(SithThing *streamOwnerPtr) {
         s = heap_alloc(0xC, 0);
         mem_zero_dcache(s, 0xC);
         streamOwnerPtr->pUserBlock = (u32)s;
-        s->f4 = -1.0f;
+        s->last_spawn_time = -1.0f;
         update_swim_bubble_stream(streamOwnerPtr);
         g_swim_bubble_stream_active = 1;
     } else {
         s = F5_PTR(SwimBubbleStreamState, streamOwnerPtr->pUserBlock);
-        s->f0 = 0;
-        s->f4 = -1.0f;
-        s->f8 = 0;
+        s->stream_age = 0;
+        s->last_spawn_time = -1.0f;
+        s->spawn_count = 0;
     }
 }
 

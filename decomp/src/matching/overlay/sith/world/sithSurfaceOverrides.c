@@ -102,7 +102,6 @@ u16 sithSurface_getDefaultMaterialIndex(s32 *thingSlotPtr) {
 }
 
 /* --- member 2: sithSurface_SetSurfaceMaterial --- */
-/* match_v102: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 void sithSurface_SetSurfaceMaterial(s32 *pThingRecWord, s32 keyWord) {
@@ -153,11 +152,11 @@ void sithSurface_SetSurfaceMaterial(s32 *pThingRecWord, s32 keyWord) {
 /* --- member 3: sithSurface_SetWallCel --- */
 
 
-static __inline__ SithSlotField6Entry *find_wall_cel_override_slot(SithThing *pThing) {
+static __inline__ SithWallCelOverrideEntry *find_wall_cel_override_slot(SithThing *pThing) {
     if (pThing->flagsU.flags_s & SITH_TF_ACTIVATE_PROMPT_BIT1) {
-        SithSlotField6Table *tbl = F5_PTR(SithSlotField6Table, ((WorldCtx *)world_ptr)->slot_table);
+        SithWallCelOverrideTable *tbl = F5_PTR(SithWallCelOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
         u32 target = ((s32)pThing - (*(F5S32Long *)&((WorldCtx *)world_ptr)->head_base)) >> 3;
-        SithSlotField6Entry *cur = tbl->entries;
+        SithWallCelOverrideEntry *cur = tbl->entries;
         u32 i;
         for (i = 0; i < tbl->count; i++, cur++) {
             if (cur->id == target) {
@@ -168,12 +167,12 @@ static __inline__ SithSlotField6Entry *find_wall_cel_override_slot(SithThing *pT
     return 0;
 }
 
-static __inline__ SithSlotField6Entry *get_or_alloc_wall_cel_override_slot(SithThing *pThing) {
+static __inline__ SithWallCelOverrideEntry *get_or_alloc_wall_cel_override_slot(SithThing *pThing) {
     if (pThing->flagsU.flags_s & SITH_TF_ACTIVATE_PROMPT_BIT1) {
         return sithSurface_findOverrideSlot(pThing);
     } else {
-        SithSlotField6Table *tbl = F5_PTR(SithSlotField6Table, ((WorldCtx *)world_ptr)->slot_table);
-        SithSlotField6Entry *slot = &tbl->entries[tbl->count++];
+        SithWallCelOverrideTable *tbl = F5_PTR(SithWallCelOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
+        SithWallCelOverrideEntry *slot = &tbl->entries[tbl->count++];
         u16 val;
         s32 id;
         s32 flags;
@@ -193,10 +192,10 @@ static __inline__ SithSlotField6Entry *get_or_alloc_wall_cel_override_slot(SithT
 
 void sithSurface_SetWallCel(SithThing *pThing, s32 field6ValueWord) {
     u8 prev = 0;
-    SithSlotField6Entry *slot;
+    SithWallCelOverrideEntry *slot;
     if (field6ValueWord != 0) {
         slot = get_or_alloc_wall_cel_override_slot(pThing);
-        F5_PHYS0_GUARD(SithSlotField6Entry, slot);
+        F5_PHYS0_GUARD(SithWallCelOverrideEntry, slot);
         prev = slot->active_flags;
         slot->active_flags = field6ValueWord;
     } else {
@@ -205,7 +204,7 @@ void sithSurface_SetWallCel(SithThing *pThing, s32 field6ValueWord) {
             prev = slot->active_flags;
             slot->active_flags = 0;
             if (slot->target_val == slot->cur_val && slot->id_s32 == 0 && slot->valid_code_s32 == 3) {
-                SithSlotField6Table *tbl = F5_PTR(SithSlotField6Table, ((WorldCtx *)world_ptr)->slot_table);
+                SithWallCelOverrideTable *tbl = F5_PTR(SithWallCelOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
                 s32 idx = slot - tbl->entries;
                 if (tbl->count >= 2 && idx != (s32)(tbl->count - 1)) {
                     tbl->entries[idx] = tbl->entries[tbl->count - 1];
@@ -290,14 +289,13 @@ void sithSurface_SetFaceGeoMode(SithThing *pThing, s32 fieldCValueWord) {
     }
 }
 /* --- member 5: sithSurface_SetFaceLightMode --- */
-/* match_v105: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
-inline static SithSlotFlagBit0Entry *find_light_mode_override_slot(SithThing *pThing) {
+inline static SithLightModeOverrideEntry *find_light_mode_override_slot(SithThing *pThing) {
     if (pThing->flagsU.flags_s & SITH_TF_ACTIVATE_PROMPT_BIT1) {
-        SithSlotFlagBit0Table *tbl = F5_PTR(SithSlotFlagBit0Table, ((WorldCtx *)world_ptr)->slot_table);
+        SithLightModeOverrideTable *tbl = F5_PTR(SithLightModeOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
         u32 target = (((s32) pThing) - ((s32)((WorldCtx *)world_ptr)->head_base)) >> 3;
-        SithSlotFlagBit0Entry *cur = tbl->entries;
+        SithLightModeOverrideEntry *cur = tbl->entries;
         u32 i;
         for (i = 0; i < tbl->count; i++, cur++) {
             if (cur->id == target) {
@@ -308,12 +306,12 @@ inline static SithSlotFlagBit0Entry *find_light_mode_override_slot(SithThing *pT
     return 0;
 }
 
-inline static SithSlotFlagBit0Entry *get_or_alloc_light_mode_override_slot(SithThing *pThing) {
+inline static SithLightModeOverrideEntry *get_or_alloc_light_mode_override_slot(SithThing *pThing) {
     if (pThing->flagsU.flags_s & SITH_TF_ACTIVATE_PROMPT_BIT1) {
         return sithSurface_findOverrideSlot(pThing);
     } else {
-        SithSlotFlagBit0Table *tbl = F5_PTR(SithSlotFlagBit0Table, ((WorldCtx *)world_ptr)->slot_table);
-        SithSlotFlagBit0Entry *slot = &tbl->entries[tbl->count++];
+        SithLightModeOverrideTable *tbl = F5_PTR(SithLightModeOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
+        SithLightModeOverrideEntry *slot = &tbl->entries[tbl->count++];
         u16 val;
         s32 id;
         s32 flags;
@@ -333,12 +331,12 @@ inline static SithSlotFlagBit0Entry *get_or_alloc_light_mode_override_slot(SithT
 
 void sithSurface_SetFaceLightMode(SithThing *pThing, s32 bit0ValueWord) {
     s32 changed = 1;
-    SithSlotFlagBit0Entry *slot;
+    SithLightModeOverrideEntry *slot;
     bit0ValueWord &= 0xFF;
     if (bit0ValueWord == 0) {
         s32 v;
         slot = get_or_alloc_light_mode_override_slot(pThing);
-        F5_PHYS0_GUARD(SithSlotFlagBit0Entry, slot);
+        F5_PHYS0_GUARD(SithLightModeOverrideEntry, slot);
         v = slot->id_long;
         changed = (v ^ 1) & 1;
         slot->id_long = v | 1;
@@ -349,7 +347,7 @@ void sithSurface_SetFaceLightMode(SithThing *pThing, s32 bit0ValueWord) {
             changed = (v ^ 1) & 1;
             slot->id_long = v & (~1);
             if ((((slot->mode_code_u8 == 0) && (slot->cur_mat_idx == slot->orig_mat_idx)) && (slot->id_long == 0)) && (slot->valid_code_s32 == 3)) {
-                SithSlotFlagBit0Table *tbl = F5_PTR(SithSlotFlagBit0Table, ((WorldCtx *)world_ptr)->slot_table);
+                SithLightModeOverrideTable *tbl = F5_PTR(SithLightModeOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
                 s32 idx = slot - tbl->entries;
                 if ((tbl->count >= 2) && (idx != ((s32) (tbl->count - 1)))) {
                     tbl->entries[idx] = tbl->entries[tbl->count - 1];
@@ -412,12 +410,12 @@ void sithSurface_GetCenterPoint(u32 mesh_ref, f32 *centroid_out)
 
 /* --- member 8: sithSurface_HandleThingImpact --- */
 
-void sithSurface_HandleThingImpact(WorldRec8 *surfRec, SithThing *impactThing, f32 drawRelayFloatWord, s32 soundRelayModeWord) {
+void sithSurface_HandleThingImpact(WorldSurfaceRec *surfRec, SithThing *impactThing, f32 drawRelayFloatWord, s32 soundRelayModeWord) {
     if ((impactThing->type == SITH_THING_WEAPON) && (impactThing->flags2U.flags2_s & 0x400)) {
         sithSurface_PlaySurfaceHitSound(surfRec, impactThing, soundRelayModeWord);
     }
     if (surfRec->flags & 2) {
-        sithCog_SurfaceSendMessageEx(surfRec, impactThing, 0xA, (s32)drawRelayFloatWord, soundRelayModeWord, 0, 0);
+        sithCog_SurfaceSendMessageEx(surfRec, impactThing, SITHCOG_MSG_DAMAGED, (s32)drawRelayFloatWord, soundRelayModeWord, 0, 0);
     }
 }
 

@@ -118,7 +118,7 @@ f32 sithCogFunctionThing_ChangeInventory(s32 unusedSender, f32 slotAddValueFloat
 
 void sithCogFunctionThing_TakeItem(s32 unusedArg0, s32 actorThingPtrWord, s32 destroyTargetPtrWord) {
     if (((destroyTargetPtrWord != 0) & (actorThingPtrWord != 0)) && ((F5_PTR(SithThing, destroyTargetPtrWord)->type) == 5) && (actorThingPtrWord == *F5_PTR_GET(cur_actor_ptr, s32))) {
-        sithCog_ThingSendMessageEx(destroyTargetPtrWord, actorThingPtrWord, 0x1A, 0, 0, 0, 0);
+        sithCog_ThingSendMessageEx(destroyTargetPtrWord, actorThingPtrWord, SITHCOG_MSG_TAKEN, 0, 0, 0, 0);
     }
     if (destroyTargetPtrWord != 0) {
         sithThing_DestroyThing(destroyTargetPtrWord);

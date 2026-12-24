@@ -41,13 +41,13 @@ void *scene_record_pool_build(s32 poolKindWord)
 {
   f32 boundsExtentArr[16];
   f32 boundsCenterArr[16];
-  Rs3dLoScenePool *pool;
+  Rs3dScenePool *pool;
   void *pool_block_raw;
   s32 count;
   s32 i;
   s32 z;
-  Rs3dLoShort4 *sp_ptr;
-  Rs3dLoFxPoint *pt;
+  SceneShort4 *sp_ptr;
+  Rs3dFxPoint *pt;
   float five_value;
   float tenth_dup;
   float five75_value;
@@ -58,7 +58,7 @@ void *scene_record_pool_build(s32 poolKindWord)
   five_value = 5.0f;
   five75_value = 5.75f;
   pool_block_raw = heap_alloc(0xD540, 0);
-  pool = (Rs3dLoScenePool *) pool_block_raw;
+  pool = (Rs3dScenePool *) pool_block_raw;
   mem_zero_dcache(pool, 0xD540);
   count = 0xBE0;
   if (poolKindWord == 2)
@@ -132,7 +132,7 @@ void *scene_record_pool_build(s32 poolKindWord)
 
   for (i = 0; i < (F5_PTR_LOAD(F5_PTR_GET(wp_ctx_ptr, WpCtx), WpInner))->box_count; i++)
   {
-    Rs3dLoWpBoundsS16 *b = &((Rs3dLoWpBoundsS16 *)(F5_PTR_LOAD(F5_PTR_GET(wp_ctx_ptr, WpCtx), WpInner))->bounds_boxes)[i];
+    Rs3dWpBoundsS16 *b = &((Rs3dWpBoundsS16 *)(F5_PTR_LOAD(F5_PTR_GET(wp_ctx_ptr, WpCtx), WpInner))->bounds_boxes)[i];
     boundsCenterArr[0] = (((f32) (b->max_x + b->min_x)) * F5_INV_FX8_F) * 0.5f;
     boundsCenterArr[1] = (((f32) (b->max_y + b->min_y)) * F5_INV_FX8_F) * 0.5f;
     boundsCenterArr[2] = (((f32) (b->max_z + b->min_z)) * F5_INV_FX8_F) * 0.5f;
@@ -159,7 +159,7 @@ void *scene_record_pool_build(s32 poolKindWord)
         (dst) = _c; \
     }
 
-void camera_motion_probe_ring_build(Rs3dLoMotionCtx *ctx, F5_PTR_CELL(void) *splice_anchor_pp) {
+void camera_motion_probe_ring_build(Rs3dMotionCtx *ctx, F5_PTR_CELL(void) *splice_anchor_pp) {
     F5Vec3sPadded delta;
     F5Vec3sPadded next;
     SithVec3Padded vec;
@@ -278,7 +278,6 @@ void camera_motion_probe_ring_build(Rs3dLoMotionCtx *ctx, F5_PTR_CELL(void) *spl
 }
 
 /* --- member 2: jitter_fx_geom_build --- */
-/* match_v104: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 void *jitter_fx_geom_build(void) {
@@ -381,7 +380,7 @@ void *jitter_fx_geom_build(void) {
 /* --- member 3: fx_position_tint_update --- */
 
 
-void fx_position_tint_update(Rs3dLoFxCtx *ctx, F5_PTR_CELL(struct FxNode) *head) {
+void fx_position_tint_update(Rs3dFxCtx *ctx, F5_PTR_CELL(struct FxNode) *head) {
     f32 pos[16];
     f32 vec[16];
     f32 mtx[16];
@@ -425,24 +424,24 @@ void fx_position_tint_update(Rs3dLoFxCtx *ctx, F5_PTR_CELL(struct FxNode) *head)
 /* --- member 4: mode_b_a_rgb_tint_store --- */
 
 
-void mode_b_a_rgb_tint_store(Rs3dLoTintCtx *ctx, F5_PTR_CELL(Rs3dLoTintSub) *head) {
+void mode_b_a_rgb_tint_store(Rs3dTintCtx *ctx, F5_PTR_CELL(Rs3dTintSub) *head) {
     if (mode_cell_ptr == 0xB) {
         s32 v = (s32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
-        F5_PTR(Rs3dLoTintSub, ctx->sub)->r = v;
-        F5_PTR(Rs3dLoTintSub, ctx->sub)->g = v;
-        F5_PTR(Rs3dLoTintSub, ctx->sub)->b = v;
+        F5_PTR(Rs3dTintSub, ctx->sub)->r = v;
+        F5_PTR(Rs3dTintSub, ctx->sub)->g = v;
+        F5_PTR(Rs3dTintSub, ctx->sub)->b = v;
     } else if (mode_cell_ptr == 0xA) {
-        F5_PTR(Rs3dLoTintSub, ctx->sub)->r = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
-        F5_PTR(Rs3dLoTintSub, ctx->sub)->g = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 230.0f);
-        F5_PTR(Rs3dLoTintSub, ctx->sub)->b = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 180.0f);
+        F5_PTR(Rs3dTintSub, ctx->sub)->r = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
+        F5_PTR(Rs3dTintSub, ctx->sub)->g = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 230.0f);
+        F5_PTR(Rs3dTintSub, ctx->sub)->b = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 180.0f);
     }
-    F5_PTR(Rs3dLoTintSub, ctx->sub)->x = (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->x + ctx->x;
-    F5_PTR(Rs3dLoTintSub, ctx->sub)->y = (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->y + ctx->y;
-    F5_PTR(Rs3dLoTintSub, ctx->sub)->z = (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->z + ctx->z;
+    F5_PTR(Rs3dTintSub, ctx->sub)->x = (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->x + ctx->x;
+    F5_PTR(Rs3dTintSub, ctx->sub)->y = (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->y + ctx->y;
+    F5_PTR(Rs3dTintSub, ctx->sub)->z = (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->z + ctx->z;
     {
-        Rs3dLoTintSub *sub = F5_PTR(Rs3dLoTintSub, ctx->sub);
-        Rs3dLoTintSub *old = F5_PTR_LOAD(head, Rs3dLoTintSub);
-        F5_PTR_STORE(head, Rs3dLoTintSub, sub);
+        Rs3dTintSub *sub = F5_PTR(Rs3dTintSub, ctx->sub);
+        Rs3dTintSub *old = F5_PTR_LOAD(head, Rs3dTintSub);
+        F5_PTR_STORE(head, Rs3dTintSub, sub);
         sub->next = (u32)old;
     }
 }

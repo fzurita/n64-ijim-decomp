@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: __osViSwapContext (legacy: fb_vi_flip_latch) @ 0x40042bf0 (860 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: __osViSwapContext @ 0x40042bf0 (860 B, profile=ido53_o1_mul) */
 #include "f5_constants.h"
 /* ultralib: src/io/viswapcontext.c (BUILD_VERSION=6) */
 #define __osViCurr dlctx_head_anchor_w

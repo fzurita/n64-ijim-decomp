@@ -27,7 +27,7 @@ typedef struct F5Vec3f {
     /* 0x08 */ f32 z;
 } F5Vec3f; /* sizeof == 0xc */
 
-/* F5ColorRGBA: promoted to f5_shared_types.h canon (wave16_w1; identical 0x4 layout, seen via shared include above) */
+/* F5ColorRGBA: promoted to f5_shared_types.h canon */
 
 /* LayerRec (0x3c B): UI layer record; 0x1C pos_z observed in attract_logo slice (pad elsewhere) */
 typedef struct LayerRec {
@@ -68,7 +68,7 @@ typedef struct LayerAnimArg {
     /* 0x12 */ u16 box_val12_arg;
 } LayerAnimArg; /* sizeof == 0x14 */
 
-/* TextPageDim: promoted to f5_shared_types.h canon (wave16_w1; identical 0x10 layout) */
+/* TextPageDim: promoted to f5_shared_types.h canon */
 
 /* TextPageObj (0x34 B): text page object; entry_count@0xA is high half of tile_count in _7a60 slice (conflict, not converted) */
 typedef struct TextPageObj {
@@ -318,18 +318,18 @@ typedef struct CanvasCtx {
     /* 0x24 */ u8 mtx[0x9C];
 } CanvasCtx; /* sizeof == 0xc0 */
 
-/* RecordTable64 (0x140 B): parallel pointer/age tables swept by
+/* ParticleAgeSweepTable (0x140 B): parallel pointer/age tables swept by
  * record_table64_age_sweep (WorldCtx.f_0xe0 points at one). */
-typedef struct RecordTable64 {
+typedef struct ParticleAgeSweepTable {
     /* 0x00 */ u32 entries[64];
     /* 0x100 */ u8 ages[64];
-} RecordTable64;
+} ParticleAgeSweepTable;
 
 /* WorldCtx (0xe8 B): world/render root context (RenderCtx layout + frontend_canvas/pop slices) */
 typedef struct WorldCtx {
     /* 0x00 */ u32 fx_vec3s;
     /* 0x04 */ u32 buf1;
-    /* 0x08 */ u32 head_base; /* dual view: 8B-entry array base (sith) / elem list head (frontend); union member form rejected by exact-object scheduling (wave22) */
+    /* 0x08 */ u32 head_base; /* dual view: 8B-entry array base (sith) / elem list head (frontend); union member form rejected by exact-object scheduling */
     /* 0x0c */ u32 cells;
     /* 0x10 */ u32 puppet_tracks;
     /* 0x14 */ u32 things;
@@ -402,7 +402,6 @@ typedef struct HudMsgSlot {
     /* 0x02 */ s16 slot_id;
 } HudMsgSlot; /* sizeof == 0x4 */
 
-/* HudBarRec: DELETED (wave19_w4 cascade). Zero store/src users of the name; sole embedder HudCtx.arr4E8[16] (@0x4e8, 0x28-stride) is accessed by 0 of HudCtx's 14 store users (store-wide arr4E8 token hit is hud_value_text_render's Rs3dLoHudSlotBarWorld.arr4E8 in f5_ovl_rs3d_types.h, a different type). Field retyped to opaque u8[0x280] in HudCtx below; offset/size preserved. */
 
 /* HudCtx (0xadc B): HUD context union (cluster HudCtx + hud_value WorldSub8C + frontend_options HudMsgCtx slices) */
 typedef struct HudCtx {
@@ -433,7 +432,7 @@ typedef struct HudCtx {
     /* 0x39c */ f32 key_timer;
     /* 0x3a0 */ s32 slot_key;
     /* 0x3a4 */ u8 pad_3a4[0x144];
-    /* 0x4e8 */ u8 bar_slots_buf[0x280]; /* was HudBarRec[16] (0x28 ea) -- wave19_w4 cascade, see HudBarRec tombstone */
+    /* 0x4e8 */ u8 bar_slots_buf[0x280];
     /* 0x768 */ u8 pad_768[0xa0];
     /* 0x808 */ s8 hud_msgcode_string_array_idx;
     /* 0x809 */ u8 pad_809[0x13];
@@ -744,21 +743,21 @@ typedef struct TextPageTrackCtx {
     /* 0x50 */ u32 jpeg_ctx;
 } TextPageTrackCtx; /* sizeof == 0x54 */
 
-/* SpriteRec1C (0x1C B): sprite record entry in WorldCtx.rec1c_base (record_drive.c) */
-typedef struct SpriteRec1C {
+/* WorldSpriteRecord (0x1C B): sprite record entry in WorldCtx.rec1c_base (record_drive.c) */
+typedef struct WorldSpriteRecord {
     /* 0x00 */ u8 pad_00;
     /* 0x01 */ u8 key_byte;
     /* 0x02 */ u8 pad_02[0x0E];
     /* 0x10 */ F5Vec3f pos;
-} SpriteRec1C; /* sizeof == 0x1C */
+} WorldSpriteRecord; /* sizeof == 0x1C */
 
-/* WorldRec8 (0x08 B): 8-byte surface/head entry in WorldCtx.head_base & WpCtx.surfaces */
-typedef struct WorldRec8 {
+/* WorldSurfaceRec (0x08 B): 8-byte surface/head entry in WorldCtx.head_base & WpCtx.surfaces */
+typedef struct WorldSurfaceRec {
     /* 0x00 */ s32 flags;
     /* 0x04 */ u8 pad_04[2];
     /* 0x06 */ u8 stamp_byte;
     /* 0x07 */ u8 pad_07;
-} WorldRec8; /* sizeof == 0x08 */
+} WorldSurfaceRec; /* sizeof == 0x08 */
 
 /* KtrkEntry (0x38 B): puppet keyframe track entry in WorldCtx.puppet_tracks */
 typedef struct KtrkEntry {
@@ -1615,13 +1614,10 @@ typedef struct RdPuppet {
     RdPuppetTrack tracks[4];
 } RdPuppet;
 
-/* WorldF6C_2858c: DELETED (wave18_w4). Zero store users, zero repo-src users, zero embeds in any surviving type (word-boundary census vs current store at 8353c20; wave17_w1/2/3 landings re-verified). */
 
-/* sithCamera_FindClearPathPoint (0x41048434): migrated to F5Vec3f/F5Vec3fPadded/SithLoCamCtrl (wave14_w6) */
-
+/* sithCamera_FindClearPathPoint (0x41048434): migrated to F5Vec3f/F5Vec3fPadded/SithLoCamCtrl */
 
 
-/* ---- Wave 4 canonical overlay engine/UI/audio structs ---- */
 
 /* AudioChanSlot (0x5c B, ZERO pad): audio channel table at sithSound_aChannelSlots[] */
 typedef struct AudioChanSlot {
@@ -1821,7 +1817,6 @@ typedef struct PanelCtxRec {
     /* 0x2EC */ PanelLightDef lights[4];
 } PanelCtxRec; /* sizeof == 0x42c */
 
-/* ---- Wave 5 canonical collision/raycast/mesh/render-node structs ---- */
 
 /* Rs3dDrawSlot (0x34 B, ZERO pad): collision hit slot returned by sithCollision_PopStack() */
 typedef struct Rs3dDrawSlot {
@@ -1842,7 +1837,7 @@ typedef struct Rs3dDrawSlot {
 
 /* WorldMeshMgr (0x14c8 B): mesh/instance manager at world_ptr->mesh_mgr (+0x68) */
 typedef struct WorldMeshMgr {
-    /* 0x000 */ u32 u16_ptr;      /* HANDLE of void* f_0 (Wave23-W6 pilot) */
+    /* 0x000 */ u32 u16_ptr;      /* HANDLE of void* f_0 */
     /* 0x004 */ u32 mq;       /* HANDLE of void* mq */
     /* 0x008 */ u32 indices;  /* HANDLE of u16* indices */
     /* 0x00C */ u32 base;     /* HANDLE of u8* base */
@@ -1896,7 +1891,6 @@ typedef struct PanelItemDef {
     /* 0x0A */ u16 pad_0a;
 } PanelItemDef; /* sizeof == 0x0c */
 
-/* ---- Wave 6 canonical sub-structs (mesh88, world sub-tables, LRU ring, tex name) ---- */
 
 /* SithThingMeshHeader (0x38 B): thing mesh/draw header at SithThing->field88U.field_88p */
 typedef struct SithThingMeshHeader {
@@ -1966,7 +1960,6 @@ typedef struct TexNameRecCanon {
     /* 0x04 */ char name[0x3C];
 } TexNameRecCanon; /* sizeof == 0x40 */
 
-/* ---- Wave 7 canonical exact-clone engine/UI/Sith structs ---- */
 
 /* GfxMatrixListNode (0x0c B): linked pointer pair (f0, f8) */
 typedef struct GfxMatrixListNode {
@@ -2037,7 +2030,6 @@ typedef struct ActorInputModeLatch {
     /* 0x05 */ u8 cutscene_skip_latch;
 } ActorInputModeLatch; /* sizeof == 0x06 */
 
-/* ---- Wave 8 canonical exact-clone & subsystem structs ---- */
 
 /* Rs3dGroupMeshEntry (0x84 B): RS3D group mesh entry (Rs3dLoEntry84_* x8) */
 typedef struct Rs3dGroupMeshEntry {
@@ -2059,11 +2051,9 @@ typedef struct WpAsyncTaskCtx {
     /* 0x1570 */ s32 rom_read_ctx;
 } WpAsyncTaskCtx; /* sizeof == 0x1574 */
 
-/* SlotGrid324A: DELETED (wave18_w4). Zero store users, zero repo-src users, zero embeds in any surviving type (word-boundary census vs current store at 8353c20; wave17_w1/2/3 landings re-verified). */
 
-/* Ovl77Obj100 DELETED (wave16_w1): zero word-boundary refs in repo include/src/rebuild and zero store users (sithThing_BindMeshSwapEntries/sithThing_AddSwapEntry migrated to SithThing, wave15_w4); no parent embedded it. */
 
-/* F5Vec4fPadded: promoted to f5_shared_types.h canon (wave15_w2; identical 0x40 layout, seen via shared include above) */
+/* F5Vec4fPadded: promoted to f5_shared_types.h canon */
 
 /* F5Vec3sPadded (0x40 B): 64-byte-strided 3-s16 keyframe slot */
 typedef struct F5Vec3sPadded {
@@ -2084,16 +2074,13 @@ typedef struct FreeSpanTable {
     /* 0x14 */ u32 mask;
 } FreeSpanTable; /* sizeof == 0x18 */
 
-/* wave14_w6: GridItem18 migrated to GridItem (level_grid_icons_update; caller passes GridState*) */
 
-/* Sub48Rec: DELETED (wave18_w4). Zero store users, zero repo-src users, zero embeds in any surviving type (word-boundary census vs current store at 8353c20; wave17_w1/2/3 landings re-verified). */
 
-/* ---- Wave 9 canonical TU-group subsystem structs ---- */
 
-struct Rs3dLoHudEnduranceNode;
+struct Rs3dHudEnduranceNode;
 /* InGameHudCtx (0x4378 B): in-game HUD status/bars context (overlay/ui/hud_value_health_render); tail f378 tex buffers from Rs3dLoHud_7bf74d36 slice */
 typedef struct InGameHudCtx {
-    /* 0x000 */ f32 fade_alpha; /* dual view: fade-alpha float (hud_frame/health) vs node-list head ptr (pickup fns cast); union form rejected by exact-object regalloc diff in hud_frame_update (wave22) */
+    /* 0x000 */ f32 fade_alpha; /* dual view: fade-alpha float (hud_frame/health) vs node-list head ptr (pickup fns cast); union form rejected by exact-object regalloc diff in hud_frame_update */
     /* 0x004 */ union { s32 slot_words[5]; struct { s32 w4; u32 node_head; } s; } hud_slots_view;
     /* 0x018 */ union { u8 bytes[8]; f32 bar_val_f32; } flags18_u;
     /* 0x020 */ f32 float_a;
@@ -2266,16 +2253,13 @@ typedef struct TitleAnimCtx {
 } TitleAnimCtx; /* sizeof == 0x110 */
 
 
-/* LayerHolder: DELETED (wave18_w4). Zero store users, zero repo-src users, zero embeds in any surviving type (word-boundary census vs current store at 8353c20; wave17_w1/2/3 landings re-verified). */
 
-/* Wave13 canonical promotion: WpResCountHdr */
 typedef struct WpResCountHdr {
     u8 pad0[0x14];
     u16 count;
 
 } WpResCountHdr;
 
-/* Wave13 canonical promotion: TrigraphCodePair */
 typedef struct TrigraphCodePair {
     u8 pad0[0x14];
     u8 packed_hi;
@@ -2283,7 +2267,6 @@ typedef struct TrigraphCodePair {
 
 } TrigraphCodePair;
 
-/* Wave13 canonical promotion: Rs3dCamRangeParams */
 typedef struct Rs3dCamRangeParams {
     u8 pad0[0x1C];
     f32 cam_near_z;
@@ -2291,9 +2274,7 @@ typedef struct Rs3dCamRangeParams {
 
 } Rs3dCamRangeParams;
 
-/* TexSub: DELETED (wave18_w4). Zero store users, zero repo-src users, zero embeds in any surviving type (word-boundary census vs current store at 8353c20; wave17_w1/2/3 landings re-verified). */
 
-/* Wave13 canonical promotion: SithSectorMusicSlice */
 typedef struct SithSectorMusicSlice {
 
     u8 pad0[0xB];
@@ -2302,7 +2283,6 @@ typedef struct SithSectorMusicSlice {
 
 } SithSectorMusicSlice;
 
-/* Wave13 canonical promotion: PageGridItemColor */
 typedef struct PageGridItemColor {
 
     u8 c[4];
@@ -2310,7 +2290,6 @@ typedef struct PageGridItemColor {
 
 } PageGridItemColor;
 
-/* Wave13 canonical promotion: PageGridItem */
 typedef struct PageGridItem {
 
     u32 flags;
@@ -2320,7 +2299,6 @@ typedef struct PageGridItem {
 
 } PageGridItem;
 
-/* Wave13 canonical promotion: PageGridLinkCtx */
 typedef struct PageGridLinkCtx {
 
     u8 pad0[0x494];
@@ -2328,7 +2306,6 @@ typedef struct PageGridLinkCtx {
 
 } PageGridLinkCtx;
 
-/* Wave13 canonical promotion: Rs3dQuadPosView */
 typedef struct Rs3dQuadPosView {
     u8 pad0[0x24];
     f32 v_x;
@@ -2336,8 +2313,7 @@ typedef struct Rs3dQuadPosView {
     f32 v_z;
 
 } Rs3dQuadPosView;
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoActor27DBC_Rs3dLoEntry64 */
-typedef struct Rs3dLoPuppetTarget {
+typedef struct Rs3dPuppetTarget {
 
     u8 pad0[7];
     u8 move_status;
@@ -2364,32 +2340,27 @@ typedef struct Rs3dLoPuppetTarget {
     u8 padE4[0x20];
     s32 flags2;
 
-} Rs3dLoPuppetTarget;
+} Rs3dPuppetTarget;
 
-/* Rs3dLoActorInner: DELETED (wave18_w4). Zero store users, zero repo-src users, zero embeds in any surviving type (word-boundary census vs current store at 8353c20; wave17_w1/2/3 landings re-verified). */
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoArr4E8_V1 */
-typedef struct Rs3dLoHudSlotBar {
+typedef struct Rs3dHudSlotBar {
 
     s16 slot_idx;
     u8 pad2[0x26];
 
-} Rs3dLoHudSlotBar;
+} Rs3dHudSlotBar;
 
-/* wave14_w6: Rs3dLoLayerObj_f2763d70 migrated to LayerRec (zero_arg_heap_free_leaker; run_attract_hud_loop return anchor) */
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoDlRec_V1 */
-typedef struct Rs3dLoDlRec {
+typedef struct Rs3dDlRec {
 
     u32 val; /* wave14_w6: was Rs3dLoLayerObj_f2763d70* */
     u8 key;
     u8 flag;
     u8 pad6[2];
 
-} Rs3dLoDlRec;
+} Rs3dDlRec;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoFxPoint */
-typedef struct Rs3dLoFxPoint {
+typedef struct Rs3dFxPoint {
 
   s16 x;
   s16 y;
@@ -2397,10 +2368,9 @@ typedef struct Rs3dLoFxPoint {
   s8 uv_u;
   s8 uv_v;
 
-} Rs3dLoFxPoint;
+} Rs3dFxPoint;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoFxNode80_Rs3dLoFxNode80 */
-typedef struct Rs3dLoFxPointNode {
+typedef struct Rs3dFxPointNode {
 
   s32 node_type;
   u8 pad_4[0x4];
@@ -2408,52 +2378,47 @@ typedef struct Rs3dLoFxPointNode {
   u32 fx_params;
   u32 jitter_offsets;
   u8 pad_14[0x4];
-  Rs3dLoFxPoint pts[32];
+  Rs3dFxPoint pts[32];
 
-} Rs3dLoFxPointNode;
+} Rs3dFxPointNode;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoMuzzleSub */
-typedef struct Rs3dLoMuzzleSub {
+typedef struct Rs3dMuzzleSub {
 
     u32 next;
     u32 hob_node;
     s32 dl_cmd;
     s32 flags;
 
-} Rs3dLoMuzzleSub;
+} Rs3dMuzzleSub;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoItem8C_V1 */
-typedef struct Rs3dLoMuzzleItem {
+typedef struct Rs3dMuzzleItem {
 
     u32 next;
     u32 next_sub_ptr;
     u32 sub_ptr;
     u8 pad0C[0x30];
-    Rs3dLoMuzzleSub sub;
+    Rs3dMuzzleSub sub;
     u8 pad4C[0x40];
 
-} Rs3dLoMuzzleItem;
+} Rs3dMuzzleItem;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoItemMetric_V1 */
-typedef struct Rs3dLoItemMetric {
+typedef struct Rs3dItemMetric {
 
     u8 pad00[2];
     s16 h;
 
-} Rs3dLoItemMetric;
+} Rs3dItemMetric;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoLevelHdr_V1 */
-typedef struct Rs3dLoLevelHdr {
+typedef struct Rs3dLevelHdr {
 
   u8 pad00[4];
   s32 count4;
   u8 pad08[0x0C];
   u16 numSectors;
 
-} Rs3dLoLevelHdr;
+} Rs3dLevelHdr;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoNode2C_Rs3dLoNode2C */
-typedef struct Rs3dLoTaggedNode {
+typedef struct Rs3dTaggedNode {
 
     u8 pad0[0xC];
     u16 tag;
@@ -2463,57 +2428,41 @@ typedef struct Rs3dLoTaggedNode {
     u32 pad_24;
     u32 next;
 
-} Rs3dLoTaggedNode;
+} Rs3dTaggedNode;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoNodeBlk_Rs3dLoNodeBlk */
-typedef struct Rs3dLoNodeBlk {
+typedef struct Rs3dNodeBlk {
 
     u32 node_head;
     u8 pad0[4];
     u32 next_blk;
 
-} Rs3dLoNodeBlk;
+} Rs3dNodeBlk;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoObjSub_V1 */
-typedef struct Rs3dLoObjSub {
+typedef struct MeshDescSub {
 
     u8 pad0[0xC];
     s32 flags;
 
-} Rs3dLoObjSub;
+} MeshDescSub;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoObjMid_EntryRecordConstruct */
-typedef struct Rs3dLoObjMid {
+typedef struct MeshDescMid {
 
     u8 pad0[0x8];
     u32 sub_pp;
 
-} Rs3dLoObjMid;
+} MeshDescMid;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoRec24_V1 */
-typedef struct Rs3dLoByteTripletRec {
-
-    u8 pad0[5];
-    u8 color_r;
-    u8 color_g;
-    u8 color_b;
-
-} Rs3dLoByteTripletRec;
-
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoResHdr_V1 */
-typedef struct Rs3dLoResHdr {
+typedef struct Rs3dResHdr {
 
     u8 pad_0[0x16];
     u16 tex_count;
     u8 pad_18[0x22];
     u16 max_id;
 
-} Rs3dLoResHdr;
+} Rs3dResHdr;
 
-/* Rs3dLoRing8708: DELETED (wave18_w4). Zero store users, zero repo-src users, zero embeds in any surviving type (word-boundary census vs current store at 8353c20; wave17_w1/2/3 landings re-verified). */
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoSlot3C_V1 */
-typedef struct Rs3dLoRadialWheelSlot {
+typedef struct Rs3dRadialWheelSlot {
 
     u8 pad0[4];
     s16 tile_cols;
@@ -2529,28 +2478,25 @@ typedef struct Rs3dLoRadialWheelSlot {
     F5ColorRGBA p_stick_ctx_f5_color_rgba;
     u8 pad2C[0x10];
 
-} Rs3dLoRadialWheelSlot;
+} Rs3dRadialWheelSlot;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoSlot50_V1 */
-typedef struct Rs3dLoCamDissolveSlot {
+typedef struct Rs3dCamDissolveSlot {
 
     u32 ptr;
     u8 pad4[0x4C];
 
-} Rs3dLoCamDissolveSlot;
+} Rs3dCamDissolveSlot;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoSub104_V1 */
-typedef struct Rs3dLoThingStateSub {
+typedef struct Rs3dThingStateSub {
 
     u8 pad0[6];
     u8 color_r;
     u8 color_g;
     u8 color_b;
 
-} Rs3dLoThingStateSub;
+} Rs3dThingStateSub;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoSub50_Rs3dLoSub50 */
-typedef struct Rs3dLoBlendVecSub {
+typedef struct Rs3dBlendVecSub {
 
   u32 next;
   u32 pad4;
@@ -2559,26 +2505,23 @@ typedef struct Rs3dLoBlendVecSub {
   F5Vec3f light_rgb;
   u8 pad2C[0x24];
 
-} Rs3dLoBlendVecSub;
+} Rs3dBlendVecSub;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoSub88_V1 */
-typedef struct Rs3dLoThingShadowScale {
+typedef struct Rs3dThingShadowScale {
 
     u8 pad0[4];
     u16 shadow_scale_q12;
 
-} Rs3dLoThingShadowScale;
+} Rs3dThingShadowScale;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoTextNode_V1 */
-typedef struct Rs3dLoTextNode {
+typedef struct Rs3dTextNode {
 
     u8 pad0[0x28];
     u8 r, g, b, a;
 
-} Rs3dLoTextNode;
+} Rs3dTextNode;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoThngRecReal_Rs3dLoThngRecReal */
-typedef struct Rs3dLoThngRecReal {
+typedef struct LevelThngLoadRec {
 
     u8 pad0[0xC];
     s16 cog_link_idx;
@@ -2594,10 +2537,9 @@ typedef struct Rs3dLoThngRecReal {
     u32 self_ptr;
     u8 padAC[0x150];
 
-} Rs3dLoThngRecReal;
+} LevelThngLoadRec;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoWpHdr_V1 */
-typedef struct Rs3dLoWpHdr {
+typedef struct Rs3dWpHdr {
 
     u8 pad0[0x1E];
     u16 thing_count;
@@ -2606,9 +2548,8 @@ typedef struct Rs3dLoWpHdr {
     u8 pad32[0xDE];
     u16 key_thing_indices[10];
 
-} Rs3dLoWpHdr;
+} Rs3dWpHdr;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:CanvasState */
 typedef struct CanvasState {
 
 
@@ -2622,7 +2563,6 @@ typedef struct CanvasState {
 
 } CanvasState;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:CapLayerSlot */
 typedef struct CapLayerSlot {
 
 
@@ -2633,7 +2573,6 @@ typedef struct CapLayerSlot {
 
 } CapLayerSlot;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:CaptionLayer */
 typedef struct CaptionLayer {
 
 
@@ -2642,7 +2581,6 @@ typedef struct CaptionLayer {
 
 } CaptionLayer;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:CreditsLineMetricsSub */
 typedef struct CreditsLineMetricsSub {
 
 
@@ -2651,7 +2589,6 @@ typedef struct CreditsLineMetricsSub {
 
 } CreditsLineMetricsSub;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:GearObj */
 typedef struct GearObj {
 
 
@@ -2663,7 +2600,6 @@ typedef struct GearObj {
 
 } GearObj;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:TextObj */
 typedef struct TextObj {
 
 
@@ -2685,7 +2621,6 @@ typedef struct TextObj {
 
 } TextObj;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:PageRecord */
 typedef struct PageRecord {
 
 
@@ -2694,7 +2629,6 @@ typedef struct PageRecord {
 
 } PageRecord;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:GridItem */
 typedef struct GridItem {
 
 
@@ -2705,7 +2639,6 @@ typedef struct GridItem {
 
 } GridItem;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:AttractBackdropGrid */
 typedef struct Grid {
 
 
@@ -2719,7 +2652,6 @@ typedef struct Grid {
 
 } Grid;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:SithPuppetTableHdr */
 typedef struct SithPuppetTableHdr {
 
 
@@ -2728,12 +2660,6 @@ typedef struct SithPuppetTableHdr {
 
 } SithPuppetTableHdr;
 
-/* Elem60: DELETED (wave17_w1). Was alias `typedef CaptionRec Elem60;` (wave15_w2 collapse of
- * identical 0x3C body). Remaining uses were ui Chan4Obj.f_4/f_80 embeds (by value, identical
- * size/offsets); ui owner repoints those fields directly to CaptionRec (atomic-landing note
- * in wave17_w1 VERDICT). No store fn used the Elem60 spelling (census wave17_w1). */
-
-/* wave13_w4 promoted f5_ovl_ui_types.h:Holder */
 typedef struct Holder {
 
 
@@ -2742,7 +2668,6 @@ typedef struct Holder {
 
 } Holder;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:DualBoxLayerRec */
 typedef struct UiLayerRec {
 
 
@@ -2762,7 +2687,6 @@ typedef struct UiLayerRec {
 
 } UiLayerRec;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:LevelSelectScoreLayout */
 typedef struct Layout {
 
 
@@ -2772,7 +2696,6 @@ typedef struct Layout {
 
 } Layout;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:ParticleEmitter */
 typedef struct ParticleEmitter {
 
 
@@ -2791,7 +2714,6 @@ typedef struct ParticleEmitter {
 
 } ParticleEmitter;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:ParticleSlot_WidthFoldHelperCaller */
 typedef struct UiParticleSlot {
 
 
@@ -2802,8 +2724,7 @@ typedef struct UiParticleSlot {
 
 } UiParticleSlot;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:ParticleSlot_ParticlePhaseInit */
-typedef struct UiParticleSlot2 {
+typedef struct UiParticleStateSlot {
 
 
     f32 scale_x;
@@ -2829,16 +2750,9 @@ typedef struct UiParticleSlot2 {
     f32 interp_base;
     s32 emitter;
 
-} UiParticleSlot2;
+} UiParticleStateSlot;
 
-/* Ring: DELETED (wave17_w1). Was alias `typedef LruRing Ring;` (wave15_w2 collapse of
- * identical 0x8 body). Sole remaining use was ui CacheMgr.ring (pointer); ui owner repoints
- * that field directly to LruRing (atomic-landing note in wave17_w1 VERDICT). No store fn
- * used the Ring spelling (census wave17_w1). */
 
-/* SlotA8248: DELETED (wave18_w4). Zero store users, zero repo-src users, zero embeds in any surviving type (word-boundary census vs current store at 8353c20; wave17_w1/2/3 landings re-verified). */
-
-/* wave13_w4 promoted f5_ovl_ui_types.h:SithThingFlags2Alias */
 typedef struct SithThingFlags2Sub {
 
 
@@ -2850,7 +2764,6 @@ typedef struct SithThingFlags2Sub {
 
 } SithThingFlags2Sub;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:SithThingSubFlagsView */
 typedef struct SithThingSubFlagsView {
 
 
@@ -2859,7 +2772,6 @@ typedef struct SithThingSubFlagsView {
 
 } SithThingSubFlagsView;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:TileSubMap */
 typedef struct TileSubMap {
 
 
@@ -2871,7 +2783,6 @@ typedef struct TileSubMap {
 
 } TileSubMap;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:WorldSub_WorldCtxLevelChangeInit */
 typedef struct UiWorldSub {
 
 
@@ -2881,17 +2792,15 @@ typedef struct UiWorldSub {
 
 } UiWorldSub;
 
-/* Rs3dLoInner2: DELETED as separate def (wave16_w1; proven identical pointed object to Rs3dLoObjMid: entry_record_construct casts (*obj)->f10 to Rs3dLoObjMid and derefs sub_pp@8; mesh_sector_cmd_sort_emit reaches same @8 through Inner1.f10->f8) and DELETED as alias (wave17_w1). rs3d header's Rs3dLoInner2_V1 alias must repoint directly to Rs3dLoObjMid (atomic-landing note in wave17_w1 VERDICT; no store fn used either spelling). */
+/* Rs3dLoInner2: DELETED as separate def->f10 to MeshDescMid and derefs sub_pp@8; mesh_sector_cmd_sort_emit reaches same @8 through Inner1.f10->f8) and DELETED as alias. rs3d header's Rs3dLoInner2_V1 alias must repoint directly to MeshDescMid (atomic-landing note in wave17_w1 VERDICT; no store fn used either spelling). */
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoInner1_V1 */
-typedef struct Rs3dLoInner1 {
+typedef struct Rs3dHashEntry {
 
     u8 pad0[0x10];
     u32 c_memcpy_u32; /* wave16_w1: was Rs3dLoInner2* (same object, see alias note above) */
 
-} Rs3dLoInner1;
+} Rs3dHashEntry;
 
-/* wave13_w4 promoted f5_ovl_ui_types.h:Node */
 typedef struct UiNode {
 
 
@@ -2900,25 +2809,22 @@ typedef struct UiNode {
 
 } UiNode;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoRgba */
-typedef struct Rs3dLoRgba {
+typedef struct Rs3dRgba {
 
     u8 c[4];
 
-} Rs3dLoRgba;
+} Rs3dRgba;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoGroupOwnerU */
-typedef union Rs3dLoGroupOwnerU {
+typedef union Rs3dGroupOwnerU {
     struct {
-        u32 f20; /* HANDLE of void *f20 */
-        u32 f24; /* HANDLE of void *f24 */
-        u32 f28; /* HANDLE of void *f28 */
+        u32 mesh_chunks;
+        u32 verts;
+        u32 norms;
     } p;
     u8 raw[0xC];
-} Rs3dLoGroupOwnerU;
+} Rs3dGroupOwnerU;
 
-/* wave13_w4 promoted f5_ovl_rs3d_types.h:Rs3dLoSub40_MeshOmodRecordBuild */
-typedef struct Rs3dLoGroupEntrySub {
+typedef struct Rs3dGroupEntrySub {
 
     u32 next;
     u32 hob_node;
@@ -2927,12 +2833,11 @@ typedef struct Rs3dLoGroupEntrySub {
     u32 draw_enable;
     F5ColorRGBA color;
     u8 pad18[8];
-    Rs3dLoGroupOwnerU owner_u;
+    Rs3dGroupOwnerU owner_u;
     u8 pad2C[0x18];
 
-} Rs3dLoGroupEntrySub;
+} Rs3dGroupEntrySub;
 
-/* wave13_w4 promoted sith_world_types.h:sModelInfo */
 typedef struct sModelInfo {
 
     u8 pad0[2];
@@ -2941,7 +2846,6 @@ typedef struct sModelInfo {
 
 } sModelInfo;
 
-/* wave13_w4 promoted sith_world_types.h:sDrawRef */
 typedef struct sDrawRef {
 
     union {
@@ -2955,7 +2859,6 @@ typedef struct sDrawRef {
 
 } sDrawRef;
 
-/* wave13_w4 promoted sith_world_types.h:SithSectorActorNode */
 typedef struct SithSectorActorNode {
 
     u32 flags;

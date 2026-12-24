@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: __osAiDeviceBusy (legacy: __osAiDeviceBusy) @ 0x4003b060 (48 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: __osAiDeviceBusy @ 0x4003b060 (48 B, profile=ido53_o1_mul) */
 #include "f5_constants.h"
 /* ultralib: src/io/ai.c (BUILD_VERSION=9) */
 typedef unsigned char u8;

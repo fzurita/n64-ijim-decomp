@@ -6,7 +6,6 @@
 #include "sith_types.h"
 
 /* --- member 0 (head): sithRender_Draw --- */
-/* match_v102: prof=gcc295_fpfix_o2_r4k_asn64 */
 extern void pulsed_glow_entry_emit(SithWorldRenderSlotObj *arg0);
 extern void velocity_glow_trail_emit(SithWorldRenderSlotObj *ctx);
 extern void rgb_eased_anim_step(void *arg0);
@@ -295,7 +294,7 @@ void sithRender_RenderThing(s8 *actorPtr) {
     ((SithThing *)actorPtr)->orient.dvec.x = actorPosZ;
     if ((((((SithThing *)actorPtr)->flagsU.flags >> 0x14) ^ 1) & 1) & (visibleFlag != 0)) {
         if (((SithThing *)actorPtr)->flagsU.flags & SITH_TF_COGLINKED) {
-            sithCog_ThingSendMessageEx(actorPtr, 0, 9, 0, 0, 0, 0);
+            sithCog_ThingSendMessageEx(actorPtr, 0, SITHCOG_MSG_SIGHTED, 0, 0, 0, 0);
         }
         if (((SithThing *)actorPtr)->controlType == SITH_CT_AI) {
             s8 *p = (s8 *)F5_PTR(SithAIControlBlock, ((SithThing *)actorPtr)->pAIControl);
@@ -392,9 +391,9 @@ void sithRender_UpdateWhiteFade(void) {
             screen_fade_level = 0.0f;
         }
         easedByteFloat = math_ease_in_out_quad(1.0f - screen_fade_level) * 255.0f;
-        (((WpCtx *)((u32)wp_ctx_ptr))->tint_base_r) = 0xFF;
+        F5_PTR(WpCtx, wp_ctx_ptr)->tint_base_r = 0xFF;
         overlayByteValue = (s32) easedByteFloat;
-        (((WpCtx *)((u32)wp_ctx_ptr))->tint_base_g) = (s8) overlayByteValue;
-        (((WpCtx *)((u32)wp_ctx_ptr))->tint_base_b) = (s8) overlayByteValue;
+        F5_PTR(WpCtx, wp_ctx_ptr)->tint_base_g = (s8) overlayByteValue;
+        F5_PTR(WpCtx, wp_ctx_ptr)->tint_base_b = (s8) overlayByteValue;
     }
 }

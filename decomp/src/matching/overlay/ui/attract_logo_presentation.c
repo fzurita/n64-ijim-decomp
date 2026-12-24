@@ -361,25 +361,25 @@ static inline void factor5_preload_worker(void) {
 
 void attract_nintendo_logo_render(CaptionCtx *pTexList, TexItem *pTexItemSrc, F5_PTR_CELL(TexItem) *ppTexItemTable) {
     if (time_accum_f < 3.5f) {
-        f32 valF;
+        f32 brightnessScale;
         f32 c;
-        f32 valF2;
-        f32 valF3;
-        f32 valF4;
+        f32 crossfadeAlpha;
+        f32 outroAlpha;
+        f32 outroT;
         f32 scale;
         f32 scale2;
         LayerRec *layer2;
         LayerRec *layer3;
 
-        valF = (time_accum_f - (-4.0f)) * 2.5f;
-        if (valF < 0.0f) {
+        brightnessScale = (time_accum_f - (-4.0f)) * 2.5f;
+        if (brightnessScale < 0.0f) {
             c = 0.0f;
-        } else if (1.0f < valF) {
+        } else if (1.0f < brightnessScale) {
             c = 1.0f;
         } else {
-            c = valF;
+            c = brightnessScale;
         }
-        valF = math_ease_in_out_quad(c);
+        brightnessScale = math_ease_in_out_quad(c);
 
         layer3 = F5_PTR(SithLogoOrientBasis, F5_PTR_IDX_LOAD(ppTexItemTable, (g_attract_present_iter_counter >> 1) % 5, TexItem)->layer);
         layer2 = F5_PTR(SithLogoOrientBasis, pTexItemSrc->layer);
@@ -392,47 +392,47 @@ void attract_nintendo_logo_render(CaptionCtx *pTexList, TexItem *pTexItemSrc, F5
         layer3->pos_x = scale;
         scale2 = layer2->scale_y * -128.0f - 20.0f;
 
-        valF2 = (time_accum_f - (-2.5f)) * 0.7f;
+        crossfadeAlpha = (time_accum_f - (-2.5f)) * 0.7f;
         layer2->pos_x = scale;
         layer3->pos_y = scale2;
         layer2->pos_y = scale2;
 
-        if (valF2 < 0.0f) {
-            valF2 = 0.0f;
-        } else if (1.0f < valF2) {
-            valF2 = 1.0f;
+        if (crossfadeAlpha < 0.0f) {
+            crossfadeAlpha = 0.0f;
+        } else if (1.0f < crossfadeAlpha) {
+            crossfadeAlpha = 1.0f;
         }
-        valF2 = 1.0f - valF2;
+        crossfadeAlpha = 1.0f - crossfadeAlpha;
 
-        valF3 = (time_accum_f - 3.0f) * 7.5f;
-        if (valF3 < 0.0f) {
-            valF4 = 0.0f;
-        } else if (1.0f < valF3) {
-            valF4 = 1.0f;
+        outroAlpha = (time_accum_f - 3.0f) * 7.5f;
+        if (outroAlpha < 0.0f) {
+            outroT = 0.0f;
+        } else if (1.0f < outroAlpha) {
+            outroT = 1.0f;
         } else {
-            valF4 = valF3;
+            outroT = outroAlpha;
         }
-        valF3 = 1.0f - valF4;
+        outroAlpha = 1.0f - outroT;
 
-        layer2->flags |= (valF2 < 1.0f) ? 0x8800003 : 0x2400003;
-        layer3->flags |= (0.0f < valF2) ? 0x9000003 : 0x8400003;
+        layer2->flags |= (crossfadeAlpha < 1.0f) ? 0x8800003 : 0x2400003;
+        layer3->flags |= (0.0f < crossfadeAlpha) ? 0x9000003 : 0x8400003;
 
-        layer2->r = (u32)((f32)g_attract_logo_fade_master * valF);
-        layer2->g = (u32)((f32)g_attract_logo_fade_master * valF);
-        layer2->b = (u32)((f32)g_attract_logo_fade_master * valF);
-        layer2->a = (u32)(valF2 * 255.0f);
+        layer2->r = (u32)((f32)g_attract_logo_fade_master * brightnessScale);
+        layer2->g = (u32)((f32)g_attract_logo_fade_master * brightnessScale);
+        layer2->b = (u32)((f32)g_attract_logo_fade_master * brightnessScale);
+        layer2->a = (u32)(crossfadeAlpha * 255.0f);
 
-        layer3->r = (u32)((f32)g_attract_logo_fade_master * valF);
-        layer3->g = (u32)((f32)g_attract_logo_fade_master * valF);
-        layer3->b = (u32)((f32)g_attract_logo_fade_master * valF);
-        layer3->a = (u32)(((1.0f - valF2) * valF3) * 255.0f);
+        layer3->r = (u32)((f32)g_attract_logo_fade_master * brightnessScale);
+        layer3->g = (u32)((f32)g_attract_logo_fade_master * brightnessScale);
+        layer3->b = (u32)((f32)g_attract_logo_fade_master * brightnessScale);
+        layer3->a = (u32)(((1.0f - crossfadeAlpha) * outroAlpha) * 255.0f);
 
-        if (valF2 < 1.0f) {
+        if (crossfadeAlpha < 1.0f) {
             void *tmp = F5_PTR(void, pTexList->pool_u.node_head);
             pTexList->pool_u.node_head = (u32)layer3;
             layer3->next = (u32)tmp;
         }
-        if (0.0f < valF2) {
+        if (0.0f < crossfadeAlpha) {
             void *tmp = F5_PTR(void, pTexList->pool_u.node_head);
             pTexList->pool_u.node_head = (u32)layer2;
             layer2->next = (u32)tmp;
@@ -441,7 +441,6 @@ void attract_nintendo_logo_render(CaptionCtx *pTexList, TexItem *pTexItemSrc, F5
 }
 
 /* --- member 2: attract_gear_logo_update --- */
-/* wave78: exact=2664/2828B (+1216B) op=2812/2828B dist=98.69% dw=41 | gcc295_fpfix_o2_r4k_asn64 */
 
 
 s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTableWord, s32 callerBIndexWord, GearSlot *pGearSlots, f32 scaleFloat) {
@@ -892,17 +891,17 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
     char buf[0x40];
     F5_PTR_CELL(HobPivotInfo) pSubPosOut;
     s32 i;
-    f32 valF;
+    f32 fadeOutT;
 
     {
         static const AttractLogoTitleStr str10_block = { "LUCASARTS" };
         s10.s10 = str10_block;
     }
-    valF = 0.0f;
+    fadeOutT = 0.0f;
     for (i = 0; i < get_string_length(s10.buf); i++) {
         f32 raw1;
-        f32 valF2;
-        f32 valF3;
+        f32 enterT;
+        f32 enterEase;
         s32 s19;
         AttractLetterSubNode *s18;
         GfxItem *s16;
@@ -912,13 +911,13 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
 
         raw1 = time_accum_f - ((f32)i * ((1.0f - (f32)i * 0.035f) * 0.35f) + 7.5f);
         raw1 *= ((f32)i * 0.05f + 1.2f);
-        valF2 = (raw1 < 0.0f) ? 0.0f : ((1.0f < raw1) ? 1.0f : raw1);
-        valF3 = math_ease_in_out_quad(valF2);
+        enterT = (raw1 < 0.0f) ? 0.0f : ((1.0f < raw1) ? 1.0f : raw1);
+        enterEase = math_ease_in_out_quad(enterT);
 
-        valF = (time_accum_f - ((f32)i * 0.1f + 12.0f)) * 1.3f;
-        valF = math_ease_in_out_quad((valF < 0.0f) ? 0.0f : ((1.0f < valF) ? 1.0f : valF));
+        fadeOutT = (time_accum_f - ((f32)i * 0.1f + 12.0f)) * 1.3f;
+        fadeOutT = math_ease_in_out_quad((fadeOutT < 0.0f) ? 0.0f : ((1.0f < fadeOutT) ? 1.0f : fadeOutT));
 
-        if ((1.0f <= valF) | (valF2 <= 0.0f)) {
+        if ((1.0f <= fadeOutT) | (enterT <= 0.0f)) {
             continue;
         }
 
@@ -932,15 +931,15 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
 
         cast_walk_rec_init_triple(s17, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.x, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.y, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.z);
         sincos_rotate_buffer_scaled(s17, 90.0f);
-        rot_matrix_angle_neg_call(s17, valF * 85.0f);
+        rot_matrix_angle_neg_call(s17, fadeOutT * 85.0f);
 
         if (s19) {
-            vec3_add_inplace(s17, -1.65f, (f32)i * 0.71f - 1.3f, valF3 * 6.1875f);
+            vec3_add_inplace(s17, -1.65f, (f32)i * 0.71f - 1.3f, enterEase * 6.1875f);
         } else {
-            vec3_add_inplace(s17, hob_submesh_caller_c_float_table[i - 5], hob_submesh_caller_c_float_table_first[i - 5], valF3 * 6.1875f);
+            vec3_add_inplace(s17, hob_submesh_caller_c_float_table[i - 5], hob_submesh_caller_c_float_table_first[i - 5], enterEase * 6.1875f);
         }
 
-        alpha = 1.0f - valF;
+        alpha = 1.0f - fadeOutT;
         if (alpha < 1.0f) {
             s16->item_flags |= 0x10;
             s16->color_a = (u8)(u32)(alpha * 255.0f);
@@ -950,7 +949,7 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
         }
 
         if (s19) {
-            f32 v = (0.9f < valF2) ? (valF2 - 0.9f) * 10.0f : 0.0f;
+            f32 v = (0.9f < enterT) ? (enterT - 0.9f) * 10.0f : 0.0f;
             f32 base = (1.0f - v) * 255.0f;
             s16->color_r = ((s32)(v * 144.0f + base) * g_attract_logo_fade_master) >> 8;
             s16->color_g = ((s32)(v * 85.0f + base) * g_attract_logo_fade_master) >> 8;
@@ -962,18 +961,18 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
         }
 
         if ((F5_PTR_LOAD(&F5_PTR(WpRenderEntry, s18->wp_entry_ptr)->buf_x, WpRenderEntry)) != 0) {
-            matrix_scale_init(&((u8 *)(F5_PTR_LOAD(&(F5_PTR_LOAD(&F5_PTR(WpRenderEntry, s18->wp_entry_ptr)->buf_x, WpRenderEntry))->tex_idx, GfxSlot)))[4], 1.0f, (1.0f - valF2) * 10.0f + 0.001f, 1.0f);
+            matrix_scale_init(&((u8 *)(F5_PTR_LOAD(&(F5_PTR_LOAD(&F5_PTR(WpRenderEntry, s18->wp_entry_ptr)->buf_x, WpRenderEntry))->tex_idx, GfxSlot)))[4], 1.0f, (1.0f - enterT) * 10.0f + 0.001f, 1.0f);
             s16 = (F5_PTR_LOAD(&(F5_PTR_LOAD(&(F5_PTR_LOAD(&F5_PTR(WpRenderEntry, s18->wp_entry_ptr)->buf_x, WpRenderEntry))->buf_x, WpRenderEntry))->tex_idx, GfxSlot))->item_ptr;
             s16->item_flags |= 0x1;
             s16->color_r = (u8)g_attract_logo_fade_master;
             s16->color_g = (u8)g_attract_logo_fade_master;
             s16->color_b = (u8)g_attract_logo_fade_master;
-            s16->color_a = (u8)(u32)((1.0f - valF2 * 0.5f) * 255.0f);
+            s16->color_a = (u8)(u32)((1.0f - enterT * 0.5f) * 255.0f);
             meshFlags = F5_PTR(MeshFlags, s16->mesh_flags_ptr);
             meshFlags->mesh_flags_word |= 0x8;
         }
 
-        if (1.0f <= valF2) {
+        if (1.0f <= enterT) {
             F5_PTR_STORE(&F5_PTR(WpRenderEntry, s18->wp_entry_ptr)->buf_x, WpRenderEntry, 0);
         }
         {
@@ -983,7 +982,7 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
         }
     }
 
-    return (1.0f <= valF);
+    return (1.0f <= fadeOutT);
 }
 /* --- member 6: blend_layer_pair_composite --- */
 

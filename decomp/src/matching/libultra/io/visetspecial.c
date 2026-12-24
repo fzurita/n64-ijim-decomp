@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osViSetSpecialFeatures (legacy: osViSetSpecialFeatures) @ 0x400429e0 (440 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osViSetSpecialFeatures @ 0x400429e0 (440 B, profile=ido53_o1_mul) */
 /* ultralib: src/io/visetspecial.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osRestoreInt os_enable_interrupts

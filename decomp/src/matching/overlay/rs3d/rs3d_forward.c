@@ -8,7 +8,6 @@
 #include "f5_shared_types.h"
 
 /* --- member 0 (head): euler_to_rotation_matrix --- */
-/* match_v104: prof=gcc295_w32_o2_r4k_asn64 */
 
 
 extern f32 __cosf(f32);

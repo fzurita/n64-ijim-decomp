@@ -1,4 +1,4 @@
-/* MATCHING TIER-1 C FUNCTION: osViSetEvent (legacy: osViSetEvent) @ 0x40042900 (108 B, profile=ido53_o1_mul) */
+/* MATCHING TIER-1 C FUNCTION: osViSetEvent @ 0x40042900 (108 B, profile=ido53_o1_mul) */
 /* ultralib: src/io/visetevent.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osRestoreInt os_enable_interrupts

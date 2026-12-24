@@ -52,28 +52,28 @@ extern s32 g_level_ogeo_res_name;
 extern int drive_ring_post_close();
 extern u8 g_gfx_lowres_mode_flag;
 
-Rs3dLoDlInst *dl_instance_create(Rs3dLoMaskArg *pInstanceMask, Rs3dLoDlCtx *ctx, u16 id) {
+Rs3dDlInst *dl_instance_create(DlInstMaskArg *pInstanceMask, Rs3dDlCtx *ctx, u16 id) {
     SithVec3Padded pos;
     SithVec3Padded rot;
-    Rs3dLoDlInstModelHdr *hdr;
+    Rs3dDlInstModelHdr *hdr;
     s32 part_count;
     s32 alloc_size;
     s32 masked;
-    Rs3dLoDlInst *inst;
-    Rs3dLoPartRec *part;
+    Rs3dDlInst *inst;
+    DlInstPartRec *part;
     s32 i;
 
     if (ctx->inst_count == 0x100) {
         return NULL;
     }
 
-    hdr = (Rs3dLoDlInstModelHdr *)(F5_PTR(u8, ctx->data_base) + F5_PTR(u16, ctx->offsets)[id]);
+    hdr = (Rs3dDlInstModelHdr *)(F5_PTR(u8, ctx->data_base) + F5_PTR(u16, ctx->offsets)[id]);
     part_count = hdr->header & 0x3F;
     alloc_size = (part_count * 0x84) + 0x18;
-    inst = (Rs3dLoDlInst *)heap_alloc(alloc_size, 0);
+    inst = (Rs3dDlInst *)heap_alloc(alloc_size, 0);
     mem_zero_dcache(inst, alloc_size);
 
-    F5_PTR_STORE(&inst->nodes, Rs3dLoDlInstNode, (Rs3dLoDlInstNode *)(inst + 1));
+    F5_PTR_STORE(&inst->nodes, Rs3dDlInstNode, (Rs3dDlInstNode *)(inst + 1));
     inst->model_id = id;
     inst->prev_idx = 0xFFFF;
     inst->next_idx = 0xFFFF;
@@ -87,8 +87,8 @@ Rs3dLoDlInst *dl_instance_create(Rs3dLoMaskArg *pInstanceMask, Rs3dLoDlCtx *ctx,
 
     part = hdr->parts;
     for (i = 0; i < part_count; i++) {
-        Rs3dLoDlInstNode *node = &(F5_PTR_LOAD(&inst->nodes, Rs3dLoDlInstNode))[i];
-        Rs3dLoPartRec *p = &part[i];
+        Rs3dDlInstNode *node = &(F5_PTR_LOAD(&inst->nodes, Rs3dDlInstNode))[i];
+        DlInstPartRec *p = &part[i];
         masked = 0;
 
         node->dl_head = (u32)(&node->render_node_ptr);
@@ -117,18 +117,18 @@ Rs3dLoDlInst *dl_instance_create(Rs3dLoMaskArg *pInstanceMask, Rs3dLoDlCtx *ctx,
     }
 
     if (ctx->ref_counts[id] != 0) {
-        F5_PTR_CELL(Rs3dLoDlInst) *fi = (F5_PTR_CELL(Rs3dLoDlInst) *)ctx->first_insts;
-        Rs3dLoDlInst *first = F5_PTR_GET(fi[id], Rs3dLoDlInst);
+        F5_PTR_CELL(Rs3dDlInst) *fi = (F5_PTR_CELL(Rs3dDlInst) *)ctx->first_insts;
+        Rs3dDlInst *first = F5_PTR_GET(fi[id], Rs3dDlInst);
         u16 tail_idx = first->slot_idx;
 
-        while (F5_PTR(Rs3dLoDlInst, ctx->instances[tail_idx])->next_idx != 0xFFFF) {
-            tail_idx = F5_PTR(Rs3dLoDlInst, ctx->instances[tail_idx])->next_idx;
+        while (F5_PTR(Rs3dDlInst, ctx->instances[tail_idx])->next_idx != 0xFFFF) {
+            tail_idx = F5_PTR(Rs3dDlInst, ctx->instances[tail_idx])->next_idx;
         }
-        F5_PTR(Rs3dLoDlInst, ctx->instances[tail_idx])->next_idx = inst->slot_idx;
+        F5_PTR(Rs3dDlInst, ctx->instances[tail_idx])->next_idx = inst->slot_idx;
         inst->prev_idx = tail_idx;
 
         for (i = 0; i < part_count; i++, part++) {
-            Rs3dLoDlInstNode *node = &(F5_PTR_LOAD(&inst->nodes, Rs3dLoDlInstNode))[i];
+            Rs3dDlInstNode *node = &(F5_PTR_LOAD(&inst->nodes, Rs3dDlInstNode))[i];
             RenderNode *sub = &node->sub;
             s32 base_flags;
             s32 flags;
@@ -144,15 +144,15 @@ Rs3dLoDlInst *dl_instance_create(Rs3dLoMaskArg *pInstanceMask, Rs3dLoDlCtx *ctx,
             dl_subnode_flags_apply_from_hdr_bits(sub, hdr);
             if (!(part->flags & 0x8000)) {
                 sub->dl_cmd = 0x84;
-                sub->inst_sub = &(F5_PTR_LOAD(&first->nodes, Rs3dLoDlInstNode))[i].sub;
+                sub->inst_sub = &(F5_PTR_LOAD(&first->nodes, Rs3dDlInstNode))[i].sub;
             }
         }
     } else if (hdr->header & 0x1000) {
         s32 built = 0;
         osRecvMesg(F5_PTR(void, F5_PTR(WpAsyncTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->mesg), NULL, 1);
         if ((coldtbl_record_bytes_total() > 0x14000U) &&
-            (mesh_omod_record_build(ctx, inst, (Rs3dLoDlInstModelHdr *)(F5_PTR(u8, ctx->data_base) + F5_PTR(u16, ctx->offsets)[id])) != 0)) {
-            { F5_PTR_CELL(Rs3dLoDlInst) *fi2 = (F5_PTR_CELL(Rs3dLoDlInst) *)ctx->first_insts; F5_PTR_SET(fi2[id], Rs3dLoDlInst, inst); }
+            (mesh_omod_record_build(ctx, inst, (Rs3dDlInstModelHdr *)(F5_PTR(u8, ctx->data_base) + F5_PTR(u16, ctx->offsets)[id])) != 0)) {
+            { F5_PTR_CELL(Rs3dDlInst) *fi2 = (F5_PTR_CELL(Rs3dDlInst) *)ctx->first_insts; F5_PTR_SET(fi2[id], Rs3dDlInst, inst); }
             ctx->omod_bits[id >> 5] |= 1 << (id & 0x1F);
             built = 1;
         }
@@ -165,7 +165,7 @@ Rs3dLoDlInst *dl_instance_create(Rs3dLoMaskArg *pInstanceMask, Rs3dLoDlCtx *ctx,
 do_pending:
         osRecvMesg((F5_PTR_LOAD(&ctx->mq, void)), NULL, 1);
         pidx = ctx->pending_count++;
-        { F5_PTR_CELL(Rs3dLoDlInst) *fi2 = (F5_PTR_CELL(Rs3dLoDlInst) *)ctx->first_insts; F5_PTR_SET(fi2[id], Rs3dLoDlInst, inst); }
+        { F5_PTR_CELL(Rs3dDlInst) *fi2 = (F5_PTR_CELL(Rs3dDlInst) *)ctx->first_insts; F5_PTR_SET(fi2[id], Rs3dDlInst, inst); }
         ctx->pending_insts[pidx] = (u32)inst;
         ctx->pend_bits[id >> 5] |= 1 << (id & 0x1F);
         osSendMesg((F5_PTR_LOAD(&ctx->mq, void)), NULL, 0);
@@ -175,10 +175,9 @@ do_pending:
     return inst;
 }
 /* --- member 1: mesh_omod_record_build --- */
-/* wave80: exact=1568/1772B (+848B) op=1736/1772B dist=96.6% dw=58 | gcc295_fpfix_o2_r4k_asn64 */
 
 
-s32 mesh_omod_record_build(Rs3dLoDlInstAllocCtx *pSrcRec, Rs3dLoGroupRec *pGroupRec, Rs3dLoOmodHdr *pOmodHdr) {
+s32 mesh_omod_record_build(Rs3dDlInstAllocCtx *pSrcRec, Rs3dGroupRec *pGroupRec, Rs3dOmodHdr *pOmodHdr) {
     u8 nameStrBuf[0x40];
     u8 colorPackBuf[0x40];
     s32 flag6;
@@ -221,10 +220,10 @@ s32 mesh_omod_record_build(Rs3dLoDlInstAllocCtx *pSrcRec, Rs3dLoGroupRec *pGroup
     decomp = 0;
     for (i = 0; i < n_entries; i++, entry_hdr += 0xB) {
         AudioChanSlot *ent;
-        Rs3dLoGroupEntrySub *sub;
+        Rs3dGroupEntrySub *sub;
         u32 base_flags;
         u32 flags;
-        Rs3dLoStreamSec *sec;
+        Rs3dStreamSec *sec;
         u32 *out;
 
         if (next_src != 0) {
@@ -234,7 +233,7 @@ s32 mesh_omod_record_build(Rs3dLoDlInstAllocCtx *pSrcRec, Rs3dLoGroupRec *pGroup
             decomp = 0;
         }
         ent = &F5_PTR(Rs3dGroupMeshEntry, pGroupRec->entries)[i];
-        sub = ((Rs3dLoGroupEntrySub *)&ent->pos);
+        sub = ((Rs3dGroupEntrySub *)&ent->pos);
         node_pending_pair_clear(sub);
         sub->dl_cmd = 0x88;
         base_flags = dl_instance_mesh_omod_table[(*entry_hdr & 0x6000) >> 13];
@@ -246,7 +245,7 @@ s32 mesh_omod_record_build(Rs3dLoDlInstAllocCtx *pSrcRec, Rs3dLoGroupRec *pGroup
         sub->color = g_gfx_default_white_rgba;
         dl_subnode_flags_apply_from_hdr_bits(sub, pOmodHdr);
         if (!(*entry_hdr & 0x8000)) {
-            sec = (Rs3dLoStreamSec *)cur;
+            sec = (Rs3dStreamSec *)cur;
             cur = sec->data;
             if (sec->id_u16 != 0) {
                 u32 alloc_sz = ((u32)cur[1] << 8) | cur[2];
@@ -256,9 +255,9 @@ s32 mesh_omod_record_build(Rs3dLoDlInstAllocCtx *pSrcRec, Rs3dLoGroupRec *pGroup
                 cur = decomp;
             }
 
-            sub->owner_u.p.f20 = nameStrBuf;
-            sub->owner_u.p.f24 = vtx_base;
-            sub->owner_u.p.f28 = idx_base;
+            sub->owner_u.p.mesh_chunks = nameStrBuf;
+            sub->owner_u.p.verts = vtx_base;
+            sub->owner_u.p.norms = idx_base;
             *(u32 *)(nameStrBuf + 8) = mesh_stream_buf_base;
             *(u32 *)(nameStrBuf + 12) = sec->name_str_buf_word;
             out = (u32 *)mesh_stream_buf_base;
@@ -398,39 +397,39 @@ s32 mesh_omod_record_build(Rs3dLoDlInstAllocCtx *pSrcRec, Rs3dLoGroupRec *pGroup
 /* --- member 2: mgr_instance_release --- */
 
 
-s32 mgr_instance_release(WorldMeshMgr *pInstMgr, Rs3dLoAgeSweepInst *pInstToRelease) {
+s32 mgr_instance_release(WorldMeshMgr *pInstMgr, Rs3dAgeSweepInst *pInstToRelease) {
     u16 id = pInstToRelease->id;
-    Rs3dLoAgeSweepInst *primary = F5_PTR(Rs3dLoAgeSweepInst, pInstMgr->inst_rec_or_group_rec_array[id]);
+    Rs3dAgeSweepInst *primary = F5_PTR(Rs3dAgeSweepInst, pInstMgr->inst_rec_or_group_rec_array[id]);
     u32 n_sub = *(u16 *)(F5_PTR(u8, pInstMgr->base) + F5_PTR(u16, pInstMgr->indices)[id]) & 0x3F;
     u32 i;
     s32 n_bits;
 
     if (pInstToRelease == primary && pInstMgr->refcnt[id] >= 2) {
-        Rs3dLoAgeSweepInst *next_inst;
-        Rs3dLoInstOwner *owner;
+        Rs3dAgeSweepInst *next_inst;
+        Rs3dInstOwner *owner;
         n_bits = pInstToRelease->next;
-        next_inst = F5_PTR(Rs3dLoAgeSweepInst, pInstMgr->list[n_bits]);
-        owner = F5_PTR(Rs3dLoInstOwner, next_inst->owner);
+        next_inst = F5_PTR(Rs3dAgeSweepInst, pInstMgr->list[n_bits]);
+        owner = F5_PTR(Rs3dInstOwner, next_inst->owner);
         if (owner == NULL) {
             return 0;
         }
-        if (owner != (Rs3dLoInstOwner *)-1) {
+        if (owner != (Rs3dInstOwner *)-1) {
             s32 j;
             pInstToRelease->owner = (u32)owner;
             pInstToRelease->tick_stamp = next_inst->tick_stamp;
             owner->inst_ptr = (u32)pInstToRelease;
             n_bits = *F5_PTR(u16, owner->count_ptr.p) & 0x3F;
             {
-                Rs3dLoMgrReleaseInstSub *sub = F5_PTR(Rs3dLoMgrReleaseInstSub, pInstToRelease->subs);
+                Rs3dMgrReleaseInstSub *sub = F5_PTR(Rs3dMgrReleaseInstSub, pInstToRelease->subs);
                 for (j = 0; j < n_bits; j++) {
                     if (owner->bits[j >> 5] & (1 << (j & 0x1F))) {
                         sub[j].parent_node = 0;
                     }
                 }
             }
-            F5_PTR(Rs3dLoInstOwner, primary->owner)->rs3d_lo_inst_owner_byte = 0;
-            if (F5_PTR(SithThing, F5_PTR(Rs3dLoInstOwner, primary->owner)->thing) != NULL && F5_PTR(SithThing, F5_PTR(Rs3dLoInstOwner, primary->owner)->thing)->swapEntries != 0) {
-                sithThing_MarkSwapEntriesDirty(F5_PTR(SithThing, F5_PTR(Rs3dLoInstOwner, primary->owner)->thing));
+            F5_PTR(Rs3dInstOwner, primary->owner)->rs3d_lo_inst_owner_byte = 0;
+            if (F5_PTR(SithThing, F5_PTR(Rs3dInstOwner, primary->owner)->thing) != NULL && F5_PTR(SithThing, F5_PTR(Rs3dInstOwner, primary->owner)->thing)->swapEntries != 0) {
+                sithThing_MarkSwapEntriesDirty(F5_PTR(SithThing, F5_PTR(Rs3dInstOwner, primary->owner)->thing));
             }
         }
         pInstToRelease = next_inst;
@@ -438,10 +437,10 @@ s32 mgr_instance_release(WorldMeshMgr *pInstMgr, Rs3dLoAgeSweepInst *pInstToRele
 
     if (--pInstMgr->refcnt[id] == 0) {
         for (i = 0; i < n_sub; i++) {
-            if (F5_PTR(Rs3dLoMgrReleaseInstSub, pInstToRelease->subs)[i].heap_free_u32 != NULL) {
-                desc_chunk_list_append(F5_PTR(Rs3dLoMgrReleaseInstSub, pInstToRelease->subs)[i].list_append_u8);
-                if (F5_PTR_LOAD((u32)(F5_PTR(Rs3dLoMgrReleaseInstSub, pInstToRelease->subs)[i].heap_free_u32), void) != NULL) {
-                    heap_free(F5_PTR_LOAD((u32)(F5_PTR(Rs3dLoMgrReleaseInstSub, pInstToRelease->subs)[i].heap_free_u32), void));
+            if (F5_PTR(Rs3dMgrReleaseInstSub, pInstToRelease->subs)[i].heap_free_u32 != NULL) {
+                desc_chunk_list_append(F5_PTR(Rs3dMgrReleaseInstSub, pInstToRelease->subs)[i].list_append_u8);
+                if (F5_PTR_LOAD((u32)(F5_PTR(Rs3dMgrReleaseInstSub, pInstToRelease->subs)[i].heap_free_u32), void) != NULL) {
+                    heap_free(F5_PTR_LOAD((u32)(F5_PTR(Rs3dMgrReleaseInstSub, pInstToRelease->subs)[i].heap_free_u32), void));
                 }
             }
         }
@@ -449,10 +448,10 @@ s32 mgr_instance_release(WorldMeshMgr *pInstMgr, Rs3dLoAgeSweepInst *pInstToRele
     }
 
     if (pInstToRelease->prev != 0xFFFF) {
-        F5_PTR(Rs3dLoAgeSweepInst, pInstMgr->list[pInstToRelease->prev])->next = pInstToRelease->next;
+        F5_PTR(Rs3dAgeSweepInst, pInstMgr->list[pInstToRelease->prev])->next = pInstToRelease->next;
     }
     if (pInstToRelease->next != 0xFFFF) {
-        F5_PTR(Rs3dLoAgeSweepInst, pInstMgr->list[pInstToRelease->next])->prev = pInstToRelease->prev;
+        F5_PTR(Rs3dAgeSweepInst, pInstMgr->list[pInstToRelease->next])->prev = pInstToRelease->prev;
     }
 
     {
@@ -461,14 +460,14 @@ s32 mgr_instance_release(WorldMeshMgr *pInstMgr, Rs3dLoAgeSweepInst *pInstToRele
         if (last != slot) {
             pInstMgr->list[slot] = (u32)pInstMgr->list[last];
             for (i = 0; i < last; i++) {
-                if (F5_PTR(Rs3dLoAgeSweepInst, pInstMgr->list[i])->next == last) {
-                    F5_PTR(Rs3dLoAgeSweepInst, pInstMgr->list[i])->next = slot;
+                if (F5_PTR(Rs3dAgeSweepInst, pInstMgr->list[i])->next == last) {
+                    F5_PTR(Rs3dAgeSweepInst, pInstMgr->list[i])->next = slot;
                 }
-                if (F5_PTR(Rs3dLoAgeSweepInst, pInstMgr->list[i])->prev == last) {
-                    F5_PTR(Rs3dLoAgeSweepInst, pInstMgr->list[i])->prev = slot;
+                if (F5_PTR(Rs3dAgeSweepInst, pInstMgr->list[i])->prev == last) {
+                    F5_PTR(Rs3dAgeSweepInst, pInstMgr->list[i])->prev = slot;
                 }
             }
-            F5_PTR(Rs3dLoAgeSweepInst, pInstMgr->list[slot])->slot = slot;
+            F5_PTR(Rs3dAgeSweepInst, pInstMgr->list[slot])->slot = slot;
         }
     }
 
@@ -515,17 +514,17 @@ s32 cull_range_instance_create(WorldMeshMgr *cullOwnerObj, f32 *targetPosVec) {
     f32 clamped;
     s32 ok;
     u32 flags;
-    Rs3dLoDesc *desc;
-    Rs3dLoCullRangeInst *inst;
+    CullRangeDesc *desc;
+    Rs3dCullRangeInst *inst;
     ModeTableEntry *sub68;
     f32 dist_sq;
 
-    desc = F5_PTR(Rs3dLoDesc, cullOwnerObj->u16_ptr);
+    desc = F5_PTR(CullRangeDesc, cullOwnerObj->u16_ptr);
     deltaPosVec.x = targetPosVec[0] - F5_PTR_GET(motion_cull_ctx_pp, f32)[0];
     range = (f32)(s32)desc->range_word * 0.001653125f;
     deltaPosVec.y = targetPosVec[1] - F5_PTR_GET(motion_cull_ctx_pp, f32)[1];
     deltaPosVec.z = targetPosVec[2] - F5_PTR_GET(motion_cull_ctx_pp, f32)[2];
-    inst = (F5_PTR_LOAD(&cullOwnerObj->refcnt[2], Rs3dLoCullRangeInst));
+    inst = (F5_PTR_LOAD(&cullOwnerObj->refcnt[2], Rs3dCullRangeInst));
     sub68 = F5_PTR(ModeTableEntry, ((WorldCtx *)world_ptr)->mesh_mgr);
     flags = (desc->flags_u16 & 0x300) >> 8;
     dist_sq = deltaPosVec.x * deltaPosVec.x + deltaPosVec.y * deltaPosVec.y + deltaPosVec.z * deltaPosVec.z;
@@ -555,7 +554,7 @@ s32 cull_range_instance_create(WorldMeshMgr *cullOwnerObj, f32 *targetPosVec) {
         if (inst == 0) {
             return 0;
         }
-        F5_PTR_STORE(&cullOwnerObj->refcnt[2], Rs3dLoCullRangeInst, inst);
+        F5_PTR_STORE(&cullOwnerObj->refcnt[2], Rs3dCullRangeInst, inst);
         inst->owner = (u32)cullOwnerObj;
         return 1;
     } else if (ok2 != 0) {
@@ -565,7 +564,6 @@ s32 cull_range_instance_create(WorldMeshMgr *cullOwnerObj, f32 *targetPosVec) {
     return 0;
 }
 /* --- member 5: instance_age_sweep_release --- */
-/* match_v104: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 void instance_age_sweep_release(WorldMeshMgr *pInstPool) {
@@ -574,14 +572,14 @@ void instance_age_sweep_release(WorldMeshMgr *pInstPool) {
     s32 count;
     u32 limit;
     u32 i;
-    Rs3dLoAgeSweepInst *inst;
-    Rs3dLoInstOwner *obj;
+    Rs3dAgeSweepInst *inst;
+    Rs3dInstOwner *obj;
     void *pos;
     u16 bit;
 
     if ((u16)++pInstPool->id_u16 == 0) {
         for (i = 0; i < pInstPool->list_count; i++) {
-            F5_PTR(Rs3dLoAgeSweepInst, pInstPool->list[i])->tick_stamp = 0;
+            F5_PTR(Rs3dAgeSweepInst, pInstPool->list[i])->tick_stamp = 0;
         }
     }
     flag = 0;
@@ -595,8 +593,8 @@ void instance_age_sweep_release(WorldMeshMgr *pInstPool) {
         max_age = 8;
     }
     for (i = 0; i < limit; i++) {
-        inst = F5_PTR(Rs3dLoAgeSweepInst, pInstPool->list[(u32)(i + pInstPool->list_idx) % pInstPool->list_count]);
-        obj = F5_PTR(Rs3dLoInstOwner, inst->owner);
+        inst = F5_PTR(Rs3dAgeSweepInst, pInstPool->list[(u32)(i + pInstPool->list_idx) % pInstPool->list_count]);
+        obj = F5_PTR(Rs3dInstOwner, inst->owner);
         if (obj == NULL) {
             continue;
         }
@@ -608,11 +606,11 @@ void instance_age_sweep_release(WorldMeshMgr *pInstPool) {
             continue;
         }
         if ((obj->render_flags & 7) != 1) {
-            F5_PTR_STORE(&inst->owner, Rs3dLoInstOwner, (Rs3dLoInstOwner *)-1);
+            F5_PTR_STORE(&inst->owner, Rs3dInstOwner, (Rs3dInstOwner *)-1);
             obj = NULL;
             goto release;
         }
-        pos = ((F5_PTR_LOAD(&obj->thing, void)) != NULL) ? &((u8 *)(F5_PTR_LOAD(&obj->thing, void)))[0x70] : &((u8 *)((u32)F5_PTR(Rs3dLoMgrReleaseInstSub, inst->subs)))[0x34];
+        pos = ((F5_PTR_LOAD(&obj->thing, void)) != NULL) ? &((u8 *)(F5_PTR_LOAD(&obj->thing, void)))[0x70] : &((u8 *)((u32)F5_PTR(Rs3dMgrReleaseInstSub, inst->subs)))[0x34];
         if (g_sys_bLowMemForceEvict == 0) {
             distance_fade_alpha_update(obj, pos);
             if (obj->alpha != 0) {
@@ -646,13 +644,13 @@ void *omod_ctx_construct(F5_PTR_CELL(void) *ctxHolderPtr, s32 ctxIndexArg) {
     newCtxPtr = heap_alloc(0x14C8, 0);
     mem_zero_dcache(newCtxPtr, 0x14C8);
     fmt_snprintf(path_buf, &g_level_omod_path_fmt, ctxIndexByte);
-    ((struct Rs3dLoCtxResHandleView *)(newCtxPtr))->omod_res = res_load_by_name(path_buf);
+    ((struct Rs3dCtxResHandleView *)(newCtxPtr))->omod_res = res_load_by_name(path_buf);
     fmt_snprintf(path_buf, &g_level_olst_path_fmt, ctxIndexByte);
-    ((struct Rs3dLoEmitRecordWordView *)(newCtxPtr))->flags_or_olst = res_load_by_name(path_buf);
-    ((struct Rs3dLoCtxDriveSlotView *)(newCtxPtr))->ogeo_drive_handle = drive_ring_post_open(0, drive_ring_active_slot, &g_level_ogeo_res_name, 0);
-    ((struct Rs3dLoCtxMutexView *)(newCtxPtr))->mutex = engine_mutex_create();
+    ((struct Rs3dEmitRecordWordView *)(newCtxPtr))->flags_or_olst = res_load_by_name(path_buf);
+    ((struct Rs3dCtxDriveSlotView *)(newCtxPtr))->ogeo_drive_handle = drive_ring_post_open(0, drive_ring_active_slot, &g_level_ogeo_res_name, 0);
+    ((struct Rs3dCtxMutexView *)(newCtxPtr))->mutex = engine_mutex_create();
     omod_ctx_ctor_sentinel_w = (s32) (newCtxPtr + 0xDDC);
-    ((WorldCtx *)(world_ptr))->mesh_idx_count = (u16) ((struct Rs3dLoHolderMeshCountView *)F5_PTR(void, ((struct Rs3dLoCtxHolderPtrView *)(ctxHolderPtr))->holder_ptr))->mesh_idx_count;
+    ((WorldCtx *)(world_ptr))->mesh_idx_count = (u16) ((struct Rs3dHolderMeshCountView *)F5_PTR(void, ((struct Rs3dCtxHolderPtrView *)(ctxHolderPtr))->holder_ptr))->mesh_idx_count;
     return newCtxPtr;
 }
 /* --- member 7: ctx_record_head_teardown --- */
@@ -670,20 +668,20 @@ void ctx_record_head_teardown(u32 *record_base)
 
 s32 world_table_entry_read(SithMeshSwapModelHdr *rec) {
     u32 idx = rec->model_key_packed >> 7;
-    return (F5_PTR(Rs3dLoWorldTbl, ((WorldCtx *)world_ptr)->mesh_mgr)->flags[idx] != 0) ? ((Rs3dLoWorldTbl *)((WorldCtx *)world_ptr)->mesh_mgr)->vals[idx] : 0;
+    return (F5_PTR(WorldMeshFlagTbl, ((WorldCtx *)world_ptr)->mesh_mgr)->flags[idx] != 0) ? ((WorldMeshFlagTbl *)((WorldCtx *)world_ptr)->mesh_mgr)->vals[idx] : 0;
 }
 /* --- member 9: sub40_entry_link_bind --- */
 
-typedef struct Sub40LinkRec {
-    u32 f0;
+typedef struct GroupEntryLinkRec {
+    u32 next;
     u32 link;
     u32 flags;
-} Sub40LinkRec;
+} GroupEntryLinkRec;
 
 void sub40_entry_link_bind(s32 *srcEntryTablePtr, s32 srcEntryIdxWord, s32 *dstEntryTablePtr, s32 dstEntryIdxWord) {
-    Sub40LinkRec *srcEntryPtr;
+    GroupEntryLinkRec *srcEntryPtr;
 
-    srcEntryPtr = F5_PTR(Sub40LinkRec, *srcEntryTablePtr + (srcEntryIdxWord * 0x84) + 0x40);
+    srcEntryPtr = F5_PTR(GroupEntryLinkRec, *srcEntryTablePtr + (srcEntryIdxWord * 0x84) + 0x40);
     srcEntryPtr->link = (u32) (*dstEntryTablePtr + (dstEntryIdxWord * 0x84) + 0x40);
     srcEntryPtr->flags |= 4;
 }
@@ -691,20 +689,20 @@ void sub40_entry_link_bind(s32 *srcEntryTablePtr, s32 srcEntryIdxWord, s32 *dstE
 /* --- member 10: proxy_node_author --- */
 
 
-void proxy_node_author(Rs3dLoGroupRec *dstGroupPtr, s32 dstEntryIdx, Rs3dLoGroupRec *srcGroupPtr, s32 srcEntryIdx) {
+void proxy_node_author(Rs3dGroupRec *dstGroupPtr, s32 dstEntryIdx, Rs3dGroupRec *srcGroupPtr, s32 srcEntryIdx) {
     Rs3dGroupMeshEntry *e = &F5_PTR(Rs3dGroupMeshEntry, dstGroupPtr->entries)[dstEntryIdx];
-    Rs3dLoProxyAuthorSub *dst = ((Rs3dLoProxyAuthorSub *)&e->render_sub_buf[0]);
-    Rs3dLoProxyAuthorSub *node = (Rs3dLoProxyAuthorSub *)(F5_PTR_LOAD(&e->render_sub_buf[0], void));
+    Rs3dProxyAuthorSub *dst = ((Rs3dProxyAuthorSub *)&e->render_sub_buf[0]);
+    Rs3dProxyAuthorSub *node = (Rs3dProxyAuthorSub *)(F5_PTR_LOAD(&e->render_sub_buf[0], void));
     Rs3dGroupMeshEntry *src_e;
-    Rs3dLoProxyAuthorSub *src;
+    Rs3dProxyAuthorSub *src;
     if (node == 0) {
-        node = (Rs3dLoProxyAuthorSub *)heap_alloc(0x44, 0);
+        node = (Rs3dProxyAuthorSub *)heap_alloc(0x44, 0);
         mem_zero_dcache((s32)node, 0x44);
         node_pending_pair_clear((s32)node);
         F5_PTR_STORE(&e->render_sub_buf[0], void, node);
     }
     src_e = &F5_PTR(Rs3dGroupMeshEntry, srcGroupPtr->entries)[srcEntryIdx];
-    src = ((Rs3dLoProxyAuthorSub *)&src_e->render_sub_buf[0]);
+    src = ((Rs3dProxyAuthorSub *)&src_e->render_sub_buf[0]);
     node->dl_cmd = src->dl_cmd | 4;
     F5_PTR_STORE(&(node->target_node), F5_PTR_CELL(void), src);
     node->flags = src->flags;
@@ -716,16 +714,16 @@ void proxy_node_author(Rs3dLoGroupRec *dstGroupPtr, s32 dstEntryIdx, Rs3dLoGroup
 /* --- member 11: group_entry_ptr_rebind --- */
 
 
-void group_entry_ptr_rebind(Rs3dLoGroupRec *group_rec, s32 idx) {
+void group_entry_ptr_rebind(Rs3dGroupRec *group_rec, s32 idx) {
     WorldMeshMgr *sub68 = F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr);
     Rs3dGroupMeshEntry *e = &(F5_PTR_LOAD(&group_rec->entries, Rs3dGroupMeshEntry))[idx];
-    Rs3dLoGroupRebindSub *s = ((Rs3dLoGroupRebindSub *)&e->render_sub_buf[0]);
-    Rs3dLoGroupRec *ref;
+    Rs3dGroupRebindSub *s = ((Rs3dGroupRebindSub *)&e->render_sub_buf[0]);
+    Rs3dGroupRec *ref;
     if (F5_PTR(void, s->ptr) != 0) {
         heap_free(F5_PTR(void, s->ptr));
         s->ptr = 0;
     }
-    ref = F5_PTR(Rs3dLoGroupRec, sub68->inst_rec_or_group_rec_array[group_rec->idx]);
+    ref = F5_PTR(Rs3dGroupRec, sub68->inst_rec_or_group_rec_array[group_rec->idx]);
     if (group_rec == ref) {
         s->ref_sub = 0;
         s->flags &= ~4U;
@@ -737,18 +735,18 @@ void group_entry_ptr_rebind(Rs3dLoGroupRec *group_rec, s32 idx) {
 /* --- member 12: group_entry_nodes_flag8_set_clear --- */
 
 
-void group_entry_nodes_flag8_set_clear(Rs3dLoGroupRec *group_rec, u8 clearFlag8Select) {
+void group_entry_nodes_flag8_set_clear(Rs3dGroupRec *group_rec, u8 clearFlag8Select) {
     s32 count = *(u16 *)(F5_PTR(u8, F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr)->base) + F5_PTR(u16, ((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->indices)[group_rec->idx]) & 0x3F;
     s32 i;
     for (i = 0; i < count; i++) {
-        Rs3dLoGroupFlagsLinkNode *node = (F5_PTR_LOAD(&group_rec->entries, Rs3dGroupMeshEntry))[i].node_head;
+        Rs3dGroupFlagsLinkNode *node = (F5_PTR_LOAD(&group_rec->entries, Rs3dGroupMeshEntry))[i].node_head;
         while (node != 0) {
             if (clearFlag8Select != 0) {
                 node->flags &= ~8U;
             } else {
                 node->flags |= 8;
             }
-            node = F5_PTR(struct Rs3dLoGroupFlagsLinkNode, node->next);
+            node = F5_PTR(struct Rs3dGroupFlagsLinkNode, node->next);
         }
     }
 }
@@ -756,16 +754,16 @@ void group_entry_nodes_flag8_set_clear(Rs3dLoGroupRec *group_rec, u8 clearFlag8S
 /* --- member 13: dl_instance_set_tint --- */
 
 
-void dl_instance_set_tint(Rs3dLoGroupRec *group_rec, u8 *tint) {
+void dl_instance_set_tint(Rs3dGroupRec *group_rec, u8 *tint) {
     s32 count = *(u16 *)(F5_PTR(u8, F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr)->base) + F5_PTR(u16, ((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->indices)[group_rec->idx]) & 0x3F;
     s32 i;
     for (i = 0; i < count; i++) {
-        Rs3dLoDlTintLinkNode *node = F5_PTR(Rs3dGroupMeshEntry, group_rec->entries)[i].node_head;
+        Rs3dDlTintLinkNode *node = F5_PTR(Rs3dGroupMeshEntry, group_rec->entries)[i].node_head;
         while (node != 0) {
             node->tint[0] = tint[0];
             node->tint[1] = tint[1];
             node->tint[2] = tint[2];
-            node = F5_PTR(struct Rs3dLoDlTintLinkNode, node->next);
+            node = F5_PTR(struct Rs3dDlTintLinkNode, node->next);
         }
     }
     group_rec->tint[0] = tint[0];
@@ -780,7 +778,7 @@ void dl_instance_set_alpha(PropInstHeader *group_rec, s32 alpha) {
     s32 count = *(u16 *)(F5_PTR(u8, ((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->base) + F5_PTR(u16, ((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->indices)[((u16)group_rec->id)]) & 0x3F;
     s32 i;
     for (i = 0; i < count; i++) {
-        Rs3dLoDlAlphaLinkNode *node = F5_PTR(Rs3dGroupMeshEntry, group_rec->node84_or_entry84_array_ptr)[i].node_head;
+        Rs3dDlAlphaLinkNode *node = F5_PTR(Rs3dGroupMeshEntry, group_rec->node84_or_entry84_array_ptr)[i].node_head;
         while (node != 0) {
             if (alpha < 0xFF) {
                 node->alpha = alpha;
@@ -789,7 +787,7 @@ void dl_instance_set_alpha(PropInstHeader *group_rec, s32 alpha) {
                 node->flags &= ~0x10U;
                 node->alpha = 0xFF;
             }
-            node = F5_PTR(struct Rs3dLoDlAlphaLinkNode, node->next);
+            node = F5_PTR(struct Rs3dDlAlphaLinkNode, node->next);
         }
     }
     group_rec->alpha = alpha;
@@ -801,10 +799,10 @@ void group_entry_nodes_val_set_all(PropInstHeader *group_rec, s32 payload_int) {
     s32 count = *(u16 *)(F5_PTR(u8, ((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->base) + F5_PTR(u16, ((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->indices)[((u16)group_rec->id)]) & 0x3F;
     s32 i;
     for (i = 0; i < count; i++) {
-        Rs3dLoGroupValLinkNode *node = ((Rs3dGroupMeshEntry *)(F5_PTR_LOAD(&(group_rec->node84_or_entry84_array_ptr), void)))[i].node_head;
+        Rs3dGroupValLinkNode *node = ((Rs3dGroupMeshEntry *)(F5_PTR_LOAD(&(group_rec->node84_or_entry84_array_ptr), void)))[i].node_head;
         while (node != 0) {
             node->val = payload_int;
-            node = F5_PTR(struct Rs3dLoGroupValLinkNode, node->next);
+            node = F5_PTR(struct Rs3dGroupValLinkNode, node->next);
         }
     }
 }
@@ -888,7 +886,7 @@ void dl_subnode_flags_apply_from_hdr_bits(void *dlNodePtrWord, void *dlHdrPtrWor
 }
 
 /* --- member 20: range_bound_clamp_scale --- */
-f32 range_bound_clamp_scale(Rs3dLoDesc *rangeRec, s32 rangeModeIndex) {
+f32 range_bound_clamp_scale(CullRangeDesc *rangeRec, s32 rangeModeIndex) {
     f32 boundVal;
     f32 scaledVal;
     f32 clampedVal;

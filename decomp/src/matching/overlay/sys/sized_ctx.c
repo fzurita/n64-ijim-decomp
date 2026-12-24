@@ -23,9 +23,9 @@ extern int mem_fill_byte_fast();
 extern int ctrl_block_alloc_init();
 extern int suballoc_handle_create();
 extern u32 world_ptr;
-extern s32 sithWorld_FindKeyEntry(Rs3dLoTileArg *);
+extern s32 sithWorld_FindKeyEntry(Rs3dTileArg *);
 
-u16 *geo_cell_alloc_dispatch(Rs3dLoTileCellAllocCtx *pGeoCtx, s32 cellIdxWord) {
+u16 *geo_cell_alloc_dispatch(Rs3dTileCellAllocCtx *pGeoCtx, s32 cellIdxWord) {
     u8 slot;
     s32 val;
     u32 allocSizeWords;
@@ -122,11 +122,11 @@ u16 *geo_cell_alloc_dispatch(Rs3dLoTileCellAllocCtx *pGeoCtx, s32 cellIdxWord) {
 }
 /* --- member 1: sized_ctx_construct --- */
 
-Rs3dLoTileCellAllocCtx *sized_ctx_construct(u32 arg_size_req_1)
+Rs3dTileCellAllocCtx *sized_ctx_construct(u32 arg_size_req_1)
 {
-  Rs3dLoTileCellAllocCtx *ctx;
+  Rs3dTileCellAllocCtx *ctx;
 
-  ctx = F5_PTR(Rs3dLoTileCellAllocCtx, heap_alloc((arg_size_req_1 >> 4) * 0x10 + 0xc30, 0));
+  ctx = F5_PTR(Rs3dTileCellAllocCtx, heap_alloc((arg_size_req_1 >> 4) * 0x10 + 0xc30, 0));
   mem_zero_dcache(ctx, 0xc20);
   ctx->data_base = ((u32)ctx + 0xc2fU) & 0xfffffff0U;
   ctx->lru_ring = (u32)suballoc_handle_create(0x80);
@@ -139,12 +139,11 @@ Rs3dLoTileCellAllocCtx *sized_ctx_construct(u32 arg_size_req_1)
 }
 
 /* --- member 2: link_word_tile_cell_lookup --- */
-/* match_v105: prof=gcc295_o2_r4k */
 
 
-u16 *link_word_tile_cell_lookup(Rs3dLoTileArg *tileArgPtr)
+u16 *link_word_tile_cell_lookup(Rs3dTileArg *tileArgPtr)
 {
-  Rs3dLoTileCellAllocCtx *sub = F5_PTR(Rs3dLoTileCellAllocCtx, ((WorldCtx *)world_ptr)->sized_ctx);
+  Rs3dTileCellAllocCtx *sub = F5_PTR(Rs3dTileCellAllocCtx, ((WorldCtx *)world_ptr)->sized_ctx);
   u8 key = tileArgPtr->cell_key;
   s32 idx = tileArgPtr->vert_idx | ((tileArgPtr->flags_u16 & 0xC000) >> 6);
   u16 *res;
@@ -162,11 +161,11 @@ u16 *link_word_tile_cell_lookup(Rs3dLoTileArg *tileArgPtr)
 
 void geo_cell_span_byte_stamp(GeoSpanRec *span, u8 stamp_byte)
 {
-  WorldRec8 *cell;
+  WorldSurfaceRec *cell;
   u32 iter = 0;
   u8 span_count;
 
-  cell = &F5_PTR(WorldRec8, F5_PTR(WpCtx, wp_ctx_ptr)->surfaces)[span->start_idx];
+  cell = &F5_PTR(WorldSurfaceRec, F5_PTR(WpCtx, wp_ctx_ptr)->surfaces)[span->start_idx];
   span_count = span->span_count;
   if (span_count != 0) {
     do {

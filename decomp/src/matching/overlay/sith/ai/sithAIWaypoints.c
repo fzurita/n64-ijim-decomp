@@ -7,7 +7,7 @@
 /* --- member 0 (head): sithAIUtil_AIResetWaypoints --- */
 
 
-extern SithLoWpNode ai_waypoint_node_table_60[60];
+extern SithAiWpNode ai_waypoint_node_table_60[60];
 extern SithWpTurnCacheEntry sithAIUtil_aWpntOwners[10];
 extern u32 sithAIUtil_activeWpntLayer;
 
@@ -303,7 +303,7 @@ s32 sithAIUtil_AIAdvanceToNextWpnt(SithAIControlBlock *pLocalAiBlock, u8 notifyF
     idx = sithAIUtil_GetAIWaypointNum(pLocalAiBlock);
     if (idx != -1) {
         wpntIdx = (sithAIUtil_aWpntOwners[idx].b >> 8) & 0xFF;
-        sithCog_ThingSendMessageEx(((s32)pLocalAiBlock->pOwner), 0, 0x2F, 0, 0, 0, 0);
+        sithCog_ThingSendMessageEx(((s32)pLocalAiBlock->pOwner), 0, SITHCOG_MSG_UPDATEWPNTS, 0, 0, 0, 0);
         if (wpntIdx < 0x3C) {
             if (ai_waypoint_node_table_60[wpntIdx].count > 0) {
                 aLinks = ai_waypoint_node_table_60[wpntIdx].neighbors;
@@ -332,15 +332,15 @@ s32 sithAIUtil_AIAdvanceToNextWpnt(SithAIControlBlock *pLocalAiBlock, u8 notifyF
                         }
                         sithAIUtil_aWpntOwners[idx].b = (sithAIUtil_aWpntOwners[idx].b & 0xFFFF00FF) | (res << 8);
                         if (notifyFlagByte != 0) {
-                            sithCog_ThingSendMessageEx(((s32)pLocalAiBlock->pOwner), 0, 0x2D, wpntIdx, res, 0, 0);
+                            sithCog_ThingSendMessageEx(((s32)pLocalAiBlock->pOwner), 0, SITHCOG_MSG_ARRIVEDWPNT, wpntIdx, res, 0, 0);
                         }
                         return 1;
                     }
                 }
             }
         }
-        sithCog_ThingSendMessageEx(((s32)pLocalAiBlock->pOwner), 0, 0x2D, wpntIdx, -1, 0, 0);
-        sithCog_ThingSendMessageEx(((s32)pLocalAiBlock->pOwner), 0, 0xB, 0, 0, 0, 0);
+        sithCog_ThingSendMessageEx(((s32)pLocalAiBlock->pOwner), 0, SITHCOG_MSG_ARRIVEDWPNT, wpntIdx, -1, 0, 0);
+        sithCog_ThingSendMessageEx(((s32)pLocalAiBlock->pOwner), 0, SITHCOG_MSG_ARRIVED, 0, 0, 0, 0);
     }
     sithAIUtil_AIClearMode(pLocalAiBlock, 0x04000000);
     return 0;
@@ -415,7 +415,7 @@ s32 sithAIUtil_AIFindNearestWpnt(SithThing *pThing, s32 wpntSearchModeWord) {
     s32 varA0;
 
     if (pThing != (F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing))) {
-        sithCog_ThingSendMessageEx((s32)pThing, 0, 0x2F, 0, 0, 0, 0);
+        sithCog_ThingSendMessageEx((s32)pThing, 0, SITHCOG_MSG_UPDATEWPNTS, 0, 0, 0, 0);
     }
 
     radius = (f32)pThing->movesizeU.movesize * F5_INV_FX12_F + 0.03f;
@@ -639,7 +639,7 @@ void sithAIUtil_RankWpntsFromThing(SithThing *pThing)
 /* --- member 8: sithAIUtil_AISetWpnt --- */
 
 void sithAIUtil_AISetWpnt(SithThing *srcThing, s32 frameIdxWord) {
-    SithLoWpNode *node = (SithLoWpNode *)((frameIdxWord * (s32)sizeof(SithLoWpNode)) + (u8 *)ai_waypoint_node_table_60);
+    SithAiWpNode *node = (SithAiWpNode *)((frameIdxWord * (s32)sizeof(SithAiWpNode)) + (u8 *)ai_waypoint_node_table_60);
     node->active = 1;
     node->count = 0;
     node->pos[0] = srcThing->pos.x;

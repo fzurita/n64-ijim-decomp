@@ -82,7 +82,6 @@ typedef enum SaveSlotBackdropState {
 } SaveSlotBackdropState;
 
 /* --- member 0 (head): present_title_artwork_menu --- */
-/* wave76b: dist=98.53% dw=236 exact=6780/7676B | gcc295_fpfix_o2_r4k_asn64_fnoalias | rodata=0x410bc580:356 */
 
 
 extern void no_controller_overlay_prepend(void *arg0, f32 arg1);
@@ -191,7 +190,7 @@ extern void matrix_scale_init(void *, f32, f32, f32);
 extern void rot_matrix_angle_fill_b(f32 *, f32);
 extern void math_scalar_util_3(s32, void *, void *);
 extern void math_scalar_util_4(void *, void *, void *);
-extern Rs3dLoBlendVecSub rs3d_lo_sub50_block;
+extern Rs3dBlendVecSub rs3d_lo_sub50_block;
 extern void record_dl_handoff();
 extern void rec_fields_dl_handoff_pack(s32 arg0, s32 arg1, s32 arg2, u16 arg3, s32 arg4, f32 arg5, s32 arg6);
 extern u32 layer_x_rec_pp;
@@ -989,7 +988,6 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
 }
 /* --- member 1: title_menu_page_build --- */
 typedef union TitleMenuStateUnion { int state_b8; float f; } TitleMenuStateUnion;
-/* wave79: exact=1968/1968B (+1136B) op=1968/1968B dist=100.0% dw=0 | gcc295_fpfix_o2_r4k_asn64_fnoalias */
 
 
 TitleMenuCfgScratch *title_menu_page_build(u8 parentIdByte) {
@@ -1399,7 +1397,6 @@ static inline s32 stage_pair_ctx_construct(s32 stageNameIdArg) {
 }
 
 /* --- member 6: dispatch_title_menu_entry_labels --- */
-/* match_v100: prof=gcc295_fpfix_o2_r4k_asn64 */
 
 
 void dispatch_title_menu_entry_labels(TitleAnimCtx *pMenuObj) {
@@ -1593,7 +1590,6 @@ void title_letter_wheel_char_scale_set(CapMixerBlock *pEmitter, u8 channelIdxByt
   vec3_normalize(&pEmitter->chan_dirs[channelIdxByte]);
 }
 /* --- member 10: title_name_letter_wheel_step --- */
-/* match_v103: prof=gcc295_fpfix_o2_r4k_asn64 rodata=0x410bc7e0:140 */
 
 
 u8 title_name_letter_wheel_step(F5_PTR_CELL(void) *ppPrevSlotObj, TitleLetterWheelCtx *pWheelCtx, f32 alphaFloat, u8 startFlagByte, u8 spinFlagByte, s32 utilCtxWord) {
@@ -1785,8 +1781,6 @@ static inline void title_tile_streamer_start(s32 taskKeyByteArg, s32 tblSlot34Va
 }
 
 /* --- member 11: title_tile_streamer --- */
-/* imp_v107: prof=gcc295_fpfix_o2_r4k_asn64 size=676/676 ex=668/676 dw=2 */
-/* imp_v106_cpu: prof=gcc295_fpfix_o2_r4k_asn64 size=676/676 ex=616/676 dw=15 */
 
 
 void title_tile_streamer(void)
@@ -1914,10 +1908,9 @@ FontGridCtx *title_save_slots_grids_create(void) {
 }
 
 /* --- member 13: title_save_slots_labels_update --- */
-/* match_v105: prof=gcc295_w32_o2_r4k_asn64 */
 
 
-void title_save_slots_labels_update(UiArg0Ctx *captionCtx, TitleSaveSlotSrcCtx *textSlotSrcCtx, u32 baseSlotIdx) {
+void title_save_slots_labels_update(TitleSaveSlotCaptionCtx *captionCtx, TitleSaveSlotSrcCtx *textSlotSrcCtx, u32 baseSlotIdx) {
     TripleIdx idxs = { { 0, 3, 2 } };
     
     s32 i;
@@ -2787,7 +2780,6 @@ static inline void title_menu_select_sound_play(u8 *menuEntry) {
 }
 
 /* --- member 22: title_menu_confirm_prompt_open --- */
-/* imp_v106_cpu: prof=gcc295_fpfix_o2_mgas size=228/228 ex=212/228 dw=4 */
 static inline s32 *title_menu_confirm_prompt_open(void *captionRecPtr)
 {
   c_memcpy(&caption_record_template_seed_dst_buffer, captionRecPtr, 0x118);
