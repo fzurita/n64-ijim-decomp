@@ -580,7 +580,7 @@ extern s32 __osAiDeviceBusy(void);
 extern int __osDpDeviceBusy(void);
 #ident "$Revision: 1.17 $"
 int __osSpDeviceBusy(void) {
-    register u32 stat = (*(vu32*)((u32)((SP_BASE_REG + 0x10))|K1BASE));
+    register u32 stat = (*(vu32*)((u32)(SP_STATUS_REG)|K1BASE));
     if (stat & ((1 << 2) | (1 << 3) | (1 << 4))) {
         return 1;
     } else {

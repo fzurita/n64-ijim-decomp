@@ -14,28 +14,6 @@ typedef unsigned long long u64;
 typedef long long s64;
 typedef float f32;
 typedef double f64;
-typedef unsigned char uchar;
-typedef unsigned short ushort;
-typedef unsigned int uint;
-typedef unsigned long ulong;
-typedef unsigned char byte;
-typedef signed char sbyte;
-typedef unsigned short word;
-typedef unsigned int dword;
-typedef unsigned long long qword;
-typedef long long longlong;
-typedef unsigned long long ulonglong;
-typedef unsigned char undefined;
-typedef unsigned char undefined1;
-typedef unsigned short undefined2;
-typedef unsigned int undefined3;
-typedef unsigned int undefined4;
-typedef unsigned long long undefined8;
-typedef int int3;
-typedef unsigned int uint3;
-typedef void *pointer;
-typedef char *string;
-typedef int (*code)();
 
 #ifndef NULL
 #define NULL ((void *)0)

@@ -114,7 +114,7 @@ u16 inpGetMidiCtrl(u8 ctrl, u8 channel, u8 set) {
              midi_ctrl[set][channel][(ctrl & 0xFE) + 1];
     }
     if (ctrl < 0x46) {
-      return midi_ctrl[set][channel][ctrl] < 0x40 ? 0 : 0x3FFF;
+      return midi_ctrl[set][channel][ctrl] < 0x40 ? 0 : MASK_14BIT;
     }
     if (ctrl >= 0x60 && ctrl < 0x66) {
       return 0;
@@ -131,7 +131,7 @@ u16 inpGetMidiCtrl(u8 ctrl, u8 channel, u8 set) {
     return fx_ctrl[channel][ctrl & 0xFE] << 7 | fx_ctrl[channel][(ctrl & 0xFE) + 1];
   }
   if (ctrl < 0x46) {
-    return fx_ctrl[channel][ctrl] < 0x40 ? 0 : 0x3FFF;
+    return fx_ctrl[channel][ctrl] < 0x40 ? 0 : MASK_14BIT;
   }
   if (ctrl >= 0x60 && ctrl < 0x66) {
     return 0;
@@ -225,8 +225,8 @@ u16 _GetInputValue(SYNTH_VOICE *svoice, CTRL_DEST *inp) {
                 value = vtmp + 0x2000;
             } else {
                 tmp = (inpGetMidiCtrl(ctrl, svoice->midi, svoice->midiSet) * src->scale) >> 8;
-                if (tmp > 0x3FFF) {
-                    tmp = 0x3FFF;
+                if (tmp > MASK_14BIT) {
+                    tmp = MASK_14BIT;
                 }
                 switch (src->combine) {
                 case CTRL_COMBINE_SET:
@@ -234,14 +234,14 @@ u16 _GetInputValue(SYNTH_VOICE *svoice, CTRL_DEST *inp) {
                     break;
                 case CTRL_COMBINE_ADD:
                     value += tmp;
-                    if (value > 0x3FFF) {
-                        value = 0x3FFF;
+                    if (value > MASK_14BIT) {
+                        value = MASK_14BIT;
                     }
                     break;
                 case CTRL_COMBINE_MUL:
                     value = (value * tmp) >> 14;
-                    if (value > 0x3FFF) {
-                        value = 0x3FFF;
+                    if (value > MASK_14BIT) {
+                        value = MASK_14BIT;
                     }
                     break;
                 }
@@ -581,7 +581,7 @@ u16 inpGetExCtrl(SYNTH_VOICE *svoice, u8 ctrl) {
 
 #pragma pack(pop)
 void inpSetExCtrl(SYNTH_VOICE *svoice, u8 ctrl, s16 v) {
-  v = v < 0 ? 0 : v > 0x3fff ? 0x3fff : v;
+  v = v < 0 ? 0 : v > MASK_14BIT ? MASK_14BIT : v;
   switch (_inpTranslateExCtrl_inl(ctrl)) {
   case MIDI_INT_CTRL_LFO2:
   case MIDI_INT_CTRL_LFO1:

@@ -14,16 +14,16 @@
 
 extern u8 synth_last_started[3][16];
 extern u8 synth_last_fxstarted[32];
-void voiceInitLastStarted() {
+void voiceInitLastStarted(void) {
   u32 i;
   u32 j;
   for (i = 0; i < 3; ++i) {
     for (j = 0; j < 16; ++j) {
-      synth_last_started[i][j] = 0xFF;
+      synth_last_started[i][j] = INVALID_IDX_U8;
     }
   }
   for (j = 0; j < 32; ++j) {
-    synth_last_fxstarted[j] = 0xFF;
+    synth_last_fxstarted[j] = INVALID_IDX_U8;
   }
 }
 

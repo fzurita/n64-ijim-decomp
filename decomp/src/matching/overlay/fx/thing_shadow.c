@@ -322,9 +322,9 @@ Rs3dGroupRec *group_rec_alloc_init(s32 basePtrWord, s32 probeKeyWord, s32 modeFl
 
 
 void thing_shadow_quad_build(SithThing *pThing, ThingShadowWrap *pShadowWrap, f32 shadowScaleFloat, u8 shadowModeByte) {
-    F5Vec3fPadded v10;
-    F5Vec3fPadded v50;
-    F5Vec3fPadded v90;
+    F5Vec3fPadded vecBuf0;
+    F5Vec3fPadded vecBuf1;
+    F5Vec3fPadded vecBuf2;
     F5Vec3fPadded vD0;
     f32 valF;
     Rs3dShadowGroupSub *p1;
@@ -345,20 +345,20 @@ void thing_shadow_quad_build(SithThing *pThing, ThingShadowWrap *pShadowWrap, f3
     {
         F5Vec3f *pD0 = ((F5Vec3f *)&vD0.x);
         sc = (shadowModeByte != 0) ? 0.3f : 0.1f;
-        if (shadow_surface_cast(pThing, pD0, ((F5Vec3f *)&v10.x), sc) == 0) {
+        if (shadow_surface_cast(pThing, pD0, ((F5Vec3f *)&vecBuf0.x), sc) == 0) {
         return;
     }
 
     }
     p1 = F5_PTR(Rs3dShadowGroupSub, pShadowWrap->shadow_group_ptr);
     m = F5_PTR(ShadowOrientMat, p1->mat_ptr)->m;
-    v90.x = pThing->orient.rvec.y;
-    v90.y = pThing->orient.lvec.y;
-    v90.z = pThing->orient.uvec.y;
-    math_scalar_util_6(((F5Vec3f *)&v50.x), ((F5Vec3f *)&v90.x), ((F5Vec3f *)&vD0.x));
-    math_scalar_util_6(((F5Vec3f *)&v90.x), ((F5Vec3f *)&vD0.x), ((F5Vec3f *)&v50.x));
+    vecBuf2.x = pThing->orient.rvec.y;
+    vecBuf2.y = pThing->orient.lvec.y;
+    vecBuf2.z = pThing->orient.uvec.y;
+    math_scalar_util_6(((F5Vec3f *)&vecBuf1.x), ((F5Vec3f *)&vecBuf2.x), ((F5Vec3f *)&vD0.x));
+    math_scalar_util_6(((F5Vec3f *)&vecBuf2.x), ((F5Vec3f *)&vD0.x), ((F5Vec3f *)&vecBuf1.x));
 
-    dot = (vD0.x * (pThing->pos.x - v10.x) + vD0.y * (pThing->pos.y - v10.y) + vD0.z * (pThing->pos.z - v10.z)) / vD0.z;
+    dot = (vD0.x * (pThing->pos.x - vecBuf0.x) + vD0.y * (pThing->pos.y - vecBuf0.y) + vD0.z * (pThing->pos.z - vecBuf0.z)) / vD0.z;
     {
         f32 sc2 = (f32)F5_PTR(Rs3dThingShadowScale, pThing->aux88U.aux88p)->shadow_scale_q12 * F5_INV_FX12_F * 10.0f;
         f32 scale = sc2 * shadowScaleFloat;
@@ -382,19 +382,19 @@ void thing_shadow_quad_build(SithThing *pThing, ThingShadowWrap *pShadowWrap, f3
         scale *= 1.0f - valF * 0.3f;
     }
 
-    v50.x *= scale;
-    v50.y *= scale;
-    v50.z *= scale;
-    v90.x *= scale;
-    v90.y *= scale;
-    v90.z *= scale;
+    vecBuf1.x *= scale;
+    vecBuf1.y *= scale;
+    vecBuf1.z *= scale;
+    vecBuf2.x *= scale;
+    vecBuf2.y *= scale;
+    vecBuf2.z *= scale;
 
-    m[0] = v50.x;
-    m[3] = v50.y;
-    m[6] = v50.z;
-    m[1] = v90.x;
-    m[4] = v90.y;
-    m[7] = v90.z;
+    m[0] = vecBuf1.x;
+    m[3] = vecBuf1.y;
+    m[6] = vecBuf1.z;
+    m[1] = vecBuf2.x;
+    m[4] = vecBuf2.y;
+    m[7] = vecBuf2.z;
     m[2] = vD0.x;
     m[5] = vD0.y;
     m[8] = vD0.z;

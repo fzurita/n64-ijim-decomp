@@ -246,7 +246,7 @@ bool dataInsertSDir(SDIR_DATA *sdir, void *smp_data) {
     ;
   if (i == dataSmpSDirNum) {
     if (dataSmpSDirNum < 8) {
-      for (n = 0, s = sdir; s->id != 0xffff; ++n, s++)
+      for (n = 0, s = sdir; s->id != INVALID_IDX_U16; ++n, s++)
         ;
 hwDisableIrq();
       dataSmpSDirs[dataSmpSDirNum].data =(u32)( sdir);
@@ -431,7 +431,7 @@ bool dataAddSampleReference(u16 sid, SDIR_DATA *sdir) {
       break;
     }
   }
-  for (s = sdir; s->id != 0xFFFF; ++s) {
+  for (s = sdir; s->id != INVALID_IDX_U16; ++s) {
     if (s->id == sid) {
       if (s->ref_cnt == 0) {
         s->addr =(u32)( (void *)((size_t)s->offset + (size_t)F5_PTR(void, dataSmpSDirs[i].base)));
@@ -457,7 +457,7 @@ bool dataRemoveSampleReference(u16 sid
   found = 0;
   for (i = 0; i < dataSmpSDirNum; ++i) {
     any_ref = 0;
-    for (sdir = F5_PTR(SDIR_DATA, dataSmpSDirs[i].data); sdir->id != 0xFFFF; ++sdir) {
+    for (sdir = F5_PTR(SDIR_DATA, dataSmpSDirs[i].data); sdir->id != INVALID_IDX_U16; ++sdir) {
       if (sdir->id == sid) {
         --sdir->ref_cnt;
         found = 1;

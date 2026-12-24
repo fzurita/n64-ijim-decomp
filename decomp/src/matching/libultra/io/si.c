@@ -519,7 +519,7 @@ int __osSiDeviceBusy(void);
 void __osSiCreateAccessQueue(void);
 #ident "$Revision: 1.17 $"
 int __osSiDeviceBusy(void) {
-    register u32 stat = (*(vu32*)((u32)((SI_BASE_REG + 0x18))|K1BASE));
+    register u32 stat = (*(vu32*)((u32)(SI_STATUS_REG)|K1BASE));
     if (stat & ((1 << 0) | (1 << 1))) {
         return 1;
     } else {

@@ -117,19 +117,65 @@ extern unsigned pc_hle_threads_started(void);
 
 /* MMIO doors in the mirror (KSEG1 forms). */
 #define REG32(va) (*(volatile uint32_t *)(uintptr_t)(va))
-#define PI_DRAM_ADDR 0xA4600000u
-#define PI_CART_ADDR 0xA4600004u
-#define PI_RD_LEN    0xA4600008u
-#define PI_WR_LEN    0xA460000Cu
-#define PI_STATUS    0xA4600010u
-#define SI_STATUS    0xA4800010u
-#define SP_STATUS    0xA4040010u
-#define SP_PC        0xA4040008u
-#define SP_PC_DRAM   0xA4080000u /* __osSpSetPc target cell (__osSpSetPc writes 0x04080000|KSEG1) */
-#define DPC_START    0xA4100000u
-#define DPC_END      0xA4100004u
-#define VI_ORIGIN    0xA4400004u
-#define VI_WIDTH     0xA4400008u
+#define PI_DRAM_ADDR       0xA4600000u
+#define PI_CART_ADDR       0xA4600004u
+#define PI_RD_LEN          0xA4600008u
+#define PI_WR_LEN          0xA460000Cu
+#define PI_STATUS          0xA4600010u
+#define AI_DRAM_ADDR_REG   0xA4500000u
+#define AI_STATUS_REG      0xA450000Cu
+#define AI_STATUS_FULL_BIT 0x80000000u
+#define SI_PIF_RD64B_REG   0xA4800004u
+#define SI_STATUS          0xA4800010u
+#define SI_PIF_WR64B_REG   0xA4800010u
+#define SI_BUSY_REG        0xA4800018u
+#define SP_STATUS          0xA4040010u
+#define SP_PC              0xA4040008u
+#define SP_PC_DRAM         0xA4080000u /* __osSpSetPc target cell (__osSpSetPc writes 0x04080000|KSEG1) */
+#define DPC_START          0xA4100000u
+#define DPC_END            0xA4100004u
+#define VI_ORIGIN          0xA4400004u
+#define VI_WIDTH           0xA4400008u
+
+#define PC_KSEG0_BASE_VA   0x80000000u
+#define PC_KSEG_PHYS_MASK  0x1FFFFFFFu
+#define PC_PIF_RAM_PHYS    0x1FC007C0u
+#define PC_CART_DOM1_BASE  0x10000000u
+#define PC_GBI_ENDDL_WORD  0xB8000000u
+
+/* PIF / Joybus protocol markers and channel commands. */
+#define PIF_RAM_SIZE         64u
+#define PIF_TX_END           0xFEu
+#define PIF_TX_PAD           0xFFu
+#define PIF_TX_SKIP_CH       0x00u
+#define PIF_TX_RESET_CH      0xFDu
+#define PIF_LEN_MASK         0x3Fu
+#define PIF_FLAG_MASK        0xC0u
+#define JOYBUS_CMD_INFO      0x00u
+#define JOYBUS_CMD_RESET     0xFFu
+#define JOYBUS_CMD_READ_PAD  0x01u
+#define JOYBUS_CMD_PAK_READ  0x02u
+#define JOYBUS_CMD_PAK_WRITE 0x03u
+#define JOYBUS_CMD_EEP_READ  0x04u
+#define JOYBUS_CMD_EEP_WRITE 0x05u
+#define JOYBUS_PAD_TYPE_HI   0x05u
+#define JOYBUS_PAD_TYPE_LO   0x00u
+#define JOYBUS_PAK_PRESENT   0x01u
+#define JOYBUS_PAK_ABSENT    0x02u
+#define JOYBUS_EEP_4K_TYPE   0x80u
+#define JOYBUS_EEP_16K_TYPE  0xC0u
+#define JOYBUS_EEP_BUSY_BIT  0x80u
+
+/* SP status completion transition: clear HALT/BROKE/DMA_BUSY/IO_FULL/DMA_FULL bits, set HALT+SIG2. */
+#define SP_STATUS_CLR_MASK 0x1Cu
+#define SP_STATUS_DONE_SET 0x201u
+
+/* Naboo GBI / RDP texture command opcodes (top byte of w0). */
+#define GBI_OP_SETTIMG     0xFDu
+#define GBI_OP_LOADBLOCK   0xF3u
+#define GBI_OP_SETTILE     0xF5u
+#define GBI_OP_LOADTILE    0xF4u
+#define GBI_OP_SETTILESIZE 0xF2u
 
 static const char *g_rom;
 /* [pc_port T115] phase2x B14: ROM stream opened synchronously in main
@@ -142,6 +188,17 @@ static const char *g_rom;
 static FILE *g_rom_file;
 static const uint8_t *g_rom_mmap;
 static size_t g_rom_size;
+
+/* Host asset readers can fetch a ROM range without entering the emulated PI
+ * manager or its relay thread. The range check ensures offsets stay inside
+ * the mapped ROM image. */
+int pc_boot_rom_read(uint32_t rom_offset, void *dst, uint32_t len)
+{
+    if (!g_rom_mmap || (uint64_t)rom_offset + len > g_rom_size)
+        return -1;
+    memcpy(dst, g_rom_mmap + rom_offset, len);
+    return 0;
+}
 static unsigned g_pi_dma, g_si_unblock, g_sp_tasks, g_ai_kicks, g_ai_posts;
 static volatile int g_run = 1;
 
@@ -190,13 +247,13 @@ static pthread_cond_t g_door_cv = PTHREAD_COND_INITIALIZER;
 static int g_door_stop;
 static int g_door_thr_on;
 static void door_submit_sealed(uint32_t head, uint32_t nchunk, uint32_t total);
-static void door_enqueue(struct door_req r)
+static void door_enqueue(struct door_req req)
 {
     if (!g_door_thr_on) { /* thread create failed: never lose a submit */
-        if (r.sealed)
-            door_submit_sealed(r.head, r.nchunk, r.len);
+        if (req.sealed)
+            door_submit_sealed(req.head, req.nchunk, req.len);
         else
-            pc_gfx_submit_dl(r.phys, r.len);
+            pc_gfx_submit_dl(req.phys, req.len);
         return;
     }
     pthread_mutex_lock(&g_door_mu);
@@ -220,8 +277,8 @@ static void door_enqueue(struct door_req r)
             g_door_dropped++;
             if (g_door_dropped <= 5 || (g_door_dropped % 100u) == 0)
                 fprintf(stderr, "[door] DROPOLDEST #%u (queue full, drop oldest, keep phys=0x%x len=%u)\n",
-                        g_door_dropped, r.phys, r.len);
-            g_door_q[g_door_q_tail] = r;
+                        g_door_dropped, req.phys, req.len);
+            g_door_q[g_door_q_tail] = req;
             g_door_q_tail = (g_door_q_tail + 1) % 16;
             g_door_q_count++;
             g_door_enqueued++;
@@ -230,10 +287,10 @@ static void door_enqueue(struct door_req r)
             g_door_dropped++;
             if (g_door_dropped <= 5 || (g_door_dropped % 100u) == 0)
                 fprintf(stderr, "[door] BACKPRESSURE drop #%u (queue full, phys=0x%x len=%u)\n",
-                        g_door_dropped, r.phys, r.len);
+                        g_door_dropped, req.phys, req.len);
         }
     } else {
-        g_door_q[g_door_q_tail] = r;
+        g_door_q[g_door_q_tail] = req;
         g_door_q_tail = (g_door_q_tail + 1) % 16;
         g_door_q_count++;
         g_door_enqueued++;
@@ -416,16 +473,16 @@ static void *door_thread(void *arg)
 volatile uint32_t g_stomp_door_phys, g_stomp_door_len, g_stomp_door_head,
     g_stomp_door_nchunk;
 volatile unsigned g_stomp_door_seq, g_stomp_walk_active;
-static int stomp_is_pattern(uint32_t w)
+static int stomp_is_pattern(uint32_t word)
 {
     /* byte-rotations of the two proven pattern streams
      * (00 01 00 01) and (FF FE FF FC / FF FE) as u32 LE values: the
      * flush dest alignment varies per run (watchleg3 sb1 read
      * 0xfefffeff/0xfcfffeff), so all rotations must match. */
-    return w == 0x00010001u || w == 0x01000100u ||
-           w == 0xfffefffcU || w == 0xfffefffeU || w == 0xfffcfffeU ||
-           w == 0xfcfffeffU || w == 0xfefffcffU || w == 0xfefffeffU ||
-           w == 0xfcfffefeU || w == 0xfffffeffU;
+    return word == 0x00010001u || word == 0x01000100u ||
+           word == 0xfffefffcU || word == 0xfffefffeU || word == 0xfffcfffeU ||
+           word == 0xfcfffeffU || word == 0xfefffcffU || word == 0xfefffeffU ||
+           word == 0xfcfffefeU || word == 0xfffffeffU;
 }
 /* [patternStomp] in-process thread backtrace dump: SIGUSR1 handler runs
  * in the interrupted thread, so backtrace() captures that thread's own
@@ -1254,7 +1311,7 @@ int32_t __wrap_osAiSetNextBuffer(int32_t dramAddrWord, int32_t dmaLenBytes)
 #endif
         pthread_mutex_lock(&g_svc_mu);
         REG32(0xA4500004u) = 0; /* consume AI_LEN synchronously */
-        REG32(0xA450000Cu) |= 0x80000000u; /* AI_STATUS busy/full */
+        REG32(AI_STATUS_REG) |= AI_STATUS_FULL_BIT; /* AI_STATUS busy/full */
         g_ai_due_tick = pc_hle_virtual_tick() +
                         pc_ai_duration_ticks((uint32_t)dmaLenBytes & ~3u);
         g_ai_kicks++;
@@ -1545,40 +1602,40 @@ static void pif_service_buffer(uint8_t *buf)
     }
     uint32_t off = 0;
     int channel = 0;
-    while (channel < 5 && off < 64) {
+    while (channel < 5 && off < PIF_RAM_SIZE) {
         uint8_t send = buf[off++];
-        if (send == 0xFE) break;          /* end of packets */
-        if (send == 0xFF) continue;       /* alignment padding */
-        if (send == 0x00 || send == 0xFD) { channel++; continue; }
-        if (off >= 64) break;
+        if (send == PIF_TX_END) break;          /* end of packets */
+        if (send == PIF_TX_PAD) continue;       /* alignment padding */
+        if (send == PIF_TX_SKIP_CH || send == PIF_TX_RESET_CH) { channel++; continue; }
+        if (off >= PIF_RAM_SIZE) break;
         uint8_t recv = buf[off++];
-        uint32_t tx = send & 0x3F, rx = recv & 0x3F;
+        uint32_t tx = send & PIF_LEN_MASK, rx = recv & PIF_LEN_MASK;
         uint32_t in_off = off, out_off = off + tx;
         off = out_off + rx;
-        if (off > 64) off = 64;
-        if (send & 0xC0) { channel++; continue; } /* skip/reset flags */
+        if (off > PIF_RAM_SIZE) off = PIF_RAM_SIZE;
+        if (send & PIF_FLAG_MASK) { channel++; continue; } /* skip/reset flags */
         /* recv region defaults to zeros (absent ch1-3, cart ch4
          * when no EEPROM is enabled, unknown ch0 commands); ch0
          * known commands and the [ws3Saves] ch4 EEPROM fill below. */
-        for (uint32_t i = 0; i < rx && out_off + i < 64; i++)
+        for (uint32_t i = 0; i < rx && out_off + i < PIF_RAM_SIZE; i++)
             buf[out_off + i] = 0;
         {   /* [ws3Saves] PIF census (IJIM_PIF_CENSUS=1 prints at exit;
              * counting itself is guest-invisible). */
             int kind = PC_PERSIST_C_OTHER;
-            if (tx >= 1 && in_off < 64) {
+            if (tx >= 1 && in_off < PIF_RAM_SIZE) {
                 uint8_t c0 = buf[in_off];
-                if (c0 == 0x00 || c0 == 0xFF)
+                if (c0 == JOYBUS_CMD_INFO || c0 == JOYBUS_CMD_RESET)
                     kind = (channel == 4) ? PC_PERSIST_C_EEP_STATUS
                                           : PC_PERSIST_C_INFO;
-                else if (c0 == 0x01 && channel == 0)
+                else if (c0 == JOYBUS_CMD_READ_PAD && channel == 0)
                     kind = PC_PERSIST_C_READ_BUTTONS;
-                else if (c0 == 0x02)
+                else if (c0 == JOYBUS_CMD_PAK_READ)
                     kind = PC_PERSIST_C_PAK_READ;
-                else if (c0 == 0x03)
+                else if (c0 == JOYBUS_CMD_PAK_WRITE)
                     kind = PC_PERSIST_C_PAK_WRITE;
-                else if (c0 == 0x04 && channel == 4)
+                else if (c0 == JOYBUS_CMD_EEP_READ && channel == 4)
                     kind = PC_PERSIST_C_EEP_READ;
-                else if (c0 == 0x05 && channel == 4)
+                else if (c0 == JOYBUS_CMD_EEP_WRITE && channel == 4)
                     kind = PC_PERSIST_C_EEP_WRITE;
             }
             pc_persist_census_hit(channel, kind);
@@ -1588,87 +1645,87 @@ static void pif_service_buffer(uint8_t *buf)
          * (default) leaves the zeroed recv region byte-identical to
          * the pre-ws3Saves behaviour (type 0 = no EEPROM). */
         if (channel == 4 && pc_persist_eep_enabled() && tx >= 1 &&
-            in_off < 64) {
+            in_off < PIF_RAM_SIZE) {
             uint8_t cmd = buf[in_off];
-            if ((cmd == 0x00 || cmd == 0xFF) && rx >= 3) {
-                if (out_off + 1 < 64)
+            if ((cmd == JOYBUS_CMD_INFO || cmd == JOYBUS_CMD_RESET) && rx >= 3) {
+                if (out_off + 1 < PIF_RAM_SIZE)
                     buf[out_off + 1] =
-                        pc_persist_eep_size() == 2048 ? 0xC0 : 0x80;
-                if (out_off + 2 < 64)
+                        pc_persist_eep_size() == 2048 ? JOYBUS_EEP_16K_TYPE : JOYBUS_EEP_4K_TYPE;
+                if (out_off + 2 < PIF_RAM_SIZE)
                     buf[out_off + 2] =
-                        pc_persist_eep_busy_poll() ? 0x80 : 0x00;
-            } else if (cmd == 0x04 && tx >= 2 && rx >= 1) {
+                        pc_persist_eep_busy_poll() ? JOYBUS_EEP_BUSY_BIT : 0x00;
+            } else if (cmd == JOYBUS_CMD_EEP_READ && tx >= 2 && rx >= 1) {
                 uint8_t data[8];
                 int ok = pc_persist_eep_read(buf[in_off + 1], data);
                 (void)ok; /* busy/oob already filled 0xFF (ares) */
                 for (uint32_t i = 0; i < rx && i < 8 &&
-                     out_off + i < 64; i++)
+                     out_off + i < PIF_RAM_SIZE; i++)
                     buf[out_off + i] = data[i];
-            } else if (cmd == 0x05 && tx >= 10 && rx >= 1) {
-                if (in_off + 10 <= 64) {
+            } else if (cmd == JOYBUS_CMD_EEP_WRITE && tx >= 10 && rx >= 1) {
+                if (in_off + 10 <= PIF_RAM_SIZE) {
                     int wr = pc_persist_eep_write(buf[in_off + 1],
                                                   &buf[in_off + 2]);
-                    if (out_off < 64)
-                        buf[out_off] = (wr == 1) ? 0x80 : 0x00;
+                    if (out_off < PIF_RAM_SIZE)
+                        buf[out_off] = (wr == 1) ? JOYBUS_EEP_BUSY_BIT : 0x00;
                 }
             }
         }
-        if (channel == 0 && tx >= 1 && in_off < 64) {
+        if (channel == 0 && tx >= 1 && in_off < PIF_RAM_SIZE) {
             uint8_t cmd = buf[in_off];
-            if ((cmd == 0x00 || cmd == 0xFF) && rx >= 1) {
+            if ((cmd == JOYBUS_CMD_INFO || cmd == JOYBUS_CMD_RESET) && rx >= 1) {
                 /* [ws3Saves] status 0x01 = pak present (ares
                  * gamepad.cpp status arm), 0x02 = absent (the
                  * pre-ws3Saves constant, kept when pak disabled). */
-                uint8_t pak_st = pc_persist_pak_enabled() ? 0x01 : 0x02;
-                if (out_off < 64) buf[out_off] = 0x05;
-                if (rx > 1 && out_off + 1 < 64) buf[out_off + 1] = 0x00;
-                if (rx > 2 && out_off + 2 < 64) buf[out_off + 2] = pak_st;
+                uint8_t pak_st = pc_persist_pak_enabled() ? JOYBUS_PAK_PRESENT : JOYBUS_PAK_ABSENT;
+                if (out_off < PIF_RAM_SIZE) buf[out_off] = JOYBUS_PAD_TYPE_HI;
+                if (rx > 1 && out_off + 1 < PIF_RAM_SIZE) buf[out_off + 1] = JOYBUS_PAD_TYPE_LO;
+                if (rx > 2 && out_off + 2 < PIF_RAM_SIZE) buf[out_off + 2] = pak_st;
                 if (++g_pif_info_ch0 <= 3)
                     if (pc_verbose()) fprintf(stderr, "[padpresent] ch0 INFO #%u -> "
                                     "05 00 %02x (%s)\n",
                             g_pif_info_ch0, pak_st,
-                            pak_st == 0x01 ? "standard pad, pak present"
-                                           : "standard pad, no pak");
-            } else if (cmd == 0x01) {
+                            pak_st == JOYBUS_PAK_PRESENT ? "standard pad, pak present"
+                                                         : "standard pad, no pak");
+            } else if (cmd == JOYBUS_CMD_READ_PAD) {
                 uint16_t btn; int8_t sx, sy;
                 pad_ch0_state(&btn, &sx, &sy);
-                if (rx > 0 && out_off < 64)
+                if (rx > 0 && out_off < PIF_RAM_SIZE)
                     buf[out_off] = (uint8_t)(btn >> 8);
-                if (rx > 1 && out_off + 1 < 64)
+                if (rx > 1 && out_off + 1 < PIF_RAM_SIZE)
                     buf[out_off + 1] = (uint8_t)btn;
-                if (rx > 2 && out_off + 2 < 64)
+                if (rx > 2 && out_off + 2 < PIF_RAM_SIZE)
                     buf[out_off + 2] = (uint8_t)sx;
-                if (rx > 3 && out_off + 3 < 64)
+                if (rx > 3 && out_off + 3 < PIF_RAM_SIZE)
                     buf[out_off + 3] = (uint8_t)sy;
-            } else if (cmd == 0x02) { /* pak read */
+            } else if (cmd == JOYBUS_CMD_PAK_READ) { /* pak read */
                 /* [ws3Saves] present pak: 32 data bytes + plain
                  * dataCRC. Absent/bad address CRC: zeroed data +
                  * CRC^0xFF (pre-ws3Saves bytes, ares no-pak arm). */
                 uint8_t pdata[32];
-                int pok = (tx >= 3 && in_off + 2 < 64) &&
+                int pok = (tx >= 3 && in_off + 2 < PIF_RAM_SIZE) &&
                           pc_persist_pak_read(&buf[in_off + 1], pdata);
-                if (rx >= 33 && out_off + 32 < 64) {
+                if (rx >= 33 && out_off + 32 < PIF_RAM_SIZE) {
                     if (pok) {
                         for (uint32_t i = 0; i < 32; i++)
                             buf[out_off + i] = pdata[i];
                         buf[out_off + 32] = pif_data_crc(pdata);
                     } else {
                         uint8_t zero32[32] = {0};
-                        buf[out_off + 32] = pif_data_crc(zero32) ^ 0xFF;
+                        buf[out_off + 32] = pif_data_crc(zero32) ^ 0xFFu;
                     }
                 }
-            } else if (cmd == 0x03) { /* pak write */
-                if (rx >= 1 && out_off < 64) {
+            } else if (cmd == JOYBUS_CMD_PAK_WRITE) { /* pak write */
+                if (rx >= 1 && out_off < PIF_RAM_SIZE) {
                     uint32_t len = tx >= 3 ? tx - 3 : 0;
                     if (len > 32) len = 32;
                     uint8_t c = 0;
                     uint8_t wdata[32] = {0};
-                    if (len == 32 && in_off + 3 + 32 <= 64)
+                    if (len == 32 && in_off + 3 + 32 <= PIF_RAM_SIZE)
                         c = pif_data_crc(&buf[in_off + 3]);
                     else if (len == 32) {
                         uint8_t tmp[32] = {0};
                         for (uint32_t i = 0; i < 32 &&
-                             in_off + 3 + i < 64; i++)
+                             in_off + 3 + i < PIF_RAM_SIZE; i++)
                             tmp[i] = buf[in_off + 3 + i];
                         c = pif_data_crc(tmp);
                     }
@@ -1676,12 +1733,12 @@ static void pif_service_buffer(uint8_t *buf)
                      * (ares write arm); absent/bad addr CRC keeps
                      * the CRC^0xFF no-pak reply. */
                     int pok = 0;
-                    if (len == 32 && in_off + 3 + 32 <= 64) {
+                    if (len == 32 && in_off + 3 + 32 <= PIF_RAM_SIZE) {
                         memcpy(wdata, &buf[in_off + 3], 32);
                         pok = pc_persist_pak_write(&buf[in_off + 1],
                                                    wdata);
                     }
-                    buf[out_off] = pok ? c : (uint8_t)(c ^ 0xFF);
+                    buf[out_off] = pok ? c : (uint8_t)(c ^ 0xFFu);
                 }
             }
         }
@@ -1714,7 +1771,7 @@ int32_t __wrap___osSiRawStartDma(int32_t dir, int32_t pifDmaAddr)
                             "dir=%d addr=0x%08x r=%d busy(0xA4800018)=0x%08x "
                             "si_status(0xA4800010)=0x%08x\n",
                     dbg_n, dir, (uint32_t)pifDmaAddr, r,
-                    REG32(0xA4800018u), REG32(0xA4800010u));
+                    REG32(SI_BUSY_REG), REG32(SI_STATUS));
         }
     }
     if (g_virtual_mode && r == 0) {
@@ -1737,8 +1794,8 @@ int32_t __wrap___osSiRawStartDma(int32_t dir, int32_t pifDmaAddr)
                     pif_service_buffer((uint8_t *)(uintptr_t)pif_bufs[b]);
             }
         }
-        REG32(0xA4800004u) = 0;
-        REG32(0xA4800010u) = 0;
+        REG32(SI_PIF_RD64B_REG) = 0;
+        REG32(SI_PIF_WR64B_REG) = 0;
         REG32(SI_STATUS) &= ~1u;
         uint32_t q = REG32(0x4006acb0u + 5u * 8u);
         uint32_t m = REG32(0x4006acb0u + 5u * 8u + 4u);
@@ -2196,18 +2253,18 @@ static void poller_service_pass(void)
          * controller present, absent devices zeroed as before), clear
          * the kick reg for edge detection, post tab[5].{queue,msg}. */
         {
-            static const uint32_t si_kick_regs[2] = {0xA4800004u, 0xA4800010u};
+            static const uint32_t si_kick_regs[2] = {SI_PIF_RD64B_REG, SI_PIF_WR64B_REG};
             static int s_si_svc_dbg = -1;
             if (s_si_svc_dbg < 0) { const char *e = getenv("IJIM_SVC_DEBUG"); s_si_svc_dbg = (e && e[0] == '1') ? 1 : 0; }
             for (int s = 0; s < 2; s++) {
                 if (s_si_svc_dbg &&
-                    REG32(si_kick_regs[s]) == 0x1FC007C0u)
+                    REG32(si_kick_regs[s]) == PC_PIF_RAM_PHYS)
                     fprintf(stderr, "[svc-dbg] SI KICK s=%d pass=%u tick=%llu "
                                     "unblock=%u\n",
                             s, g_svc_passes,
                             (unsigned long long)pc_hle_virtual_tick(),
                             g_si_unblock);
-                if (REG32(si_kick_regs[s]) == 0x1FC007C0u) {
+                if (REG32(si_kick_regs[s]) == PC_PIF_RAM_PHYS) {
                     if (s == 0) { /* RD: PIF response. The DRAM reg
                          * holds osVirtualToPhysical() of the PIF
                          * buffer, which returns 0xFFFFFFFF for these
@@ -2311,7 +2368,7 @@ static void poller_service_pass(void)
             if (g_virtual_mode) {
                 uint64_t stamp_tick;
                 if (pc_hle_ai_reg_take(&stamp_tick)) {
-                    REG32(0xA450000Cu) |= 0x80000000u;
+                    REG32(AI_STATUS_REG) |= AI_STATUS_FULL_BIT;
 #ifdef PC_PORT_INTERACTIVE
                     /* [ws1Audio] stamp path consumed the kick: capture
                      * addr+len here too (the poller REG observation
@@ -2338,10 +2395,10 @@ static void poller_service_pass(void)
                  * derivation) before AI_LEN is consumed below. */
                 uint32_t ai_kick_len = REG32(0xA4500004u) & ~3u;
 #ifdef PC_PORT_INTERACTIVE
-                g_ai_last_addr = REG32(0xA4500000u) & 0x1FFFFFFFu;
+                g_ai_last_addr = REG32(AI_DRAM_ADDR_REG) & PC_KSEG_PHYS_MASK;
                 g_ai_last_len = ai_kick_len;
 #endif
-                REG32(0xA450000Cu) |= 0x80000000u;
+                REG32(AI_STATUS_REG) |= AI_STATUS_FULL_BIT;
                 REG32(0xA4500004u) = 0;
                 /* [tickForce] IJIM_FORCE_TRACE: AI kick coalesce census */
                 {
@@ -2407,7 +2464,7 @@ static void poller_service_pass(void)
                     pc_hle_ai_last_due_set(g_ai_due_tick);
                     g_ai_due_tick = ~0ull;
                 }
-                REG32(0xA450000Cu) &= ~0x80000000u;
+                REG32(AI_STATUS_REG) &= ~AI_STATUS_FULL_BIT;
                 uint32_t q = REG32(0x4006acb0u + 6u * 8u);
                 uint32_t m = REG32(0x4006acb0u + 6u * 8u + 4u);
                 if (q != 0)
@@ -2540,7 +2597,7 @@ static void poller_service_pass(void)
                             for (int i = 0; i < 512; i++) {
                                 uint32_t w0 = REG32(dlva + 8u * (unsigned)i);
                                 td_hist[(w0 >> 24) & 0xFF]++;
-                                if (w0 == 0xB8000000u) break;
+                                if (w0 == PC_GBI_ENDDL_WORD) break;
                             }
                         }
                         if ((td_task++ % 200u) == 199u) {
@@ -2553,12 +2610,12 @@ static void poller_service_pass(void)
                     }
                     if (de > ds) {
                         if (door_worker_enabled()) {
-                            struct door_req r = {ds & 0x1FFFFFFFu, de - ds, 0, 0, 0};
-                            door_enqueue(r);
+                            struct door_req req = {ds & PC_KSEG_PHYS_MASK, de - ds, 0, 0, 0};
+                            door_enqueue(req);
                         } else
-                            pc_gfx_submit_dl(ds & 0x1FFFFFFFu, de - ds);
+                            pc_gfx_submit_dl(ds & PC_KSEG_PHYS_MASK, de - ds);
                     }
-                    REG32(SP_STATUS) = (REG32(SP_STATUS) & ~0x1Cu) | 0x201u;
+                    REG32(SP_STATUS) = (REG32(SP_STATUS) & ~SP_STATUS_CLR_MASK) | SP_STATUS_DONE_SET;
                     g_sp_armed = 1;
                     if (g_virtual_mode) {
                         static int spdue_tr = -1;
@@ -2864,10 +2921,10 @@ static void poller_service_pass(void)
                     for (unsigned k = 0; k < 31; k++) {
                         uint32_t w0 = REG32(dlp + 8u * k);
                         hist[(w0 >> 24) & 0xFF]++;
-                        if ((w0 >> 24) == 0xFD || (w0 >> 24) == 0xF3 ||
-                            (w0 >> 24) == 0xF5 || (w0 >> 24) == 0xF4 ||
-                            (w0 >> 24) == 0xF2) localfd++;
-                        if (w0 == 0xB8000000u) break;
+                        if ((w0 >> 24) == GBI_OP_SETTIMG || (w0 >> 24) == GBI_OP_LOADBLOCK ||
+                            (w0 >> 24) == GBI_OP_SETTILE || (w0 >> 24) == GBI_OP_LOADTILE ||
+                            (w0 >> 24) == GBI_OP_SETTILESIZE) localfd++;
+                        if (w0 == PC_GBI_ENDDL_WORD) break;
                     }
                     if (localfd) withfd++;
                     if (nz <= 8) {
@@ -2887,7 +2944,7 @@ static void poller_service_pass(void)
                         uint32_t va = 0x80000000u + pa;
                         uint32_t w0 = REG32(va);
                         uint32_t low = w0 & 0xFFFFFFu;
-                        if ((w0 >> 24) == 0xFDu &&
+                        if ((w0 >> 24) == GBI_OP_SETTIMG &&
                             (low == 0x100000u || low == 0x180000u || low == 0x500000u ||
                              low == 0x700000u || low == 0x900000u)) {
                             if (hits < 24)

@@ -369,19 +369,9 @@ typedef struct InstRec {
     /* 0x18 */ union {
         u8 name[16];
         struct {
-            u8 pad_18[0x04];
-            u32 w1C;
-            u8 pad_20;
-            u8 f_21;
-            u16 f_22;
+            u8 pad_18[0x0C];
             u32 cached_ptr;
         } cached_view;
-        struct {
-            u8 pad_18[0x05];
-            u8 f_1d;
-            u8 f_1e;
-            u8 f_1f;
-        } byte_view;
     } u_name;
 } InstRec; /* sizeof == 0x28 */
 #endif /* !IJIM_F5_OVL_TYPES_H: ovl InstRec (f5_ovl_types.h) is the canon when co-included */
@@ -650,7 +640,7 @@ typedef struct EngineTaskAllocImage {
 typedef struct CtrlBlockHdr {
     /* 0x00 */ s16 span_count;
     /* 0x02 */ s16 entry_count_2;
-    /* 0x04 */ u32 data_4;
+    /* 0x04 */ u32 entries_ptr;
     /* 0x08 */ s32 ctrl_value_word;
     /* 0x0C */ s32 free_units;
     /* 0x10 */ s32 size_shift;

@@ -885,9 +885,9 @@ void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 m
 
 s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNodeList, s32 lookupIdWord) {
     union {
-        AttractLogoTitleStr s10;
+        AttractLogoTitleStr title;
         char buf[0x40];
-    } s10;
+    } titleStr;
     char buf[0x40];
     F5_PTR_CELL(HobPivotInfo) pSubPosOut;
     s32 i;
@@ -895,18 +895,18 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
 
     {
         static const AttractLogoTitleStr str10_block = { "LUCASARTS" };
-        s10.s10 = str10_block;
+        titleStr.title = str10_block;
     }
     fadeOutT = 0.0f;
-    for (i = 0; i < get_string_length(s10.buf); i++) {
+    for (i = 0; i < get_string_length(titleStr.buf); i++) {
         f32 raw1;
         f32 enterT;
         f32 enterEase;
-        s32 s19;
-        AttractLetterSubNode *s18;
-        GfxItem *s16;
+        s32 tmpVal;
+        AttractLetterSubNode *letterNode;
+        GfxItem *gfxItem;
         MeshFlags *meshFlags;
-        void *s17;
+        void *slotPtr;
         f32 alpha;
 
         raw1 = time_accum_f - ((f32)i * ((1.0f - (f32)i * 0.035f) * 0.35f) + 7.5f);
@@ -921,64 +921,64 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
             continue;
         }
 
-        sprintf(buf, "%s_%c", (s19 = (i < 5)) ? "luc" : "ar", (s32)(u8)s10.buf[i]);
-        s18 = (AttractLetterSubNode *)hob_submesh_name_lookup(lookupIdWord, buf, &pSubPosOut);
-        s16 = (F5_PTR_LOAD(&F5_PTR(WpRenderEntry, s18->wp_entry_ptr)->tex_idx, GfxSlot))->item_ptr;
-        s17 = &F5_PTR(u8, s18->pos_bytes_ptr)[4];
-        s16->item_flags |= 0x1;
-        meshFlags = F5_PTR(MeshFlags, s16->mesh_flags_ptr);
-        meshFlags->mesh_flags_word |= (!s19) ? 0x30000008 : 0x8;
+        sprintf(buf, "%s_%c", (tmpVal = (i < 5)) ? "luc" : "ar", (s32)(u8)titleStr.buf[i]);
+        letterNode = (AttractLetterSubNode *)hob_submesh_name_lookup(lookupIdWord, buf, &pSubPosOut);
+        gfxItem = (F5_PTR_LOAD(&F5_PTR(WpRenderEntry, letterNode->wp_entry_ptr)->tex_idx, GfxSlot))->item_ptr;
+        slotPtr = &F5_PTR(u8, letterNode->pos_bytes_ptr)[4];
+        gfxItem->item_flags |= 0x1;
+        meshFlags = F5_PTR(MeshFlags, gfxItem->mesh_flags_ptr);
+        meshFlags->mesh_flags_word |= (!tmpVal) ? 0x30000008 : 0x8;
 
-        cast_walk_rec_init_triple(s17, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.x, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.y, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.z);
-        sincos_rotate_buffer_scaled(s17, 90.0f);
-        rot_matrix_angle_neg_call(s17, fadeOutT * 85.0f);
+        cast_walk_rec_init_triple(slotPtr, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.x, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.y, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.z);
+        sincos_rotate_buffer_scaled(slotPtr, 90.0f);
+        rot_matrix_angle_neg_call(slotPtr, fadeOutT * 85.0f);
 
-        if (s19) {
-            vec3_add_inplace(s17, -1.65f, (f32)i * 0.71f - 1.3f, enterEase * 6.1875f);
+        if (tmpVal) {
+            vec3_add_inplace(slotPtr, -1.65f, (f32)i * 0.71f - 1.3f, enterEase * 6.1875f);
         } else {
-            vec3_add_inplace(s17, hob_submesh_caller_c_float_table[i - 5], hob_submesh_caller_c_float_table_first[i - 5], enterEase * 6.1875f);
+            vec3_add_inplace(slotPtr, hob_submesh_caller_c_float_table[i - 5], hob_submesh_caller_c_float_table_first[i - 5], enterEase * 6.1875f);
         }
 
         alpha = 1.0f - fadeOutT;
         if (alpha < 1.0f) {
-            s16->item_flags |= 0x10;
-            s16->color_a = (u8)(u32)(alpha * 255.0f);
+            gfxItem->item_flags |= 0x10;
+            gfxItem->color_a = (u8)(u32)(alpha * 255.0f);
         } else {
-            s16->color_a = 0xFF;
-            s16->item_flags &= ~0x10;
+            gfxItem->color_a = 0xFF;
+            gfxItem->item_flags &= ~0x10;
         }
 
-        if (s19) {
+        if (tmpVal) {
             f32 v = (0.9f < enterT) ? (enterT - 0.9f) * 10.0f : 0.0f;
             f32 base = (1.0f - v) * 255.0f;
-            s16->color_r = ((s32)(v * 144.0f + base) * g_attract_logo_fade_master) >> 8;
-            s16->color_g = ((s32)(v * 85.0f + base) * g_attract_logo_fade_master) >> 8;
-            s16->color_b = ((s32)(v * 234.0f + base) * g_attract_logo_fade_master) >> 8;
+            gfxItem->color_r = ((s32)(v * 144.0f + base) * g_attract_logo_fade_master) >> 8;
+            gfxItem->color_g = ((s32)(v * 85.0f + base) * g_attract_logo_fade_master) >> 8;
+            gfxItem->color_b = ((s32)(v * 234.0f + base) * g_attract_logo_fade_master) >> 8;
         } else {
-            s16->color_r = (u8)g_attract_logo_fade_master;
-            s16->color_g = (u8)g_attract_logo_fade_master;
-            s16->color_b = (u8)g_attract_logo_fade_master;
+            gfxItem->color_r = (u8)g_attract_logo_fade_master;
+            gfxItem->color_g = (u8)g_attract_logo_fade_master;
+            gfxItem->color_b = (u8)g_attract_logo_fade_master;
         }
 
-        if ((F5_PTR_LOAD(&F5_PTR(WpRenderEntry, s18->wp_entry_ptr)->buf_x, WpRenderEntry)) != 0) {
-            matrix_scale_init(&((u8 *)(F5_PTR_LOAD(&(F5_PTR_LOAD(&F5_PTR(WpRenderEntry, s18->wp_entry_ptr)->buf_x, WpRenderEntry))->tex_idx, GfxSlot)))[4], 1.0f, (1.0f - enterT) * 10.0f + 0.001f, 1.0f);
-            s16 = (F5_PTR_LOAD(&(F5_PTR_LOAD(&(F5_PTR_LOAD(&F5_PTR(WpRenderEntry, s18->wp_entry_ptr)->buf_x, WpRenderEntry))->buf_x, WpRenderEntry))->tex_idx, GfxSlot))->item_ptr;
-            s16->item_flags |= 0x1;
-            s16->color_r = (u8)g_attract_logo_fade_master;
-            s16->color_g = (u8)g_attract_logo_fade_master;
-            s16->color_b = (u8)g_attract_logo_fade_master;
-            s16->color_a = (u8)(u32)((1.0f - enterT * 0.5f) * 255.0f);
-            meshFlags = F5_PTR(MeshFlags, s16->mesh_flags_ptr);
+        if ((F5_PTR_LOAD(&F5_PTR(WpRenderEntry, letterNode->wp_entry_ptr)->buf_x, WpRenderEntry)) != 0) {
+            matrix_scale_init(&((u8 *)(F5_PTR_LOAD(&(F5_PTR_LOAD(&F5_PTR(WpRenderEntry, letterNode->wp_entry_ptr)->buf_x, WpRenderEntry))->tex_idx, GfxSlot)))[4], 1.0f, (1.0f - enterT) * 10.0f + 0.001f, 1.0f);
+            gfxItem = (F5_PTR_LOAD(&(F5_PTR_LOAD(&(F5_PTR_LOAD(&F5_PTR(WpRenderEntry, letterNode->wp_entry_ptr)->buf_x, WpRenderEntry))->buf_x, WpRenderEntry))->tex_idx, GfxSlot))->item_ptr;
+            gfxItem->item_flags |= 0x1;
+            gfxItem->color_r = (u8)g_attract_logo_fade_master;
+            gfxItem->color_g = (u8)g_attract_logo_fade_master;
+            gfxItem->color_b = (u8)g_attract_logo_fade_master;
+            gfxItem->color_a = (u8)(u32)((1.0f - enterT * 0.5f) * 255.0f);
+            meshFlags = F5_PTR(MeshFlags, gfxItem->mesh_flags_ptr);
             meshFlags->mesh_flags_word |= 0x8;
         }
 
         if (1.0f <= enterT) {
-            F5_PTR_STORE(&F5_PTR(WpRenderEntry, s18->wp_entry_ptr)->buf_x, WpRenderEntry, 0);
+            F5_PTR_STORE(&F5_PTR(WpRenderEntry, letterNode->wp_entry_ptr)->buf_x, WpRenderEntry, 0);
         }
         {
             AttractLetterSubNode *prev = F5_PTR_LOAD(ppSubNodeList, AttractLetterSubNode);
-            F5_PTR_STORE(ppSubNodeList, AttractLetterSubNode, s18);
-            s18->prev_ptr =(u32)( prev);
+            F5_PTR_STORE(ppSubNodeList, AttractLetterSubNode, letterNode);
+            letterNode->prev_ptr =(u32)( prev);
         }
     }
 

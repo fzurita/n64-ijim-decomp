@@ -2347,7 +2347,7 @@ typedef struct {
 
 
 typedef struct {
-    u16 unk0;
+    u16 tex_flags;
     u16 inst_idx;
 } TriQuadTexMatEntry;
 
@@ -5470,7 +5470,7 @@ void walk_sprite_rec_chain(HobNode *obj, Rs3dMtxF *mtx, u8 *pOutFlag2Byte, u8 *p
         s32 idx;
         StampBucketLink *link;
         if ((flags & 0x100) != 0) {
-            F5Vec3fPadded v10;
+            F5Vec3fPadded spritePos;
             f32 d;
             u32 count;
 
@@ -5479,10 +5479,10 @@ void walk_sprite_rec_chain(HobNode *obj, Rs3dMtxF *mtx, u8 *pOutFlag2Byte, u8 *p
             } else {
                 *pOutFlag4Byte = 1;
             }
-            v10.x = (f32)rec->pos_x * F5_INV_FX8_F;
-            v10.y = (f32)rec->pos_y * F5_INV_FX8_F;
-            v10.z = (f32)rec->pos_z * F5_INV_FX8_F;
-            d = mtx->m[1][2] * v10.x + mtx->m[1][3] * v10.y + mtx->m[2][0] * v10.z + mtx->m[2][3];
+            spritePos.x = (f32)rec->pos_x * F5_INV_FX8_F;
+            spritePos.y = (f32)rec->pos_y * F5_INV_FX8_F;
+            spritePos.z = (f32)rec->pos_z * F5_INV_FX8_F;
+            d = mtx->m[1][2] * spritePos.x + mtx->m[1][3] * spritePos.y + mtx->m[2][0] * spritePos.z + mtx->m[2][3];
             count = coldtbl_ptr.stamp_count;
             idx = (s32)((f32)(s32)d * 256.0f / (F5_FX15_SCALE_F / (f32)count));
             {

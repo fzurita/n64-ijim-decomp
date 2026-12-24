@@ -96,9 +96,18 @@ static int host_init(void)
 {
     if (g_host_ready != 0)
         return g_host_ready > 0 ? 0 : -1;
-    void *h = dlopen("libz.so.1", RTLD_NOW | RTLD_LOCAL);
+    int flags = RTLD_NOW | RTLD_LOCAL;
+#ifdef RTLD_DEEPBIND
+    flags |= RTLD_DEEPBIND;
+#endif
+    void *h = NULL;
+#ifdef LM_ID_NEWLM
+    h = dlmopen(LM_ID_NEWLM, "libz.so.1", flags);
+#endif
     if (!h)
-        h = dlopen("libz.so", RTLD_NOW | RTLD_LOCAL);
+        h = dlopen("libz.so.1", flags);
+    if (!h)
+        h = dlopen("libz.so", flags);
     if (!h) {
         g_host_ready = -1;
         return -1;

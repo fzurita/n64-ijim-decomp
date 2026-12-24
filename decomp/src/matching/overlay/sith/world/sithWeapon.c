@@ -353,7 +353,7 @@ void sithWeapon_HandleImpact(SithThing *pWeapon) {
 
 s32 sithWeapon_ThingCollisionHandler(SithThing *pWeaponThing, SithThing *pCollidedThing, SithWeaponImpactInfo *pCollisionCtx, u8 secondIsSourceFlagWord) {
     SithWorldVecPad hitOffsetVec;
-    void *s20 = (((SithWeaponParams *)&pWeaponThing->flags2U)->explodeTemplateIdx != 0) ? sithTemplate_CacheLoadByIndex(((SithWeaponParams *)&pWeaponThing->flags2U)->explodeTemplateIdx - 1) : 0;
+    void *slotPtr = (((SithWeaponParams *)&pWeaponThing->flags2U)->explodeTemplateIdx != 0) ? sithTemplate_CacheLoadByIndex(((SithWeaponParams *)&pWeaponThing->flags2U)->explodeTemplateIdx - 1) : 0;
 
     if (pCollidedThing->flagsU.flags & SITH_TF_NOWEAPONCOLLIDE) {
         return 0;
@@ -414,7 +414,7 @@ s32 sithWeapon_ThingCollisionHandler(SithThing *pWeaponThing, SithThing *pCollid
             sithThing_DamageThing(pCollidedThing, pWeaponThing, f, ((SithWeaponParams *)&pWeaponThing->flags2U)->damageClassU.damageClass);
         }
         if (pWeaponThing->flags2U.flags2 & SITH_WF_THINGHITEXPLODE) {
-            sithWeapon_CreateWeaponExplosion(pWeaponThing, s20, 0, 0);
+            sithWeapon_CreateWeaponExplosion(pWeaponThing, slotPtr, 0, 0);
             return 1;
         }
         return sithCollision_ThingCollisionHandler(pWeaponThing, pCollidedThing, pCollisionCtx, secondIsSourceFlagWord);
@@ -430,7 +430,7 @@ s32 sithWeapon_SurfaceCollisionHandler(SithThing *pThing, Surface *pSurf, s32 pH
 {
   SithVec3Padded surfNormalVec;
   SithVec3Padded surfNormalVecB;
-  SithWeaponSurfCollisionState *s104;
+  SithWeaponSurfCollisionState *surfCollState;
   F5_PTR_CELL(SithWpNorm) *ppWpCtxShort3;
   void *tgt;
   s32 flag;
@@ -439,20 +439,20 @@ s32 sithWeapon_SurfaceCollisionHandler(SithThing *pThing, Surface *pSurf, s32 pH
   {
     return 0;
   }
-  s104 = ((SithWeaponSurfCollisionState *)&pThing->flags2U.flags2);
-  if (s104->by_id_u16 != 0)
+  surfCollState = ((SithWeaponSurfCollisionState *)&pThing->flags2U.flags2);
+  if (surfCollState->by_id_u16 != 0)
   {
-    tgt = sithTemplate_CacheLoadByIndex(s104->by_id_u16 - 1);
+    tgt = sithTemplate_CacheLoadByIndex(surfCollState->by_id_u16 - 1);
   }
   else
   {
     tgt = 0;
   }
   flag = 0;
-  if ((pThing->aux88U.aux88 != 0) && (!(s104->flags_u32 & 0x08000000)))
+  if ((pThing->aux88U.aux88 != 0) && (!(surfCollState->flags_u32 & 0x08000000)))
   {
     u32 mask = 0x80000;
-    u32 f0v = s104->weapon_flags;
+    u32 f0v = surfCollState->weapon_flags;
     f0v &= mask;
     flag = f0v == 0;
   }
@@ -460,9 +460,9 @@ s32 sithWeapon_SurfaceCollisionHandler(SithThing *pThing, Surface *pSurf, s32 pH
   {
     sithSoundMixer_PlaySoundPos((u16) (sith_weapon_surface_collision_table[rand_next() & 3] + 1), ((f32 *)&pThing->pos), pThing->inSector.sectorIndex, 1.0f, 0.1f, 1.5f, 2);
   }
-  if (s104->weapon_flags & 0x80000)
+  if (surfCollState->weapon_flags & 0x80000)
   {
-    if ((s104->count_u8++) >= 6)
+    if ((surfCollState->count_u8++) >= 6)
     {
       pThing->flags3U.flags3 = (pThing->flags3U.flags3 & (~0x20)) | 0x40;
     }
@@ -471,11 +471,11 @@ s32 sithWeapon_SurfaceCollisionHandler(SithThing *pThing, Surface *pSurf, s32 pH
       sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_DEFLECTED);
     }
   }
-  if (s104->damage != 0.0f)
+  if (surfCollState->damage != 0.0f)
   {
-    sithSurface_HandleThingImpact(pSurf, pThing, s104->damage, s104->flags_u32);
+    sithSurface_HandleThingImpact(pSurf, pThing, surfCollState->damage, surfCollState->flags_u32);
   }
-  if (s104->weapon_flags & 4)
+  if (surfCollState->weapon_flags & 4)
   {
     SithWpNorm *nrm;
     SithThing *res;
@@ -501,7 +501,7 @@ s32 sithWeapon_SurfaceCollisionHandler(SithThing *pThing, Surface *pSurf, s32 pH
     }
     return 1;
   }
-  if (s104->weapon_flags & 0x80)
+  if (surfCollState->weapon_flags & 0x80)
   {
     SithWpNorm *nrm;
     sithCollision_HandleThingHitSurface(pThing, pSurf, pHitCollisionWord);

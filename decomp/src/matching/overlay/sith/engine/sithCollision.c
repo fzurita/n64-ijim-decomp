@@ -169,12 +169,12 @@ void sithCollision_AddCollisionHandler(s32 type1, s32 type2, s32 pProcessFunc, s
 
 
 f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 rangeLimitFloat, s32 flagsWord) {
-    SithVec3Padded v20;
-    SithVec3Padded v60;
+    SithVec3Padded vecBuf0;
+    SithVec3Padded vecBuf1;
     SithVec3Padded vA0;
     SithVec3Padded vE0;
-    SithVec3Padded v120;
-    SithCollVecPadUnion v160;
+    SithVec3Padded vecBuf2;
+    SithCollVecPadUnion collVecBuf;
     s32 aheadCollideType;
     f32 totalDist;
     f32 fracRem;
@@ -229,21 +229,21 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
             continue;
         }
         if (child->type == SITH_THING_PLAYER && child->flags_u8 != 0) {
-            v120.x = child->pos.x;
-            v120.y = child->pos.y;
-            v120.z = child->pos.z;
+            vecBuf2.x = child->pos.x;
+            vecBuf2.y = child->pos.y;
+            vecBuf2.z = child->pos.z;
         }
         childDist = sithCollision_MoveThing(child, pTargetPosVec, rangeLimitFloat, 0x40);
         if (child->type == SITH_THING_PLAYER && child->flags_u8 != 0) {
             SithPlayerControlBlock *pObj;
             f32 *dst;
-            v160.v.x = v120.x - child->pos.x;
-            v160.v.y = v120.y - child->pos.y;
-            v160.v.z = v120.z - child->pos.z;
-            child->forceMoveStartPos.x -= v160.v.x;
+            collVecBuf.v.x = vecBuf2.x - child->pos.x;
+            collVecBuf.v.y = vecBuf2.y - child->pos.y;
+            collVecBuf.v.z = vecBuf2.z - child->pos.z;
+            child->forceMoveStartPos.x -= collVecBuf.v.x;
             pObj = F5_PTR_LOAD(F5_PTR_LOAD(&child->render_group, F5_PTR_CELL(F5_PTR_CELL(SithPlayerControlBlock))), F5_PTR_CELL(SithPlayerControlBlock));
-            child->forceMoveStartPos.y -= v160.v.y;
-            child->forceMoveStartPos.z -= v160.v.z;
+            child->forceMoveStartPos.y -= collVecBuf.v.y;
+            child->forceMoveStartPos.z -= collVecBuf.v.z;
             child->orient.dvec.x = child->orient.dvec.y = child->orient.dvec.z = 0.0f;
             child->aux90U.aux90 &= 0xBF;
             puppet_advance_tracks_and_build_joint_matrices(&child->aux88U.aux88, &child->orient);
@@ -257,8 +257,8 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
         if (childDist < rangeLimitFloat) {
             if (child->attachFlags & SITH_ATTACH_THINGFACE) {
                 f32 dot;
-                sithSurface_GetFaceVertexAndNormal(child->surfIdxU.surfIdx_s, 0, &v160);
-                dot = v160.v.x * pTargetPosVec->x + v160.v.y * pTargetPosVec->y + v160.v.z * pTargetPosVec->z;
+                sithSurface_GetFaceVertexAndNormal(child->surfIdxU.surfIdx_s, 0, &collVecBuf);
+                dot = collVecBuf.v.x * pTargetPosVec->x + collVecBuf.v.y * pTargetPosVec->y + collVecBuf.v.z * pTargetPosVec->z;
                 if (!((dot < 0.0f ? (-dot > 0.00001f) : (dot > 0.00001f)) && !(dot <= 0.0f))) {
                     continue;
                 }
@@ -276,20 +276,20 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
             pThing->moveStatusU.moveStatus = SITHPLAYERMOVE_SWIMIDLE;
         } else if (pThing->attachFlags != 0) {
             s32 res;
-            v20.x = pThing->pos.x;
-            v20.y = pThing->pos.y;
-            v20.z = pThing->pos.z;
+            vecBuf0.x = pThing->pos.x;
+            vecBuf0.y = pThing->pos.y;
+            vecBuf0.z = pThing->pos.z;
             if ((u32)(pThing->moveStatusU.moveStatus - 1) < 2U) {
-                v60.x = v20.x + pTargetPosVec->x * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F);
-                v60.y = v20.y + pTargetPosVec->y * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F);
-                v60.z = v20.z + pTargetPosVec->z * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F);
+                vecBuf1.x = vecBuf0.x + pTargetPosVec->x * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F);
+                vecBuf1.y = vecBuf0.y + pTargetPosVec->y * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F);
+                vecBuf1.z = vecBuf0.z + pTargetPosVec->z * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F);
             } else {
-                v60.x = v20.x + pTargetPosVec->x * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F * 3.0f);
-                v60.y = v20.y + pTargetPosVec->y * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F * 3.0f);
-                v60.z = v20.z + pTargetPosVec->z * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F * 3.0f);
+                vecBuf1.x = vecBuf0.x + pTargetPosVec->x * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F * 3.0f);
+                vecBuf1.y = vecBuf0.y + pTargetPosVec->y * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F * 3.0f);
+                vecBuf1.z = vecBuf0.z + pTargetPosVec->z * ((f32)pThing->movesizeU.movesize * F5_INV_FX12_F * 3.0f);
             }
-            v60.z = v20.z;
-            res = sithPlayerActions_ProbeClimbMove(pThing, &v60, &aheadCollideType);
+            vecBuf1.z = vecBuf0.z;
+            res = sithPlayerActions_ProbeClimbMove(pThing, &vecBuf1, &aheadCollideType);
             if ((res == 0) | (res == 3)) {
                 if (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_RUNNING) {
                     s32 r2 = sithPlayerActions_SearchClimbSurface(pThing, pTargetPosVec);
@@ -299,12 +299,12 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
                         pTargetPosVec->y = -ground_plane_normal_w.y;
                         pTargetPosVec->z = -ground_plane_normal_w.z;
                         px = F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->orient.r0[1];
-                        v160.v.x = px;
+                        collVecBuf.v.x = px;
                         py = F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->orient.r1[1];
-                        v160.v.y = py;
+                        collVecBuf.v.y = py;
                         pz = F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->orient.r2[1];
                         g_sithPlayerControls_climbProbeState = r2;
-                        v160.v.z = pz;
+                        collVecBuf.v.z = pz;
                         if (ground_plane_normal_w.x * px + ground_plane_normal_w.y * py + ground_plane_normal_w.z * pz < -0.7f) {
                             sithCamera_SetLookTarget(pTargetPosVec, 0x80);
                         } else {
@@ -339,9 +339,9 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
         SithCollSlot *slot;
         hit = 0;
         stepDist = 0.0f;
-        v20.x = pThing->pos.x;
-        v20.y = pThing->pos.y;
-        v20.z = pThing->pos.z;
+        vecBuf0.x = pThing->pos.x;
+        vecBuf0.y = pThing->pos.y;
+        vecBuf0.z = pThing->pos.z;
         vA0.x = vE0.x;
         vA0.y = vE0.y;
         vA0.z = vE0.z;
@@ -349,9 +349,9 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
         while (!hit && (slot = sithCollision_PopStack()) != NULL) {
             stepDist = slot->dist;
             if (stepDist != 0.0f) {
-                pThing->pos.x = v20.x + vE0.x * stepDist;
-                pThing->pos.y = v20.y + vE0.y * stepDist;
-                pThing->pos.z = v20.z + vE0.z * stepDist;
+                pThing->pos.x = vecBuf0.x + vE0.x * stepDist;
+                pThing->pos.y = vecBuf0.y + vE0.y * stepDist;
+                pThing->pos.z = vecBuf0.z + vE0.z * stepDist;
             }
             if (stepDist < rangeLimitFloat) {
                 f32 rem = rangeLimitFloat - stepDist;
@@ -386,15 +386,15 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
                 }
             } else if (slot->flags & 0x20) {
                 u32 off;
-                v160.v.x = pThing->pos.x;
-                v160.v.y = pThing->pos.y;
-                v160.v.z = pThing->pos.z;
+                collVecBuf.v.x = pThing->pos.x;
+                collVecBuf.v.y = pThing->pos.y;
+                collVecBuf.v.z = pThing->pos.z;
                 off = slot->portal_off * 2;
                 if (F5_PTR(u8, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portals)[off] & 0x40) {
                     send_cog_message6_for_slot_to_thing(slot->to_thing_u16, pThing, SITHCOG_MSG_CROSSED);
                 }
                 sithThing_SetSector(pThing, F5_PTR(u8, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors) + ((slot->flags_u16 & 0xFFF) << 6), 0);
-                res = (v160.v.x == pThing->pos.x && v160.v.y == pThing->pos.y && v160.v.z == pThing->pos.z) ? 0 : 1;
+                res = (collVecBuf.v.x == pThing->pos.x && collVecBuf.v.y == pThing->pos.y && collVecBuf.v.z == pThing->pos.z) ? 0 : 1;
                 hit = res;
             } else {
                 s32 (*fn)(SithThing *, s32, SithCollSlot *) = ((s32 (*)(SithThing *, s32, SithCollSlot *))sith_collision_table[pThing->type]);
@@ -422,9 +422,9 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
         if (hit == 0) {
             totalDist += rangeLimitFloat;
             pThing->moveDir.x = pThing->moveDir.y = pThing->moveDir.z = 0.0f;
-            pThing->pos.x = v20.x + vE0.x * rangeLimitFloat;
-            pThing->pos.y = v20.y + vE0.y * rangeLimitFloat;
-            pThing->pos.z = v20.z + vE0.z * rangeLimitFloat;
+            pThing->pos.x = vecBuf0.x + vE0.x * rangeLimitFloat;
+            pThing->pos.y = vecBuf0.y + vE0.y * rangeLimitFloat;
+            pThing->pos.z = vecBuf0.z + vE0.z * rangeLimitFloat;
             rangeLimitFloat = 0.0f;
         } else {
             totalDist += stepDist;
@@ -457,10 +457,10 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
 
     for (child = (F5_PTR_LOAD(&pThing->pAttachedThing, SithThing)); child != NULL; child = (F5_PTR_LOAD(&child->pNextAttachedThing, SithThing))) {
         if (F5_BE_U32_HI16_MASK(*(s32 *)&child->attachFlags, 0x48) == F5_BE_U32_HI16_CONST(0x8)) {
-            v160.v.x = (f32)child->attachOffX * F5_INV_FX8_F;
-            v160.v.y = (f32)child->attachOffY * F5_INV_FX8_F;
-            v160.v.z = (f32)child->attachOffZ * F5_INV_FX8_F;
-            math_scalar_util_5(&pThing->orient, &v160, ((rdVector3 *)&child->pos));
+            collVecBuf.v.x = (f32)child->attachOffX * F5_INV_FX8_F;
+            collVecBuf.v.y = (f32)child->attachOffY * F5_INV_FX8_F;
+            collVecBuf.v.z = (f32)child->attachOffZ * F5_INV_FX8_F;
+            math_scalar_util_5(&pThing->orient, &collVecBuf, ((rdVector3 *)&child->pos));
             child->pos.x += pThing->pos.x;
             child->pos.y += pThing->pos.y;
             child->pos.z += pThing->pos.z;
@@ -1749,12 +1749,12 @@ s32 sithCollision_CheckPathClear(s32 slotIdWord, rdVector3 *pStartVec, rdVector3
 
 
 void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThing, f32 *pForce, f32 *pImpactForce, u8 *pAuxFlagByte, f32 *pHitNormal, f32 impactSpeed, f32 hitImpactSpeed) {
-    SithVec3Padded v10;
-    SithVec3Padded v50;
-    SithVec3Padded v90;
+    SithVec3Padded vecBuf0;
+    SithVec3Padded vecBuf1;
+    SithVec3Padded vecBuf2;
     SithVec3Padded vD0;
-    SithVec3Padded v110;
-    SithVec3Padded v150;
+    SithVec3Padded vecBuf3;
+    SithVec3Padded vecBuf4;
     s32 is_a0;
     f32 v;
 
@@ -1774,10 +1774,10 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
         if ((pHitThing->state_5 == SITH_MT_PHYSICS) && (pHitThing->flags3U.flags3_s & SITH_PF_JEEP)) {
             f32 dot;
             f32 imp;
-            v110.x = pHitThing->orient.rvec.y;
-            v110.y = pHitThing->orient.lvec.y;
-            v110.z = pHitThing->orient.uvec.y;
-            dot = v110.x * pHitNormal[0] + v110.y * pHitNormal[1] + v110.z * pHitNormal[2];
+            vecBuf3.x = pHitThing->orient.rvec.y;
+            vecBuf3.y = pHitThing->orient.lvec.y;
+            vecBuf3.z = pHitThing->orient.uvec.y;
+            dot = vecBuf3.x * pHitNormal[0] + vecBuf3.y * pHitNormal[1] + vecBuf3.z * pHitNormal[2];
             if (dot < 0.0f) {
                 dot = -dot;
             }
@@ -1799,15 +1799,15 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
             if (dz > sithCollision_vehicleMaxActorDz) {
                 return;
             }
-            v110.x = pHitThing->pos.x - pThing->pos.x;
-            v110.y = pHitThing->pos.y - pThing->pos.y;
-            v110.z = dz;
+            vecBuf3.x = pHitThing->pos.x - pThing->pos.x;
+            vecBuf3.y = pHitThing->pos.y - pThing->pos.y;
+            vecBuf3.z = dz;
             h0 = sithPhysics_GetThingHeight(pThing);
             h1 = sithPhysics_GetThingHeight(pHitThing);
-            v110.z += h0 - h1;
-            vec3_normalize((rdVector3 *)&v110);
-            math_scalar_util_2((rdVector3 *)&v10, ((rdVector3 *)&pThing->physVelX));
-            if ((v10.x * v110.x + v10.y * v110.y + v10.z * v110.z) < sithCollision_vehicleHitDot) {
+            vecBuf3.z += h0 - h1;
+            vec3_normalize((rdVector3 *)&vecBuf3);
+            math_scalar_util_2((rdVector3 *)&vecBuf0, ((rdVector3 *)&pThing->physVelX));
+            if ((vecBuf0.x * vecBuf3.x + vecBuf0.y * vecBuf3.y + vecBuf0.z * vecBuf3.z) < sithCollision_vehicleHitDot) {
                 return;
             }
             if (vec3_length(((rdVector3 *)&pThing->physVelX)) < sithCollision_vehicleMinSpeed) {
@@ -1818,12 +1818,12 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
                 f32 cl = (spd < 0.0f) ? 0.0f : ((spd > sithCollision_vehicleMaxImpactSpeed) ? sithCollision_vehicleMaxImpactSpeed : spd);
                 pImpactForce[2] = cl * g_sithCollision_vehicleHitLiftVelScale * pHitThing->physMass;
                 sithThing_DetachThing(pHitThing);
-                v50.x = pHitThing->orient.rvec.z;
-                v50.y = pHitThing->orient.lvec.z;
-                v50.z = pHitThing->orient.uvec.z;
-                vD0.x = pHitNormal[1] * v50.z - pHitNormal[2] * v50.y;
-                vD0.y = pHitNormal[2] * v50.x - pHitNormal[0] * v50.z;
-                vD0.z = pHitNormal[0] * v50.y - pHitNormal[1] * v50.x;
+                vecBuf1.x = pHitThing->orient.rvec.z;
+                vecBuf1.y = pHitThing->orient.lvec.z;
+                vecBuf1.z = pHitThing->orient.uvec.z;
+                vD0.x = pHitNormal[1] * vecBuf1.z - pHitNormal[2] * vecBuf1.y;
+                vD0.y = pHitNormal[2] * vecBuf1.x - pHitNormal[0] * vecBuf1.z;
+                vD0.z = pHitNormal[0] * vecBuf1.y - pHitNormal[1] * vecBuf1.x;
                 vec3_normalize((rdVector3 *)&vD0);
                 pHitThing->orient.rvec.y = pHitNormal[0];
                 pHitThing->orient.lvec.y = pHitNormal[1];
@@ -1848,12 +1848,12 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
                 f32 cl = (spd < 0.0f) ? 0.0f : ((spd > sithCollision_vehicleMaxImpactSpeed) ? sithCollision_vehicleMaxImpactSpeed : spd);
                 pImpactForce[2] = cl * g_sithCollision_vehicleHitLiftVelScale * pHitThing->physMass;
                 sithThing_DetachThing(pHitThing);
-                v50.x = pHitThing->orient.rvec.z;
-                v50.y = pHitThing->orient.lvec.z;
-                v50.z = pHitThing->orient.uvec.z;
-                vD0.x = pHitNormal[1] * v50.z - pHitNormal[2] * v50.y;
-                vD0.y = pHitNormal[2] * v50.x - pHitNormal[0] * v50.z;
-                vD0.z = pHitNormal[0] * v50.y - pHitNormal[1] * v50.x;
+                vecBuf1.x = pHitThing->orient.rvec.z;
+                vecBuf1.y = pHitThing->orient.lvec.z;
+                vecBuf1.z = pHitThing->orient.uvec.z;
+                vD0.x = pHitNormal[1] * vecBuf1.z - pHitNormal[2] * vecBuf1.y;
+                vD0.y = pHitNormal[2] * vecBuf1.x - pHitNormal[0] * vecBuf1.z;
+                vD0.z = pHitNormal[0] * vecBuf1.y - pHitNormal[1] * vecBuf1.x;
                 vec3_normalize((rdVector3 *)&vD0);
                 pHitThing->orient.rvec.y = pHitNormal[0];
                 pHitThing->orient.lvec.y = pHitNormal[1];
@@ -1880,23 +1880,23 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
         pImpactForce[0] = pImpactForce[1] = pImpactForce[2] = 0.0f;
         if ((pThing->state_5 == SITH_MT_PHYSICS) && (pThing->flags3U.flags3_s & SITH_PF_JEEP)) {
             f32 dot;
-            v110.x = pThing->pos.x - pHitThing->pos.x;
-            v110.y = pThing->pos.y - pHitThing->pos.y;
-            v110.z = (pThing->pos.z - pHitThing->pos.z) - 0.14f;
-            vec3_normalize((rdVector3 *)&v110);
-            v90.x = pThing->orient.rvec.y;
-            v90.y = pThing->orient.lvec.y;
-            v90.z = pThing->orient.uvec.y;
-            dot = v90.x * v110.x + v90.y * v110.y + v90.z * v110.z;
+            vecBuf3.x = pThing->pos.x - pHitThing->pos.x;
+            vecBuf3.y = pThing->pos.y - pHitThing->pos.y;
+            vecBuf3.z = (pThing->pos.z - pHitThing->pos.z) - 0.14f;
+            vec3_normalize((rdVector3 *)&vecBuf3);
+            vecBuf2.x = pThing->orient.rvec.y;
+            vecBuf2.y = pThing->orient.lvec.y;
+            vecBuf2.z = pThing->orient.uvec.y;
+            dot = vecBuf2.x * vecBuf3.x + vecBuf2.y * vecBuf3.y + vecBuf2.z * vecBuf3.z;
             if (dot < 0.0f) {
                 dot = -dot;
             }
             v = vec3_length(((rdVector3 *)&pThing->physThrustX)) * frame_dt;
             v *= dot;
             v += impactSpeed + hitImpactSpeed;
-            pForce[0] = v110.x * (v * pThing->physMass);
-            pForce[1] = v110.y * (v * pThing->physMass);
-            pForce[2] = v110.z * (v * pThing->physMass);
+            pForce[0] = vecBuf3.x * (v * pThing->physMass);
+            pForce[1] = vecBuf3.y * (v * pThing->physMass);
+            pForce[2] = vecBuf3.z * (v * pThing->physMass);
             pForce[0] *= g_sithCollision_vehicleBumpImpulseScale;
             pForce[1] *= g_sithCollision_vehicleBumpImpulseScale;
             pForce[2] *= g_sithCollision_vehicleBumpImpulseScale;
@@ -1908,15 +1908,15 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
             if (dz > sithCollision_vehicleMaxActorDz) {
                 return;
             }
-            v150.x = pThing->pos.x - pHitThing->pos.x;
-            v150.y = pThing->pos.y - pHitThing->pos.y;
-            v150.z = dz;
+            vecBuf4.x = pThing->pos.x - pHitThing->pos.x;
+            vecBuf4.y = pThing->pos.y - pHitThing->pos.y;
+            vecBuf4.z = dz;
             h1 = sithPhysics_GetThingHeight(pHitThing);
             h0 = sithPhysics_GetThingHeight(pThing);
-            v150.z += h1 - h0;
-            vec3_normalize((rdVector3 *)&v150);
-            math_scalar_util_2((rdVector3 *)&v10, ((rdVector3 *)&pHitThing->physVelX));
-            if ((v10.x * v150.x + v10.y * v150.y + v10.z * v150.z) < sithCollision_vehicleHitDot) {
+            vecBuf4.z += h1 - h0;
+            vec3_normalize((rdVector3 *)&vecBuf4);
+            math_scalar_util_2((rdVector3 *)&vecBuf0, ((rdVector3 *)&pHitThing->physVelX));
+            if ((vecBuf0.x * vecBuf4.x + vecBuf0.y * vecBuf4.y + vecBuf0.z * vecBuf4.z) < sithCollision_vehicleHitDot) {
                 return;
             }
             if (vec3_length(((rdVector3 *)&pHitThing->physVelX)) < sithCollision_vehicleMinSpeed) {
@@ -1927,19 +1927,19 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
                 f32 cl = (spd < 0.0f) ? 0.0f : ((spd > sithCollision_vehicleMaxImpactSpeed) ? sithCollision_vehicleMaxImpactSpeed : spd);
                 pForce[2] = cl * g_sithCollision_vehicleHitLiftVelScale * pThing->physMass;
                 sithThing_DetachThing(pThing);
-                v50.x = pThing->orient.rvec.z;
-                v50.y = pThing->orient.lvec.z;
-                v50.z = pThing->orient.uvec.z;
-                v90.x = -pHitNormal[0];
-                v90.y = -pHitNormal[1];
-                v90.z = -pHitNormal[2];
-                vD0.x = v90.y * v50.z - v90.z * v50.y;
-                vD0.y = v90.z * v50.x - v90.x * v50.z;
-                vD0.z = v90.x * v50.y - v90.y * v50.x;
+                vecBuf1.x = pThing->orient.rvec.z;
+                vecBuf1.y = pThing->orient.lvec.z;
+                vecBuf1.z = pThing->orient.uvec.z;
+                vecBuf2.x = -pHitNormal[0];
+                vecBuf2.y = -pHitNormal[1];
+                vecBuf2.z = -pHitNormal[2];
+                vD0.x = vecBuf2.y * vecBuf1.z - vecBuf2.z * vecBuf1.y;
+                vD0.y = vecBuf2.z * vecBuf1.x - vecBuf2.x * vecBuf1.z;
+                vD0.z = vecBuf2.x * vecBuf1.y - vecBuf2.y * vecBuf1.x;
                 vec3_normalize((rdVector3 *)&vD0);
-                pThing->orient.rvec.y = v90.x;
-                pThing->orient.lvec.y = v90.y;
-                pThing->orient.uvec.y = v90.z;
+                pThing->orient.rvec.y = vecBuf2.x;
+                pThing->orient.lvec.y = vecBuf2.y;
+                pThing->orient.uvec.y = vecBuf2.z;
                 pThing->orient.rvec.x = vD0.x;
                 pThing->orient.lvec.x = vD0.y;
                 pThing->orient.uvec.x = vD0.z;
@@ -1960,19 +1960,19 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
                 f32 cl = (spd < 0.0f) ? 0.0f : ((spd > sithCollision_vehicleMaxImpactSpeed) ? sithCollision_vehicleMaxImpactSpeed : spd);
                 pForce[2] = cl * g_sithCollision_vehicleHitLiftVelScale * pThing->physMass;
                 sithThing_DetachThing(pThing);
-                v50.x = pThing->orient.rvec.z;
-                v50.y = pThing->orient.lvec.z;
-                v50.z = pThing->orient.uvec.z;
-                v90.x = -pHitNormal[0];
-                v90.y = -pHitNormal[1];
-                v90.z = -pHitNormal[2];
-                vD0.x = v90.y * v50.z - v90.z * v50.y;
-                vD0.y = v90.z * v50.x - v90.x * v50.z;
-                vD0.z = v90.x * v50.y - v90.y * v50.x;
+                vecBuf1.x = pThing->orient.rvec.z;
+                vecBuf1.y = pThing->orient.lvec.z;
+                vecBuf1.z = pThing->orient.uvec.z;
+                vecBuf2.x = -pHitNormal[0];
+                vecBuf2.y = -pHitNormal[1];
+                vecBuf2.z = -pHitNormal[2];
+                vD0.x = vecBuf2.y * vecBuf1.z - vecBuf2.z * vecBuf1.y;
+                vD0.y = vecBuf2.z * vecBuf1.x - vecBuf2.x * vecBuf1.z;
+                vD0.z = vecBuf2.x * vecBuf1.y - vecBuf2.y * vecBuf1.x;
                 vec3_normalize((rdVector3 *)&vD0);
-                pThing->orient.rvec.y = v90.x;
-                pThing->orient.lvec.y = v90.y;
-                pThing->orient.uvec.y = v90.z;
+                pThing->orient.rvec.y = vecBuf2.x;
+                pThing->orient.lvec.y = vecBuf2.y;
+                pThing->orient.uvec.y = vecBuf2.z;
                 pThing->orient.rvec.x = vD0.x;
                 pThing->orient.lvec.x = vD0.y;
                 pThing->orient.uvec.x = vD0.z;

@@ -186,7 +186,7 @@ void sithAIUtil_UpdateTargetSight(u8 *pLocal, u32 sightFlagsWord) {
     u32 f20C;
     u8 *obj;
     f32 valF;
-    u8 *s18;
+    u8 *bytePtr;
 
     f20C = ((SithAIControlBlock *)pLocal)->targetSightState;
     valF = 0.0f;
@@ -216,34 +216,34 @@ void sithAIUtil_UpdateTargetSight(u8 *pLocal, u32 sightFlagsWord) {
         }
     }
     ((SithAIControlBlock *)pLocal)->modeU.mode &= ~SITHAI_MODE_TARGETVISIBLE;
-    s18 = (u8 *)((SithAIControlBlock *)pLocal)->pTargetThing;
-    if (s18 != 0) {
+    bytePtr = (u8 *)((SithAIControlBlock *)pLocal)->pTargetThing;
+    if (bytePtr != 0) {
         u32 res;
         if (!(((SithThing *)((SithAIControlBlock *)pLocal)->pOwner)->flags2U.flags2 & SITH_AF_SEEINVISIBLE)) {
-            u8 b4 = s18[4];
-            if ((b4 == 2 || b4 == 10) && (((SithThing *)s18)->flags2U.flags2 & SITH_AF_INVISIBLE)) {
+            u8 b4 = bytePtr[4];
+            if ((b4 == 2 || b4 == 10) && (((SithThing *)bytePtr)->flags2U.flags2 & SITH_AF_INVISIBLE)) {
                 f20C = 3;
             }
             if (((SithThing *)((SithAIControlBlock *)pLocal)->pOwner)->flags2U.flags2 & SITH_AF_BLIND) {
                 f20C = 3;
             }
         }
-        ((SithAIControlBlock *)pLocal)->lastSightPos.x = ((SithThing *)s18)->pos.x;
-        ((SithAIControlBlock *)pLocal)->lastSightPos.y = ((SithThing *)s18)->pos.y;
-        ((SithAIControlBlock *)pLocal)->lastSightPos.z = ((SithThing *)s18)->pos.z;
-        res = sithAIUtil_GetDistanceToTarget(obj, &targetPosVec, s18, F5_PTR(SithAIClass, ((SithAIControlBlock *)pLocal)->ai_class_or_instinct_recs_ptr)->heardDistance,
+        ((SithAIControlBlock *)pLocal)->lastSightPos.x = ((SithThing *)bytePtr)->pos.x;
+        ((SithAIControlBlock *)pLocal)->lastSightPos.y = ((SithThing *)bytePtr)->pos.y;
+        ((SithAIControlBlock *)pLocal)->lastSightPos.z = ((SithThing *)bytePtr)->pos.z;
+        res = sithAIUtil_GetDistanceToTarget(obj, &targetPosVec, bytePtr, F5_PTR(SithAIClass, ((SithAIControlBlock *)pLocal)->ai_class_or_instinct_recs_ptr)->heardDistance,
             F5_PTR(SithAIClass, ((SithAIControlBlock *)pLocal)->ai_class_or_instinct_recs_ptr)->maxStep, valF, pLocal + 0x1FC, pLocal + 0x208);
         ((SithAIControlBlock *)pLocal)->targetSightState = res;
         if (res == 0) {
             if (f20C != 0) {
-                if (sithAIUtil_CanSeeTarget(pLocal, s18, ((SithAIControlBlock *)pLocal)->distance) == 0) {
+                if (sithAIUtil_CanSeeTarget(pLocal, bytePtr, ((SithAIControlBlock *)pLocal)->distance) == 0) {
                     ((SithAIControlBlock *)pLocal)->targetSightState = 3;
                     return;
                 }
             }
-            ((SithAIControlBlock *)pLocal)->combatLookPos.x = ((SithThing *)s18)->pos.x;
-            ((SithAIControlBlock *)pLocal)->combatLookPos.y = ((SithThing *)s18)->pos.y;
-            ((SithAIControlBlock *)pLocal)->combatLookPos.z = ((SithThing *)s18)->pos.z;
+            ((SithAIControlBlock *)pLocal)->combatLookPos.x = ((SithThing *)bytePtr)->pos.x;
+            ((SithAIControlBlock *)pLocal)->combatLookPos.y = ((SithThing *)bytePtr)->pos.y;
+            ((SithAIControlBlock *)pLocal)->combatLookPos.z = ((SithThing *)bytePtr)->pos.z;
             ((SithAIControlBlock *)pLocal)->msecAttackStart = (u32)gate_thresh_f;
             ((SithAIControlBlock *)pLocal)->modeU.mode |= SITHAI_MODE_TARGETVISIBLE;
         }
@@ -264,8 +264,8 @@ void sithAIUtil_UpdateTargetSight(u8 *pLocal, u32 sightFlagsWord) {
             ((SithAIControlBlock *)pLocal)->toTarget.x = ((SithAIControlBlock *)pLocal)->lastSightPos.x - *(f32 *)&((SithAIControlBlock *)pLocal)->weaponFirePos[0];
             ((SithAIControlBlock *)pLocal)->toTarget.y = ((SithAIControlBlock *)pLocal)->lastSightPos.y - *(f32 *)&((SithAIControlBlock *)pLocal)->weaponFirePos[4];
             ((SithAIControlBlock *)pLocal)->toTarget.z = ((SithAIControlBlock *)pLocal)->lastSightPos.z - *(f32 *)&((SithAIControlBlock *)pLocal)->weaponFirePos[8];
-            if (s18 != 0) {
-                ((SithAIControlBlock *)pLocal)->distance = vec3_normalize(pLocal + 0x1FC) - (f32)(((SithThing *)s18)->collide_size_q12) * (1.0f / 4096.0f);
+            if (bytePtr != 0) {
+                ((SithAIControlBlock *)pLocal)->distance = vec3_normalize(pLocal + 0x1FC) - (f32)(((SithThing *)bytePtr)->collide_size_q12) * (1.0f / 4096.0f);
             } else {
                 ((SithAIControlBlock *)pLocal)->distance = vec3_normalize(pLocal + 0x1FC);
             }
@@ -328,8 +328,8 @@ void sithAIUtil_UpdateGoalSight(void *pLocal) {
 
 s32 sithAIUtil_GetDistanceToTarget(SithThing *pViewer, rdVector3 *pStartPosVec, SithThing *pTarget, f32 fovFloat, f32 sightDistFloat, f32 collisionSizeWord, rdVector3 *pToTargetVec, f32 *pOutDistFloat)
 {
-  SithVec3Padded v10;
-  SithVec3Padded v50;
+  SithVec3Padded vecBuf0;
+  SithVec3Padded vecBuf1;
   f32 len;
   pToTargetVec->x = pTarget->pos.x - pStartPosVec->x;
   pToTargetVec->y = pTarget->pos.y - pStartPosVec->y;
@@ -375,14 +375,14 @@ s32 sithAIUtil_GetDistanceToTarget(SithThing *pViewer, rdVector3 *pStartPosVec, 
   {
     f32 d1;
     f32 d2;
-    v10.x = pViewer->orient.rvec.y;
-    v10.y = pViewer->orient.lvec.y;
-    v10.z = pViewer->orient.uvec.y;
-    v50.x = pViewer->orient.rvec.x;
-    v50.y = pViewer->orient.lvec.x;
-    v50.z = pViewer->orient.uvec.x;
-    d2 = ((pToTargetVec->x * v10.x) + (pToTargetVec->y * v10.y)) + (pToTargetVec->z * v10.z);
-    d1 = ((pToTargetVec->x * v50.x) + (pToTargetVec->y * v50.y)) + (pToTargetVec->z * v50.z);
+    vecBuf0.x = pViewer->orient.rvec.y;
+    vecBuf0.y = pViewer->orient.lvec.y;
+    vecBuf0.z = pViewer->orient.uvec.y;
+    vecBuf1.x = pViewer->orient.rvec.x;
+    vecBuf1.y = pViewer->orient.lvec.x;
+    vecBuf1.z = pViewer->orient.uvec.x;
+    d2 = ((pToTargetVec->x * vecBuf0.x) + (pToTargetVec->y * vecBuf0.y)) + (pToTargetVec->z * vecBuf0.z);
+    d1 = ((pToTargetVec->x * vecBuf1.x) + (pToTargetVec->y * vecBuf1.y)) + (pToTargetVec->z * vecBuf1.z);
     if (d1 < 0.0f)
     {
       d1 = -d1;
@@ -433,8 +433,8 @@ s32 sithAIUtil_GetDistanceToTarget(SithThing *pViewer, rdVector3 *pStartPosVec, 
 /* --- member 5: sithAIUtil_GetDistanceToTargetPos --- */
 s32 sithAIUtil_GetDistanceToTargetPos(SithThing *gate_ctx, f32 *src_pos, f32 *target_pos, f32 band_f, f32 max_dist, f32 unused_a5, f32 *delta_vec, f32 *gap_len)
 {
-  SithVec3Padded v10;
-  SithVec3Padded v50;
+  SithVec3Padded vecBuf0;
+  SithVec3Padded vecBuf1;
   f32 len_f;
   u32 flag_word;
   s32 cell;
@@ -452,14 +452,14 @@ s32 sithAIUtil_GetDistanceToTargetPos(SithThing *gate_ctx, f32 *src_pos, f32 *ta
   if ((-1.0f) < band_f)
   {
     f32 proj_y;
-    v10.x = ((f32 (*)[3])&gate_ctx->orient)[0][1];
-    v10.y = ((f32 (*)[3])&gate_ctx->orient)[1][1];
-    v10.z = ((f32 (*)[3])&gate_ctx->orient)[2][1];
-    v50.x = ((f32 (*)[3])&gate_ctx->orient)[0][0];
-    v50.y = ((f32 (*)[3])&gate_ctx->orient)[1][0];
-    v50.z = ((f32 (*)[3])&gate_ctx->orient)[2][0];
-    proj_y = ((delta_vec[0] * v10.x) + (delta_vec[1] * v10.y)) + (delta_vec[2] * v10.z);
-    len_f = ((delta_vec[0] * v50.x) + (delta_vec[1] * v50.y)) + (delta_vec[2] * v50.z);
+    vecBuf0.x = ((f32 (*)[3])&gate_ctx->orient)[0][1];
+    vecBuf0.y = ((f32 (*)[3])&gate_ctx->orient)[1][1];
+    vecBuf0.z = ((f32 (*)[3])&gate_ctx->orient)[2][1];
+    vecBuf1.x = ((f32 (*)[3])&gate_ctx->orient)[0][0];
+    vecBuf1.y = ((f32 (*)[3])&gate_ctx->orient)[1][0];
+    vecBuf1.z = ((f32 (*)[3])&gate_ctx->orient)[2][0];
+    proj_y = ((delta_vec[0] * vecBuf0.x) + (delta_vec[1] * vecBuf0.y)) + (delta_vec[2] * vecBuf0.z);
+    len_f = ((delta_vec[0] * vecBuf1.x) + (delta_vec[1] * vecBuf1.y)) + (delta_vec[2] * vecBuf1.z);
     if (len_f < 0.0f)
     {
       len_f = -len_f;

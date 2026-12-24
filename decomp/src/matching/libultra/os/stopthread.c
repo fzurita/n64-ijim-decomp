@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: osStopThread @ 0x40041cd0 (192 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/os/stopthread.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osEnqueueAndYield os_thread_suspend_park
@@ -557,15 +558,15 @@ extern int __osDpDeviceBusy(void);
 void osStopThread(OSThread* t) {
     register u32 saveMask = __osDisableInt();
     register u16 state;
-    state = (t == 0) ? (1 << 2): t->state;
+    state = (t == 0) ? OS_STATE_RUNNING: t->state;
     switch (state) {
-        case (1 << 2):
-            ((OSThread *)__osRunningThread)->state = (1 << 0);
+        case OS_STATE_RUNNING:
+            ((OSThread *)__osRunningThread)->state = OS_STATE_STOPPED;
             __osEnqueueAndYield(0);
             break;
-        case (1 << 1):
-        case (1 << 3):
-            t->state = (1 << 0);
+        case OS_STATE_RUNNABLE:
+        case OS_STATE_WAITING:
+            t->state = OS_STATE_STOPPED;
             __osDequeueThread((OSThread **)(u32)t->queue, t);
             break;
     }

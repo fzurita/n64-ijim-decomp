@@ -404,7 +404,7 @@ void heap_role_region_build_from_base_size(s32 regionBase, s32 regionSize) {
 /* --- member 8: write_app_nmi_buffer_addr_and_size --- */
 void write_app_nmi_buffer_addr_and_size(u32 *nmi_buffer_addr_out_ptr, u32 *nmi_buffer_size_out_ptr) {
     *nmi_buffer_addr_out_ptr = (u32)osAppNMIBuffer;
-    *nmi_buffer_size_out_ptr = 0x80000400U - (u32)osAppNMIBuffer;
+    *nmi_buffer_size_out_ptr = (K0BASE + 0x400U) - (u32)osAppNMIBuffer;
 }
 
 /* --- member 9: get_dslot_dev_base_offset --- */

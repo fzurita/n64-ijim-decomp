@@ -538,15 +538,15 @@ OSErrorHandler osSetErrorHandler(OSErrorHandler);
 s32 osEPiRawStartDma(OSPiHandle* pihandle, s32 direction, u32 devAddr, void* dramAddr, u32 size) {
     u32 stat;
     u32 domain;
-    { stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); while (stat & ((1 << 1) | (1 << 0))) stat = (*(vu32*)((u32)((PI_BASE_REG + 0x10))|K1BASE)); } (void)0; domain = pihandle->domain; if ((OSPiHandle *)__osCurrentHandle[domain] != pihandle) { OSPiHandle *cHandle = (OSPiHandle *)__osCurrentHandle[domain]; if (domain == 0) { if (cHandle->latency != pihandle->latency) (*(vu32*)((u32)((PI_BASE_REG + 0x14))|K1BASE)=(u32)(pihandle->latency)); if (cHandle->pageSize != pihandle->pageSize) (*(vu32*)((u32)((PI_BASE_REG + 0x1C))|K1BASE)=(u32)(pihandle->pageSize)); if (cHandle->relDuration != pihandle->relDuration) (*(vu32*)((u32)((PI_BASE_REG + 0x20))|K1BASE)=(u32)(pihandle->relDuration)); if (cHandle->pulse != pihandle->pulse) (*(vu32*)((u32)((PI_BASE_REG + 0x18))|K1BASE)=(u32)(pihandle->pulse)); } else { if (cHandle->latency != pihandle->latency) (*(vu32*)((u32)((PI_BASE_REG + 0x24))|K1BASE)=(u32)(pihandle->latency)); if (cHandle->pageSize != pihandle->pageSize) (*(vu32*)((u32)((PI_BASE_REG + 0x2C))|K1BASE)=(u32)(pihandle->pageSize)); if (cHandle->relDuration != pihandle->relDuration) (*(vu32*)((u32)((PI_BASE_REG + 0x30))|K1BASE)=(u32)(pihandle->relDuration)); if (cHandle->pulse != pihandle->pulse) (*(vu32*)((u32)((PI_BASE_REG + 0x28))|K1BASE)=(u32)(pihandle->pulse)); } __osCurrentHandle[domain] = (u32)pihandle; }(void)0;
-    (*(vu32*)((u32)((PI_BASE_REG + 0x00))|K1BASE)=(u32)(osVirtualToPhysical(dramAddr)));
-    (*(vu32*)((u32)((PI_BASE_REG + 0x04))|K1BASE)=(u32)(((u32)(pihandle->baseAddress | devAddr)&KDM_TO_PHYS_MASK)));
+    { stat = (*(vu32*)((u32)(PI_STATUS_REG)|K1BASE)); while (stat & ((1 << 1) | (1 << 0))) stat = (*(vu32*)((u32)(PI_STATUS_REG)|K1BASE)); } (void)0; domain = pihandle->domain; if ((OSPiHandle *)__osCurrentHandle[domain] != pihandle) { OSPiHandle *cHandle = (OSPiHandle *)__osCurrentHandle[domain]; if (domain == 0) { if (cHandle->latency != pihandle->latency) (*(vu32*)((u32)(PI_BSD_DOM1_LAT_REG)|K1BASE)=(u32)(pihandle->latency)); if (cHandle->pageSize != pihandle->pageSize) (*(vu32*)((u32)(PI_BSD_DOM1_PGS_REG)|K1BASE)=(u32)(pihandle->pageSize)); if (cHandle->relDuration != pihandle->relDuration) (*(vu32*)((u32)(PI_BSD_DOM1_RLS_REG)|K1BASE)=(u32)(pihandle->relDuration)); if (cHandle->pulse != pihandle->pulse) (*(vu32*)((u32)(PI_BSD_DOM1_PWD_REG)|K1BASE)=(u32)(pihandle->pulse)); } else { if (cHandle->latency != pihandle->latency) (*(vu32*)((u32)(PI_BSD_DOM2_LAT_REG)|K1BASE)=(u32)(pihandle->latency)); if (cHandle->pageSize != pihandle->pageSize) (*(vu32*)((u32)(PI_BSD_DOM2_PGS_REG)|K1BASE)=(u32)(pihandle->pageSize)); if (cHandle->relDuration != pihandle->relDuration) (*(vu32*)((u32)(PI_BSD_DOM2_RLS_REG)|K1BASE)=(u32)(pihandle->relDuration)); if (cHandle->pulse != pihandle->pulse) (*(vu32*)((u32)(PI_BSD_DOM2_PWD_REG)|K1BASE)=(u32)(pihandle->pulse)); } __osCurrentHandle[domain] = (u32)pihandle; }(void)0;
+    (*(vu32*)((u32)(PI_DRAM_ADDR_REG)|K1BASE)=(u32)(osVirtualToPhysical(dramAddr)));
+    (*(vu32*)((u32)(PI_CART_ADDR_REG)|K1BASE)=(u32)(((u32)(pihandle->baseAddress | devAddr)&KDM_TO_PHYS_MASK)));
     switch (direction) {
         case OS_READ:
-            (*(vu32*)((u32)((PI_BASE_REG + 0x0C))|K1BASE)=(u32)(size - 1));
+            (*(vu32*)((u32)(PI_WR_LEN_REG)|K1BASE)=(u32)(size - 1));
             break;
         case OS_WRITE:
-            (*(vu32*)((u32)((PI_BASE_REG + 0x08))|K1BASE)=(u32)(size - 1));
+            (*(vu32*)((u32)(PI_RD_LEN_REG)|K1BASE)=(u32)(size - 1));
             break;
         default:
             return -1;

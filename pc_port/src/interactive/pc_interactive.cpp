@@ -195,12 +195,20 @@ uint64_t g_eep_toast_arm_ms = 0;
 /* [menuParity] live state-request queue (UI post -> boot_main drain).
  * kind atomic; path/label mutex-guarded (latest wins, recomp law). */
 
-double dz_axis(double v, double dz) {
-    double a = std::fabs(v);
-    if (a <= dz) return 0.0;
-    if (a > 1.0) a = 1.0;
-    double r = (a - dz) / (1.0 - dz);
-    return (v < 0.0) ? -r : r;
+constexpr uint32_t PC_KSEG0_BASE_VA       = 0x80000000u;
+constexpr uint32_t PC_KSEG_PHYS_MASK      = 0x1FFFFFFFu;
+constexpr uint32_t PC_RDRAM_8MB_LIMIT     = 0x00800000u;
+constexpr uint32_t AUDIO_STAGE_MAX_BYTES  = 0x40000u;
+constexpr uint32_t U16_LOW_MASK           = 0xFFFFu;
+constexpr int32_t  AUDIO_SAMPLE_CLAMP_MAX = 32767;
+constexpr int32_t  AUDIO_SAMPLE_CLAMP_MIN = -32768;
+
+double dz_axis(double val, double deadzone) {
+    double mag = std::fabs(val);
+    if (mag <= deadzone) return 0.0;
+    if (mag > 1.0) mag = 1.0;
+    double scaled = (mag - deadzone) / (1.0 - deadzone);
+    return (val < 0.0) ? -scaled : scaled;
 }
 
 // ijim_stick_map(): host axes (SDL x right+, y down+) -> wire (x right+,
@@ -669,12 +677,12 @@ static const SDL_DialogFileFilter kStateDialogFilters[] = {
     { "Save states (*.ck)", "ck" },
     { "All files", "*" },
 };
-static const char *base_name_of(const char *p)
+static const char *base_name_of(const char *path)
 {
-    const char *s = p;
-    for (const char *q = p; *q; q++)
-        if (*q == '/' || *q == '\\') s = q + 1;
-    return s;
+    const char *base = path;
+    for (const char *cur = path; *cur; cur++)
+        if (*cur == '/' || *cur == '\\') base = cur + 1;
+    return base;
 }
 static void append_ck_if_missing(char *buf, size_t cap)
 {
@@ -1881,23 +1889,23 @@ void pc_interactive_pad_state(uint16_t *btn, int8_t *sx, int8_t *sy, int *have) 
 }
 
 void pc_interactive_audio_feed(uint32_t dram_phys, uint32_t len, uint32_t rate_hz) {
-    if (!g_audio_on.load() || (dram_phys & 0x1FFFFFFFu) + len > 0x800000u) {
+    if (!g_audio_on.load() || (dram_phys & PC_KSEG_PHYS_MASK) + len > PC_RDRAM_8MB_LIMIT) {
         if (g_audio_on.load()) g_qdrop++;
         return;
     }
     // Host-native word law (play566_audio.c correction): mirror cells
     // hold semantic AI words host-endian; emit L=(w>>16), R=(w&FFFF).
-    const uint8_t *src = (const uint8_t *)pc_guest_ptr(0x80000000u + (dram_phys & 0x1FFFFFFFu));
+    const uint8_t *src = (const uint8_t *)pc_guest_ptr(PC_KSEG0_BASE_VA + (dram_phys & PC_KSEG_PHYS_MASK));
     unsigned nw = len / 4u;
     if (!nw) return;
-    static thread_local int16_t stage[0x40000 / 4 * 2];
+    static thread_local int16_t stage[AUDIO_STAGE_MAX_BYTES / 4u * 2u];
     const int gain = g_mute.load() ? 0 : g_gain_pct.load();
     for (unsigned i = 0; i < nw; i++) {
         uint32_t w; std::memcpy(&w, src + 4u * i, 4u);
         long l = (long)(int16_t)(w >> 16) * gain / 100;
-        long r = (long)(int16_t)(w & 0xFFFFu) * gain / 100;
-        stage[2 * i] = (int16_t)(l > 32767 ? 32767 : l < -32768 ? -32768 : l);
-        stage[2 * i + 1] = (int16_t)(r > 32767 ? 32767 : r < -32768 ? -32768 : r);
+        long r = (long)(int16_t)(w & U16_LOW_MASK) * gain / 100;
+        stage[2 * i] = (int16_t)(l > AUDIO_SAMPLE_CLAMP_MAX ? AUDIO_SAMPLE_CLAMP_MAX : l < AUDIO_SAMPLE_CLAMP_MIN ? AUDIO_SAMPLE_CLAMP_MIN : l);
+        stage[2 * i + 1] = (int16_t)(r > AUDIO_SAMPLE_CLAMP_MAX ? AUDIO_SAMPLE_CLAMP_MAX : r < AUDIO_SAMPLE_CLAMP_MIN ? AUDIO_SAMPLE_CLAMP_MIN : r);
     }
     unsigned nb = nw * 4u;
     g_feeds++; g_bytes += nb;

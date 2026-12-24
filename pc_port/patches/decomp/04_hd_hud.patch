@@ -177,22 +177,22 @@
    obj->quick0_base_y = -15;
 @@ -1819,13 +1819,13 @@
      s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[2]);
-     c_memcpy(s, s204, 0x3C);
+     c_memcpy(s, hudTexSlot0, 0x3C);
      s->tex_ids = (u32)((s16 *)&pHudObj->health_tex);
 -    s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * -0.3675f;
 +    s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * (-0.366f - (1.0f / 640.0f));
      s->scale_x = ((f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f) * 1.35f;
      s->scale_y = ((f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f) * 1.3475f;
-     s240 = s;
+     hudTexSlot1 = s;
      pHudObj->layers[0].pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f * 0.995313f;
-     s204->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f * 0.995313f;
--    s240->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.364756f * 0.995313f;
-+    s240->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f * 0.995313f;
+     hudTexSlot0->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f * 0.995313f;
+-    hudTexSlot1->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.364756f * 0.995313f;
++    hudTexSlot1->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f * 0.995313f;
  
      s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[3]);
      s->w = 1;
 @@ -1842,8 +1842,8 @@
-     c_memcpy(s, s240, 0x3C);
+     c_memcpy(s, hudTexSlot1, 0x3C);
      s->flags = 0x13;
      s->tex_ids = (u32)((s16 *)&pHudObj->endur_tex);
 -    s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.3645f;
@@ -202,7 +202,7 @@
      s->scale_x = ((f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f) * 1.45f;
      s->scale_y = ((f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f) * 1.38f;
  
-@@ -2541,7 +2541,7 @@
+@@ -2541,7 +2546,7 @@
    scale_a = (f32)(s32)canvas_height_px * 0.367f * base_scale;
    hud->layers[0].pos_y = scale_a;
    hud->layers[1].pos_y = scale_a;

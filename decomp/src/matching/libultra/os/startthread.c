@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: osStartThread @ 0x40041b80 (336 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/os/startthread.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osDispatchThread os_dispatch_next_thread
@@ -563,16 +564,16 @@ extern int __osDpDeviceBusy(void);
 void osStartThread(OSThread* t) {
     register u32 saveMask = __osDisableInt();
     switch (t->state) {
-        case (1 << 3):
-            t->state = (1 << 1);
+        case OS_STATE_WAITING:
+            t->state = OS_STATE_RUNNABLE;
             __osEnqueueThread(((OSThread **)&__osRunQueue), t);
             break;
-        case (1 << 0):
+        case OS_STATE_STOPPED:
             if (t->queue == 0 || t->queue == (u32)&__osRunQueue) {
-                t->state = (1 << 1);
+                t->state = OS_STATE_RUNNABLE;
                 __osEnqueueThread(((OSThread **)&__osRunQueue), t);
             } else {
-                t->state = (1 << 3);
+                t->state = OS_STATE_WAITING;
                 __osEnqueueThread((OSThread **)(u32)t->queue, t);
                 __osEnqueueThread(((OSThread **)&__osRunQueue), __osPopThread((OSThread **)(u32)t->queue));
             }
@@ -581,7 +582,7 @@ void osStartThread(OSThread* t) {
     if (__osRunningThread == 0) {
         __osDispatchThread();
     } else if (((OSThread *)__osRunningThread)->priority < ((OSThread *)__osRunQueue)->priority) {
-        ((OSThread *)__osRunningThread)->state = (1 << 1);
+        ((OSThread *)__osRunningThread)->state = OS_STATE_RUNNABLE;
         __osEnqueueAndYield(((OSThread **)&__osRunQueue));
     }
     __osRestoreInt(saveMask);

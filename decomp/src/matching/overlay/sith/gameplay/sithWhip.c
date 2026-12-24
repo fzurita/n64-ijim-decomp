@@ -266,8 +266,8 @@ void sithWhip_ProcessWhipClimbMove(SithThing *jump_rec, f32 dt) {
 
 
 s32 sithWhip_SearchWhipSwingThing(SithWhipSwingThing *pThing) {
-    F5Vec3fPadded v20;
-    F5Vec3fPadded v60;
+    F5Vec3fPadded vecBuf0;
+    F5Vec3fPadded vecBuf1;
     F5Vec3fPadded vA0;
     f32 vx;
     f32 vy;
@@ -293,18 +293,18 @@ s32 sithWhip_SearchWhipSwingThing(SithWhipSwingThing *pThing) {
     py = pThing->cull_submit_rd_vector3.y;
     nx = px + (vx * 0.07f);
     F5_PTR_STORE((&sithWhip_pSwingTargetThing), SithWhipSwingThing, NULL);
-    v20.x = vx;
+    vecBuf0.x = vx;
     ny = py + (vy * 0.07f);
-    v20.y = vy;
-    v20.z = vz;
-    v60.x = px;
-    v60.y = py;
-    v60.z = pz + 0.01f;
-    v20.z = sqrtf((vx * vx) + (vy * vy));
+    vecBuf0.y = vy;
+    vecBuf0.z = vz;
+    vecBuf1.x = px;
+    vecBuf1.y = py;
+    vecBuf1.z = pz + 0.01f;
+    vecBuf0.z = sqrtf((vx * vx) + (vy * vy));
     vA0.x = nx;
     vA0.y = ny;
     vA0.z = pz + (vz * 0.07f);
-    vec3_normalize(&v20.x);
+    vec3_normalize(&vecBuf0.x);
 
     cmd = 0x122;
     dist_far = 0.075f;
@@ -313,11 +313,11 @@ s32 sithWhip_SearchWhipSwingThing(SithWhipSwingThing *pThing) {
         if ((F5_PTR_LOAD((&sithWhip_pSwingTargetThing), SithWhipSwingThing)) != NULL) {
             break;
         }
-        box_res = sithCollision_FindSectorAtThing(pThing->cull_submit_s32, (s32)&pThing->cull_submit_rd_vector3, (s32)&v60, 0.0f);
+        box_res = sithCollision_FindSectorAtThing(pThing->cull_submit_s32, (s32)&pThing->cull_submit_rd_vector3, (s32)&vecBuf1, 0.0f);
         if (box_res == 0) {
             return 0;
         }
-        if (sithCollision_SearchForCollisions((void *)((u32)box_res), 0, (s32)&v60, (s32)&v20, dist_near, dist_far, cmd) <= dist_near) {
+        if (sithCollision_SearchForCollisions((void *)((u32)box_res), 0, (s32)&vecBuf1, (s32)&vecBuf0, dist_near, dist_far, cmd) <= dist_near) {
             while ((slot = sithCollision_PopStack()) != NULL) {
                 if ((slot->hit_kind_view.kind & 1) && (((SithWhipSwingThing *)slot->hit_actor_view.actor) != pThing) && (((SithWhipSwingThing *)slot->hit_actor_view.actor)->flags_u32 & 0x80000000)) {
                     F5_PTR_STORE((&sithWhip_pSwingTargetThing), SithWhipSwingThing, ((SithWhipSwingThing *)slot->hit_actor_view.actor));
@@ -326,9 +326,9 @@ s32 sithWhip_SearchWhipSwingThing(SithWhipSwingThing *pThing) {
             }
             rs3d_draw_slot_idx -= 1;
         }
-        v60.x = vA0.x;
-        v60.y = vA0.y;
-        v60.z = vA0.z;
+        vecBuf1.x = vA0.x;
+        vecBuf1.y = vA0.y;
+        vecBuf1.z = vA0.z;
     }
     return (F5_PTR_LOAD((&sithWhip_pSwingTargetThing), SithWhipSwingThing)) != NULL;
 }

@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: __osSpSetStatus @ 0x40041ac0 (12 B, profile=ido53_o2_mul) */
+#include "f5_constants.h"
 /* libultra: src/io/spsetstat.c (__osSpSetStatus) */
 typedef unsigned char u8;
 typedef signed char s8;
@@ -10,7 +11,7 @@ typedef float f32;
 typedef double f64;
 
 #ifdef __sgi
-#define OS_SP_STATUS_REG (*(volatile int *)0xa4040010u)
+#define OS_SP_STATUS_REG (*(volatile int *)SP_STATUS_K1)
 #else
 extern volatile int OS_SP_STATUS_REG;
 #endif

@@ -82,27 +82,27 @@ Rs3dTexQuadInstObj *texture_quad_instance_construct(u8 *pTexQuadDescBytes)
 
 void sprite_billboard_node_update(SithThing *pSpriteActor) {
     f32 billboardPosArr[16];
-    SithThingMeshHeader *s88 = F5_PTR(SithThingMeshHeader, pSpriteActor->aux88U.aux88p);
-    SithActorCombatState *s104 = ((SithActorCombatState *)&pSpriteActor->flags2U.flags2);
-    Rs3dBillboardSceneNode *node = F5_PTR(Rs3dBillboardSceneNode, s104->linked_thing_or_deadline_word);
+    SithThingMeshHeader *meshHdr = F5_PTR(SithThingMeshHeader, pSpriteActor->aux88U.aux88p);
+    SithActorCombatState *combatState = ((SithActorCombatState *)&pSpriteActor->flags2U.flags2);
+    Rs3dBillboardSceneNode *node = F5_PTR(Rs3dBillboardSceneNode, combatState->linked_thing_or_deadline_word);
     Rs3dBillboardTailSub *tail = &node->tail;
 
-    if (s88->flags_u8 & 2) {
-        tail->scale_x = s104->pos.x * 64.0f;
-        tail->scale_y = s104->pos.y * 64.0f;
+    if (meshHdr->flags_u8 & 2) {
+        tail->scale_x = combatState->pos.x * 64.0f;
+        tail->scale_y = combatState->pos.y * 64.0f;
     } else {
         WpCtx *wp = (F5_PTR_LOAD((&wp_ctx_ptr), WpCtx));
-        tail->scale_x = (s104->pos.x * 256.0f) / wp->v_z;
-        tail->scale_y = (s104->pos.y * 256.0f) / wp->v_z;
+        tail->scale_x = (combatState->pos.x * 256.0f) / wp->v_z;
+        tail->scale_y = (combatState->pos.y * 256.0f) / wp->v_z;
     }
-    tail->roll_angle = s104->headPitchU.headPitch;
-    tail->tex_idx = F5_PTR(WpRenderEntry, (F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->render_entries)[s88->masked_id_or_flag_word + s104->color_bytes_view.b.b5].tex_idx;
-    tail->col[0] = (u32)(s104->color_bytes_view.b.b6 * (F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->tint_scale);
-    tail->col[1] = (u32)(s104->color_bytes_view.b.b7 * (F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->tint_scale);
-    tail->col[2] = (u32)(s104->timer_color_view.b.b8 * (F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->tint_scale);
-    tail->col[3] = (u32)(s104->turnRate * s104->pos.z * 255.0f);
+    tail->roll_angle = combatState->headPitchU.headPitch;
+    tail->tex_idx = F5_PTR(WpRenderEntry, (F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->render_entries)[meshHdr->masked_id_or_flag_word + combatState->color_bytes_view.b.b5].tex_idx;
+    tail->col[0] = (u32)(combatState->color_bytes_view.b.b6 * (F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->tint_scale);
+    tail->col[1] = (u32)(combatState->color_bytes_view.b.b7 * (F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->tint_scale);
+    tail->col[2] = (u32)(combatState->timer_color_view.b.b8 * (F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->tint_scale);
+    tail->col[3] = (u32)(combatState->turnRate * combatState->pos.z * 255.0f);
 
-    if (s88->flags_u8 & 2) {
+    if (meshHdr->flags_u8 & 2) {
         f32 sc = 0.015625f;
         f32 *dst2 = &node->mtx[2];
         f32 *src0 = &pSpriteActor->orient.rvec.x;
@@ -124,9 +124,9 @@ void sprite_billboard_node_update(SithThing *pSpriteActor) {
         }
     }
 
-    billboardPosArr[0] = s88->v_x;
-    billboardPosArr[1] = s88->v_z;
-    billboardPosArr[2] = -s88->v_y;
+    billboardPosArr[0] = meshHdr->v_x;
+    billboardPosArr[1] = meshHdr->v_z;
+    billboardPosArr[2] = -meshHdr->v_y;
     math_scalar_util_4(((f32 *)&pSpriteActor->orient), billboardPosArr, node->pos);
 
     {

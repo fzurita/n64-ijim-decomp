@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: osJamMesg @ 0x4003d480 (336 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/os/jammesg.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osEnqueueAndYield os_thread_suspend_park
@@ -562,7 +563,7 @@ s32 osJamMesg(OSMesgQueue* mq, OSMesg msg, s32 flag) {
     saveMask = __osDisableInt();
     while (mq->validCount >= mq->msgCount) {
         if (flag == 1) {
-            ((OSThread *)__osRunningThread)->state = (1 << 3);
+            ((OSThread *)__osRunningThread)->state = OS_STATE_WAITING;
             __osEnqueueAndYield(&mq->fullqueue);
         } else {
             __osRestoreInt(saveMask);

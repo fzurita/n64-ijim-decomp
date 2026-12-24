@@ -30,8 +30,8 @@ Rs3dTrailAnimObj *waypoint_trail_alloc(u16 wp_id, f32 *pos_a, f32 *pos_b, f32 st
 {
   Rs3dTrailAnimObj *trail;
   SithVec3Padded diff;
-  Rs3dTrailAllocSub *s18;
-  Rs3dTrailHandleSub *s58;
+  Rs3dTrailAllocSub *trailAlloc;
+  Rs3dTrailHandleSub *trailHandle;
   Rs3dTrailEmitterSub *sac;
   f32 scale_f;
   s32 i;
@@ -47,37 +47,37 @@ Rs3dTrailAnimObj *waypoint_trail_alloc(u16 wp_id, f32 *pos_a, f32 *pos_b, f32 st
   diff.x = pos_b[0] - pos_a[0];
   diff.y = pos_b[1] - pos_a[1];
   diff.z = pos_b[2] - pos_a[2];
-  s18 = &trail->alloc_sub;
+  trailAlloc = &trail->alloc_sub;
   trail->pos_b = (u32)pos_b;
-  trail->sub18_ptr = (u32)s18;
+  trail->sub18_ptr = (u32)trailAlloc;
   trail->trail_flt = start_width;
   trail->end_width = end_width;
   trail->length = vec3_length(&diff);
   trail->flicker_enable = flag_c;
-  (*s18).node_ptr = (u32)((&s18->node_ptr) + 1);
-  s58 = (Rs3dTrailHandleSub *)((Rs3dTrailAllocSub *)s18)->handle_sub_buf;
-  sac = (Rs3dTrailEmitterSub *)((Rs3dTrailAllocSub *)s18)->emitter_sub_buf;
-  s18->handle_sub = (u32)s58;
-  s18->emitter_sub = (u32)sac;
-  s18->prim_count = 1;
-  s18->wp_id = wp_id;
-  s58->flags = 0x120188;
-  s58->prim_count = 1;
-  s58->color_rgba[0] = 0xFF;
-  s58->color_rgba[1] = 0xFF;
-  s58->color_rgba[2] = 0xFF;
-  s58->color_rgba[3] = 0xFF;
+  (*trailAlloc).node_ptr = (u32)((&trailAlloc->node_ptr) + 1);
+  trailHandle = (Rs3dTrailHandleSub *)((Rs3dTrailAllocSub *)trailAlloc)->handle_sub_buf;
+  sac = (Rs3dTrailEmitterSub *)((Rs3dTrailAllocSub *)trailAlloc)->emitter_sub_buf;
+  trailAlloc->handle_sub = (u32)trailHandle;
+  trailAlloc->emitter_sub = (u32)sac;
+  trailAlloc->prim_count = 1;
+  trailAlloc->wp_id = wp_id;
+  trailHandle->flags = 0x120188;
+  trailHandle->prim_count = 1;
+  trailHandle->color_rgba[0] = 0xFF;
+  trailHandle->color_rgba[1] = 0xFF;
+  trailHandle->color_rgba[2] = 0xFF;
+  trailHandle->color_rgba[3] = 0xFF;
   if (flag_c != 0)
   {
-    s58->flags = 0x9120188;
+    trailHandle->flags = 0x9120188;
     scale_f = ((((f32) rand_next()) * 3.051e-05f) * 3.0f) + 1.0f;
   }
   else
   {
     scale_f = 1.0f;
   }
-  s58->f24_u.f24_h = (u32)s18->f24_h;
-  s58->f20_u.f20_h = (u32)s18->f20_h;
+  trailHandle->f24_u.f24_h = (u32)trailAlloc->f24_h;
+  trailHandle->f20_u.f20_h = (u32)trailAlloc->f20_h;
   sac->prim_type = 0x8E;
   sac->draw_flags = 0xA0C9005;
   sac->tex_id_packed = F5_PACK_MAT_ONLY(((WpRenderEntry *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->render_entries), void))[wp_id].tex_idx);
@@ -101,8 +101,8 @@ Rs3dTrailAnimObj *waypoint_trail_alloc(u16 wp_id, f32 *pos_a, f32 *pos_b, f32 st
   sac->v1 = size_i;
   sac->v0 = size_i;
   scene_mutex_lock();
-  node_pending_pair_clear(s58);
-  record_emit_driver(s58);
+  node_pending_pair_clear(trailHandle);
+  record_emit_driver(trailHandle);
   scene_mutex_unlock();
   return trail;
 }
@@ -111,9 +111,9 @@ Rs3dTrailAnimObj *waypoint_trail_alloc(u16 wp_id, f32 *pos_a, f32 *pos_b, f32 st
 
 
 s32 target_pos_quad_node_build(Rs3dTrailTargetQuadArg *pTargetQuadObj) {
-    SithVec3Padded v10;
-    SithVec3Padded v50;
-    SithVec3Padded v90;
+    SithVec3Padded vecBuf0;
+    SithVec3Padded vecBuf1;
+    SithVec3Padded vecBuf2;
     Rs3dTargetQuadBuildSub *p20 = F5_PTR(Rs3dTargetQuadBuildSub, pTargetQuadObj->quad_mode_sub.build_sub_ptr);
     Rs3dTargetQuadModeSub *p22 = &pTargetQuadObj->quad_mode_sub;
     Rs3dQuadPosView *p19 = &pTargetQuadObj->start_pos;
@@ -130,37 +130,37 @@ s32 target_pos_quad_node_build(Rs3dTrailTargetQuadArg *pTargetQuadObj) {
     if (p22->mode_code_u8 == 0) {
         return 0;
     }
-    v10.x = F5_PTR(F5Vec3f, p20->v_x)->x - p19->v_x;
-    v10.y = F5_PTR(F5Vec3f, p20->v_x)->y - p19->v_y;
-    v10.z = F5_PTR(F5Vec3f, p20->v_x)->z - p19->v_z;
-    p20->length = vec3_normalize(&v10);
+    vecBuf0.x = F5_PTR(F5Vec3f, p20->v_x)->x - p19->v_x;
+    vecBuf0.y = F5_PTR(F5Vec3f, p20->v_x)->y - p19->v_y;
+    vecBuf0.z = F5_PTR(F5Vec3f, p20->v_x)->z - p19->v_z;
+    p20->length = vec3_normalize(&vecBuf0);
     if (p20->length <= 0.0f) {
         return 0;
     }
 
-    v90.x = p19->v_x - F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->x;
-    v90.y = p19->v_y - F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->y;
-    v90.z = p19->v_z - F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->z;
-    vec3_normalize(&v90);
-    math_scalar_util_6(&v50, &v10, &v90);
-    vec3_normalize(&v50);
+    vecBuf2.x = p19->v_x - F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->x;
+    vecBuf2.y = p19->v_y - F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->y;
+    vecBuf2.z = p19->v_z - F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->z;
+    vec3_normalize(&vecBuf2);
+    math_scalar_util_6(&vecBuf1, &vecBuf0, &vecBuf2);
+    vec3_normalize(&vecBuf1);
 
-    v50.x *= 0.125f;
-    v50.y *= 0.125f;
-    v50.z *= 0.125f;
+    vecBuf1.x *= 0.125f;
+    vecBuf1.y *= 0.125f;
+    vecBuf1.z *= 0.125f;
 
     {
         f32 *m;
-        out->m[0] = v50.x;
+        out->m[0] = vecBuf1.x;
         m = out->m;
-        m[3] = v50.y;
-        m[6] = v50.z;
-        m[1] = v90.x;
-        m[4] = v90.y;
-        m[7] = v90.z;
-        m[2] = v10.x;
-        m[5] = v10.y;
-        m[8] = v10.z;
+        m[3] = vecBuf1.y;
+        m[6] = vecBuf1.z;
+        m[1] = vecBuf2.x;
+        m[4] = vecBuf2.y;
+        m[7] = vecBuf2.z;
+        m[2] = vecBuf0.x;
+        m[5] = vecBuf0.y;
+        m[8] = vecBuf0.z;
         m[9] = p19->v_x;
         m[10] = p19->v_y;
         m[11] = p19->v_z;

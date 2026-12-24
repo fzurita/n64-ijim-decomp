@@ -345,8 +345,8 @@ void sithAI_EmitEvent(SithAIControlBlock *pEntPtr, u32 eventTypeWord, u32 eventA
 
 s32 sithAI_ProcessUnhandledEvent(SithAIControlBlock *pLocal, u32 eventTypeWord, SithThing *pEventObject)
 {
-  SithVec3Padded v20;
-  SithVec3Padded v60;
+  SithVec3Padded vecBuf0;
+  SithVec3Padded vecBuf1;
   f32 valF;
   u32 flg;
   switch (eventTypeWord)
@@ -357,12 +357,12 @@ s32 sithAI_ProcessUnhandledEvent(SithAIControlBlock *pLocal, u32 eventTypeWord, 
       if ((((f32) rand_next()) * scale) <= F5_PTR(SithAIClass, pLocal->ai_class_or_instinct_recs_ptr)->alignment)
       {
         f32 rnd;
-        sithAIUtil_GetXYHeadingVector(F5_PTR(SithThing, pLocal->pOwner), ((rdVector3 *)&v60.x));
-        v60.x = -v60.x;
-        v60.y = -v60.y;
-        v60.z = -v60.z;
+        sithAIUtil_GetXYHeadingVector(F5_PTR(SithThing, pLocal->pOwner), ((rdVector3 *)&vecBuf1.x));
+        vecBuf1.x = -vecBuf1.x;
+        vecBuf1.y = -vecBuf1.y;
+        vecBuf1.z = -vecBuf1.z;
         sithAIMove_StopAIMovement(pLocal);
-        sithAIUtil_ApplyForce(pLocal, ((rdVector3 *)&v60.x), 0.05f);
+        sithAIUtil_ApplyForce(pLocal, ((rdVector3 *)&vecBuf1.x), 0.05f);
         flg = 0xC002;
         {
           f32 tmp = ((f32) F5_PTR(SithThing, pLocal->pOwner)->movesizeU.movesize) * F5_INV_FX12_F;
@@ -373,10 +373,10 @@ s32 sithAI_ProcessUnhandledEvent(SithAIControlBlock *pLocal, u32 eventTypeWord, 
         {
           flg = 0xC102;
         }
-        if (sithAIUtil_MakePathPos(pLocal, &F5_PTR(SithThing, pLocal->pOwner)->pos.x, valF, rnd, 60.0f, flg, ((rdVector3 *)&v60.x), ((rdVector3 *)&v20.x)) != 0)
+        if (sithAIUtil_MakePathPos(pLocal, &F5_PTR(SithThing, pLocal->pOwner)->pos.x, valF, rnd, 60.0f, flg, ((rdVector3 *)&vecBuf1.x), ((rdVector3 *)&vecBuf0.x)) != 0)
         {
-          sithAIMove_AISetLookPosEyeLevel(pLocal, ((rdVector3 *)&v20.x));
-          sithAIMove_AISetMoveTargetPos(pLocal, ((rdVector3 *)&v20.x), 1.0f);
+          sithAIMove_AISetLookPosEyeLevel(pLocal, ((rdVector3 *)&vecBuf0.x));
+          sithAIMove_AISetMoveTargetPos(pLocal, ((rdVector3 *)&vecBuf0.x), 1.0f);
           return 1;
         }
       }
@@ -391,12 +391,12 @@ s32 sithAI_ProcessUnhandledEvent(SithAIControlBlock *pLocal, u32 eventTypeWord, 
     }
       if (pEventObject != 0)
     {
-      sithAIUtil_GetXYHeadingVector(F5_PTR(SithThing, pLocal->pOwner), ((rdVector3 *)&v20.x));
-      v60.x = F5_PTR(SithThing, pLocal->pOwner)->pos.x - pEventObject->pos.x;
-      v60.y = F5_PTR(SithThing, pLocal->pOwner)->pos.y - pEventObject->pos.y;
-      v60.z = 0.0f;
-      vec3_normalize(((rdVector3 *)&v60.x));
-      if ((((v20.x * v60.x) + (v20.y * v60.y)) + (v20.z * v60.z)) >= 0.0f)
+      sithAIUtil_GetXYHeadingVector(F5_PTR(SithThing, pLocal->pOwner), ((rdVector3 *)&vecBuf0.x));
+      vecBuf1.x = F5_PTR(SithThing, pLocal->pOwner)->pos.x - pEventObject->pos.x;
+      vecBuf1.y = F5_PTR(SithThing, pLocal->pOwner)->pos.y - pEventObject->pos.y;
+      vecBuf1.z = 0.0f;
+      vec3_normalize(((rdVector3 *)&vecBuf1.x));
+      if ((((vecBuf0.x * vecBuf1.x) + (vecBuf0.y * vecBuf1.y)) + (vecBuf0.z * vecBuf1.z)) >= 0.0f)
       {
         return 1;
       }
@@ -440,16 +440,16 @@ s32 sithAI_ProcessUnhandledEvent(SithAIControlBlock *pLocal, u32 eventTypeWord, 
       {
         return 0;
       }
-      sithAIUtil_GetXYHeadingVector(F5_PTR(SithThing, pLocal->pOwner), ((rdVector3 *)&v60.x));
+      sithAIUtil_GetXYHeadingVector(F5_PTR(SithThing, pLocal->pOwner), ((rdVector3 *)&vecBuf1.x));
       flg = 0xC102;
       {
         f32 tmp = ((f32) F5_PTR(SithThing, pLocal->pOwner)->movesizeU.movesize) * F5_INV_FX12_F;
         if (!(0.089999996f < tmp)) { valF = 0.089999996f; } else { valF = tmp; }
       }
-      if (sithAIUtil_MakePathPos(pLocal, &F5_PTR(SithThing, pLocal->pOwner)->pos.x, valF, valF + 0.2f, 45.0f, flg, ((rdVector3 *)&v60.x), ((rdVector3 *)&v20.x)) != 0)
+      if (sithAIUtil_MakePathPos(pLocal, &F5_PTR(SithThing, pLocal->pOwner)->pos.x, valF, valF + 0.2f, 45.0f, flg, ((rdVector3 *)&vecBuf1.x), ((rdVector3 *)&vecBuf0.x)) != 0)
       {
-        sithAIMove_AISetLookPosEyeLevel(pLocal, ((rdVector3 *)&v20.x));
-        sithAIMove_AISetMovePos(pLocal, ((rdVector3 *)&v20.x), 1.7f);
+        sithAIMove_AISetLookPosEyeLevel(pLocal, ((rdVector3 *)&vecBuf0.x));
+        sithAIMove_AISetMovePos(pLocal, ((rdVector3 *)&vecBuf0.x), 1.7f);
         return 1;
       }
       return 0;

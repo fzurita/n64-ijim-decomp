@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: osSendMesg @ 0x40040a80 (332 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/os/sendmesg.c (BUILD_VERSION=9) */
 #define __osDisableInt os_disable_interrupts
 #define __osEnqueueAndYield os_thread_suspend_park
@@ -563,7 +564,7 @@ s32 osSendMesg(OSMesgQueue* mq, OSMesg msg, s32 flags) {
     saveMask = __osDisableInt();
     while ((((mq)->validCount) >= (mq)->msgCount)) {
         if (flags == 1) {
-            ((OSThread *)__osRunningThread)->state = (1 << 3);
+            ((OSThread *)__osRunningThread)->state = OS_STATE_WAITING;
             __osEnqueueAndYield(&mq->fullqueue);
         } else {
             __osRestoreInt(saveMask);

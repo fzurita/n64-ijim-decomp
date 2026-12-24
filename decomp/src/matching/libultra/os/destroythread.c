@@ -1,4 +1,5 @@
 /* MATCHING TIER-1 C FUNCTION: osDestroyThread @ 0x4003c5b0 (260 B, profile=ido53_o1_mul) */
+#include "f5_constants.h"
 /* ultralib: src/os/destroythread.c (BUILD_VERSION=9) */
 #define __osActiveQueue os_created_thread_list
 #define __osDisableInt os_disable_interrupts
@@ -562,7 +563,7 @@ void osDestroyThread(OSThread* t) {
     saveMask = __osDisableInt();
     if (t == 0) {
         t = (OSThread *)__osRunningThread;
-    } else if (t->state != (1 << 0)) {
+    } else if (t->state != OS_STATE_STOPPED) {
         __osDequeueThread((OSThread **)(u32)t->queue, t);
     }
     if ((void *)__osActiveQueue == t) {

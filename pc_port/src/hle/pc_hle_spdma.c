@@ -39,13 +39,35 @@
 #include "pc_config.h"
 
 #define REG32(va) (*(volatile uint32_t *)(uintptr_t)(va))
-#define SP_MEM_ADDR 0xA4040000u
-#define SP_DRAM_ADDR 0xA4040004u
-#define SP_RD_LEN 0xA4040008u
-#define SP_WR_LEN 0xA404000Cu
-#define SP_STATUS 0xA4040010u
-#define DMEM_VA_BASE 0x44000000u /* phys 0x04000000 */
-#define IMEM_VA_BASE 0x44100000u /* phys 0x04100000 */
+#define SP_MEM_ADDR             0xA4040000u
+#define SP_DRAM_ADDR            0xA4040004u
+#define SP_RD_LEN               0xA4040008u
+#define SP_WR_LEN               0xA404000Cu
+#define SP_STATUS               0xA4040010u
+#define DMEM_VA_BASE            0x44000000u /* phys 0x04000000 */
+#define IMEM_VA_BASE            0x44100000u /* phys 0x04100000 */
+#define SP_MEM_OFFSET_MASK      0x0FFFu
+#define SP_MEM_IMEM_BIT         0x1000u
+#define SP_MEM_WINDOW_SIZE      0x1000u
+#define SP_OSTASK_DMEM_OFF      0x0FC0u
+#define SP_OSTASK_MIN_BYTES     0x0020u
+#define SP_STATUS_BUSY_MASK     0x001Cu
+#define PC_HOST_STACK_BASE      0x1F800000u
+#define PC_HOST_STACK_END       0x30000000u
+#define PC_KUSEG_BASE_VA        0x40000000u
+#define PC_KSEG0_BASE_VA        0x80000000u
+#define PC_KSEG1_BASE_VA        0xA0000000u
+#define PC_KSEG_PHYS_MASK       0x1FFFFFFFu
+#define PC_RDRAM_8MB_LIMIT      0x00800000u
+#define PC_INVALID_ADDR_U32     0xFFFFFFFFu
+#define MSX_Q15_ROUND           0x4000
+#define MSX_RESTART_IDX_MASK    0x7FFFu
+#define MSX_RESTART_ABS_FLAG    0x8000u
+
+typedef enum PcSpDmaDir {
+    PC_SP_DMA_READ  = 0,
+    PC_SP_DMA_WRITE = 1
+} PcSpDmaDir;
 
 static pthread_mutex_t s_lock = PTHREAD_MUTEX_INITIALIZER;
 static unsigned s_rd, s_wr, s_refused;
@@ -198,65 +220,65 @@ static unsigned s_msx_tasks, s_msx_recs, s_msx_subs, s_msx_pcm_subs,
     s_msx_nonzero_frames, s_msx_out_frames, s_msx_refused, s_msx_volnz;
 static int32_t s_msx_maxabs;
 
-static inline int16_t msx_clamp_s16(int32_t x)
+static inline int16_t msx_clamp_s16(int32_t sample)
 {
-    if (x < -32768) return -32768;
-    if (x > 32767) return 32767;
-    return (int16_t)x;
+    if (sample < -32768) return -32768;
+    if (sample > 32767) return 32767;
+    return (int16_t)sample;
 }
 
-static uint8_t *msx_ptr(uint32_t p)
+static uint8_t *msx_ptr(uint32_t guest_addr)
 {
-    if (p == 0)
+    if (guest_addr == 0)
         return NULL;
-    if (p >= 0x40000000u && p < 0xA0000000u)
-        return (uint8_t *)pc_guest_ptr(p);
-    if (p < 0x00800000u)
-        return (uint8_t *)pc_guest_ptr(0x80000000u | p);
+    if (guest_addr >= PC_KUSEG_BASE_VA && guest_addr < PC_KSEG1_BASE_VA)
+        return (uint8_t *)pc_guest_ptr(guest_addr);
+    if (guest_addr < PC_RDRAM_8MB_LIMIT)
+        return (uint8_t *)pc_guest_ptr(PC_KSEG0_BASE_VA | guest_addr);
     return NULL;
 }
 
-static inline uint32_t msx_u32(const uint8_t *b, unsigned off)
+static inline uint32_t msx_u32(const uint8_t *buf, unsigned off)
 {
-    uint32_t v;
-    memcpy(&v, b + off, 4);
-    return v;
+    uint32_t val;
+    memcpy(&val, buf + off, 4);
+    return val;
 }
 
-static inline uint16_t msx_u16(const uint8_t *b, unsigned off)
+static inline uint16_t msx_u16(const uint8_t *buf, unsigned off)
 {
-    uint16_t v;
-    memcpy(&v, b + off, 2);
-    return v;
+    uint16_t val;
+    memcpy(&val, buf + off, 2);
+    return val;
 }
 
-static inline int16_t msx_s16(const uint8_t *b, unsigned off)
+static inline int16_t msx_s16(const uint8_t *buf, unsigned off)
 {
-    int16_t v;
-    memcpy(&v, b + off, 2);
-    return v;
+    int16_t val;
+    memcpy(&val, buf + off, 2);
+    return val;
 }
 
-static inline void msx_put_s16(uint8_t *b, unsigned off, int16_t v)
+static inline void msx_put_s16(uint8_t *buf, unsigned off, int16_t val)
 {
-    memcpy(b + off, &v, 2);
+    memcpy(buf + off, &val, 2);
 }
 
-static inline int32_t msx_dot4(const int16_t *x, const int16_t *y)
+static inline int32_t msx_dot4(const int16_t *lhs, const int16_t *rhs)
 {
     int32_t accu = 0;
     for (unsigned i = 0; i < 4u; ++i)
-        accu = msx_clamp_s16(accu + (((int32_t)x[i] * (int32_t)y[i]) >> 15));
+        accu = msx_clamp_s16(accu + (((int32_t)lhs[i] * (int32_t)rhs[i]) >> 15));
     return accu;
 }
 
-static inline int32_t msx_rdot(size_t n, const int16_t *x, const int16_t *y)
+static inline int32_t msx_rdot(size_t count, const int16_t *lhs, const int16_t *rhs)
 {
     int32_t accu = 0;
-    y += n;
-    while (n != 0) {
-        accu += (int32_t)(*(x++)) * (int32_t)(*(--y));
-        --n;
+    rhs += count;
+    while (count != 0) {
+        accu += (int32_t)(*(lhs++)) * (int32_t)(*(--rhs));
+        --count;
     }
     return accu;
 }
@@ -523,27 +545,27 @@ static void msx_init_subframes_v2(msx_state_t *st)
     }
 }
 
-static inline void msx_mix_sample(int16_t *y, int16_t x, int16_t hgain)
+static inline void msx_mix_sample(int16_t *dst, int16_t sample, int16_t hgain)
 {
-    *y = msx_clamp_s16((int32_t)*y + (((int32_t)x * (int32_t)hgain + 0x4000) >> 15));
+    *dst = msx_clamp_s16((int32_t)*dst + (((int32_t)sample * (int32_t)hgain + MSX_Q15_ROUND) >> 15));
 }
 
-static void msx_mix_subframes(int16_t *y, const int16_t *x, int16_t hgain)
+static void msx_mix_subframes(int16_t *dst, const int16_t *src, int16_t hgain)
 {
     for (unsigned i = 0; i < MSX_FRAMES; ++i)
-        msx_mix_sample(&y[i], x[i], hgain);
+        msx_mix_sample(&dst[i], src[i], hgain);
 }
 
-static void msx_mix_fir4(int16_t *y, const int16_t *x, int16_t hgain,
+static void msx_mix_fir4(int16_t *dst, const int16_t *src, int16_t hgain,
                          const int16_t *hcoeffs)
 {
     int32_t h[4];
     for (unsigned k = 0; k < 4u; ++k)
         h[k] = ((int32_t)hgain * (int32_t)hcoeffs[k]) >> 15;
     for (unsigned i = 0; i < MSX_FRAMES; ++i) {
-        int32_t v = (h[0] * x[i] + h[1] * x[i + 1] +
-                     h[2] * x[i + 2] + h[3] * x[i + 3]) >> 15;
-        y[i] = msx_clamp_s16((int32_t)y[i] + v);
+        int32_t val = (h[0] * src[i] + h[1] * src[i + 1] +
+                       h[2] * src[i + 2] + h[3] * src[i + 3]) >> 15;
+        dst[i] = msx_clamp_s16((int32_t)dst[i] + val);
     }
 }
 
@@ -559,8 +581,8 @@ static void msx_mix_voice_samples(msx_state_t *st, const uint8_t *sub,
 
     int32_t sample_idx  = (int32_t)(segbase + offset + u16_4e);
     int32_t sample_end  = (int32_t)(segbase + end_point);
-    int32_t sample_rst  = (int32_t)((restart_point & 0x7fffu) +
-                                    (((restart_point & 0x8000u) != 0) ? 0u : segbase));
+    int32_t sample_rst  = (int32_t)((restart_point & MSX_RESTART_IDX_MASK) +
+                                    (((restart_point & MSX_RESTART_ABS_FLAG) != 0) ? 0u : segbase));
 
     uint32_t pitch_accu = pitch_q16;
     uint32_t pitch_step = (uint32_t)pitch_shift << 4;
@@ -966,37 +988,37 @@ static int pc_spdma_timing_on(void)
 void pc_spdma_service_pending(void)
 {
     pthread_mutex_lock(&s_lock);
-    for (int sdir = 0; sdir < 2; sdir++) {
-        uint32_t lenreg_va = sdir == 0 ? SP_RD_LEN : SP_WR_LEN;
+    for (int sdir = PC_SP_DMA_READ; sdir <= PC_SP_DMA_WRITE; sdir++) {
+        uint32_t lenreg_va = sdir == PC_SP_DMA_READ ? SP_RD_LEN : SP_WR_LEN;
         uint32_t lenreg = REG32(lenreg_va);
         if (lenreg == 0)
             continue;
         uint32_t spmem = REG32(SP_MEM_ADDR);
         uint32_t dram_raw = REG32(SP_DRAM_ADDR);
-        uint32_t len = (lenreg & 0xFFFu) + 1;
-        uint32_t sp_off = spmem & 0xFFFu;
-        int is_imem = (spmem & 0x1000u) != 0;
+        uint32_t len = (lenreg & SP_MEM_OFFSET_MASK) + 1u;
+        uint32_t sp_off = spmem & SP_MEM_OFFSET_MASK;
+        int is_imem = (spmem & SP_MEM_IMEM_BIT) != 0;
         uint32_t win_va = (is_imem ? IMEM_VA_BASE : DMEM_VA_BASE) + sp_off;
-        uint32_t dram_va = ((dram_raw >= 0x1F800000u && dram_raw < 0x30000000u) ||
-                            (dram_raw >= 0x40000000u && dram_raw < 0x80000000u))
+        uint32_t dram_va = ((dram_raw >= PC_HOST_STACK_BASE && dram_raw < PC_HOST_STACK_END) ||
+                            (dram_raw >= PC_KUSEG_BASE_VA && dram_raw < PC_KSEG0_BASE_VA))
                                ? dram_raw
-                               : 0x80000000u + (dram_raw & 0x1FFFFFFFu);
-        uint64_t dram_limit = (dram_va >= 0x80000000u) ? 0xA0000000ull
-                            : (dram_va >= 0x40000000u) ? 0x80000000ull
-                                                       : 0x30000000ull;
-        int ok = dram_raw != 0xFFFFFFFFu &&
-                 (uint64_t)sp_off + len <= 0x1000u &&
+                               : PC_KSEG0_BASE_VA + (dram_raw & PC_KSEG_PHYS_MASK);
+        uint64_t dram_limit = (dram_va >= PC_KSEG0_BASE_VA) ? (uint64_t)PC_KSEG1_BASE_VA
+                            : (dram_va >= PC_KUSEG_BASE_VA) ? (uint64_t)PC_KSEG0_BASE_VA
+                                                            : (uint64_t)PC_HOST_STACK_END;
+        int ok = dram_raw != PC_INVALID_ADDR_U32 &&
+                 (uint64_t)sp_off + len <= SP_MEM_WINDOW_SIZE &&
                  (uint64_t)dram_va + len <= dram_limit;
-        unsigned n = (sdir == 0 ? s_rd : s_wr) + 1;
+        unsigned n = (sdir == PC_SP_DMA_READ ? s_rd : s_wr) + 1;
         if (!ok) {
             s_refused++;
             fprintf(stderr,
                     "[spdma] REFUSED #%u dir=%s spmem=0x%08x dram_raw=0x%08x len=%u (out of SP window/mirror)\n",
-                    n, sdir == 0 ? "rd" : "wr", spmem, dram_raw, len);
+                    n, sdir == PC_SP_DMA_READ ? "rd" : "wr", spmem, dram_raw, len);
         } else {
             uint8_t *spp = (uint8_t *)pc_guest_ptr(win_va);
             uint8_t *drp = (uint8_t *)pc_guest_ptr(dram_va);
-            if (sdir == 0)
+            if (sdir == PC_SP_DMA_READ)
                 memcpy(spp, drp, len);
             else
                 memcpy(drp, spp, len);
@@ -1008,9 +1030,9 @@ void pc_spdma_service_pending(void)
             if (n <= 5 || n % 200 == 0)
                 if (pc_verbose()) fprintf(stderr,
                         "[spdma] #%u dir=%s %s+0x%x dram=0x%08x len=%u\n",
-                        n, sdir == 0 ? "rd" : "wr",
+                        n, sdir == PC_SP_DMA_READ ? "rd" : "wr",
                         is_imem ? "IMEM" : "DMEM", sp_off, dram_raw, len);
-            if (sdir == 0 && !is_imem && sp_off == 0xFC0u && len >= 0x20u) {
+            if (sdir == PC_SP_DMA_READ && !is_imem && sp_off == SP_OSTASK_DMEM_OFF && len >= SP_OSTASK_MIN_BYTES) {
                 uint32_t tw[8];
                 memcpy(tw, spp, sizeof(tw));
                 int dup = 0;
@@ -1039,9 +1061,9 @@ void pc_spdma_service_pending(void)
                             dup ? "" : " [snapshot]");
             }
         }
-        if (sdir == 0) s_rd = n; else s_wr = n;
+        if (sdir == PC_SP_DMA_READ) s_rd = n; else s_wr = n;
         REG32(lenreg_va) = 0;
-        REG32(SP_STATUS) &= ~0x1Cu;
+        REG32(SP_STATUS) &= ~SP_STATUS_BUSY_MASK;
     }
     pthread_mutex_unlock(&s_lock);
 }

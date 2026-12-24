@@ -822,7 +822,7 @@ void vi_mutex_static_init(void) {
 void msg_delivery_launch_poll_cycle(void) {
     osSpTaskLoad((TaskDesc *)g_rsp_active_gfx_task_ptr);
     while (__osSpDeviceBusy() != 0) {}
-    while (__osSpRawStartDma(1, 0x04000000, ((TaskDesc *)g_rsp_active_gfx_task_ptr)->dma_dram_addr_u32, ((TaskDesc *)g_rsp_active_gfx_task_ptr)->dma_xfer_len_u32) == -1) {}
+    while (__osSpRawStartDma(1, SP_DMEM_START, ((TaskDesc *)g_rsp_active_gfx_task_ptr)->dma_dram_addr_u32, ((TaskDesc *)g_rsp_active_gfx_task_ptr)->dma_xfer_len_u32) == -1) {}
     osSpTaskStartGo((TaskDesc *)g_rsp_active_gfx_task_ptr);
 }
 /* --- member 23: rs3d_overlay_park_dispatch_daemon --- */

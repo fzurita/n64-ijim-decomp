@@ -550,7 +550,7 @@ void __osViSwapContext(void) {
     field = 0;
     vc = (__OSViContext *)__osViNext;
     vm = (OSViMode *)(u32)vc->modep;
-    field = (*(vu32*)((u32)((VI_BASE_REG + 0x10))|K1BASE)) & 1;
+    field = (*(vu32*)((u32)(VI_CURRENT_REG)|K1BASE)) & 1;
     origin = osVirtualToPhysical((void *)(u32)vc->framep) + (vm->fldRegs[field].origin);
     if (vc->state & 0x02) {
         vc->x.scale |= (vm->comRegs.xScale & ~0xfff);
@@ -576,19 +576,19 @@ void __osViSwapContext(void) {
         vc->y.scale = (vc->y.offset << 0x10) & (0x3ff << 0x10);
         origin = osVirtualToPhysical((void *)(u32)vc->framep);
     }
-    (*(vu32*)((u32)((VI_BASE_REG + 0x04))|K1BASE)=(u32)(origin));
-    (*(vu32*)((u32)((VI_BASE_REG + 0x08))|K1BASE)=(u32)(vm->comRegs.width));
-    (*(vu32*)((u32)((VI_BASE_REG + 0x14))|K1BASE)=(u32)(vm->comRegs.burst));
-    (*(vu32*)((u32)((VI_BASE_REG + 0x18))|K1BASE)=(u32)(vm->comRegs.vSync));
-    (*(vu32*)((u32)((VI_BASE_REG + 0x1C))|K1BASE)=(u32)(vm->comRegs.hSync));
-    (*(vu32*)((u32)((VI_BASE_REG + 0x20))|K1BASE)=(u32)(vm->comRegs.leap));
-    (*(vu32*)((u32)((VI_BASE_REG + 0x24))|K1BASE)=(u32)(hStart));
-    (*(vu32*)((u32)((VI_BASE_REG + 0x28))|K1BASE)=(u32)(vm->fldRegs[field].vStart));
-    (*(vu32*)((u32)((VI_BASE_REG + 0x2C))|K1BASE)=(u32)(vm->fldRegs[field].vBurst));
-    (*(vu32*)((u32)((VI_BASE_REG + 0x0C))|K1BASE)=(u32)(vm->fldRegs[field].vIntr));
-    (*(vu32*)((u32)((VI_BASE_REG + 0x30))|K1BASE)=(u32)(vc->x.scale));
-    (*(vu32*)((u32)((VI_BASE_REG + 0x34))|K1BASE)=(u32)(vc->y.scale));
-    (*(vu32*)((u32)((VI_BASE_REG + 0x00))|K1BASE)=(u32)(vc->control));
+    (*(vu32*)((u32)(VI_ORIGIN_REG)|K1BASE)=(u32)(origin));
+    (*(vu32*)((u32)(VI_WIDTH_REG)|K1BASE)=(u32)(vm->comRegs.width));
+    (*(vu32*)((u32)(VI_BURST_REG)|K1BASE)=(u32)(vm->comRegs.burst));
+    (*(vu32*)((u32)(VI_V_SYNC_REG)|K1BASE)=(u32)(vm->comRegs.vSync));
+    (*(vu32*)((u32)(VI_H_SYNC_REG)|K1BASE)=(u32)(vm->comRegs.hSync));
+    (*(vu32*)((u32)(VI_LEAP_REG)|K1BASE)=(u32)(vm->comRegs.leap));
+    (*(vu32*)((u32)(VI_H_START_REG)|K1BASE)=(u32)(hStart));
+    (*(vu32*)((u32)(VI_V_START_REG)|K1BASE)=(u32)(vm->fldRegs[field].vStart));
+    (*(vu32*)((u32)(VI_V_BURST_REG)|K1BASE)=(u32)(vm->fldRegs[field].vBurst));
+    (*(vu32*)((u32)(VI_INTR_REG)|K1BASE)=(u32)(vm->fldRegs[field].vIntr));
+    (*(vu32*)((u32)(VI_X_SCALE_REG)|K1BASE)=(u32)(vc->x.scale));
+    (*(vu32*)((u32)(VI_Y_SCALE_REG)|K1BASE)=(u32)(vc->y.scale));
+    (*(vu32*)((u32)(VI_CONTROL_REG)|K1BASE)=(u32)(vc->control));
     __osViNext = (u32)__osViCurr;
     __osViCurr = (u32)(vc);
     *((__OSViContext *)__osViNext) = *((__OSViContext *)__osViCurr);

@@ -413,20 +413,20 @@ void sithAIMove_StartQuetzAnim5(F5_PTR_CELL(SithThing) *ctx_pp) {
 #define FABS_F(x) (((x) < 0.0f) ? -(x) : (x))
 
 void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
-    SithVec3Padded v10;
-    SithVec3Padded v50;
-    SithVec3Padded v90;
+    SithVec3Padded vecBuf0;
+    SithVec3Padded vecBuf1;
+    SithVec3Padded vecBuf2;
     SithVec3Padded vD0;
-    SithVec3Padded v110;
-    SithVec3Padded v150;
-    SithVec3Padded v190;
+    SithVec3Padded vecBuf3;
+    SithVec3Padded vecBuf4;
+    SithVec3Padded vecBuf5;
     u8 mtx1D0[0x40];
-    SithVec3Padded v210;
-    SithVec3Padded v250;
+    SithVec3Padded vecBuf6;
+    SithVec3Padded vecBuf7;
     u8 mtx290[0x40];
     SithVec3Padded v2D0;
-    SithVec3Padded v310;
-    SithVec3Padded v350;
+    SithVec3Padded vecBuf8;
+    SithVec3Padded vecBuf9;
     f32 step_dist;
     s32 flip_flag;
     s32 same_sign;
@@ -438,12 +438,12 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
     SithThing *prev;
 
     active_chain_node_record_table_build(pChainNode);
-    math_scalar_util_2(&v190, ((rdVector3 *)&pChainNode->physVelX));
+    math_scalar_util_2(&vecBuf5, ((rdVector3 *)&pChainNode->physVelX));
 
-    v250.x = pChainNode->orient.rvec.y;
-    v250.y = pChainNode->orient.lvec.y;
-    v250.z = pChainNode->orient.uvec.y;
-    dot = (v250.x * v190.x) + (v250.y * v190.y) + (v250.z * v190.z);
+    vecBuf7.x = pChainNode->orient.rvec.y;
+    vecBuf7.y = pChainNode->orient.lvec.y;
+    vecBuf7.z = pChainNode->orient.uvec.y;
+    dot = (vecBuf7.x * vecBuf5.x) + (vecBuf7.y * vecBuf5.y) + (vecBuf7.z * vecBuf5.z);
     sum_ang = 0.0f;
     first_ang = 0.0f;
     same_sign = 0;
@@ -478,41 +478,41 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
                 t = ratio;
             }
 
-            v10.x = 0.0f;
-            v10.y = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v_y;
-            v10.z = 0.0f;
-            math_scalar_util_5(&prev->orient.rvec.x, &v10, &v50);
-            v50.z += ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->attachOffsetZ;
+            vecBuf0.x = 0.0f;
+            vecBuf0.y = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v_y;
+            vecBuf0.z = 0.0f;
+            math_scalar_util_5(&prev->orient.rvec.x, &vecBuf0, &vecBuf1);
+            vecBuf1.z += ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->attachOffsetZ;
 
-            v150.x = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.x * t;
-            v150.y = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.y * t;
-            v150.z = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.z * t;
+            vecBuf4.x = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.x * t;
+            vecBuf4.y = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.y * t;
+            vecBuf4.z = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.z * t;
             inv_t = 1.0f - t;
-            v150.x += ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.x * inv_t;
-            v150.y += ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.y * inv_t;
-            v150.z += ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.z * inv_t;
-            vec3_normalize(&v150);
+            vecBuf4.x += ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.x * inv_t;
+            vecBuf4.y += ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.y * inv_t;
+            vecBuf4.z += ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.z * inv_t;
+            vec3_normalize(&vecBuf4);
 
-            build_orient_basis_matrix_from_dir_vec(mtx1D0, &v150);
+            build_orient_basis_matrix_from_dir_vec(mtx1D0, &vecBuf4);
             rs3d_forward_then_zero_trio(mtx290, &((SithChainSeg *)g_sithAIQuetz_curChainSeg)->attachRotPYR);
             math_scalar_util_3(mtx1D0, mtx290, mtx1D0);
             c_memcpy(&cur->orient.rvec.x, mtx1D0, 0x30);
 
-            v10.x = 0.0f;
-            v10.y = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->nextAttachOffsetY;
-            v10.z = 0.0f;
-            math_scalar_util_5(&cur->orient.rvec.x, &v10, &v90);
+            vecBuf0.x = 0.0f;
+            vecBuf0.y = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->nextAttachOffsetY;
+            vecBuf0.z = 0.0f;
+            math_scalar_util_5(&cur->orient.rvec.x, &vecBuf0, &vecBuf2);
 
-            v110.x = v50.x + v90.x;
-            v110.y = v50.y + v90.y;
-            v110.z = v50.z + v90.z;
-            v110.x += prev->pos.x;
-            v110.y += prev->pos.y;
-            v110.z += prev->pos.z;
+            vecBuf3.x = vecBuf1.x + vecBuf2.x;
+            vecBuf3.y = vecBuf1.y + vecBuf2.y;
+            vecBuf3.z = vecBuf1.z + vecBuf2.z;
+            vecBuf3.x += prev->pos.x;
+            vecBuf3.y += prev->pos.y;
+            vecBuf3.z += prev->pos.z;
 
-            vD0.x = v110.x - cur->pos.x;
-            vD0.y = v110.y - cur->pos.y;
-            vD0.z = v110.z - cur->pos.z;
+            vD0.x = vecBuf3.x - cur->pos.x;
+            vD0.y = vecBuf3.y - cur->pos.y;
+            vD0.z = vecBuf3.z - cur->pos.z;
             cur->physVelX = vD0.x * sithTime_invDeltaSeconds;
             cur->physVelY = vD0.y * sithTime_invDeltaSeconds;
             cur->physVelZ = vD0.z * sithTime_invDeltaSeconds;
@@ -526,13 +526,13 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
             move_len = vec3_normalize(&vD0);
             if (move_len != 0.0f) {
                 s32 hit;
-                v210.x = cur->orient.rvec.z;
-                v210.y = cur->orient.lvec.z;
-                v210.z = cur->orient.uvec.z;
+                vecBuf6.x = cur->orient.rvec.z;
+                vecBuf6.y = cur->orient.lvec.z;
+                vecBuf6.z = cur->orient.uvec.z;
 
-                v2D0.x = cur->pos.x + (v210.x * ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
-                v2D0.y = cur->pos.y + (v210.y * ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
-                v2D0.z = cur->pos.z + (v210.z * ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.x = cur->pos.x + (vecBuf6.x * ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.y = cur->pos.y + (vecBuf6.y * ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.z = cur->pos.z + (vecBuf6.z * ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
                 hit = sithCollision_FindSectorAtThing((*(s32 *)&cur->inSector.sectorIndex), ((rdVector3 *)&cur->pos), &v2D0, 0.0f);
                 cur->pos.x = v2D0.x;
                 cur->pos.y = v2D0.y;
@@ -541,9 +541,9 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
 
                 sithCollision_MoveThing(cur, &vD0, move_len, 4);
 
-                v2D0.x = cur->pos.x + (v210.x * -((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
-                v2D0.y = cur->pos.y + (v210.y * -((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
-                v2D0.z = cur->pos.z + (v210.z * -((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.x = cur->pos.x + (vecBuf6.x * -((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.y = cur->pos.y + (vecBuf6.y * -((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.z = cur->pos.z + (vecBuf6.z * -((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
                 hit = sithCollision_FindSectorAtThing((*(s32 *)&cur->inSector.sectorIndex), ((rdVector3 *)&cur->pos), &v2D0, 0.0f);
                 cur->pos.x = v2D0.x;
                 cur->pos.y = v2D0.y;
@@ -589,22 +589,22 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
                 ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->remainingLen = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength;
             }
 
-            v310.x = prev->orient.rvec.y;
-            v310.y = prev->orient.lvec.y;
-            v310.z = 0.0f;
-            vec3_normalize(&v310);
+            vecBuf8.x = prev->orient.rvec.y;
+            vecBuf8.y = prev->orient.lvec.y;
+            vecBuf8.z = 0.0f;
+            vec3_normalize(&vecBuf8);
 
-            v350.x = cur->orient.rvec.y;
-            v350.y = cur->orient.lvec.y;
-            v350.z = 0.0f;
-            vec3_normalize(&v350);
+            vecBuf9.x = cur->orient.rvec.y;
+            vecBuf9.y = cur->orient.lvec.y;
+            vecBuf9.z = 0.0f;
+            vec3_normalize(&vecBuf9);
 
             if (sithThing_prevQuetzAttachInfo == 0) {
-                sum_ang = dot_class_signed_result(&v310, &v350, &def_plane_nrm_x);
+                sum_ang = dot_class_signed_result(&vecBuf8, &vecBuf9, &def_plane_nrm_x);
                 first_ang = sum_ang;
                 same_sign = 1;
             } else {
-                f32 ang = dot_class_signed_result(&v310, &v350, &def_plane_nrm_x);
+                f32 ang = dot_class_signed_result(&vecBuf8, &vecBuf9, &def_plane_nrm_x);
                 sum_ang += ang;
                 if (SIGN_F(first_ang) != SIGN_F(ang)) {
                     same_sign = 0;

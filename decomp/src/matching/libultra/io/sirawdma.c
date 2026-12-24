@@ -17,17 +17,17 @@ extern s32 __osSiDeviceBusy();
 extern s32 osVirtualToPhysical();
 extern s32 os_writeback_dcache();
 #ifdef __sgi
-#define OS_SI_DRAM_ADDR_REG (*(volatile u32 *)0xa4800000u)
+#define OS_SI_DRAM_ADDR_REG (*(volatile u32 *)SI_DRAM_ADDR_K1)
 #else
 extern volatile u32 OS_SI_DRAM_ADDR_REG;
 #endif
 #ifdef __sgi
-#define OS_SI_PIF_ADDR_RD64B_REG (*(volatile u32 *)0xa4800004u)
+#define OS_SI_PIF_ADDR_RD64B_REG (*(volatile u32 *)SI_PIF_ADDR_RD64B_K1)
 #else
 extern volatile u32 OS_SI_PIF_ADDR_RD64B_REG;
 #endif
 #ifdef __sgi
-#define OS_SI_PIF_ADDR_WR64B_REG (*(volatile u32 *)0xa4800010u)
+#define OS_SI_PIF_ADDR_WR64B_REG (*(volatile u32 *)SI_PIF_ADDR_WR64B_K1)
 #else
 extern volatile u32 OS_SI_PIF_ADDR_WR64B_REG;
 #endif

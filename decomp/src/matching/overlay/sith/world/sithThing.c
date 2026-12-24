@@ -1207,42 +1207,42 @@ f32 sithThing_ScaleCombatDamage(SithThing *pThing, SithThing *pHitThing) {
 
 
 void sithThing_BuildLedgeOrientationBasis(s8 *outBasisBytes, rdVector3 *ledgeDirVec) {
-    SithVec3Padded v10;
-    SithVec3Padded v50;
-    SithVec3Padded v90;
+    SithVec3Padded vecBuf0;
+    SithVec3Padded vecBuf1;
+    SithVec3Padded vecBuf2;
     SithVec3Padded vD0;
 
     vD0.x = -ledgeDirVec->x;
     vD0.y = -ledgeDirVec->y;
     vD0.z = -ledgeDirVec->z;
 
-    v90.x = vD0.y * def_plane_nrm_x.z - vD0.z * def_plane_nrm_x.y;
-    v90.y = vD0.z * def_plane_nrm_x.x - vD0.x * def_plane_nrm_x.z;
-    v90.z = vD0.x * def_plane_nrm_x.y - vD0.y * def_plane_nrm_x.x;
+    vecBuf2.x = vD0.y * def_plane_nrm_x.z - vD0.z * def_plane_nrm_x.y;
+    vecBuf2.y = vD0.z * def_plane_nrm_x.x - vD0.x * def_plane_nrm_x.z;
+    vecBuf2.z = vD0.x * def_plane_nrm_x.y - vD0.y * def_plane_nrm_x.x;
 
-    vec3_normalize(&v90);
+    vec3_normalize(&vecBuf2);
 
-    v10.x = v90.y * vD0.z - v90.z * vD0.y;
-    v10.y = v90.z * vD0.x - v90.x * vD0.z;
-    v10.z = v90.x * vD0.y - v90.y * vD0.x;
+    vecBuf0.x = vecBuf2.y * vD0.z - vecBuf2.z * vD0.y;
+    vecBuf0.y = vecBuf2.z * vD0.x - vecBuf2.x * vD0.z;
+    vecBuf0.z = vecBuf2.x * vD0.y - vecBuf2.y * vD0.x;
 
     ((SithThing *)outBasisBytes)->orient.rvec.y = vD0.x;
     ((SithThing *)outBasisBytes)->orient.lvec.y = vD0.y;
     ((SithThing *)outBasisBytes)->orient.uvec.y = vD0.z;
 
-    ((SithThing *)outBasisBytes)->orient.rvec.x = v90.x;
-    ((SithThing *)outBasisBytes)->orient.lvec.x = v90.y;
-    ((SithThing *)outBasisBytes)->orient.uvec.x = v90.z;
+    ((SithThing *)outBasisBytes)->orient.rvec.x = vecBuf2.x;
+    ((SithThing *)outBasisBytes)->orient.lvec.x = vecBuf2.y;
+    ((SithThing *)outBasisBytes)->orient.uvec.x = vecBuf2.z;
 
-    v50.x = vD0.x;
-    v50.y = vD0.y;
-    v50.z = vD0.z;
+    vecBuf1.x = vD0.x;
+    vecBuf1.y = vD0.y;
+    vecBuf1.z = vD0.z;
 
-    ((SithThing *)outBasisBytes)->orient.rvec.z = v10.x;
-    ((SithThing *)outBasisBytes)->orient.lvec.z = v10.y;
-    ((SithThing *)outBasisBytes)->orient.uvec.z = v10.z;
+    ((SithThing *)outBasisBytes)->orient.rvec.z = vecBuf0.x;
+    ((SithThing *)outBasisBytes)->orient.lvec.z = vecBuf0.y;
+    ((SithThing *)outBasisBytes)->orient.uvec.z = vecBuf0.z;
 
-    sithCamera_SetLookTarget(&v50, 0x80);
+    sithCamera_SetLookTarget(&vecBuf1, 0x80);
 }
 
 /* --- member 12: sithThing_DetachAttachedThings --- */

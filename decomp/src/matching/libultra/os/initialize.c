@@ -551,24 +551,24 @@ u32 __osShutdown = 0;
 u32 __OSGlobalIntMask = OS_IM_ALL;
 u32 __osFinalrom;
 extern __osExceptionVector __ptExceptionPreamble[];
-void osInitialize() {
+void osInitialize(void) {
     u32 pifdata;
     u32 clock = 0;
     __osFinalrom = 1;
-    __osSetSR(__osGetSR() | 0x20000000);
-    __osSetFpcCsr(FPCSR_FS | 0x00000800 | 0x00000000);
-    while (__osSiRawReadIo(0x1FC007FF - 3, &pifdata)) {
+    __osSetSR(__osGetSR() | SR_CU1);
+    __osSetFpcCsr(FPCSR_FS | FPCSR_EV);
+    while (__osSiRawReadIo(PIF_RAM_END - 3, &pifdata)) {
         ;
     }
-    while (__osSiRawWriteIo(0x1FC007FF - 3, pifdata | 8)) {
+    while (__osSiRawWriteIo(PIF_RAM_END - 3, pifdata | 8)) {
         ;
     }
-    *(__osExceptionVector*)0x80000000 = *__osExceptionPreamble;
-    *(__osExceptionVector*)(0x80000000 +0x80) = *__osExceptionPreamble;
-    *(__osExceptionVector*)(0x80000000 +0x100) = *__osExceptionPreamble;
-    *(__osExceptionVector*)(0x80000000 +0x180) = *__osExceptionPreamble;
-    osWritebackDCache((void*)0x80000000, (0x80000000 +0x180) - 0x80000000 + sizeof(__osExceptionVector));
-    osInvalICache((void*)0x80000000, (0x80000000 +0x180) - 0x80000000 + sizeof(__osExceptionVector));
+    *(__osExceptionVector*)K0BASE = *__osExceptionPreamble;
+    *(__osExceptionVector*)(K0BASE +0x80) = *__osExceptionPreamble;
+    *(__osExceptionVector*)(K0BASE +0x100) = *__osExceptionPreamble;
+    *(__osExceptionVector*)(K0BASE +0x180) = *__osExceptionPreamble;
+    osWritebackDCache((void*)K0BASE, (K0BASE +0x180) - K0BASE + sizeof(__osExceptionVector));
+    osInvalICache((void*)K0BASE, (K0BASE +0x180) - K0BASE + sizeof(__osExceptionVector));
     osMapTLBRdb();
     osPiRawReadIo(4, &clock);
     clock &= ~0xf;

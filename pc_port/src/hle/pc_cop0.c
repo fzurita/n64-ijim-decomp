@@ -33,10 +33,13 @@
 #include <stdint.h>
 #include <time.h>
 
+#define COP0_SR_RESET_DEFAULT     0x10400001u /* KU/IE + CU1-ish reset pattern */
+#define FCSR_RM_MASK              3u
+
 static uint32_t g_compare;
 static uint32_t g_fcr31;
 static uint32_t g_gp;
-static uint32_t g_status = 0x10400001u; /* COP0 Status shadow: KU/IE + CU1-ish reset pattern */
+static uint32_t g_status = COP0_SR_RESET_DEFAULT;
 
 uint64_t pc_hle_now_us(void)
 {
@@ -115,11 +118,12 @@ uint32_t pc_hle_fcr31_exchange(uint32_t new_value)
     uint32_t old = g_fcr31;
     g_fcr31 = new_value;
     /* FCSR bits 1:0 = rounding mode (matches FE_*). */
-    switch ((FcsrRoundMode)(new_value & 3u)) {
-    case FCSR_RM_NEAREST:  fesetround(FE_TONEAREST); break;
-    case FCSR_RM_ZERO:     fesetround(FE_TOWARDZERO); break;
-    case FCSR_RM_PLUS_INF: fesetround(FE_UPWARD); break;
-    default:               fesetround(FE_DOWNWARD); break;
+    switch ((FcsrRoundMode)(new_value & FCSR_RM_MASK)) {
+    case FCSR_RM_NEAREST:   fesetround(FE_TONEAREST); break;
+    case FCSR_RM_ZERO:      fesetround(FE_TOWARDZERO); break;
+    case FCSR_RM_PLUS_INF:  fesetround(FE_UPWARD); break;
+    case FCSR_RM_MINUS_INF:
+    default:                fesetround(FE_DOWNWARD); break;
     }
     return old;
 }

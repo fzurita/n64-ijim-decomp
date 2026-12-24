@@ -690,8 +690,8 @@ void particle_phase_init(UiParticlePhaseSys *pParticleSys, UiParticlePhaseDesc *
 
 
 void particle_slot_lifetime_interpolate_tick(s32 unusedArg0Word, ParticleInterpDesc *pParticleSrc, s32 unusedArg2Word, ParticleInterpSlot *pParticleSlot, u8 interpScaleWord) {
-    F5Vec3fPadded v10;
-    F5Vec3fPadded v50;
+    F5Vec3fPadded vecBuf0;
+    F5Vec3fPadded vecBuf1;
     f32 t;
 
     pParticleSlot->age_t += frame_dt;
@@ -776,30 +776,30 @@ void particle_slot_lifetime_interpolate_tick(s32 unusedArg0Word, ParticleInterpD
 
     if (pParticleSrc->desc_flags & 0x100) {
         f32 dt_s = pParticleSlot->vel_dt_scale * frame_dt;
-        v50.x = pParticleSlot->vel_x * dt_s;
-        v50.y = pParticleSlot->vel_y * dt_s;
-        v50.z = pParticleSlot->vel_z * dt_s;
+        vecBuf1.x = pParticleSlot->vel_x * dt_s;
+        vecBuf1.y = pParticleSlot->vel_y * dt_s;
+        vecBuf1.z = pParticleSlot->vel_z * dt_s;
 
-        v10.x = (f32)pParticleSlot->pos_x256 * F5_INV_FX8_F + v50.x;
-        v10.y = (f32)pParticleSlot->pos_y256 * F5_INV_FX8_F + v50.y;
-        v10.z = (f32)pParticleSlot->pos_z256 * F5_INV_FX8_F + v50.z;
+        vecBuf0.x = (f32)pParticleSlot->pos_x256 * F5_INV_FX8_F + vecBuf1.x;
+        vecBuf0.y = (f32)pParticleSlot->pos_y256 * F5_INV_FX8_F + vecBuf1.y;
+        vecBuf0.z = (f32)pParticleSlot->pos_z256 * F5_INV_FX8_F + vecBuf1.z;
 
-        if ((pParticleSrc->desc_flags & 0x200) && (pParticleSrc->pos_y_floor < v10.y)) {
-            v10.y = pParticleSrc->pos_y_floor;
+        if ((pParticleSrc->desc_flags & 0x200) && (pParticleSrc->pos_y_floor < vecBuf0.y)) {
+            vecBuf0.y = pParticleSrc->pos_y_floor;
             pParticleSlot->vel_y = -pParticleSlot->vel_y * pParticleSrc->bounce_factor + ((f32)rand_next() * 3.0517578125e-05f) * pParticleSrc->kick_scale;
         }
 
-        pParticleSlot->pos_x256 = (s32)(v10.x * 256.0f);
-        pParticleSlot->pos_y256 = (s32)(v10.y * 256.0f);
-        pParticleSlot->pos_z256 = (s32)(v10.z * 256.0f);
+        pParticleSlot->pos_x256 = (s32)(vecBuf0.x * 256.0f);
+        pParticleSlot->pos_y256 = (s32)(vecBuf0.y * 256.0f);
+        pParticleSlot->pos_z256 = (s32)(vecBuf0.z * 256.0f);
 
-        v50.x = pParticleSrc->src_vel_x * frame_dt;
-        v50.y = pParticleSrc->src_vel_y * frame_dt;
-        v50.z = pParticleSrc->src_vel_z * frame_dt;
+        vecBuf1.x = pParticleSrc->src_vel_x * frame_dt;
+        vecBuf1.y = pParticleSrc->src_vel_y * frame_dt;
+        vecBuf1.z = pParticleSrc->src_vel_z * frame_dt;
 
-        pParticleSlot->vel_x += v50.x;
-        pParticleSlot->vel_y += v50.y;
-        pParticleSlot->vel_z += v50.z;
+        pParticleSlot->vel_x += vecBuf1.x;
+        pParticleSlot->vel_y += vecBuf1.y;
+        pParticleSlot->vel_z += vecBuf1.z;
     }
 }
 

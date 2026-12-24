@@ -514,8 +514,8 @@ PanelCtxRec *iq_shop_ctx_create(HudCtx *pFillTemplateObj) {
 
 void iq_shop_items_render(PanelCtxRec *pPanelObj, GfxMatrixListNode *pListPair, f32 alphaFloat) {
     char buf[0x40];
-    F5Vec3fPadded v58;
-    F5Vec3fPadded v98;
+    F5Vec3fPadded vecBuf0;
+    F5Vec3fPadded vecBuf1;
     s32 i;
 
     for (i = 0; i < pPanelObj->count; i++) {
@@ -533,10 +533,10 @@ void iq_shop_items_render(PanelCtxRec *pPanelObj, GfxMatrixListNode *pListPair, 
         mat = node->transform_mtx;
         tbl = &panel_texmat_menu_rows_wp_entry20_entries[pPanelObj->slots[i].entry_idx];
 
-        v98.x = (f32)(s16)tbl->buf_x;
-        v98.y = (f32)(s16)tbl->buf_y;
-        v98.z = (f32)(s16)tbl->tex_idx;
-        rs3d_forward_then_zero_trio(mat, &v98);
+        vecBuf1.x = (f32)(s16)tbl->buf_x;
+        vecBuf1.y = (f32)(s16)tbl->buf_y;
+        vecBuf1.z = (f32)(s16)tbl->tex_idx;
+        rs3d_forward_then_zero_trio(mat, &vecBuf1);
 
         scale2 = tbl->scale * 0.175f;
         if (elem->item_kind_u8 == 7) {
@@ -558,10 +558,10 @@ void iq_shop_items_render(PanelCtxRec *pPanelObj, GfxMatrixListNode *pListPair, 
         }
 
         sincos_rotate_buffer_scaled(mat, 97.5f);
-        v58.x = ((f32)i * 0.11f - (f32)pPanelObj->count * 0.11f * 0.5f) + 0.02f;
-        v58.y = -0.385f;
-        v58.z = 2.0f;
-        vec3_add_inplace(mat, v58.x, v58.y, v58.z);
+        vecBuf0.x = ((f32)i * 0.11f - (f32)pPanelObj->count * 0.11f * 0.5f) + 0.02f;
+        vecBuf0.y = -0.385f;
+        vecBuf0.z = 2.0f;
+        vec3_add_inplace(mat, vecBuf0.x, vecBuf0.y, vecBuf0.z);
 
         dl_instance_set_alpha(inst, (s32)(alphaFloat * 255.0f));
         group_entry_nodes_val_set_all(inst, ((u8 *)&pPanelObj->lights[3]));
@@ -573,7 +573,7 @@ void iq_shop_items_render(PanelCtxRec *pPanelObj, GfxMatrixListNode *pListPair, 
 
         sprintf(buf, "%ld", F5_PTR(void, elem->label_str_ptr_u32));
         text_string_layout_build(buf, 0.0f, 0.0f, pPanelObj->font_b, F5_PTR(PanelSpinTextObj, elem->text_obj_ptr_u32), 0x11);
-        obj_scaled_float_pair_store(F5_PTR(PanelSpinTextObj, elem->text_obj_ptr_u32), (v58.x + 0.9f) * 0.555f, 0.015f);
+        obj_scaled_float_pair_store(F5_PTR(PanelSpinTextObj, elem->text_obj_ptr_u32), (vecBuf0.x + 0.9f) * 0.555f, 0.015f);
         text_object_canvas_pos_set(F5_PTR(PanelSpinTextObj, elem->text_obj_ptr_u32), 0.8f, 0.7f);
 
         if (F5_PTR(void, elem->label_str_ptr_u32) == F5_PTR(void, elem->alt_label_str_ptr_u32)) {

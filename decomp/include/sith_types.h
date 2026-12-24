@@ -365,7 +365,7 @@ typedef struct sSithAIInstinctState {
  *      glimpse (CfgSub), floats@0x10..0x1C (AiParams), s32@0x6C/@0x80. ---- */
 struct sSithAIClass {
     s32 num;          /* 0x00 */
-    s32 unknown1;     /* 0x04 */
+    s32 reserved04;   /* 0x04 */
     u32 armedMode;    /* 0x08 */
     f32 alignment;    /* 0x0C */
     f32 rank;         /* 0x10 */

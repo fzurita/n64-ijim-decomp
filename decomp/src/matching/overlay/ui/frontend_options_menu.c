@@ -1306,24 +1306,24 @@ void inv_menu_item_label_render(HudCtx *ctx, GfxMatrixListNode *q, s32 msg_id) {
 void inv_menu_item_activate(HudCtx *ms, s32 slot) {
     SithThing *a;
     s32 cmd_id;
-    Rs3dMenuSlotFlags *s104;
+    Rs3dMenuSlotFlags *menuSlotFlags;
 
     if (slot == -1) {
         return;
     }
     a = F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing);
     cmd_id = F5_PTR(HudMsgSlot, ms->msg_slots)[slot].slot_id;
-    s104 = ((Rs3dMenuSlotFlags *)&a->flags2U.flags2);
+    menuSlotFlags = ((Rs3dMenuSlotFlags *)&a->flags2U.flags2);
     if ((u32)slot < 0xC || slot == 0x77 || (u32)(slot - 0x28) < 7) {
         sithWeapon_SelectWeapon(a, cmd_id);
         return;
     }
     sithInventory_SetCurrentItem(cmd_id);
-    if ((u32)(slot - 0x15) < 4 && (s104->health < s104->max_health || (a->flags2U.flags2 & SITH_AF_POISONED) != 0)) {
+    if ((u32)(slot - 0x15) < 4 && (menuSlotFlags->health < menuSlotFlags->max_health || (a->flags2U.flags2 & SITH_AF_POISONED) != 0)) {
         SithSoundAttachSlot *obj = sithInventory_GetType(cmd_id);
         sithCog_SendMessageEx(((s32)obj->pCog), SITHCOG_MSG_USER0, 1, cmd_id, 3, a->idx, 0, 0, 0, 0, 0);
         sithVoice_PlayThingVoice(a, (menu_slot_action_table_first[sithTime_curFrame & 3] + 1) | 0x800, 0.5f);
-    } else if (slot == 0x19 && (s104->flags & 0x2000) != 0) {
+    } else if (slot == 0x19 && (menuSlotFlags->flags & 0x2000) != 0) {
         SithSoundAttachSlot *obj = sithInventory_GetType(cmd_id);
         sithCog_SendMessageEx(((s32)obj->pCog), SITHCOG_MSG_USER0, 1, cmd_id, 3, a->idx, 0, 0, 0, 0, 0);
         sithVoice_PlayThingVoice(a, (menu_slot_action_table_first[rand_next() & 3] + 1) | 0x800, 0.5f);
@@ -1419,8 +1419,8 @@ void inv_quick_slot_fly_anim_step(u8 *raw_arg0, F5_PTR_CELL(GfxMatrixListNode) *
     GfxMatrixListNode *inst;
     u8 *src;
     Rs3dQuadPosView *dst;
-    SithVec3Padded v18;
-    SithVec3Padded v58;
+    SithVec3Padded vecBuf0;
+    SithVec3Padded vecBuf1;
     f32 eased;
     s32 idx;
 
@@ -1442,24 +1442,24 @@ void inv_quick_slot_fly_anim_step(u8 *raw_arg0, F5_PTR_CELL(GfxMatrixListNode) *
 
     switch (pCamShotState->mode) {
     case HUD_SLOT_C_LEFT:
-        v58.x = 0.012688f;
-        v58.y = -0.014581f;
-        v58.z = 0.0f;
+        vecBuf1.x = 0.012688f;
+        vecBuf1.y = -0.014581f;
+        vecBuf1.z = 0.0f;
         break;
     case HUD_SLOT_C_DOWN:
-        v58.x = 0.015109f;
-        v58.y = -0.012785f;
-        v58.z = 0.0f;
+        vecBuf1.x = 0.015109f;
+        vecBuf1.y = -0.012785f;
+        vecBuf1.z = 0.0f;
         break;
     case HUD_SLOT_C_RIGHT:
-        v58.x = 0.017766f;
-        v58.y = -0.014425f;
-        v58.z = 0.0f;
+        vecBuf1.x = 0.017766f;
+        vecBuf1.y = -0.014425f;
+        vecBuf1.z = 0.0f;
         break;
     }
 
     eased = math_ease_in_out_quad(pCamShotState->dissolve_t);
-    vec3_weighted_lerp(&v18, src + 0x24, &v58, eased);
+    vec3_weighted_lerp(&vecBuf0, src + 0x24, &vecBuf1, eased);
     {
         f32 cutoff = 0.7f;
         if (eased > cutoff) {
@@ -1479,8 +1479,8 @@ void inv_quick_slot_fly_anim_step(u8 *raw_arg0, F5_PTR_CELL(GfxMatrixListNode) *
     }
     {
         GfxMatrixListNode *prev = F5_PTR_LOAD(head_ptr, GfxMatrixListNode);
-        dst->v_x = v18.x;
-        dst->v_y = v18.y;
+        dst->v_x = vecBuf0.x;
+        dst->v_y = vecBuf0.y;
         F5_PTR_STORE(head_ptr, GfxMatrixListNode, inst);
         inst->next = (u32)prev;
         dst->v_z = 0.99f;
@@ -2059,29 +2059,29 @@ void options_menu_rows_build(HudCtx *ctx, u32 mode_idx) {
 Rs3dSliderCtx *options_volume_slider_ctx_create(HudCtx *pCaptionSrcCtx) {
     Rs3dSliderCtx *ctx = (Rs3dSliderCtx *)heap_alloc(0x84, 0);
     LayerRec *layer;
-    LayerRec *s40;
+    LayerRec *layerRec;
     f32 sx, sy, ox;
     mem_zero_dcache(ctx, 0x84);
     ctx->slider_tex_id = tex_desc_load_register("slider_rectangle", 0, 0);
     sx = ((f32)((s16)canvas_display_mode_cfg_block.w) * 0.9f) / 416.0f;
     layer = &ctx->bar_layer;
-    s40 = &ctx->track_layer;
+    layerRec = &ctx->track_layer;
     layer->scale_x = sx;
-    s40->scale_x = sx;
+    layerRec->scale_x = sx;
     sy = ((f32)((s16)canvas_display_mode_cfg_block.h) * 1.3f) / 448.0f;
-    s40->flags |= 3;
+    layerRec->flags |= 3;
     F5_PTR_STORE(&(layer->tile_table), void, &ctx->slider_tex_id);
-    F5_PTR_STORE(&(s40->tile_table), void, &ctx->slider_tex_id);
+    F5_PTR_STORE(&(layerRec->tile_table), void, &ctx->slider_tex_id);
     layer->scale_y = sy;
     layer->w = 1;
-    s40->w = 1;
-    ox = s40->scale_x * -64.0f;
+    layerRec->w = 1;
+    ox = layerRec->scale_x * -64.0f;
     layer->h = 1;
-    s40->h = 1;
+    layerRec->h = 1;
     layer->flags |= 0x283;
-    s40->scale_y = sy;
+    layerRec->scale_y = sy;
     layer->pos_x = ox;
-    s40->pos_x = ox;
+    layerRec->pos_x = ox;
     layer->shadow_dx = 0x1B;
     layer->shadow_dy = 0x18;
     layer->alpha = 0x80;

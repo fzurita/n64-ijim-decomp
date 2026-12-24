@@ -38,7 +38,7 @@ extern void basis_matrix_scaled_copy(void *, void *, f32, s32);
 extern u8 g_sithCamera_bUseRigCamera;
 
 void drive_register_movement(Rs3dDriveRingVec3Triad *pDriveObj) {
-    F5Vec3fPadded v10;
+    F5Vec3fPadded vecBuf;
     struct { F5Vec3f v; u8 pad[0x34]; } v50;
     u8 mat[0x40];
     f32 dt;
@@ -52,7 +52,7 @@ void drive_register_movement(Rs3dDriveRingVec3Triad *pDriveObj) {
     if (input_held_buttons(0) & A_BUTTON) {
         u32 btns = input_held_buttons(0);
         f32 s = 0.25f;
-        if (btns & 0x10) {
+        if (btns & R_TRIG) {
             s = 1.1f;
         }
         pDriveObj->pos.x += (pDriveObj->fwd.x * dt) * s;
@@ -62,7 +62,7 @@ void drive_register_movement(Rs3dDriveRingVec3Triad *pDriveObj) {
     if (input_held_buttons(0) & B_BUTTON) {
         u32 btns = input_held_buttons(0);
         f32 s = 0.25f;
-        if (btns & 0x10) {
+        if (btns & R_TRIG) {
             s = 1.1f;
         }
         pDriveObj->pos.x -= (pDriveObj->fwd.x * dt) * s;
@@ -94,9 +94,9 @@ void drive_register_movement(Rs3dDriveRingVec3Triad *pDriveObj) {
         sy = 0.0f;
     }
 
-    math_scalar_util_6(&v10, &pDriveObj->util_6_f5_vec3f, &pDriveObj->fwd);
-    vec3_normalize(&v10);
-    drive_trig_pair_step(mat, &v10, sy * 8.5f * dt * 25.0f);
+    math_scalar_util_6(&vecBuf, &pDriveObj->util_6_f5_vec3f, &pDriveObj->fwd);
+    vec3_normalize(&vecBuf);
+    drive_trig_pair_step(mat, &vecBuf, sy * 8.5f * dt * 25.0f);
     quat_rotate_vector(mat, &pDriveObj->fwd, &pDriveObj->fwd);
     quat_rotate_vector(mat, &pDriveObj->util_6_f5_vec3f, &pDriveObj->util_6_f5_vec3f);
 

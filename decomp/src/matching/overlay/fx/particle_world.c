@@ -628,13 +628,13 @@ void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
 /* --- member 7: proximity_particle_emit_slot_sweep --- */
 
 void proximity_particle_emit_slot_sweep(Rs3dParticleWorldCtx *ctx) {
-    SithVec3Padded v10;
-    SithVec3Padded v50;
+    SithVec3Padded vecBuf0;
+    SithVec3Padded vecBuf1;
     s32 i;
     Rs3dParticleSweepMask *mask_base;
     F5_PTR_CELL(Rs3dLightingPoolSlot) *slots;
 
-    read_authoritative_position(&v10);
+    read_authoritative_position(&vecBuf0);
     i = 0;
     mask_base = &ctx->active_mask;
     slots = (F5_PTR_CELL(Rs3dLightingPoolSlot) *)(u32 *)(ctx->slots);
@@ -671,9 +671,9 @@ void proximity_particle_emit_slot_sweep(Rs3dParticleWorldCtx *ctx) {
             goto next;
         }
 
-        dot = v10.x * (slot->pos[0] - (F5_PTR_LOAD((&motion_cull_ctx_pp), f32))[0]) +
-              v10.y * (slot->pos[1] - (F5_PTR_LOAD((&motion_cull_ctx_pp), f32))[1]) +
-              v10.z * (slot->pos[2] - (F5_PTR_LOAD((&motion_cull_ctx_pp), f32))[2]);
+        dot = vecBuf0.x * (slot->pos[0] - (F5_PTR_LOAD((&motion_cull_ctx_pp), f32))[0]) +
+              vecBuf0.y * (slot->pos[1] - (F5_PTR_LOAD((&motion_cull_ctx_pp), f32))[1]) +
+              vecBuf0.z * (slot->pos[2] - (F5_PTR_LOAD((&motion_cull_ctx_pp), f32))[2]);
         cell = (s32)idx - ((u32)((WorldCtx *)world_ptr)->cells);
         cell_shr6 = cell >> 6;
         if (dot < 0.0f) {
@@ -687,11 +687,11 @@ void proximity_particle_emit_slot_sweep(Rs3dParticleWorldCtx *ctx) {
             thresh = 4.0f;
         }
 
-        v50.x = slot->pos[0] - (F5_PTR_LOAD((&motion_cull_ctx_pp), f32))[0];
-        v50.y = slot->pos[1] - (F5_PTR_LOAD((&motion_cull_ctx_pp), f32))[1];
-        v50.z = slot->pos[2] - (F5_PTR_LOAD((&motion_cull_ctx_pp), f32))[2];
+        vecBuf1.x = slot->pos[0] - (F5_PTR_LOAD((&motion_cull_ctx_pp), f32))[0];
+        vecBuf1.y = slot->pos[1] - (F5_PTR_LOAD((&motion_cull_ctx_pp), f32))[1];
+        vecBuf1.z = slot->pos[2] - (F5_PTR_LOAD((&motion_cull_ctx_pp), f32))[2];
         lo = thresh - 0.5f;
-        dist = vec3_length(&v50);
+        dist = vec3_length(&vecBuf1);
         if (dist < thresh) {
             f32 weight;
             if (lo < dist) {

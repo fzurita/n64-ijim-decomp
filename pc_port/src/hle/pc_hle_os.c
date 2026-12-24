@@ -80,6 +80,23 @@ void pc_queue_unlock(void)
  * from the generated data_symbols.S; bind it here at its guest VA. */
 __asm__(".globl __os_global_int_mask\n\t.set __os_global_int_mask, 0x40047980\n");
 
+#define COP0_SR_IE_BIT            0x00000001u
+#define COP0_SR_EXL_BIT           0x00000002u
+#define COP0_SR_IM_MASK           0x0000FF00u
+#define COP0_SR_NON_IM_MASK       0xFFFF00FFu
+#define OS_THREAD_OFF_STATE       0x10u
+#define OS_THREAD_OFF_SAVED_SR    0x118u
+#define OS_THREAD_STATE_RUNNING   4u
+#define OS_THREAD_STATE_WAITING   8u
+#define OS_MESG_NOBLOCK           0
+#define OS_MESG_BLOCK             1
+#define OS_RUN_QUEUE_VA           0x400479F8u
+#define PC_HOST_STACK_POOL_BASE   0x1F800000u
+#define PC_HOST_STACK_POOL_END    0x30000000u
+#define PC_KUSEG_BASE_VA          0x40000000u
+#define PC_KSEG0_BASE_VA          0x80000000u
+#define PC_U8_MASK                0xFF
+
 extern uint32_t os_run_queue;          /* data_symbols.S: 0x400479f8 */
 extern uint32_t os_running_thread;     /* data_symbols.S: 0x40047a00 */
 extern uint32_t __os_global_int_mask;  /* linker table:    0x40047980 */
@@ -93,8 +110,8 @@ uint32_t os_disable_interrupts(void)
     if (pc_queue_depth == 0 && pc_hle_token_maybe_quantum)
         pc_hle_token_maybe_quantum();
     uint32_t old = pc_hle_status_get();
-    pc_hle_status_set(old & ~2u);
-    return old & 1u;
+    pc_hle_status_set(old & ~COP0_SR_EXL_BIT);
+    return old & COP0_SR_IE_BIT;
 }
 
 /* os_enable_interrupts — os_enable_interrupts.s:3-8: SR |= mask.
@@ -104,7 +121,7 @@ uint32_t os_enable_interrupts(uint32_t mask)
 {
     uint32_t old = pc_hle_status_get();
     pc_hle_status_set(old | mask);
-    return old & 1u;
+    return old & COP0_SR_IE_BIT;
 }
 
 /* os_inval_dcache / os_writeback_dcache — os_inval_dcache.s /
@@ -200,8 +217,8 @@ void os_thread_suspend_park(void *queue_head)
 {
     uint32_t rt = os_running_thread;
     if (rt != 0)
-        *(volatile uint32_t *)(pc_guest_ptr(rt) + 0x118) =
-            pc_hle_status_get() | 2u;
+        *(volatile uint32_t *)(pc_guest_ptr(rt) + OS_THREAD_OFF_SAVED_SR) =
+            pc_hle_status_get() | COP0_SR_EXL_BIT;
     if (!g_sched_warned) {
         g_sched_warned = 1;
         fprintf(stderr,
@@ -248,13 +265,13 @@ void os_thread_suspend_park(void *queue_head)
  * then the restore tail switches context. HLE2B: state set, warn. */
 void os_dispatch_next_thread(void)
 {
-    void *t = os_thread_pop(pc_guest_ptr(0x400479F8u));
+    void *t = os_thread_pop(pc_guest_ptr(OS_RUN_QUEUE_VA));
     uint32_t sr;
     os_running_thread = (uint32_t)(uintptr_t)t;
-    *(volatile uint16_t *)(pc_guest_ptr(os_running_thread) + 0x10) = 4;
-    sr = *(volatile uint32_t *)(pc_guest_ptr(os_running_thread) + 0x118);
-    pc_hle_status_set((sr & 0xFFFF00FFu) |
-                      (sr & 0xFF00u & __os_global_int_mask & 0xFF00u));
+    *(volatile uint16_t *)(pc_guest_ptr(os_running_thread) + OS_THREAD_OFF_STATE) = OS_THREAD_STATE_RUNNING;
+    sr = *(volatile uint32_t *)(pc_guest_ptr(os_running_thread) + OS_THREAD_OFF_SAVED_SR);
+    pc_hle_status_set((sr & COP0_SR_NON_IM_MASK) |
+                      (sr & COP0_SR_IM_MASK & __os_global_int_mask & COP0_SR_IM_MASK));
     if (!g_sched_warned) {
         g_sched_warned = 1;
         fprintf(stderr,
@@ -288,14 +305,16 @@ void boot_bss_clear(void *dst, int32_t len)
  * rom_match/rom_build/asm/nonmatchings/main/<name>.s; surfaced by the
  * boot-exe link census once guest-text binds left data_symbols.S): */
 uint32_t __osGetSR(void) { return pc_hle_status_get(); }        /* mfc0 $2,$12 */
-void __osSetSR(uint32_t v) { pc_hle_status_set(v); }            /* mtc0 $4,$12 */
-void osInvalDCache(void *a, int32_t n) { (void)a; (void)n; }    /* cache ops: host coherent */
-void osInvalICache(void *a, int32_t n) { (void)a; (void)n; }
+void __osSetSR(uint32_t status) { pc_hle_status_set(status); }  /* mtc0 $4,$12 */
+void osInvalDCache(void *addr, int32_t len) { (void)addr; (void)len; } /* cache ops: host coherent */
+void osInvalICache(void *addr, int32_t len) { (void)addr; (void)len; }
 #ifndef PC_PORT_LUS
-void osMapTLB(void *a, void *b, void *c, void *d, void *e, void *f) { (void)a;(void)b;(void)c;(void)d;(void)e;(void)f; } /* host VM owns TLB; mirror is identity */
+void osMapTLB(void *index, void *pm, void *vaddr, void *evenpaddr, void *oddpaddr, void *asid) {
+    (void)index; (void)pm; (void)vaddr; (void)evenpaddr; (void)oddpaddr; (void)asid;
+} /* host VM owns TLB; mirror is identity */
 #endif
 void osMapTLBRdb(void) {}
-int32_t __osProbeTLB(uint32_t v)
+int32_t __osProbeTLB(uint32_t vaddr)
 {
     /* pcPortPhase2k (T64): the main/overlay segment lives in the
      * KUSEG window [0x40000000,0x80000000), which the guestmem
@@ -309,16 +328,16 @@ int32_t __osProbeTLB(uint32_t v)
      * became a 4 MiB copy wrapping into phys 0 -> heap overwrite
      * -> rc139 (gdb + PI trace proven). Outside the window the
      * mirror has no TLB model, keep -1. */
-    if ((v >= 0x1F800000u && v < 0x30000000u) ||
-        (v >= 0x40000000u && v < 0x80000000u))
-        return (int32_t)v;
+    if ((vaddr >= PC_HOST_STACK_POOL_BASE && vaddr < PC_HOST_STACK_POOL_END) ||
+        (vaddr >= PC_KUSEG_BASE_VA && vaddr < PC_KSEG0_BASE_VA))
+        return (int32_t)vaddr;
     return -1;
 }
 int32_t exception_vector_install_entry(void) { return 0; }     /* 1-insn island; host owns vectors */
 void mem_fill_byte_fast(void *dst, int32_t byte, int32_t len)   /* memset16/32/64 ladder */
 {
     if (len > 0)
-        memset(dst, byte & 0xFF, (size_t)len);
+        memset(dst, byte & PC_U8_MASK, (size_t)len);
 }
 
 /* Host-atomic, 4-byte-slot libultra message-queue HLE (replaces the 4
@@ -360,7 +379,7 @@ int32_t osRecvMesg(void *mq_in, void *msg_out, int32_t flags)
     uint32_t saveMask = os_disable_interrupts();
     pc_queue_lock();
     while (mq->validCount == 0) {
-        if (flags == 0) {
+        if (flags == OS_MESG_NOBLOCK) {
             pc_queue_unlock();
             os_enable_interrupts(saveMask);
             if (pc_queue_depth == 0 && pc_hle_token_on_noblock_miss)
@@ -370,7 +389,7 @@ int32_t osRecvMesg(void *mq_in, void *msg_out, int32_t flags)
         {
             uint32_t rt = pc_hle_running_thread();
             if (rt != 0)
-                *(volatile uint16_t *)((uint8_t *)(uintptr_t)rt + 0x10) = 8;
+                *(volatile uint16_t *)((uint8_t *)(uintptr_t)rt + OS_THREAD_OFF_STATE) = OS_THREAD_STATE_WAITING;
         }
         pc_queue_unlock();
         os_thread_suspend_park(&mq->mtqueue);
@@ -385,7 +404,7 @@ int32_t osRecvMesg(void *mq_in, void *msg_out, int32_t flags)
          * residue; guest-mirror 32-bit struct fields (>=0x40000000) and 4-byte
          * stack locals (-4(%rbp) in __osPiGetAccess/__osSiGetAccess) get 32-bit
          * stores so adjacent fields / saved %rbp are never touched. */
-        if (maddr >= 0x1F800000u && maddr < 0x30000000u && (maddr & 7u) == 0u)
+        if (maddr >= PC_HOST_STACK_POOL_BASE && maddr < PC_HOST_STACK_POOL_END && (maddr & 7u) == 0u)
             *(volatile uint64_t *)msg = (uint64_t)slot_val;
         else
             *(volatile uint32_t *)msg = slot_val;
@@ -411,10 +430,10 @@ int32_t osSendMesg(void *mq_in, void *msg_in, int32_t flags)
     uint32_t saveMask = os_disable_interrupts();
     pc_queue_lock();
     while (mq->validCount >= mq->msgCount) {
-        if (flags == 1) {
+        if (flags == OS_MESG_BLOCK) {
             uint32_t rt = pc_hle_running_thread();
             if (rt != 0)
-                *(volatile uint16_t *)((uint8_t *)(uintptr_t)rt + 0x10) = 8;
+                *(volatile uint16_t *)((uint8_t *)(uintptr_t)rt + OS_THREAD_OFF_STATE) = OS_THREAD_STATE_WAITING;
             pc_queue_unlock();
             os_thread_suspend_park(&mq->fullqueue);
             pc_queue_lock();
@@ -448,10 +467,10 @@ int32_t osJamMesg(void *mq_in, void *msg_in, int32_t flags)
     uint32_t saveMask = os_disable_interrupts();
     pc_queue_lock();
     while (mq->validCount >= mq->msgCount) {
-        if (flags == 1) {
+        if (flags == OS_MESG_BLOCK) {
             uint32_t rt = pc_hle_running_thread();
             if (rt != 0)
-                *(volatile uint16_t *)((uint8_t *)(uintptr_t)rt + 0x10) = 8;
+                *(volatile uint16_t *)((uint8_t *)(uintptr_t)rt + OS_THREAD_OFF_STATE) = OS_THREAD_STATE_WAITING;
             pc_queue_unlock();
             os_thread_suspend_park(&mq->fullqueue);
             pc_queue_lock();
@@ -479,31 +498,31 @@ int32_t osJamMesg(void *mq_in, void *msg_in, int32_t flags)
 #endif /* PC_PORT_LUS msgq bodies (mergeLast8) */
 
 /* Clean host libc wrappers for excluded libultra/libc/{sprintf,string,xprintf}.c */
-int32_t fmt_snprintf(char *s, const char *fmt, ...)
+int32_t fmt_snprintf(char *dst, const char *fmt, ...)
 {
     va_list ap;
     int r;
-    s = (char *)(uintptr_t)(uint32_t)(uintptr_t)s;
+    dst = (char *)(uintptr_t)(uint32_t)(uintptr_t)dst;
     fmt = (const char *)(uintptr_t)(uint32_t)(uintptr_t)fmt;
     va_start(ap, fmt);
-    r = vsprintf(s, fmt, ap);
+    r = vsprintf(dst, fmt, ap);
     va_end(ap);
     return (int32_t)r;
 }
 
-void *proutSprintf(void *dst, const char *buf, size_t n)
+void *proutSprintf(void *dst, const char *buf, size_t len)
 {
-    return (char *)memcpy(dst, buf, n) + n;
+    return (char *)memcpy(dst, buf, len) + len;
 }
 
-char *str_char_search(const char *s, int c)
+char *str_char_search(const char *str, int ch)
 {
-    return strchr((const char *)(uintptr_t)(uint32_t)(uintptr_t)s, c);
+    return strchr((const char *)(uintptr_t)(uint32_t)(uintptr_t)str, ch);
 }
 
-uint32_t get_string_length(const char *s)
+uint32_t get_string_length(const char *str)
 {
-    return (uint32_t)strlen((const char *)(uintptr_t)(uint32_t)(uintptr_t)s);
+    return (uint32_t)strlen((const char *)(uintptr_t)(uint32_t)(uintptr_t)str);
 }
 
 /* Snake_case / CamelCase aliases for unified libultra + game callers. */
@@ -533,7 +552,7 @@ uint32_t __osCleanupThread(void) __attribute__((alias("os_thread_cleanup")));
  * Set by pc_hle_thread.c thread_main; NULL on the main thread and in
  * non-HLE-thread builds (fallback to the guest cell there). */
 static __thread void *pc_tls_cur_thread;
-void pc_hle_set_current_thread(void *t) { pc_tls_cur_thread = t; }
+void pc_hle_set_current_thread(void *thread) { pc_tls_cur_thread = thread; }
 void *pc_hle_current_thread_va(void) { return pc_tls_cur_thread; }
 
 /* Per-thread os_running_thread value for guest reads (phase2m T83):
