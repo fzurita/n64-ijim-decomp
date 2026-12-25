@@ -378,6 +378,15 @@ static __inline__ void _streamWaitAllIdle_n64(void) {
   do {
     for (i = 0; i < 2 && msx_strm_slots[i].state == 0; ++i) {
     }
+#ifdef PC_PORT
+    /* PC_PORT: N64 hardware interrupts preempt this spin-wait so the MusyX audio
+     * thread can run streamHandle() and drain msx_strm_slots[i].state to 0.
+     * On PC's cooperative fiber scheduler, yield explicitly when a slot is still busy. */
+    if (i != 2) {
+      extern void osYieldThread(void);
+      osYieldThread();
+    }
+#endif
   } while (i != 2);
 }
 void streamExit(void) {
@@ -453,6 +462,15 @@ void _streamWaitAllIdle(void) {
   do {
     for (i = 0; i < 2 && msx_strm_slots[i].state == 0; ++i) {
     }
+#ifdef PC_PORT
+    /* PC_PORT: N64 hardware interrupts preempt this spin-wait so the MusyX audio
+     * thread can run streamHandle() and drain msx_strm_slots[i].state to 0.
+     * On PC's cooperative fiber scheduler, yield explicitly when a slot is still busy. */
+    if (i != 2) {
+      extern void osYieldThread(void);
+      osYieldThread();
+    }
+#endif
   } while (i != 2);
 }
 

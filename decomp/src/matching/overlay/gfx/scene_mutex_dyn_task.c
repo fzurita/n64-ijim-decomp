@@ -213,6 +213,13 @@ done:
     mem_zero_dcache(&stream_buffer, 0xC);
     drive_completion_release(F5_PTR(void, st->sync_q), ((u32)gamemain_selfcopy_arg_w), &stream_buffer, 0);
     while (1) {
+#ifdef PC_PORT
+        /* PC_PORT: On N64 higher-priority threads preempt this idle park loop until
+         * the parent calls engine_task_destroy(); on PC's cooperative fiber scheduler,
+         * yield explicitly so this completed worker never starves the parent fiber. */
+        extern void osYieldThread(void);
+        osYieldThread();
+#endif
     }
 }
 /* --- member 3: gameplay_dyn_task --- */

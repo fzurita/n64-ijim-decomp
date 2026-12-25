@@ -176,6 +176,15 @@ void audio_music_ctx_shutdown(AudioMusicCtx *ctx)
   sndSilence();
   do {
     poll_result = sndIsIdle();
+#ifdef PC_PORT
+    /* PC_PORT: On N64 hardware interrupts preempt this spin-wait so the MusyX audio
+     * thread finishes decaying active voices and flips sndIsIdle() to non-zero;
+     * on PC's cooperative fiber scheduler, yield explicitly while voices are still active. */
+    if (poll_result == 0) {
+      extern void osYieldThread(void);
+      osYieldThread();
+    }
+#endif
   } while (poll_result == 0);
   streamExit();
   drive_ring_post_close(ctx->rom_handle_a);

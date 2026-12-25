@@ -96,6 +96,14 @@ void eeprom_save_boot_init(void)
   game_state_and_expansion_pak_reset();
   do
   {
+#ifdef PC_PORT
+    /* PC_PORT: On N64 interrupts preempt this spin-wait while boot flags clear;
+     * on PC's cooperative fiber scheduler, yield explicitly if still waiting. */
+    if (get_disk_complete_flag() == 1) {
+      extern void osYieldThread(void);
+      osYieldThread();
+    }
+#endif
   }
   while (get_disk_complete_flag() == 1);
   drive_ring_active_slot = drive_mount_load(&g_boot_drive_data_mount_name);
