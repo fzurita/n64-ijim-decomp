@@ -92,6 +92,16 @@ void pad_wait_all_released(u8 arg_flag_1)
   while (poll_result = pad_buttons_with_stick_read(arg_flag_1), poll_result != 0)
   {
     pad_records_pump();
+#ifdef PC_PORT
+    /* PC_PORT: pad_records_pump() only copies cached SI replies under an uncontended
+     * mutex; on N64 interrupts preempt this loop so the pad daemon polls new button
+     * state, whereas on PC's cooperative fiber scheduler holding a button would spin
+     * forever without yielding to the pad event daemon fiber. */
+    {
+      extern void osYieldThread(void);
+      osYieldThread();
+    }
+#endif
   }
 
   return;

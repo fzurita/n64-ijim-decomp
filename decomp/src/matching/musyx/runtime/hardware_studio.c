@@ -690,6 +690,13 @@ void hwRegisterMixerUpdate(void) {
 void hwFrameDone(void) {
   (*(volatile s16 *)(&voice_slots_left_h)) = audio_voice_count_h;
   while ((*(volatile s16 *)(&voice_slots_left_h)) > 0) {
+#ifdef PC_PORT
+    /* PC_PORT: On N64 hardware interrupts preempt this spin-wait so the MusyX mixer
+     * thread decrements voice_slots_left_h to 0; on PC's cooperative fiber scheduler,
+     * yield explicitly until the mixer thread drains the remaining voice slots. */
+    extern void osYieldThread(void);
+    osYieldThread();
+#endif
   }
   SAL_FRAME_CB(msx_hw_hooks, hwMixerUpdate);
 }

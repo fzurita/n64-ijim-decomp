@@ -460,6 +460,12 @@ void hwFreeStreamCache(void) {
 
 void hwFreeVoiceTable(void) {
   while (msx_hw_rsp_busy) {
+#ifdef PC_PORT
+    /* PC_PORT: On N64 hardware interrupts preempt this spin-wait so the audio RSP
+     * completion path clears msx_hw_rsp_busy; on PC's cooperative fiber scheduler,
+     * yield explicitly while an audio RSP task is still in flight. */
+    osYieldThread();
+#endif
   }
   SAL_FREE(msx_hw_hooks, (void *)voice_rt_tbl_pp);
 }
