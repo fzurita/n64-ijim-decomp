@@ -9,6 +9,8 @@
 #define F5_LAYER_PC_ANCHOR_RIGHT 0x80000000U
 extern void pc_gfx_tag_texrect_stretch(u32 dl_phys, s32 mode);
 static s32 g_pc_quad_stretch_hint = 0;
+static u32 g_pc_frame_tick = 1U;
+static u32 g_pc_cam_pass_idx = 0U;
 
 /* RT64 converts G_TEXRECT 10.2 fixed-point coords to whole N64 pixels via
  * (x + 3) >> 2. Fractional quarter-pixel shadow offsets cause adjacent glyphs
@@ -1593,6 +1595,8 @@ typedef struct DisplayListChunkDlFrameSeal {
 void dl_frame_seal(void) {
     F5_PTR_CELL(GfxDlFrameSeal) *wm;
     GfxDlFrameSeal *p;
+    g_pc_frame_tick++;
+    g_pc_cam_pass_idx = 0U;
     dl_frame_consume();
     F5_PTR_STORE(&dl_write_cursor_ptr, GfxDlFrameSeal, (GfxDlFrameSeal *)dl_cursor_snapshot);
     frame_bucket_splicer();
@@ -1785,6 +1789,161 @@ static void pc_build_cam_view_proj(const f32 *v, const f32 p[4][4], f32 outV[16]
     outP[14] =  256.0f * p[2][3];
 }
 
+/* [pc_port] Per-meshpart world-position discontinuity tracker for 120+ FPS
+ * RT64 transform interpolation. Actors/props that teleport or reappear after
+ * a visibility gap reuse the same part_pp address. Bumping a generation
+ * counter mixed into the RT64 transform ID on any large position jump or
+ * multi-frame visibility gap prevents RT64 from interpolating objects across
+ * cuts or warps. */
+typedef struct {
+    u32 key;
+    u32 frame_seq;
+    u32 gen;
+    f32 x;
+    f32 y;
+    f32 z;
+    f32 vx;
+    f32 vy;
+    f32 vz;
+    u8 has_vel;
+} PcXformHistEntry;
+
+#define PC_XFORM_HIST_SIZE 1024U
+#define PC_XFORM_HIST_MASK (PC_XFORM_HIST_SIZE - 1U)
+
+static PcXformHistEntry g_pc_xform_hist[PC_XFORM_HIST_SIZE];
+
+static u32 pc_xform_discontinuity_gen(u32 hist_key, f32 wx, f32 wy, f32 wz) {
+    u32 fseq = g_pc_frame_tick;
+    u32 idx = (hist_key ^ (hist_key >> 11) ^ (hist_key >> 22)) & PC_XFORM_HIST_MASK;
+    u32 probe;
+    PcXformHistEntry *slot = NULL;
+    for (probe = 0; probe < 8U; probe++) {
+        PcXformHistEntry *e = &g_pc_xform_hist[(idx + probe) & PC_XFORM_HIST_MASK];
+        if (e->key == hist_key) {
+            slot = e;
+            break;
+        }
+        if (e->key == 0U || (fseq - e->frame_seq) > 8U) {
+            if (slot == NULL) {
+                slot = e;
+            }
+        }
+    }
+    if (slot == NULL) {
+        slot = &g_pc_xform_hist[idx];
+    }
+    if (slot->key == hist_key) {
+        if (slot->frame_seq != fseq) {
+            f32 dx = wx - slot->x;
+            f32 dy = wy - slot->y;
+            f32 dz = wz - slot->z;
+            f32 dist_sq = dx * dx + dy * dy + dz * dz;
+            s32 jumped = 0;
+            if ((fseq - slot->frame_seq) > 2U) {
+                jumped = 1;
+            } else if (slot->has_vel) {
+                f32 dvx = dx - slot->vx;
+                f32 dvy = dy - slot->vy;
+                f32 dvz = dz - slot->vz;
+                f32 dv_sq = dvx * dvx + dvy * dvy + dvz * dvz;
+                f32 prev_sq = slot->vx * slot->vx + slot->vy * slot->vy + slot->vz * slot->vz;
+                /* Teleport / warp: sudden displacement much larger than prior speed. */
+                if (dist_sq > (2.0f * 2.0f) && dv_sq > (prev_sq * 16.0f + 4.0f)) {
+                    jumped = 1;
+                }
+            } else if (dist_sq > (10.0f * 10.0f)) {
+                jumped = 1;
+            }
+            if (jumped) {
+                slot->gen++;
+                slot->has_vel = 0;
+            } else {
+                slot->vx = dx;
+                slot->vy = dy;
+                slot->vz = dz;
+                slot->has_vel = 1;
+            }
+            slot->x = wx;
+            slot->y = wy;
+            slot->z = wz;
+            slot->frame_seq = fseq;
+        }
+    } else {
+        slot->key = hist_key;
+        slot->frame_seq = fseq;
+        slot->gen = 0U;
+        slot->x = wx;
+        slot->y = wy;
+        slot->z = wz;
+        slot->vx = 0.0f;
+        slot->vy = 0.0f;
+        slot->vz = 0.0f;
+        slot->has_vel = 0;
+    }
+    return slot->gen;
+}
+
+/* [pc_port] Per-segment camera-cut detector so 120+ FPS RT64 camera
+ * interpolation never lerps across a hard cutscene camera cut. */
+typedef struct {
+    u32 frame_seq;
+    u32 gen;
+    f32 cx, cy, cz;
+    f32 fx, fy, fz;
+    u8 valid;
+} PcCamHistEntry;
+
+static PcCamHistEntry g_pc_cam_hist[8];
+
+static u32 pc_cam_cut_gen(u32 seg_idx, const f32 *v) {
+    u32 slot_idx = seg_idx & 7U;
+    PcCamHistEntry *e = &g_pc_cam_hist[slot_idx];
+    u32 fseq = g_pc_frame_tick;
+    /* v is inv(cam_pose_scaled), so its 3x3 rows have length 1/S and
+     * v[9..11] = -(R^T / S) * cam_pos. Normalize by row norm^2 to recover
+     * unscaled world camera position and unit forward direction. */
+    f32 s2 = v[6] * v[6] + v[7] * v[7] + v[8] * v[8];
+    f32 inv_s2 = (s2 > 1e-12f) ? (1.0f / s2) : 1.0f;
+    f32 inv_s = (s2 > 1e-12f) ? (1.0f / sqrtf(s2)) : 1.0f;
+    f32 cx = -(v[0] * v[9] + v[3] * v[10] + v[6] * v[11]) * inv_s2;
+    f32 cy = -(v[1] * v[9] + v[4] * v[10] + v[7] * v[11]) * inv_s2;
+    f32 cz = -(v[2] * v[9] + v[5] * v[10] + v[8] * v[11]) * inv_s2;
+    f32 fx = v[6] * inv_s;
+    f32 fy = v[7] * inv_s;
+    f32 fz = v[8] * inv_s;
+    if (e->valid) {
+        if (e->frame_seq != fseq) {
+            f32 dx = cx - e->cx;
+            f32 dy = cy - e->cy;
+            f32 dz = cz - e->cz;
+            f32 dist_sq = dx * dx + dy * dy + dz * dz;
+            f32 fdot = fx * e->fx + fy * e->fy + fz * e->fz;
+            if (dist_sq > (4.0f * 4.0f) || fdot < 0.5f || (fseq - e->frame_seq) > 2U) {
+                e->gen++;
+            }
+            e->cx = cx;
+            e->cy = cy;
+            e->cz = cz;
+            e->fx = fx;
+            e->fy = fy;
+            e->fz = fz;
+            e->frame_seq = fseq;
+        }
+    } else {
+        e->valid = 1;
+        e->frame_seq = fseq;
+        e->gen = 0U;
+        e->cx = cx;
+        e->cy = cy;
+        e->cz = cz;
+        e->fx = fx;
+        e->fy = fy;
+        e->fz = fz;
+    }
+    return e->gen;
+}
+
 void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void *parent_rsp, XformCtx *ctx) {
     u8 local_rsp[0x40];
     u8 local_mtx[0x40];
@@ -1792,13 +1951,21 @@ void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void
     f32 model16[16];
     do {
         F5_PTR_CELL(MeshPart) *part_pp = (F5_PTR_CELL(MeshPart) *)(u32)node->part_head;
+        u32 pc_part_mtx_key = (u32)(unsigned long long)part_pp;
         matrix_invert_scale_rsp_pack(part_pp, parent_mtx, parent_rsp, local_mtx, local_rsp);
         if (g_pc_seg_split_active) {
             const f32 *part_m = (const f32 *)((const u8 *)part_pp + 4);
+            u32 mtx_key = pc_part_mtx_key;
             math_scalar_util_3(g_pc_world_stack[g_pc_world_depth], part_m, local_world);
+            {
+                u32 hist_key = (((u32)dl_segment_count + 1U) << 28) ^ mtx_key;
+                u32 gen = pc_xform_discontinuity_gen(hist_key, local_world[9], local_world[10], local_world[11]);
+                mtx_key ^= gen * 0x9E3779B9U;
+            }
+            pc_part_mtx_key = mtx_key;
             pc_mtx4x3_to_model16(local_world, model16);
             pc_gfx_tag_matrix_split((u32)ring_write_cursor & 0xFFFFFFU,
-                                    pc_mix_naboo_mtx_id((u32)dl_segment_count, (u32)(unsigned long long)part_pp),
+                                    pc_mix_naboo_mtx_id((u32)dl_segment_count, mtx_key),
                                     g_pc_seg_cam_slot, model16, 0);
         }
         if (F5_PTR_LOAD(part_pp, MeshPart) != 0) {
@@ -1810,7 +1977,7 @@ void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void
                     if (pc_is_identity_3x3(part_m)) {
                         pc_mtx4x3_to_model16(part_m, model16);
                         pc_gfx_tag_matrix_split((u32)ring_write_cursor & 0xFFFFFFU,
-                                                pc_mix_naboo_mtx_id((u32)dl_segment_count, (u32)(unsigned long long)part_pp),
+                                                pc_mix_naboo_mtx_id((u32)dl_segment_count, pc_part_mtx_key),
                                                 g_pc_seg_cam_slot, model16, 1);
                     }
                 }
@@ -2097,6 +2264,19 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
 
     near_p = pCamArg->near_z;
     far_p = pCamArg->far_z;
+    /* [pc_port widescreen] Pull the perspective near clip plane closer in
+     * widescreen. On N64, near_z is pushed far out to preserve 16-bit Z-buffer
+     * precision while close walls beside the camera sit outside the 4:3 FOV.
+     * In 16:9 widescreen those walls enter the extended horizontal wings and
+     * get sliced open by the near plane. RT64 uses a 32-bit float depth
+     * buffer, so scaling near_p by 0.1x removes edge near-clip holes while
+     * fog distances remain consistent (recomputed below from near_p). */
+    if (pc_widescreen_enabled() && far_p > near_p && near_p > 0.003f) {
+        near_p *= 0.1f;
+        if (near_p < 0.003f) {
+            near_p = 0.003f;
+        }
+    }
     sum = near_p + far_p;
     g_dl_cam_near_z = near_p;
     g_dl_cam_far_z = far_p;
@@ -2135,8 +2315,8 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
         matrix_scale_diagonal_block.matrix,
         pCamArg->fov,
         (fw / fh) * ((f32)coldtbl_ptr.full_h / (f32)coldtbl_ptr.w) * coldtbl_ptr.aspect,
-        pCamArg->near_z,
-        pCamArg->far_z
+        near_p,
+        far_p
     );
 
     {
@@ -2312,9 +2492,11 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
             f32 seg_v[16];
             f32 seg_p[16];
             s32 k;
+            u32 cam_pass = g_pc_cam_pass_idx++;
+            u32 cam_gen = pc_cam_cut_gen(cam_pass, (const f32 *)pCamArg->mtx);
             pc_build_cam_view_proj((const f32 *)pCamArg->mtx, matrix_scale_diagonal_block.matrix, seg_v, seg_p);
             g_pc_seg_cam_slot = pc_gfx_set_camera_segment(
-                pc_mix_naboo_mtx_id((u32)dl_segment_count, 0x70000000U), seg_v, seg_p);
+                pc_mix_naboo_mtx_id((u32)dl_segment_count, (0x70000000U + cam_pass) ^ (cam_gen * 0x9E3779B9U)), seg_v, seg_p);
             for (k = 0; k < 12; k++) {
                 g_pc_world_stack[0][k] = 0.0f;
             }

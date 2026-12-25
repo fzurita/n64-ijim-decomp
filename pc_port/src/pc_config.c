@@ -172,6 +172,13 @@ static void cfg_apply_kv(pc_config_t *c, const char *k, const char *v)
         c->width = iv < 0 ? 0 : iv;
     }
     else if (!strcmp(k, "window_height")) c->height = iv < 0 ? 0 : iv;
+    else if (!strcmp(k, "window_x")) {
+        c->pos_x = iv;
+        c->has_pos |= 1;
+    } else if (!strcmp(k, "window_y")) {
+        c->pos_y = iv;
+        c->has_pos |= 2;
+    }
     else if (!strcmp(k, "fullscreen")) c->fullscreen = iv != 0;
     else if (!strcmp(k, "widescreen"))
         c->widescreen = (iv < 0) ? 0 : (iv > 2) ? 2 : iv;
@@ -429,11 +436,16 @@ int pc_config_save(void)
     }
     fprintf(f, "# ijim_pc.cfg — pc_port user config (ws5Pack)\n");
     fprintf(f, "# precedence: env > this file > built-in defaults\n");
-    fprintf(f, "window_width=%d\nwindow_height=%d\nfullscreen=%d\n"
+    fprintf(f, "window_width=%d\nwindow_height=%d\n",
+            g_cfg.width, g_cfg.height);
+    if (g_cfg.has_pos == 3) {
+        fprintf(f, "window_x=%d\nwindow_y=%d\n", g_cfg.pos_x, g_cfg.pos_y);
+    }
+    fprintf(f, "fullscreen=%d\n"
             "widescreen=%d\nram_mb=%d\naudio_volume=%d\naudio_mute=%d\n"
             "saves_enabled=%d\nverbose=%d\nshow_stats=%d\ndevice_mode=%d\n"
             "state_slot=%d\nphysics_fps=%d\nmax_fps=%d\n",
-            g_cfg.width, g_cfg.height, g_cfg.fullscreen, g_cfg.widescreen,
+            g_cfg.fullscreen, g_cfg.widescreen,
             g_cfg.ram_mb, g_cfg.volume, g_cfg.mute, g_cfg.saves_on,
             g_cfg.verbose, g_cfg.show_stats, g_cfg.device_mode,
             (g_cfg.state_slot < 0) ? 0 : (g_cfg.state_slot > 9) ? 9 : g_cfg.state_slot,

@@ -1,11 +1,29 @@
-# texrect_subpixel (applied LAST, after rt64_padlock.patch): stop
-# RDP::drawRect from adding a full-scanline vFractionOffset when uly
-# has fractional 10.2 bits, which clipped row 0..1 of tight HUD action
-# sprites (e.g. backdrop/a_3 'HANG', 53x15).
+# texrect_subpixel (applied LAST, after rt64_padlock.patch):
+# 1. Stop RDP::drawRect from adding a full-scanline vFractionOffset when uly
+#    has fractional 10.2 bits, which clipped row 0..1 of tight HUD action
+#    sprites (e.g. backdrop/a_3 'HANG', 53x15).
+# 2. Preserve exact 10.2 subpixel coordinates in convertViewportRect() and
+#    drawRect() UV spans for 1-cycle/2-cycle textured rects so adjacent UI
+#    layers with fractional 10.2 X/Y positions stay subpixel-aligned at HD/4K
+#    instead of shearing by up to 0.75 N64 pixels via FixedRect::left(true) ceil().
 --- a/src/hle/rt64_rdp.cpp
 +++ b/src/hle/rt64_rdp.cpp
-@@ -1368,7 +1368,12 @@
-         const int32_t uvHeight = (flip ? rectWidth : rectHeight) << 2;
+@@ -1363,16 +1363,25 @@
+         triPosFloats.insert(triPosFloats.end(), rectPosFloats, rectPosFloats + std::size(rectPosFloats));
+         triColorFloats.insert(triColorFloats.end(), rectColorFloats, rectColorFloats + std::size(rectColorFloats));
+ 
+-        const int32_t rectWidth = drawRect.width(true, true);
+-        const int32_t rectHeight = drawRect.height(true, true);
+-        const int32_t uvWidth = (flip ? rectHeight : rectWidth) << 2;
+-        const int32_t uvHeight = (flip ? rectWidth : rectHeight) << 2;
++        const int32_t rectWidth10_2 = (usesFillMode || usesCopyMode)
++            ? (drawRect.width(true, true) << 2)
++            : (drawRect.lrx - drawRect.ulx);
++        const int32_t rectHeight10_2 = (usesFillMode || usesCopyMode)
++            ? (drawRect.height(true, true) << 2)
++            : (drawRect.lry - drawRect.uly);
++        const int32_t uvWidth = flip ? rectHeight10_2 : rectWidth10_2;
++        const int32_t uvHeight = flip ? rectWidth10_2 : rectHeight10_2;
          const int32_t lrs = ((uls << 7) + dsdx * uvWidth) >> 7;
          const int32_t lrt = ((ult << 7) + dtdy * uvHeight) >> 7;
 -        const float vFractionOffset = (uly & 0x3) ? (dtdy >> 5) / 32.0f : 0.0f;
@@ -18,3 +36,47 @@
          float u1 = uls / 32.0f;
          float v1 = ult / 32.0f + vFractionOffset;
          float u2 = lrs / 32.0f;
+         float v2 = lrt / 32.0f + vFractionOffset;
+         triTcFloats.emplace_back(u1);
+         triTcFloats.emplace_back(v1);
+--- a/src/render/rt64_framebuffer_renderer.cpp
++++ b/src/render/rt64_framebuffer_renderer.cpp
+@@ -85,7 +85,7 @@
+         }
+     }
+     
+-    RenderViewport convertViewportRect(FixedRect rect, hlslpp::float2 resScale, int32_t fbWidth, float aspectRatioScale, float extOriginPercentage, float horizontalMisalignment, uint16_t leftOrigin, uint16_t rightOrigin) {
++    RenderViewport convertViewportRect(FixedRect rect, hlslpp::float2 resScale, int32_t fbWidth, float aspectRatioScale, float extOriginPercentage, float horizontalMisalignment, uint16_t leftOrigin, uint16_t rightOrigin, bool subpixel = false) {
+         auto computeOrigin = [=](uint16_t origin) {
+             if (origin < G_EX_ORIGIN_NONE) {
+                 return ((fbWidth * origin) / G_EX_ORIGIN_RIGHT) * extOriginPercentage + (fbWidth / 2) * (1.0f - extOriginPercentage);
+@@ -104,10 +104,14 @@
+             }
+         };
+         
+-        float left = std::round((computeOrigin(leftOrigin) + (rect.left(true) - computeOrigin(leftOrigin)) * aspectRatioScale) * resScale.x);
+-        float right = std::round((computeOrigin(rightOrigin) + (rect.right(true) - computeOrigin(rightOrigin)) * aspectRatioScale) * resScale.x);
+-        float top = std::round(rect.top(true) * resScale.y);
+-        float bottom = std::round(rect.bottom(true) * resScale.y);
++        const float rectLeft   = subpixel ? (rect.ulx * 0.25f) : float(rect.left(true));
++        const float rectRight  = subpixel ? (rect.lrx * 0.25f) : float(rect.right(true));
++        const float rectTop    = subpixel ? (rect.uly * 0.25f) : float(rect.top(true));
++        const float rectBottom = subpixel ? (rect.lry * 0.25f) : float(rect.bottom(true));
++        float left = std::round((computeOrigin(leftOrigin) + (rectLeft - computeOrigin(leftOrigin)) * aspectRatioScale) * resScale.x);
++        float right = std::round((computeOrigin(rightOrigin) + (rectRight - computeOrigin(rightOrigin)) * aspectRatioScale) * resScale.x);
++        float top = std::round(rectTop * resScale.y);
++        float bottom = std::round(rectBottom * resScale.y);
+         left = correctMisalignment(left, leftOrigin);
+         right = correctMisalignment(right, rightOrigin);
+         return RenderViewport(left, top, right - left, bottom - top);
+@@ -1668,7 +1672,9 @@
+                                 horizontalMisalignment = p.horizontalMisalignment;
+                             }
+ 
+-                            RenderViewport viewportRect = convertViewportRect(call.callDesc.rect, p.resolutionScale, p.fbWidth, invRatioScale, extOriginPercentage, horizontalMisalignment, call.callDesc.rectLeftOrigin, call.callDesc.rectRightOrigin);
++                            const uint32_t rectCycleType = call.shaderDesc.otherMode.cycleType();
++                            const bool subpixelRect = (rectCycleType != G_CYC_FILL) && (rectCycleType != G_CYC_COPY);
++                            RenderViewport viewportRect = convertViewportRect(call.callDesc.rect, p.resolutionScale, p.fbWidth, invRatioScale, extOriginPercentage, horizontalMisalignment, call.callDesc.rectLeftOrigin, call.callDesc.rectRightOrigin, subpixelRect);
+                             triangles.screenScale = { viewportRect.width / framebuffer.viewport.width, viewportRect.height / framebuffer.viewport.height };
+                             triangles.screenOffset.x = halfPixelOffset.x + ((viewportRect.x + viewportRect.width / 2.0f) - halfViewportSize.x) / halfViewportSize.x;
+                             triangles.screenOffset.y = halfPixelOffset.y + (halfViewportSize.y - (viewportRect.y + viewportRect.height / 2.0f)) / halfViewportSize.y;

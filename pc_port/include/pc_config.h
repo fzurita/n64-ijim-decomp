@@ -13,7 +13,7 @@
  * built-in default. Consumers check their env var first; pc_config
  * supplies the file tier via pc_config_get().
  *
- * Keys: window_width window_height fullscreen widescreen ram_mb(4|8)
+ * Keys: window_width window_height window_x window_y fullscreen widescreen ram_mb(4|8)
  * audio_volume(0..150) audio_mute saves_enabled verbose
  * eeprom_path pak_path rom_path
  * key_<button> (SDL3 scancode ints) and pad_<button> (SDL_GamepadButton
@@ -48,6 +48,8 @@ enum {
 
 typedef struct {
     int width, height;        /* host window px; 0 = RT64 default */
+    int pos_x, pos_y;         /* host window screen position (signed for multi-monitor) */
+    int has_pos;              /* bitmask: 1=x set, 2=y set, 3=both valid */
     int fullscreen;           /* 0/1 intent (IJIM_PC_FULLSCREEN tier) */
     int widescreen;           /* 0/1 host-window 16:9 preference */
     int ram_mb;               /* 4 or 8 (PC_BOOT_MEMSIZE tier) */
