@@ -406,7 +406,7 @@ void sithActor_KillActor(void *pThing, s32 pSrcThing, s32 damageTypeWord) {
             }
         }
         sithActor_SetHeadPYR(pThing, &def_plane_org_x);
-        sithAIAwareness_CreateEvent((((SithThing *)pThing)->inSector.sectorIndex), &((SithThing *)pThing)->pos, 0, 2.0f, pSrcThing);
+        sithAIAwareness_CreateEvent((((SithThing *)pThing)->inSector.sectorIndex), &((SithThing *)pThing)->pos, 0, 2.0f, F5_PTR(void, pSrcThing));
         (((SithThing *)pThing)->flags3U.flags3) = (s32) ((((SithThing *)pThing)->flags3U.flags3) & ~SITH_PF_CROUCHING);
         (((SithThing *)pThing)->flagsU.flags) = (s32) ((((SithThing *)pThing)->flagsU.flags) | SITH_TF_DYING);
         if ((((SithThing *)pThing)->type) == 0xA) {

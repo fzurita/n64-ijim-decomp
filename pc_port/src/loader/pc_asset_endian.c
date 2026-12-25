@@ -563,7 +563,7 @@ static void swap_sound_proj(uint8_t *buf, size_t sz)
             /* FX group: tableOff -> FX_DATA { u16 num, u16 res, FX_TAB fx[num] } */
             uint32_t tbl_o = rd32be(buf + off + 0x1C);
             swap32_at(buf, sz, off + 0x1C);
-            if (tbl_o + 4 <= sz && !vis[tbl_o]) {
+            if ((size_t)tbl_o + 4 <= sz && !vis[tbl_o]) {
                 uint16_t num = rd16be(buf + tbl_o);
                 vis[tbl_o] = 1;
                 swap16_at(buf, sz, tbl_o + 0);
@@ -707,7 +707,7 @@ static void swap_sound_song(uint8_t *buf, size_t sz)
                     swap16_at(buf, sz, np + 0); /* NOTE_DATA.time */
                     if (k == 0xFFu && v == 0xFFu)
                         break;
-                    if ((k & 0x80u) || (k == 0 && v == 0)) {
+                    if (((k & 0x80u) && (v == 0u || v == 1u || (v & 0x80u))) || (k == 0u && v == 0u)) {
                         np += 4;
                     } else {
                         swap16_at(buf, sz, np + 4); /* NOTE_DATA.length */
@@ -1244,6 +1244,9 @@ static void swap_level_cogp(uint8_t *buf, size_t sz)
         swap16_at(buf, sz, off + 0x1A); /* key_1a */
         /* +0x60..+0x60+n_vars-1: variable type tag bytes raw */
         size_t val_off = 0x60 + (((size_t)n_vars + 3u) & ~3u);
+        if (off + 0x60 + (size_t)n_vars > sz) {
+            break;
+        }
         size_t i = 0;
         while (i < n_vars) {
             uint8_t vtype = buf[off + 0x60 + i];
@@ -1421,6 +1424,8 @@ static int dispatch_level_res(const char *leaf, uint8_t *buf, size_t sz)
     return 0;
 }
 
+extern void pc_audit_note_unhandled_asset(const char *kind, const char *name);
+
 static void pc_asset_swap_by_name(const char *name, uint8_t *buf, size_t sz)
 {
     if (!name || !buf || sz == 0) {
@@ -1465,6 +1470,7 @@ static void pc_asset_swap_by_name(const char *name, uint8_t *buf, size_t sz)
                 sz > 10 ? buf[10] : 0, sz > 11 ? buf[11] : 0,
                 sz > 12 ? buf[12] : 0, sz > 13 ? buf[13] : 0,
                 sz > 14 ? buf[14] : 0, sz > 15 ? buf[15] : 0);
+        pc_audit_note_unhandled_asset("res_load_by_name", name);
         return;
     }
 
@@ -1787,6 +1793,7 @@ uint8_t __wrap_drive_ring_post_read(void *async_reply, int32_t fd,
 
     fprintf(stderr, "[pc_asset] UNHANDLED direct drive_ring_post_read '%s' off=0x%x sz=%d dst=0x%08x\n",
             path, offset, size, bva);
+    pc_audit_note_unhandled_asset("drive_ring_post_read", path);
     return ret;
 }
 
@@ -1863,6 +1870,7 @@ void __wrap_rom_block_read_wait(int32_t romHandle, int32_t romOffsetBytes,
 
     fprintf(stderr, "[pc_asset] UNHANDLED rom_block_read_wait '%s' off=0x%x sz=%d dst=0x%08x\n",
             path, romOffsetBytes, byteCount, (uint32_t)dstAddr);
+    pc_audit_note_unhandled_asset("rom_block_read_wait", path);
 }
 
 /* ---------------- 7. Seamless 1-texel border padding for JPEG tile grids --
@@ -1991,12 +1999,19 @@ static int tilepad_upgrade_and_register_grid(const int16_t *tex_ids, int cols, i
         }
     }
 
+    size_t canvas_px = (size_t)(cols * cell_w) * (size_t)(rows * cell_h);
+    uint16_t *prealloc_canvas = (uint16_t *)calloc(canvas_px, sizeof(uint16_t));
+    if (!prealloc_canvas) {
+        return 0;
+    }
+
     size_t tile_stride = (((size_t)pad_w * (size_t)pad_h * 2u) + 15u) & ~15u;
     uint32_t pool_cursor = 0;
     if (need_alloc > 0) {
         size_t total_bytes = (size_t)need_alloc * tile_stride + 16u;
         void *raw = heap_alloc((int32_t)total_bytes, 0u);
         if (!raw) {
+            free(prealloc_canvas);
             return 0;
         }
         memset(raw, 0, total_bytes);
@@ -2021,21 +2036,32 @@ static int tilepad_upgrade_and_register_grid(const int16_t *tex_ids, int cols, i
     }
 
     pthread_mutex_lock(&g_tilepad_mu);
-    /* Reuse existing slot if the exact same tile-0 buffer is already tracked (e.g. shared b000..b107). */
-    for (int s = 0; s < TILEPAD_MAX_GRIDS; s++) {
-        if (g_tilepad_grids[s].in_use &&
-            g_tilepad_grids[s].tile_tex_off[0] == tmp_off[0] &&
-            g_tilepad_grids[s].cols == cols && g_tilepad_grids[s].rows == rows &&
-            g_tilepad_grids[s].cell_w == cell_w && g_tilepad_grids[s].cell_h == cell_h) {
-            pthread_mutex_unlock(&g_tilepad_mu);
-            return 1;
-        }
-    }
     int slot = -1;
     for (int s = 0; s < TILEPAD_MAX_GRIDS; s++) {
-        if (!g_tilepad_grids[s].in_use) {
+        if (g_tilepad_grids[s].in_use &&
+            g_tilepad_grids[s].tile_tex_off[0] == tmp_off[0]) {
+            /* If the exact same tile grid (all inst_idx + tile_tex_off + dims)
+             * is already tracked (e.g. shared b000..b107), keep it as-is.
+             * Otherwise the guest heap recycled tmp_off[0]: refresh this slot
+             * in place instead of leaving stale inst_idx/filled/canvas data. */
+            if (g_tilepad_grids[s].cols == cols && g_tilepad_grids[s].rows == rows &&
+                g_tilepad_grids[s].cell_w == cell_w && g_tilepad_grids[s].cell_h == cell_h &&
+                memcmp(g_tilepad_grids[s].inst_idx, tmp_inst, (size_t)n * sizeof(uint16_t)) == 0 &&
+                memcmp(g_tilepad_grids[s].tile_tex_off, tmp_off, (size_t)n * sizeof(uint32_t)) == 0) {
+                pthread_mutex_unlock(&g_tilepad_mu);
+                free(prealloc_canvas);
+                return 1;
+            }
             slot = s;
             break;
+        }
+    }
+    if (slot < 0) {
+        for (int s = 0; s < TILEPAD_MAX_GRIDS; s++) {
+            if (!g_tilepad_grids[s].in_use) {
+                slot = s;
+                break;
+            }
         }
     }
     if (slot < 0) {
@@ -2043,14 +2069,8 @@ static int tilepad_upgrade_and_register_grid(const int16_t *tex_ids, int cols, i
         g_tilepad_next_slot = (g_tilepad_next_slot + 1) % TILEPAD_MAX_GRIDS;
     }
     pc_tilepad_grid_t *g = &g_tilepad_grids[slot];
-    size_t canvas_px = (size_t)(cols * cell_w) * (size_t)(rows * cell_h);
-    uint16_t *new_canvas = (uint16_t *)realloc(g->canvas, canvas_px * sizeof(uint16_t));
-    if (!new_canvas) {
-        pthread_mutex_unlock(&g_tilepad_mu);
-        return 0;
-    }
-    memset(new_canvas, 0, canvas_px * sizeof(uint16_t));
-    g->canvas = new_canvas;
+    free(g->canvas);
+    g->canvas = prealloc_canvas;
     g->in_use = 1;
     g->cols = cols;
     g->rows = rows;
@@ -2269,8 +2289,12 @@ int32_t __wrap_jpeg_decode_tile(void *ctx, uint8_t *dst, uint8_t swizzle)
     return ret;
 }
 
-/* [pc_port state] Save/restore asset endian-conversion host state
- * (tl_in_res_load TLS flag, in-flight g_dma_slots, and fd path cache). */
+/* [pc_port state] Save/restore asset endian-conversion host state:
+ * full per-fiber s_resload_depth[] table, in-flight g_dma_slots[],
+ * active g_tilepad_grids[] (metadata + canvases), and fd path cache reset.
+ * Backward-compatible with legacy v1 payloads (136 B). */
+#define PC_ASSET_WIRE_MAGIC_V2 0x41535432u /* "AST2" */
+
 int pc_asset_endian_state_rw(int save, void *buf, unsigned int *io_len)
 {
     typedef struct {
@@ -2281,41 +2305,194 @@ int pc_asset_endian_state_rw(int save, void *buf, unsigned int *io_len)
             uint32_t len;
             uint64_t buf;
         } slots[8];
-    } asset_wire_t;
-    unsigned int need = (unsigned int)sizeof(asset_wire_t);
-    if (!buf) {
-        if (io_len) {
-            *io_len = need;
-        }
-        return 0;
-    }
-    if (!io_len || *io_len < need) {
-        return -1;
-    }
-    asset_wire_t w;
+    } asset_wire_v1_t;
+
+    typedef struct {
+        int32_t  in_use;
+        int32_t  cols;
+        int32_t  rows;
+        int32_t  cell_w;
+        int32_t  cell_h;
+        int32_t  pad_w;
+        int32_t  pad_h;
+        uint32_t canvas_bytes;
+        uint16_t inst_idx[TILEPAD_MAX_TILES];
+        uint32_t tile_tex_off[TILEPAD_MAX_TILES];
+        uint8_t  filled[TILEPAD_MAX_TILES];
+    } tilepad_wire_t;
+
+    typedef struct {
+        uint32_t magic;
+        uint32_t tilepad_next_slot;
+        uint32_t tilepad_build_owner;
+        uint32_t pad0;
+        struct {
+            uint32_t cart_addr;
+            uint32_t len;
+            uint64_t buf;
+        } slots[8];
+        struct {
+            uint64_t tid;
+            int32_t  depth;
+            int32_t  pad;
+        } resload[PC_RESLOAD_SLOTS];
+        tilepad_wire_t grids[TILEPAD_MAX_GRIDS];
+    } asset_wire_v2_t;
+
     pthread_mutex_lock(&g_dma_mu);
+    pthread_mutex_lock(&g_tilepad_mu);
+
     if (save) {
+        size_t canvas_total = 0;
+        for (int s = 0; s < TILEPAD_MAX_GRIDS; s++) {
+            const pc_tilepad_grid_t *g = &g_tilepad_grids[s];
+            if (g->in_use && g->canvas && g->cols > 0 && g->rows > 0 &&
+                g->cell_w > 0 && g->cell_h > 0) {
+                canvas_total += (size_t)(g->cols * g->cell_w) *
+                                (size_t)(g->rows * g->cell_h) * sizeof(uint16_t);
+            }
+        }
+        unsigned int need = (unsigned int)(sizeof(asset_wire_v2_t) + canvas_total);
+        if (!buf) {
+            if (io_len) {
+                *io_len = need;
+            }
+            pthread_mutex_unlock(&g_tilepad_mu);
+            pthread_mutex_unlock(&g_dma_mu);
+            return 0;
+        }
+        if (!io_len || *io_len < need) {
+            pthread_mutex_unlock(&g_tilepad_mu);
+            pthread_mutex_unlock(&g_dma_mu);
+            return -1;
+        }
+        asset_wire_v2_t w;
         memset(&w, 0, sizeof(w));
-        w.in_res_load = resload_get_depth();
+        w.magic = PC_ASSET_WIRE_MAGIC_V2;
+        w.tilepad_next_slot = (uint32_t)g_tilepad_next_slot;
+        w.tilepad_build_owner = g_tilepad_build_owner;
         for (int i = 0; i < 8; i++) {
             w.slots[i].cart_addr = g_dma_slots[i].cart_addr;
             w.slots[i].len = g_dma_slots[i].len;
             w.slots[i].buf = (uint64_t)(uintptr_t)g_dma_slots[i].buf;
         }
+        for (int i = 0; i < PC_RESLOAD_SLOTS; i++) {
+            w.resload[i].tid = (uint64_t)s_resload_depth[i].tid;
+            w.resload[i].depth = s_resload_depth[i].depth;
+        }
+        uint8_t *tail = (uint8_t *)buf + sizeof(asset_wire_v2_t);
+        for (int s = 0; s < TILEPAD_MAX_GRIDS; s++) {
+            const pc_tilepad_grid_t *g = &g_tilepad_grids[s];
+            if (!g->in_use) {
+                continue;
+            }
+            tilepad_wire_t *gw = &w.grids[s];
+            gw->in_use = 1;
+            gw->cols = g->cols;
+            gw->rows = g->rows;
+            gw->cell_w = g->cell_w;
+            gw->cell_h = g->cell_h;
+            gw->pad_w = g->pad_w;
+            gw->pad_h = g->pad_h;
+            memcpy(gw->inst_idx, g->inst_idx, sizeof(gw->inst_idx));
+            memcpy(gw->tile_tex_off, g->tile_tex_off, sizeof(gw->tile_tex_off));
+            memcpy(gw->filled, g->filled, sizeof(gw->filled));
+            if (g->canvas && g->cols > 0 && g->rows > 0 && g->cell_w > 0 && g->cell_h > 0) {
+                size_t cb = (size_t)(g->cols * g->cell_w) *
+                            (size_t)(g->rows * g->cell_h) * sizeof(uint16_t);
+                gw->canvas_bytes = (uint32_t)cb;
+                memcpy(tail, g->canvas, cb);
+                tail += cb;
+            }
+        }
         memcpy(buf, &w, sizeof(w));
-    } else {
+        pthread_mutex_unlock(&g_tilepad_mu);
+        pthread_mutex_unlock(&g_dma_mu);
+        *io_len = need;
+        return 0;
+    }
+
+    /* Restore path: supports both v2 (AST2) and legacy v1 payloads */
+    if (!buf || !io_len || *io_len < sizeof(asset_wire_v1_t)) {
+        pthread_mutex_unlock(&g_tilepad_mu);
+        pthread_mutex_unlock(&g_dma_mu);
+        return -1;
+    }
+    uint32_t hdr_magic = 0;
+    memcpy(&hdr_magic, buf, sizeof(hdr_magic));
+
+    /* Always reset existing tilepad allocations before restoring */
+    for (int s = 0; s < TILEPAD_MAX_GRIDS; s++) {
+        free(g_tilepad_grids[s].canvas);
+        memset(&g_tilepad_grids[s], 0, sizeof(g_tilepad_grids[s]));
+    }
+    g_tilepad_next_slot = 0;
+    g_tilepad_build_owner = 0;
+    memset(s_fd_cache, 0, sizeof(s_fd_cache));
+
+    if (*io_len >= sizeof(asset_wire_v2_t) && hdr_magic == PC_ASSET_WIRE_MAGIC_V2) {
+        asset_wire_v2_t w;
         memcpy(&w, buf, sizeof(w));
         memset(s_resload_depth, 0, sizeof(s_resload_depth));
-        if (w.in_res_load > 0)
-            resload_add_depth(w.in_res_load);
+        for (int i = 0; i < PC_RESLOAD_SLOTS; i++) {
+            s_resload_depth[i].tid = (uintptr_t)w.resload[i].tid;
+            s_resload_depth[i].depth = w.resload[i].depth;
+        }
         for (int i = 0; i < 8; i++) {
             g_dma_slots[i].cart_addr = w.slots[i].cart_addr;
             g_dma_slots[i].len = w.slots[i].len;
             g_dma_slots[i].buf = (uint8_t *)(uintptr_t)w.slots[i].buf;
         }
-        memset(s_fd_cache, 0, sizeof(s_fd_cache));
+        g_tilepad_next_slot = (int)(w.tilepad_next_slot % TILEPAD_MAX_GRIDS);
+        g_tilepad_build_owner = w.tilepad_build_owner;
+
+        const uint8_t *tail = (const uint8_t *)buf + sizeof(asset_wire_v2_t);
+        size_t rem = (size_t)*io_len - sizeof(asset_wire_v2_t);
+        for (int s = 0; s < TILEPAD_MAX_GRIDS; s++) {
+            const tilepad_wire_t *gw = &w.grids[s];
+            if (!gw->in_use) {
+                continue;
+            }
+            if (gw->canvas_bytes > rem) {
+                break;
+            }
+            pc_tilepad_grid_t *g = &g_tilepad_grids[s];
+            g->in_use = 1;
+            g->cols = gw->cols;
+            g->rows = gw->rows;
+            g->cell_w = gw->cell_w;
+            g->cell_h = gw->cell_h;
+            g->pad_w = gw->pad_w;
+            g->pad_h = gw->pad_h;
+            memcpy(g->inst_idx, gw->inst_idx, sizeof(g->inst_idx));
+            memcpy(g->tile_tex_off, gw->tile_tex_off, sizeof(g->tile_tex_off));
+            memcpy(g->filled, gw->filled, sizeof(g->filled));
+            if (gw->canvas_bytes > 0) {
+                g->canvas = (uint16_t *)malloc(gw->canvas_bytes);
+                if (g->canvas) {
+                    memcpy(g->canvas, tail, gw->canvas_bytes);
+                } else {
+                    g->in_use = 0;
+                }
+                tail += gw->canvas_bytes;
+                rem -= gw->canvas_bytes;
+            }
+        }
+    } else {
+        asset_wire_v1_t w;
+        memcpy(&w, buf, sizeof(w));
+        memset(s_resload_depth, 0, sizeof(s_resload_depth));
+        if (w.in_res_load > 0) {
+            resload_add_depth(w.in_res_load);
+        }
+        for (int i = 0; i < 8; i++) {
+            g_dma_slots[i].cart_addr = w.slots[i].cart_addr;
+            g_dma_slots[i].len = w.slots[i].len;
+            g_dma_slots[i].buf = (uint8_t *)(uintptr_t)w.slots[i].buf;
+        }
     }
+
+    pthread_mutex_unlock(&g_tilepad_mu);
     pthread_mutex_unlock(&g_dma_mu);
-    *io_len = need;
     return 0;
 }

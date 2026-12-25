@@ -2516,7 +2516,15 @@ DlVertexEmitGfx *dl_tri_quad_vertex_slot_emit(DlVertexEmitGfx *pDlCursor, MeshSu
     }
 
     {
+#ifdef PC_PORT
+        /* N64 is big-endian so tri_idx.b[0..3] maps directly to bits 31..0 of
+         * tri_idx.w; on little-endian PC pack bytes explicitly in BE word order. */
+        pDlCursor[1].words.dl_cmd_word_u32 =
+            ((u32)tri_idx.b[0] << 24) | ((u32)tri_idx.b[1] << 16) |
+            ((u32)tri_idx.b[2] << 8)  |  (u32)tri_idx.b[3];
+#else
         pDlCursor[1].words.dl_cmd_word_u32 = tri_idx.w;
+#endif
         pDlCursor[0].words.vertex_slots_word_u32 = (((vtx_slots[0] * 0x28) + 0x600) << 16) | ((vtx_slots[1] * 0x28) + 0x600);
         {
             u32 w3_hi = ((vtx_slots[2] * 0x28) + 0x600) << 16;
@@ -2568,6 +2576,12 @@ DlVertexEmitGfx *dl_tri_quad_vertex_slot_emit(DlVertexEmitGfx *pDlCursor, MeshSu
                             }
                         }
                         dst[3] = (s8) (slot * 8);
+#ifdef PC_PORT
+                        /* N64 writes BE bytes dst[0..3] into a 32-bit DL word;
+                         * repack on LE PC so slot*8 stays in bits 7..0 for RT64. */
+                        *(u32 *)dst = ((u32)(u8)dst[0] << 24) | ((u32)(u8)dst[1] << 16) |
+                                      ((u32)(u8)dst[2] << 8)  |  (u32)(u8)dst[3];
+#endif
                     } else if (pGeom->render_flags & 0x80) {
                         s32 off = nidx * 2;
                         s8 *src = F5_PTR(s8, ((*(u16 *)&((u8 *)pNormIdx)[off]) * 3) + pGeom->norms);
@@ -2576,6 +2590,10 @@ DlVertexEmitGfx *dl_tri_quad_vertex_slot_emit(DlVertexEmitGfx *pDlCursor, MeshSu
                         dst[1] = clamp_n8(&src[1]);
                         dst[2] = clamp_n8(&src[2]);
                         dst[3] = (s8) (slot * 8);
+#ifdef PC_PORT
+                        *(u32 *)dst = ((u32)(u8)dst[0] << 24) | ((u32)(u8)dst[1] << 16) |
+                                      ((u32)(u8)dst[2] << 8)  |  (u32)(u8)dst[3];
+#endif
                     } else {
                         s32 off = nidx * 2;
                         u16 *src = F5_PTR(u16, ((*(u16 *)&((u8 *)pNormIdx)[off]) * 8) + pGeom->norms);
@@ -2585,6 +2603,10 @@ DlVertexEmitGfx *dl_tri_quad_vertex_slot_emit(DlVertexEmitGfx *pDlCursor, MeshSu
                         dst[1] = clamp_n16(src[1]);
                         dst[2] = clamp_n16(src[2]);
                         dst[3] = (s8) (slot * 8);
+#ifdef PC_PORT
+                        *(u32 *)dst = ((u32)(u8)dst[0] << 24) | ((u32)(u8)dst[1] << 16) |
+                                      ((u32)(u8)dst[2] << 8)  |  (u32)(u8)dst[3];
+#endif
                     }
                 }
             } else if (inst->flags & F5_TEX_FLAG_UV_PRESCALED) {
@@ -2634,11 +2656,21 @@ DlVertexEmitGfx *dl_tri_quad_vertex_slot_emit(DlVertexEmitGfx *pDlCursor, MeshSu
             }
         } else {
             u32 *src = (u32 *) pVertColorData;
+#ifdef PC_PORT
+            /* Vertex colors are linear RGBA bytes in memory; on BE N64 alpha
+             * (byte 3) is bits 7..0 (0xFF), on LE PC byte 3 is bits 31..24. */
+            col32[0] = src[0] | 0xFF000000U;
+            if (per_vtx_col != 0) {
+                for (i = 1; i < n_verts; i++) {
+                    col32[i] = src[i] | 0xFF000000U;
+                }
+#else
             col32[0] = src[0] | 0xFF;
             if (per_vtx_col != 0) {
                 for (i = 1; i < n_verts; i++) {
                     col32[i] = src[i] | 0xFF;
                 }
+#endif
             } else if (flags0 & 0x20) {
                 for (i = 1; i < n_verts; i++) {
                     col32[i] = col32[0];
@@ -4866,7 +4898,7 @@ void bucket_record_emit(s32 emitFlagsWord, HobNode *obj)
     g_dl_pool_a_lane_tail_ptr_slots[lane] = (u32)((DisplayListChunk **)&dl_renderer_table_first[lane]);
   }
   mode_flags = obj->flags | 0x280000;
-  walk_sprite_rec_chain(obj, emitFlagsWord, &has_b_opaque, &has_b_alpha, &has_a_opaque, &has_a_alpha, &min_bucket, &max_bucket);
+  walk_sprite_rec_chain(obj, F5_PTR(void, emitFlagsWord), &has_b_opaque, &has_b_alpha, &has_a_opaque, &has_a_alpha, &min_bucket, &max_bucket);
   if ((has_b_alpha != 0) || (has_b_opaque != 0))
   {
     Gfx *cmds;
@@ -6422,7 +6454,7 @@ s32 coldtbl_init_caller(s16 widthWord, s16 heightWord, s16 heightExtraAWord, s16
   texmat_table = (u32)(heap_alloc(coldtbl_ptr.texmat_count * 0x14, 0));
   mem_zero_dcache((void *)texmat_table, coldtbl_ptr.texmat_count * 0x14);
   relay.flags &= ~1;
-  { static const TexChan default_ch = { { 0x6d61745fU, 0x64656661U, 0x756c7400U } }; relay.ch = default_ch; }
+  { static const TexChan default_ch = { { F5_BE_BYTES32(0x6d61745fU), F5_BE_BYTES32(0x64656661U), F5_BE_BYTES32(0x756c7400U) } }; relay.ch = default_ch; }
   tex_desc_relay(&relay, 0);
   coldtbl_ptr.stamp_count = coldtbl_ptr.texmat_count + 1;
   coldtbl_ptr.stamp_sweep_count = (coldtbl_ptr.stamp_count / 0xFFU) + 2;

@@ -173,10 +173,34 @@ void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 
     u32 idx_val;
 
     sys = heap_alloc(0xF0, 0);
+#ifdef PC_PORT
+    /* PC_PORT: Retail 4MB N64 had slightly more free guest heap headroom because
+     * PC widescreen render buffers consume additional bytes from the 4MB arena;
+     * in dense FX levels like l12 (Mine Car), heap_alloc can return NULL in 4MB
+     * mode. Guard NULL here instead of faulting inside mem_zero_dcache (the
+     * caller sithParticle_Initalize already handles a NULL return cleanly). */
+    if (sys == NULL) {
+        return NULL;
+    }
+#endif
     mem_zero_dcache(sys, 0xF0);
     n_chunks = (allocSizeBytes + 0x1F) >> 5;
     sys->chunks = (u32)heap_alloc(n_chunks * sizeof(Rs3dParticleChunk), 0);
     sys->states = (u32)heap_alloc(n_chunks << 8, 0);
+#ifdef PC_PORT
+    /* PC_PORT: Guard partial 4MB heap exhaustion on chunks/states so
+     * mem_zero_dcache never receives NULL, freeing any partial allocation. */
+    if (sys->chunks == 0 || sys->states == 0) {
+        if (sys->states != 0) {
+            heap_free(F5_PTR(void, sys->states));
+        }
+        if (sys->chunks != 0) {
+            heap_free(F5_PTR(void, sys->chunks));
+        }
+        heap_free(sys);
+        return NULL;
+    }
+#endif
     mem_zero_dcache(F5_PTR(Rs3dParticleChunk, sys->chunks), n_chunks * sizeof(Rs3dParticleChunk));
     mem_zero_dcache(F5_PTR(Rs3dParticleState, sys->states), n_chunks << 8);
     sys->node_list_head = (u32)(&sys->first_node);
