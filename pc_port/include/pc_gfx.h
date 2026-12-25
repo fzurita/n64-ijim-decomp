@@ -40,8 +40,9 @@ int pc_gfx_capture_png(const char *prefix, unsigned seq);
  * exists (stub backend, pre-init, or offscreen refusal). */
 int pc_gfx_set_fullscreen(int on);
 uint32_t pc_gfx_window_id(void);
-/* [ws5Pack] Host-window resize from user config (0 = refuse). */
+/* [ws5Pack] Host-window resize & position restore from user config. */
 int pc_gfx_set_window_size(int w, int h);
+int pc_gfx_set_window_pos(int x, int y);
 /* On-demand GPU->RDRAM RGB5551 framebuffer readback (pause/inventory menu
  * sepia background capture via vi_ready_slot_fetch). Returns 1 if populated,
  * 0 if unavailable or stub backend. */

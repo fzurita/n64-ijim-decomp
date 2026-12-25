@@ -1287,6 +1287,62 @@ int pc_gfx_set_window_size(int width, int height)
     return ok ? 0 : -1;
 }
 
+int pc_gfx_set_window_pos(int x, int y)
+{
+#ifdef PC_PORT_RT64_OFFLINE
+    (void)x;
+    (void)y;
+    return 0;
+#else
+    if (x <= -16000 || y <= -16000 || x >= 32000 || y >= 32000) {
+        return -1;
+    }
+    SDL_Window *win = nullptr;
+    {
+        std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
+        if (g_gfx_closing.load() || !g_app || !g_app->appWindow) {
+            return -1;
+        }
+        win = g_app->appWindow->sdlWindow;
+    }
+    if (!win) {
+        return -1;
+    }
+    int ww = 640;
+    int wh = 480;
+    SDL_GetWindowSize(win, &ww, &wh);
+    /* Verify the saved position lands visibly on a currently connected display
+     * so unplugging a secondary monitor never strands the window off-screen. */
+    int ndisp = 0;
+    SDL_DisplayID *disps = SDL_GetDisplays(&ndisp);
+    bool visible = false;
+    if (disps && ndisp > 0) {
+        for (int i = 0; i < ndisp; i++) {
+            SDL_Rect b{};
+            if (!SDL_GetDisplayUsableBounds(disps[i], &b)) {
+                continue;
+            }
+            int ox0 = (x > b.x) ? x : b.x;
+            int ox1 = (x + ww < b.x + b.w) ? (x + ww) : (b.x + b.w);
+            if ((ox1 - ox0) >= 64 && y >= b.y - 8 && y < b.y + b.h - 32) {
+                visible = true;
+                break;
+            }
+        }
+        SDL_free(disps);
+    }
+    if (!visible) {
+        std::fprintf(stderr, "[pc_gfx] set_window_pos(%d,%d) skipped (off-screen on current displays)\n",
+                     x, y);
+        return -1;
+    }
+    bool ok = SDL_SetWindowPosition(win, x, y);
+    std::fprintf(stderr, "[pc_gfx] set_window_pos(%d,%d) ok=%d err=%s\n",
+                 x, y, ok ? 1 : 0, ok ? "" : SDL_GetError());
+    return ok ? 0 : -1;
+#endif
+}
+
 int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, uint16_t width, uint16_t height)
 {
     if (!g_app || !fb_front_addr || width == 0 || height == 0) {

@@ -4485,6 +4485,9 @@ int main(int argc, char **argv)
             pc_gfx_set_window_size(ww, wh) != 0)
             fprintf(stderr, "[boot] config window size %dx%d not applied "
                             "(no window / stub backend)\n", ww, wh);
+        if (cfg2->has_pos == 3) {
+            pc_gfx_set_window_pos(cfg2->pos_x, cfg2->pos_y);
+        }
         pc_gfx_apply_widescreen_config(cfg2->widescreen);
     }
 
