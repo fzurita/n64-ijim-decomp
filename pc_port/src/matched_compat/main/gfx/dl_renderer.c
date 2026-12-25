@@ -122,7 +122,10 @@ extern u32 dl_renderer_table[];
 #define PC_CHILD_LINK_WALK_ENTRIES  F5_PTR(LinkNode, 0x42010000U)
 #define PC_XLU_SPRITE_DRAW_CAP      256
 #define PC_XLU_SPRITE_DRAW_NODES    F5_PTR(DrawNode, 0x42014000U)
-#define PC_CHILD_LINK_RING_CAP      256
+#define PC_CHILD_LINK_RING_CAP_8MB  256
+#define PC_CHILD_LINK_RING_CAP_4MB  32
+extern s32 boot_type_flag_w;
+#define PC_CHILD_LINK_RING_CAP()    ((boot_type_flag_w > 0x400000) ? PC_CHILD_LINK_RING_CAP_8MB : PC_CHILD_LINK_RING_CAP_4MB)
 #define PC_DL_SEG_STACK_CAP         256
 static DlSegRec s_pc_dl_seg_records[PC_DL_SEG_RECORDS_CAP];
 static u32 s_pc_dl_renderer_table[PC_DL_RENDERER_TABLE_CAP];
@@ -5180,7 +5183,7 @@ void child_link_walk(HobNode *pChildObj, Gfx *linkValuePtr, void *pTransform_v, 
         return;
     }
 
-    if ((((s32)pChildObj->flags) & 0x2000) && child_link_ring_count < PC_CHILD_LINK_RING_CAP) {
+    if ((((s32)pChildObj->flags) & 0x2000) && child_link_ring_count < PC_CHILD_LINK_RING_CAP()) {
         s32 cur_c;
         s32 cnt;
         for (i = 0; i < 3; i++) {
@@ -5431,7 +5434,7 @@ void bucket_record_emit(s32 emitFlagsWord, HobNode *obj)
     g_dl_pool_a_lane_tail_ptr_slots[lane] = (u32)((DisplayListChunk **)&dl_renderer_table_first[lane]);
   }
   mode_flags = obj->flags | 0x280000;
-  walk_sprite_rec_chain(obj, emitFlagsWord, &has_b_opaque, &has_b_alpha, &has_a_opaque, &has_a_alpha, &min_bucket, &max_bucket);
+  walk_sprite_rec_chain(obj, F5_PTR(void, emitFlagsWord), &has_b_opaque, &has_b_alpha, &has_a_opaque, &has_a_alpha, &min_bucket, &max_bucket);
   if ((has_b_alpha != 0) || (has_b_opaque != 0))
   {
     Gfx *cmds;
@@ -6997,7 +7000,7 @@ s32 coldtbl_init_caller(s16 widthWord, s16 heightWord, s16 heightExtraAWord, s16
   texmat_table = (u32)(heap_alloc(coldtbl_ptr.texmat_count * 0x14, 0));
   mem_zero_dcache((void *)texmat_table, coldtbl_ptr.texmat_count * 0x14);
   relay.flags &= ~1;
-  { static const TexChan default_ch = { { 0x6d61745fU, 0x64656661U, 0x756c7400U } }; relay.ch = default_ch; }
+  { static const TexChan default_ch = { { F5_BE_BYTES32(0x6d61745fU), F5_BE_BYTES32(0x64656661U), F5_BE_BYTES32(0x756c7400U) } }; relay.ch = default_ch; }
   tex_desc_relay(&relay, 0);
   coldtbl_ptr.stamp_count = coldtbl_ptr.texmat_count + 1;
   coldtbl_ptr.stamp_sweep_count = (coldtbl_ptr.stamp_count / 0xFFU) + 2;
@@ -7006,15 +7009,19 @@ s32 coldtbl_init_caller(s16 widthWord, s16 heightWord, s16 heightExtraAWord, s16
   stamp_table_heads[0] = (u32)heap_alloc(coldtbl_ptr.stamp_count * 4, 0);
   stamp_table_heads[1] = (u32)heap_alloc(coldtbl_ptr.stamp_count, 0);
   /* [pc_port widescreen] Expand xform / InstNode / emit-stat / child-link pools
-   * so wide FOV views never hit retail 4:3 capacities. */
-  if (xformCountWord < 1024) {
-    xformCountWord = 1024;
-  }
-  if (initArgWord < 1536) {
-    initArgWord = 1536;
-  }
-  if (emitStatCountWord < 2048) {
-    emitStatCountWord = 2048;
+   * in 8MB Expansion Pak mode so wide FOV views never hit retail 4:3 capacities.
+   * Keep retail sizes in 4MB mode so tight 4MB levels (e.g. l12 Mine Car) do not
+   * lose ~108 KB of guest heap headroom and OOM during FX spawning. */
+  if (boot_type_flag_w > 0x400000) {
+    if (xformCountWord < 1024) {
+      xformCountWord = 1024;
+    }
+    if (initArgWord < 1536) {
+      initArgWord = 1536;
+    }
+    if (emitStatCountWord < 2048) {
+      emitStatCountWord = 2048;
+    }
   }
   xform_tmp = heap_alloc(xformCountWord * 0x30, 0);
   coldtbl_ptr.dl_parity = 0;
@@ -7097,8 +7104,8 @@ s32 coldtbl_init_caller(s16 widthWord, s16 heightWord, s16 heightExtraAWord, s16
   g_vi_prev_timestamp.delta = 0;
   coldtbl_ptr.dc0_retry_flag = 0;
   ushort_tbl_p = 0;
-  g_dl_child_link_bufs[0] = (u32)heap_alloc(PC_CHILD_LINK_RING_CAP * 0x40, 0);
-  g_dl_child_link_bufs[1] = (u32)heap_alloc(PC_CHILD_LINK_RING_CAP * 0x40, 0);
+  g_dl_child_link_bufs[0] = (u32)heap_alloc((u32)PC_CHILD_LINK_RING_CAP() * 0x40, 0);
+  g_dl_child_link_bufs[1] = (u32)heap_alloc((u32)PC_CHILD_LINK_RING_CAP() * 0x40, 0);
   return 1;
 }
 /* --- member 47: dl_chunk_new --- */

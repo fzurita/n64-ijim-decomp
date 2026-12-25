@@ -783,8 +783,17 @@ struct sSithAIControlBlock {
 
 /* N64 AI class header + instinct entry table (stride 0xD0 at +0xFC) */
 typedef struct sSithAIClassN64 {
+#ifdef PC_PORT
+    /* Matches sSithAIClassHeader: big-endian N64 stores puppetBaseSubIdx in the
+     * low halfword (+0x06) of the 32-bit word at +0x04; little-endian PC swaps
+     * the halfword order so the low halfword lives at +0x04. */
+    u8 pad_00[4];
+    u16 puppetBaseSubIdx;  /* 0x04 (LE) */
+    u8 pad_06[2];
+#else
     u8 pad_00[6];
     u16 puppetBaseSubIdx;  /* 0x06 */
+#endif
     u8 pad_08[0x24];
     u8 numInstincts;       /* 0x2C */
     u8 pad_2d[0xCF];

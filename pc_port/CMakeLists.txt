@@ -403,6 +403,7 @@ if(PC_PORT_MATCHED_SOURCES)
   add_executable(pc_port_boot
     src/boot_main.c
     src/loader/pc_asset_endian.c
+    src/hle/pc_audit_hooks.c
   )
   # Link matched_game with --whole-archive so EVERY matched function appears
   # in /proc/self/exe .symtab for pc_loader's runtime fnptr join — retiring
@@ -448,6 +449,24 @@ if(PC_PORT_MATCHED_SOURCES)
     -Wl,-u,__wrap_scene_bundle_build
     -Wl,--wrap=record_emit_driver
     -Wl,-u,__wrap_record_emit_driver
+    -Wl,--wrap=present_mempak_boot_screen
+    -Wl,-u,__wrap_present_mempak_boot_screen
+    -Wl,--wrap=present_lucasarts_logo
+    -Wl,-u,__wrap_present_lucasarts_logo
+    -Wl,--wrap=present_title_artwork_menu
+    -Wl,-u,__wrap_present_title_artwork_menu
+    -Wl,--wrap=run_attract_hud_loop
+    -Wl,-u,__wrap_run_attract_hud_loop
+    -Wl,--wrap=title_sequence_run
+    -Wl,-u,__wrap_title_sequence_run
+    -Wl,--wrap=sithThing_GetThingIndex
+    -Wl,-u,__wrap_sithThing_GetThingIndex
+    -Wl,--wrap=sithSector_GetSectorIndex
+    -Wl,-u,__wrap_sithSector_GetSectorIndex
+    -Wl,--wrap=dl_instance_create
+    -Wl,-u,__wrap_dl_instance_create
+    -Wl,--wrap=sithThing_CreateFromTemplate
+    -Wl,-u,__wrap_sithThing_CreateFromTemplate
     ${_FN_ALIASES_LD})
   if(WIN32)
     # [pcWinDeploy] PE ld does not pull an archive member to satisfy a
