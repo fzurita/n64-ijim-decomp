@@ -225,6 +225,20 @@ void pc_park_sample_maybe(const char *where)
 }
 
 extern void pc_hle_pthread_exit(void) __attribute__((weak));
+extern void pc_audit_note_oob_material(const char *where, uint32_t idx, uint32_t limit) __attribute__((weak));
+
+void pc_warn_oob_material(const char *where, uint32_t idx, uint32_t limit)
+{
+    static unsigned s_oob_mat_warns = 0;
+    if (pc_audit_note_oob_material) {
+        pc_audit_note_oob_material(where, idx, limit);
+    }
+    if (++s_oob_mat_warns <= 16) {
+        fprintf(stderr,
+                "[pc_port] WARN OOB material in %s: idx=%u (0x%x) >= limit=%u\n",
+                where ? where : "?", idx, idx, limit);
+    }
+}
 
 static void pc_os_thread_exit(void)
 {

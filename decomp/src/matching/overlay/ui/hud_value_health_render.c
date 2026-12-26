@@ -778,6 +778,25 @@ void anim_frame_pump(AtlasCtx *pAnimCtx) {
                     s32 done;
 
                     if (tflags & 1) {
+#ifdef PC_PORT
+                        /* PC_PORT: Retail N64 used a single-step subtraction because frame_dt was
+                         * small and never skipped a full cycle; on PC large frame deltas, float drift,
+                         * or the +1/+2 loop-start offset can leave anim_t >= maxFrames and index OOB
+                         * into frame_tex[] / inst_rec_tbl[]. Wrap in a while loop and clamp below. */
+                        f32 loopStart = (tflags & 2) ? 1.0f : ((tflags & 4) ? 2.0f : 0.0f);
+                        f32 span = (f32)maxFrames - loopStart;
+                        if (span > 0.0f) {
+                            while (cur >= (f32)maxFrames) {
+                                cur -= span;
+                            }
+                        } else {
+                            cur = 0.0f;
+                        }
+                        if (cur < 0.0f) {
+                            cur = 0.0f;
+                        }
+                        pAnimCtx->anim_t[animIdx] = cur;
+#else
                         cur -= (f32)maxFrames;
                         pAnimCtx->anim_t[animIdx] = cur;
                         if (tflags & 2) {
@@ -785,6 +804,7 @@ void anim_frame_pump(AtlasCtx *pAnimCtx) {
                         } else if (tflags & 4) {
                             pAnimCtx->anim_t[animIdx] = cur + 2.0f;
                         }
+#endif
                         done = 0;
                     } else {
                         if (tflags & 8) {
@@ -802,6 +822,15 @@ void anim_frame_pump(AtlasCtx *pAnimCtx) {
                     }
                 }
                 frameIdx = (u32)pAnimCtx->anim_t[animIdx];
+#ifdef PC_PORT
+                /* PC_PORT: Clamp frameIdx strictly into [0, maxFrames - 1] so float rounding
+                 * or non-finite anim_t can never read OOB from frame_tex[] or inst_rec_tbl[]. */
+                if (maxFrames == 0) {
+                    frameIdx = 0;
+                } else if (frameIdx >= maxFrames) {
+                    frameIdx = maxFrames - 1U;
+                }
+#endif
                 pAnimCtx->cur_frame[animIdx] = frameIdx;
             }
 
@@ -860,6 +889,11 @@ void instrec_timed_bits_advance_and_reemit_dl(Rs3dInstTimedBitsArg *pInstCtx) {
     ftmp = time_accum_f * 10.0f;
     waveOffset = s + 32.0f;
     framePhase = (u32)float_fmod_wrap(ftmp, 16.0f);
+#ifdef PC_PORT
+    /* PC_PORT: Guard against float rounding producing framePhase == 16 on large
+     * time_accum_f values, which would read past the 16-frame water texture strip. */
+    framePhase &= 0xFU;
+#endif
     if (pInstCtx->id_s32 != 0) {
         texFrameAddr = pInstCtx->id_s32 + (framePhase << 11);
     } else {

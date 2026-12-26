@@ -125,6 +125,7 @@ extern u32 dl_renderer_table[];
 #define PC_CHILD_LINK_RING_CAP_8MB  256
 #define PC_CHILD_LINK_RING_CAP_4MB  32
 extern s32 boot_type_flag_w;
+extern void pc_warn_oob_material(const char *where, u32 idx, u32 limit);
 #define PC_CHILD_LINK_RING_CAP()    ((boot_type_flag_w > 0x400000) ? PC_CHILD_LINK_RING_CAP_8MB : PC_CHILD_LINK_RING_CAP_4MB)
 #define PC_DL_SEG_STACK_CAP         256
 static DlSegRec s_pc_dl_seg_records[PC_DL_SEG_RECORDS_CAP];
@@ -3033,8 +3034,13 @@ DlVertexEmitGfx *dl_tri_quad_vertex_slot_emit(DlVertexEmitGfx *pDlCursor, MeshSu
             InstRec *inst;
             u32 *uv_dst;
             u32 w0 = pDlCursor[0].words.dl_cmd_word_u32;
+            u16 tm_idx = *(u16 *)&pMat->texmat_idx;
+            if ((u32)tm_idx >= coldtbl_ptr.texmat_count) {
+                pc_warn_oob_material("dl_mesh_prim_emit", (u32)tm_idx, coldtbl_ptr.texmat_count);
+                tm_idx = 0;
+            }
             pDlCursor[0].words.dl_cmd_word_u32 = w0 | 0x200;
-            inst = &((InstRec *)inst_rec_tbl)[((TriQuadTexMatEntry *)texmat_table)[(*(u16 *)&pMat->texmat_idx)].inst_idx];
+            inst = &((InstRec *)inst_rec_tbl)[((TriQuadTexMatEntry *)texmat_table)[tm_idx].inst_idx];
             uv_dst = (u32 *) &pDlCursor[2];
             if (inst->flags & F5_TEX_FLAG_ENVMAP) {
                 pDlCursor[0].words.dl_cmd_word_u32 = w0 | 0xA00;
@@ -3668,6 +3674,10 @@ Gfx *bucket_dl_emit(Gfx *cur, u16 mat_idx, u32 mode_flags, u32 emit_opts, u8 *me
         _p->words.dl_cmd_word = F5_G_RDPPIPESYNC_TAG;
         _p->words.dl_arg_word = mat_idx | (pass_hi << 16);
     }
+    if ((u32)mat_idx >= coldtbl_ptr.texmat_count) {
+        pc_warn_oob_material("bucket_dl_emit", (u32)mat_idx, coldtbl_ptr.texmat_count);
+        mat_idx = 0;
+    }
     if ((((TexMatEntryBucketDlEmit *)texmat_table)[mat_idx].flags & 1) && !(emit_opts & 4)) {
         cur = dl_instance_material_state_emit(cur, ((TexMatEntryBucketDlEmit *)texmat_table)[mat_idx].mat_id, emit_opts, passthru_b, wm, 0);
         if (*memo_a != tex_state_id_edc || *memo_b != dl_tex_blend_mode) {
@@ -3740,6 +3750,10 @@ Gfx *material_stamp_pair_emit(Gfx *cur, u16 mat_idx, u32 mode_flags, u32 emit_op
     DL_CHECK_CUR_N_WM(cur, 1, wm);
     DL_EMIT_CUR(cur, 0, 0);
     DL_EMIT_CUR(cur, F5_G_RDPPIPESYNC_TAG, mat_idx | (pass_hi << 16));
+    if ((u32)mat_idx >= coldtbl_ptr.texmat_count) {
+        pc_warn_oob_material("material_stamp_pair_emit", (u32)mat_idx, coldtbl_ptr.texmat_count);
+        mat_idx = 0;
+    }
     if ((((TexMatEntryMaterialStampPairEmit *)texmat_table)[mat_idx].flags & 1) && !(emit_opts & 4)) {
         cur = dl_instance_material_state_emit(cur, ((TexMatEntryMaterialStampPairEmit *)texmat_table)[mat_idx].mat_id, emit_opts, passthru_b, wm, 0);
         if (*state_memo != tex_state_id_edc) {
@@ -3816,6 +3830,8 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
   f32 h;
   f32 qx;
   f32 qy;
+  f32 qx_end;
+  f32 qy_end;
   u32 min_mat;
   StampLayerNode *node;
   StampLayerNode *cursor;
@@ -3847,6 +3863,12 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
       tile_id = F5_PTR(u16, pLayer->tiles)[idx] & F5_TILE_MASK;
       if (tile_id != F5_TILE_EMPTY)
       {
+        if ((u32)tile_id >= coldtbl_ptr.texmat_count)
+        {
+          pc_warn_oob_material("sprite_layer_tile_dl_emit.scan", (u32)tile_id, coldtbl_ptr.texmat_count);
+          idx++;
+          continue;
+        }
         if (((StampLayerTexMatEntry *)texmat_table)[tile_id].flags & 1)
         {
           mat = ((StampLayerTexMatEntry *)texmat_table)[tile_id].mat_id + 1;
@@ -4015,7 +4037,13 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
       idx++;
     }
 
-    mat_id = ((StampLayerTexMatEntry *)texmat_table)[F5_PTR(u16, pLayer->tiles)[idx]].mat_id;
+    u16 first_tid = F5_PTR(u16, pLayer->tiles)[idx] & F5_TILE_MASK;
+    if ((u32)first_tid >= coldtbl_ptr.texmat_count)
+    {
+      pc_warn_oob_material("sprite_layer_tile_dl_emit.grid_init", (u32)first_tid, coldtbl_ptr.texmat_count);
+      first_tid = 0;
+    }
+    mat_id = ((StampLayerTexMatEntry *)texmat_table)[first_tid].mat_id;
     w = ((f32) (((InstRec *)inst_rec_tbl)[mat_id].w << 2)) * pLayer->scale_x;
     h = ((f32) (((InstRec *)inst_rec_tbl)[mat_id].h << 2)) * pLayer->scale_y;
     if (pLayer->flags & 0x2000)
@@ -4105,6 +4133,8 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
             qx = base_x + ((((f32) coords_ptr[idx].x) * pLayer->scale_x) * 4.0f);
             qy = base_y + ((((f32) coords_ptr[idx].y) * pLayer->scale_y) * 4.0f);
             h = ((f32) (((InstRec *)inst_rec_tbl)[mat_id].h << 2)) * pLayer->scale_y;
+            qx_end = qx + w;
+            qy_end = qy + h;
             if (pLayer->flags & 0x40)
             {
               slot_idx = F5_PTR(u16, pLayer->tiles)[idx] >> 14;
@@ -4149,28 +4179,34 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
           }
           else
           {
+            /* [pc_port] Compute tile end edges directly from base + step*(n+1)
+             * so adjacent tiles share exact float32 coordinates with zero 1-px seams. */
             f32 nx = (f32) node->u.pos.x;
             if (pLayer->flags & 0x2000)
             {
               qx = base_x + ((-w) * nx);
+              qx_end = base_x + ((-w) * (nx - 1.0f));
             }
             else
             {
               qx = base_x + (w * nx);
+              qx_end = base_x + (w * (nx + 1.0f));
             }
             {
               f32 ny = (f32) node->u.pos.y;
               if (pLayer->flags & 0x4000)
               {
                 qy = base_y + ((-h) * ny);
+                qy_end = base_y + ((-h) * (ny - 1.0f));
               }
               else
               {
                 qy = base_y + (h * ny);
+                qy_end = base_y + (h * (ny + 1.0f));
               }
             }
           }
-          dl_quad_emit((s16) ((s32) qx), (s16) ((s32) qy), (s16) ((s32) (qx + w)), (s16) ((s32) (qy + h)), pLayer->scale_x, pLayer->scale_y, pLayer->flags);
+          dl_quad_emit((s16) ((s32) qx), (s16) ((s32) qy), (s16) ((s32) qx_end), (s16) ((s32) qy_end), pLayer->scale_x, pLayer->scale_y, pLayer->flags);
           node = F5_PTR(StampLayerNode, node->next);
         }
 
@@ -4284,6 +4320,8 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
               qx -= 4.0f * pLayer->scale_x;
               qy -= 4.0f * pLayer->scale_y;
             }
+            qx_end = qx + w;
+            qy_end = qy + h;
             if (pLayer->flags & 0x40)
             {
               slot_idx = F5_PTR(u16, pLayer->tiles)[idx] >> 14;
@@ -4328,24 +4366,30 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
           }
           else
           {
+            /* [pc_port] Compute tile end edges directly from base + step*(n+1)
+             * so adjacent tiles share exact float32 coordinates with zero 1-px seams. */
             f32 nx = (f32) node->u.pos.x;
             if (pLayer->flags & 0x2000)
             {
               qx = base_x + ((-w) * nx);
+              qx_end = base_x + ((-w) * (nx - 1.0f));
             }
             else
             {
               qx = base_x + (w * nx);
+              qx_end = base_x + (w * (nx + 1.0f));
             }
             {
               f32 ny = (f32) node->u.pos.y;
               if (pLayer->flags & 0x4000)
               {
                 qy = base_y + ((-h) * ny);
+                qy_end = base_y + ((-h) * (ny - 1.0f));
               }
               else
               {
                 qy = base_y + (h * ny);
+                qy_end = base_y + (h * (ny + 1.0f));
               }
             }
           }
@@ -4392,7 +4436,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
               p->words.dl_cmd_word = F5_G_SETPRIMCOLOR_LOD;
               p->words.dl_arg_word = (((((u32) col_ptr->r) << 24) | (((u32) col_ptr->g) << 16)) | (((u32) col_ptr->b) << 8)) | ((u32) pLayer->colors[0].a);
             }
-            dl_quad_emit((s16) ((s32) qx), (s16) ((s32) qy), (s16) ((s32) (qx + w)), (s16) ((s32) (qy + h)), quad_sx, quad_sy, pLayer->flags);
+            dl_quad_emit((s16) ((s32) qx), (s16) ((s32) qy), (s16) ((s32) qx_end), (s16) ((s32) qy_end), quad_sx, quad_sy, pLayer->flags);
             col_ptr = &pLayer->shadow_col;
             if (F5_PTR_GET(dl_write_cursor_ptr, Gfx) >= F5_PTR_GET(dl_capacity_watermark, Gfx))
             {
@@ -4426,9 +4470,13 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
               p->words.dl_cmd_word = F5_G_SETPRIMCOLOR_LOD;
               p->words.dl_arg_word = (((((u32) col_ptr->r) << 24) | (((u32) col_ptr->g) << 16)) | (((u32) col_ptr->b) << 8)) | ((u32) col_ptr->a);
             }
-            qx += pc_snap_shadow_qpx(pLayer->shadow_dx, pLayer->scale_x);
-            qy += pc_snap_shadow_qpx(pLayer->shadow_dy, pLayer->scale_y);
-            dl_quad_emit((s16) ((s32) qx), (s16) ((s32) qy), (s16) ((s32) (qx + w)), (s16) ((s32) (qy + h)), quad_sx, quad_sy, pLayer->flags);
+            {
+              f32 sdx1 = pc_snap_shadow_qpx(pLayer->shadow_dx, pLayer->scale_x);
+              f32 sdy1 = pc_snap_shadow_qpx(pLayer->shadow_dy, pLayer->scale_y);
+              qx += sdx1;
+              qy += sdy1;
+              dl_quad_emit((s16) ((s32) qx), (s16) ((s32) qy), (s16) ((s32) (qx_end + sdx1)), (s16) ((s32) (qy_end + sdy1)), quad_sx, quad_sy, pLayer->flags);
+            }
           }
           else
             if (pLayer->flags & 0x80)
@@ -4480,7 +4528,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
             }
             qx += sdx;
             qy += sdy;
-            dl_quad_emit((s16) ((s32) qx), (s16) ((s32) qy), (s16) ((s32) (qx + w)), (s16) ((s32) (qy + h)), quad_sx, quad_sy, pLayer->flags);
+            dl_quad_emit((s16) ((s32) qx), (s16) ((s32) qy), (s16) ((s32) (qx_end + sdx)), (s16) ((s32) (qy_end + sdy)), quad_sx, quad_sy, pLayer->flags);
             if (pLayer->flags & 0x10)
             {
               slot_idx = F5_PTR(u16, pLayer->tiles)[idx] >> 14;
@@ -4524,11 +4572,11 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
             }
             qx -= sdx;
             qy -= sdy;
-            dl_quad_emit((s16) ((s32) qx), (s16) ((s32) qy), (s16) ((s32) (qx + w)), (s16) ((s32) (qy + h)), quad_sx, quad_sy, pLayer->flags);
+            dl_quad_emit((s16) ((s32) qx), (s16) ((s32) qy), (s16) ((s32) qx_end), (s16) ((s32) qy_end), quad_sx, quad_sy, pLayer->flags);
           }
           else
           {
-            dl_quad_emit((s16) ((s32) qx), (s16) ((s32) qy), (s16) ((s32) (qx + w)), (s16) ((s32) (qy + h)), quad_sx, quad_sy, pLayer->flags);
+            dl_quad_emit((s16) ((s32) qx), (s16) ((s32) qy), (s16) ((s32) qx_end), (s16) ((s32) qy_end), quad_sx, quad_sy, pLayer->flags);
           }
           node = F5_PTR(StampLayerNode, node->next);
         }
@@ -4748,7 +4796,10 @@ void stamp_bucket_writer(HobNode *obj, u8 *out_opaque, u8 *out_alpha) {
                 s32 slot = prim->mat_idx;
                 StampLink *link;
                 u8 *sb_tags;
-                if (((TexMatEntryStampBucketWriter *)texmat_table)[slot].flags & 1) {
+                if ((u32)slot >= coldtbl_ptr.texmat_count) {
+                    pc_warn_oob_material("stamp_bucket_writer", (u32)slot, coldtbl_ptr.texmat_count);
+                    slot = 0;
+                } else if (((TexMatEntryStampBucketWriter *)texmat_table)[slot].flags & 1) {
                     slot = ((TexMatEntryStampBucketWriter *)texmat_table)[slot].mat_id + 1;
                 } else {
                     slot = 0;
@@ -4882,6 +4933,11 @@ void tile_stream_emit(void *ctxWord, HobNode *obj, u8 hasOpaqueFlag, void *pFall
           link = F5_PTR_IDX_LOAD((u32)stamp_table_heads_ptr[0], slot, StampLinkTileStreamEmit);
           prim = F5_PTR(MeshPrim, link->rec);
           mat_idx = prim->mat_idx;
+          if ((u32)mat_idx >= coldtbl_ptr.texmat_count)
+          {
+            pc_warn_oob_material("tile_stream_emit.opaque", (u32)mat_idx, coldtbl_ptr.texmat_count);
+            mat_idx = 0;
+          }
           {
             InstRec *inst = &((InstRec *)inst_rec_tbl)[((TexMatEntryTileStreamEmit *)texmat_table)[mat_idx].mat_id];
           }
@@ -4973,6 +5029,11 @@ void tile_stream_emit(void *ctxWord, HobNode *obj, u8 hasOpaqueFlag, void *pFall
           link = F5_PTR_IDX_LOAD((u32)stamp_table_heads[0], slot, StampLinkTileStreamEmit);
           prim = F5_PTR(MeshPrim, link->rec);
           mat_idx = prim->mat_idx;
+          if ((u32)mat_idx >= coldtbl_ptr.texmat_count)
+          {
+            pc_warn_oob_material("tile_stream_emit.xlu", (u32)mat_idx, coldtbl_ptr.texmat_count);
+            mat_idx = 0;
+          }
           {
             InstRec *inst = &((InstRec *)inst_rec_tbl)[((TexMatEntryTileStreamEmit *)texmat_table)[mat_idx].mat_id];
           }
@@ -5577,6 +5638,11 @@ void bucket_record_emit(s32 emitFlagsWord, HobNode *obj)
             if (!(rec->flags & 3))
             {
               i = rec->mat_idx;
+              if ((u32)i >= coldtbl_ptr.texmat_count)
+              {
+                pc_warn_oob_material("bucket_record_emit", (u32)i, coldtbl_ptr.texmat_count);
+                i = 0;
+              }
               if ((s32) i != prev_mat)
               {
                 F5_PTR_SET(dl_write_cursor_ptr, Gfx, material_stamp_pair_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), i, mode_flags, 2, &memo_a, 0, &dl_capacity_watermark, 0));
@@ -5627,6 +5693,11 @@ void bucket_record_emit(s32 emitFlagsWord, HobNode *obj)
             if (rec->flags & 3)
             {
               i = rec->mat_idx;
+              if ((u32)i >= coldtbl_ptr.texmat_count)
+              {
+                pc_warn_oob_material("bucket_record_emit", (u32)i, coldtbl_ptr.texmat_count);
+                i = 0;
+              }
               if ((s32) i != prev_mat)
               {
                 F5_PTR_SET(dl_write_cursor_ptr, Gfx, material_stamp_pair_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), i, mode_flags, 0xA, &memo_a, 0, &dl_capacity_watermark, 0));
@@ -5866,7 +5937,12 @@ Gfx *texmat_cell_consumer(Gfx *dl, TexMatRec *rec, void *mtx) {
     }
 
     {
-        InstRec *ir = &((InstRec *)inst_rec_tbl)[((TexMatEntryTexmatCellConsumer *)texmat_table)[rec->texmat_idx].mat_id];
+        u16 tmi = rec->texmat_idx;
+        if ((u32)tmi >= coldtbl_ptr.texmat_count) {
+            pc_warn_oob_material("texmat_cell_consumer", (u32)tmi, coldtbl_ptr.texmat_count);
+            tmi = 0;
+        }
+        InstRec *ir = &((InstRec *)inst_rec_tbl)[((TexMatEntryTexmatCellConsumer *)texmat_table)[tmi].mat_id];
         s32 tex_w = ir->w << 5;
         s32 tex_h = ir->h << 5;
         {
@@ -5985,7 +6061,10 @@ void walk_sprite_rec_chain(HobNode *obj, Rs3dMtxF *mtx, u8 *pOutFlag2Byte, u8 *p
                 *pOutFlag2Byte = 1;
             }
             idx = rec->mat_idx;
-            if ((((StampTexMatEntry *)texmat_table)[idx].flags & 1) != 0) {
+            if ((u32)idx >= coldtbl_ptr.texmat_count) {
+                pc_warn_oob_material("walk_sprite_rec_chain", (u32)idx, coldtbl_ptr.texmat_count);
+                idx = 0;
+            } else if ((((StampTexMatEntry *)texmat_table)[idx].flags & 1) != 0) {
                 idx = ((StampTexMatEntry *)texmat_table)[idx].mat_id + 1;
             } else {
                 idx = 0;
@@ -6111,6 +6190,11 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
   cur = dl_chunk_new_inl((F5_PTR_CELL(void) *)&dl_capacity_watermark);
   mode_flags = obj->flags | 0x280000;
   model = F5_PTR(HobBuilderModel, obj->model_u.v);
+  if ((u32)model->mat_idx >= coldtbl_ptr.texmat_count)
+  {
+    pc_warn_oob_material("hob_model_dl_emit", (u32)model->mat_idx, coldtbl_ptr.texmat_count);
+    return;
+  }
   rec = &((HobTexInstRec *)inst_rec_tbl)[((HobTexMatEntry *)texmat_table)[model->mat_idx].mat_id];
   if (model->particle_count & 0x1F)
   {
@@ -6862,6 +6946,10 @@ void actor_node_builder(void *walkCtxPtr, HobNode *pActorNode) {
 
     dl = dl_alloc_chunk(&dl_capacity_watermark);
     desc = ((SpriteDesc *)pActorNode->desc);
+    if ((u32)desc->mat_idx >= coldtbl_ptr.texmat_count) {
+        pc_warn_oob_material("actor_node_builder", (u32)desc->mat_idx, coldtbl_ptr.texmat_count);
+        return;
+    }
     inst = &((InstRec *)inst_rec_tbl)[((TexMatEntryActorNodeBuilder *)texmat_table)[desc->mat_idx].inst_idx];
     is_alpha = (inst->flags & F5_TEX_FLAG_XLU_MASK) != 0;
     child_link_walk(pActorNode, dl, walkCtxPtr, is_alpha, pActorNode);

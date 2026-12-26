@@ -1822,7 +1822,20 @@ void free_list_pair_push(u32 count) {
 
 /* --- member 4: coldtbl_find_instance --- */
 
+#ifdef PC_PORT
+extern void pc_warn_oob_material(const char *where, u32 idx, u32 limit);
+#endif
+
 InstNode *coldtbl_find_instance(u16 rec_idx, s32 mode, u16 *head_idx_p, u8 force_pin) {
+#ifdef PC_PORT
+    /* PC_PORT: Retail N64 relies on physical RDRAM reads not faulting if a
+     * sentinel (0xFFFF) or out-of-range rec_idx ever reaches coldtbl_find_instance;
+     * on PC x86-64/Win64 indexing inst_entry_ptrs[0xFFFF] faults or corrupts state. */
+    if ((u32)rec_idx >= inst_rec_count) {
+        pc_warn_oob_material("coldtbl_find_instance", (u32)rec_idx, inst_rec_count);
+        return 0;
+    }
+#endif
     InstNode *cur = (InstNode *)((F5Ptr32 *)inst_entry_ptrs)[rec_idx];
     while (cur != 0) {
         if (cur->mode_bits == (mode & 3)) {
@@ -1923,6 +1936,14 @@ static __inline__ InstNode *alloc_node(u16 rec_idx) {
 }
 
 InstNode *inst_bucket_insert(u16 rec_idx, s32 mode, u16 *head_idx_p, u8 force_pin) {
+#ifdef PC_PORT
+    /* PC_PORT: Guard sentinel / OOB rec_idx before indexing inst_entry_ptrs[] or
+     * inst_rec_tbl[] (see coldtbl_find_instance comment). */
+    if ((u32)rec_idx >= inst_rec_count) {
+        pc_warn_oob_material("inst_bucket_insert", (u32)rec_idx, inst_rec_count);
+        return 0;
+    }
+#endif
     InstNode *node = alloc_node(rec_idx);
     if (node == 0) {
         coldtbl_reclaim_one();
@@ -1982,6 +2003,14 @@ InstNode *inst_bucket_insert(u16 rec_idx, s32 mode, u16 *head_idx_p, u8 force_pi
 Gfx *dl_instance_material_state_emit(Gfx *pGfxCur, u16 instIdxWord, s32 instKeyBWord, s32 instKeyCWord, F5Ptr32 *ppGfxLimit, u8 stateModeWord) {
     InstNode *inst;
 
+#ifdef PC_PORT
+    /* PC_PORT: Guard sentinel (0xFFFF) / OOB instIdxWord before acquiring the
+     * coldtbl gate and indexing inst_rec_tbl[] (retail N64 RDRAM reads do not fault). */
+    if ((u32)instIdxWord >= inst_rec_count) {
+        pc_warn_oob_material("dl_instance_material_state_emit", (u32)instIdxWord, inst_rec_count);
+        return pGfxCur;
+    }
+#endif
     coldtbl_sync_acquire_gate();
     inst = coldtbl_find_instance(instIdxWord, instKeyBWord, F5_PTR(u16, instKeyCWord), 0);
     if (inst == 0) {

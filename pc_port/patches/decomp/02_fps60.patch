@@ -521,7 +521,7 @@
  
 --- a/overlay/ui/hud_value_health_render.c
 +++ b/overlay/ui/hud_value_health_render.c
-@@ -889,10 +889,15 @@
+@@ -923,10 +923,15 @@
                      F5_PTR(HudTimedBitsWord, rec->bits)->lo += scrollSteps * 3;
                      goto do_emit;
                  case TEX_FX_DUAL_TILE_OPPOSING_SCROLL:

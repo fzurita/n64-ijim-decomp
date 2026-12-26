@@ -1062,8 +1062,10 @@ static void svc_post(void *mq, void *msg, int flags)
  * 46.875 MHz; pc ticks run at 937500/s (= recomp ticks/50), so pc
  * duration = cycles*3/(4*50) = cycles*3/200. Transfers serialize
  * through a FIFO; the copy lands at the due tick (retail order:
- * data arrives at completion, never early). IJIM_PI_TIMING=0
- * restores the legacy instant completion. */
+ * data arrives at completion, never early). Instant completion is
+ * the PC default so heavy multi-sector streaming bursts do not stall
+ * 2-4 VI fields and spike dt; set IJIM_PI_TIMING=1 for cycle-accurate
+ * N64 cartridge latency comparison. */
 static uint64_t pc_pi_duration_ticks(uint32_t cart_off, uint32_t len)
 {
     if (!len) {
@@ -1109,7 +1111,7 @@ static int pc_pi_timing_on(void)
     static int v = -1;
     if (v < 0) {
         const char *e = getenv("IJIM_PI_TIMING");
-        v = (e && e[0] == '0') ? 0 : 1;
+        v = (e && e[0] == '1') ? 1 : 0;
     }
     return v && g_virtual_mode;
 }

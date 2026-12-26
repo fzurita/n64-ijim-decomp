@@ -98,7 +98,7 @@
      if (mflags & 2)
 --- a/overlay/ui/hud_value_health_render.c
 +++ b/overlay/ui/hud_value_health_render.c
-@@ -1298,7 +1298,7 @@
+@@ -1332,7 +1332,7 @@
  
    s = &obj->c_memcpy_rs3d_lo_slot3_c_sprite_tex_obj_buil;
    obj->item_icon_tex_ids[0] = 0xFFFF;
@@ -107,7 +107,7 @@
    obj->active_icon_tex_ids[0] = 0xFFFF;
    s->w = 3;
    s->h = 1;
-@@ -1572,6 +1572,11 @@
+@@ -1606,6 +1606,11 @@
              sprintf(buf, "%ld", val);
              text_string_layout_build(buf, x, y, pHudCtx->glyph_ctx, F5_PTR(Rs3dStrNode, pHudCtx->str_node), 1);
              node = F5_PTR(Rs3dStrNode, pHudCtx->str_node);
@@ -119,7 +119,7 @@
              node->a = alpha;
              if (alpha & 0xFF) {
                  s32 c = (s32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
-@@ -1809,7 +1814,7 @@
+@@ -1843,7 +1848,7 @@
      s->h = 1;
      s->tex_ids = (u32)(&pHudObj->tex_hr);
      s->coords = (u32)(&pHudObj->layer_coords[0]);
@@ -128,7 +128,7 @@
      s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * -0.366f;
      s->scale_x = (f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f;
      s->scale_y = (f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f;
-@@ -1827,7 +1832,7 @@
+@@ -1861,7 +1866,7 @@
      s->w = 1;
      s->tex_ids = (u32)(&pHudObj->tex_hm);
      s->coords = (u32)(&pHudObj->layer_coords[4]);
@@ -137,7 +137,7 @@
      s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * -0.366f;
      s->scale_x = ((f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f) * 1.46f;
      s->scale_y = ((f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f) * 1.46f;
-@@ -1853,7 +1858,7 @@
+@@ -1887,7 +1892,7 @@
      s->h = 1;
      s->tex_ids = (u32)(&pHudObj->tex_hb);
      s->coords = (u32)(&pHudObj->layer_coords[6]);
@@ -146,7 +146,7 @@
      s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.366f;
      s->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f;
      s->scale_x = (f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f;
-@@ -1861,7 +1866,7 @@
+@@ -1895,7 +1900,7 @@
  
      s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[4]);
      c_memcpy(s, hudTexSlot1, 0x3C);
@@ -155,7 +155,7 @@
      s->tex_ids = (u32)((s16 *)&pHudObj->endur_tex);
      s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.3645f;
      s->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.3649f;
-@@ -1870,7 +1875,7 @@
+@@ -1904,7 +1909,7 @@
  
      s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[5]);
      c_memcpy(s, hudTexSlot0, 0x3C);
@@ -164,7 +164,7 @@
      s->tex_ids = (u32)(&pHudObj->tex_ha);
      s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.366f;
  
-@@ -2247,6 +2252,7 @@
+@@ -2281,6 +2286,7 @@
                          a = 0xFF;
                      }
                      node = F5_PTR(Rs3dPickupCountNode, pPickupCtx->pickup_node);
@@ -172,7 +172,7 @@
                      node->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.268f;
                      node->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * (0.723f - pPickupCtx->text_t * 0.04f);
                      node->r = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
-@@ -2267,7 +2273,7 @@
+@@ -2301,7 +2307,7 @@
              matrix_scale_init(mat, sc, sc, sc);
              sincos_rotate_buffer_scaled(mat, 90.0f);
              rot_matrix_angle_neg_call(mat, 180.0f);
@@ -181,7 +181,7 @@
              dl_instance_set_alpha(inst, (s32)(pPickupCtx->inst_t * 255.0f));
              {
                  F5_PTR_CELL(InGameHudCtx) *node = (F5_PTR_CELL(InGameHudCtx) *)F5_PTR(u8, inst->node84_or_entry84_array_ptr);
-@@ -2276,7 +2282,7 @@
+@@ -2310,7 +2316,7 @@
              }
              sub = pPickupCtx->cap_slot;
              sub[0xB] = 0x81;
@@ -234,7 +234,7 @@
  extern void instance_row_store_and_notify(InstRec *rec, s32 val, u32 a2, u32 a3, u8 flag);
  extern void coldtbl_sync_acquire_gate();
  extern void free_list_pair_unlink();
-@@ -1837,10 +1839,12 @@
+@@ -1850,10 +1852,12 @@
                      if ((void *)arr[lane] != head_target || force_pin != 0) {
                          u16 slot = instpool_pop();
                          InstRec *rec;
@@ -251,7 +251,7 @@
                          rec = &((InstRec *)inst_rec_tbl)[rec_idx];
                          if (g_coldtbl_tex_notify_ctx_ptr != 0 && (rec->flags & (F5_TEX_FLAG_DYNAMIC_CACHE | F5_TEX_FLAG_NOTIFY_CB))) {
                              instance_row_store_and_notify(rec, &F5_PTR(u8, cur->block_ptr)[8], cur, 0, 1);
-@@ -1940,10 +1944,14 @@
+@@ -1961,10 +1965,14 @@
          lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
          if (head_idx_p != 0 && (((void *)g_dl_lane_head_ptr_slots[lane] != &g_dl_parity_chunk_heads[coldtbl_ptr.dl_parity]) | (force_pin != 0))) {
              u16 slot = instpool_pop();
@@ -270,7 +270,7 @@
          } else {
              node->pinned = 0;
          }
-@@ -2079,7 +2087,7 @@
+@@ -2108,7 +2116,7 @@
  
      if (*coldSlotPtr != 0xFFFF) {
          coldtbl_sync_acquire_gate();
@@ -279,7 +279,7 @@
          do {
              nodeRecPtr = (InstNode *)(((((ColdTblChainEntry *)pChainEntry)->node_idx) * 0x18) + inst_node_pool_pp);
              nodeRecPtr->pinned--;
-@@ -2094,7 +2102,7 @@
+@@ -2123,7 +2131,7 @@
              if ((*(u16 *)(pChainEntry)) == 0xFFFF) {
                  break;
              }
@@ -288,7 +288,7 @@
          } while (1);
          (*(u16 *)(pChainEntry)) = (u16) inst_rec_tbl_w;
          inst_rec_tbl_w = *coldSlotPtr;
-@@ -2922,10 +2930,10 @@
+@@ -2951,10 +2959,10 @@
  void inst_rec_pool_free_list_build(void) {
      u32 i;
      inst_rec_tbl_w = 0;
@@ -302,7 +302,7 @@
  }
  
  /* --- member 27: instpool_pop --- */
-@@ -2934,7 +2942,10 @@
+@@ -2963,7 +2971,10 @@
      u16 poppedIndexWord;
  
      poppedIndexWord = inst_rec_tbl_w;

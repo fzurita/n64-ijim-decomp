@@ -27,6 +27,7 @@ static unsigned long long g_audit_oob_lookups = 0;
 static unsigned long long g_audit_null_models = 0;
 static unsigned long long g_audit_null_things = 0;
 static unsigned long long g_audit_unhandled_assets = 0;
+static unsigned long long g_audit_oob_materials = 0;
 
 static void pc_audit_print_summary(void)
 {
@@ -35,12 +36,13 @@ static void pc_audit_print_summary(void)
     }
     fprintf(stderr,
             "[pc_audit] SUMMARY level=%d oob_lookups=%llu null_models=%llu "
-            "null_things=%llu unhandled_assets=%llu\n",
+            "null_things=%llu unhandled_assets=%llu oob_materials=%llu\n",
             g_audit_level,
             g_audit_oob_lookups,
             g_audit_null_models,
             g_audit_null_things,
-            g_audit_unhandled_assets);
+            g_audit_unhandled_assets,
+            g_audit_oob_materials);
     fflush(stderr);
 }
 
@@ -76,6 +78,19 @@ void pc_audit_note_unhandled_asset(const char *kind, const char *name)
     if (g_audit_unhandled_assets <= 16) {
         fprintf(stderr, "[pc_audit] UNHANDLED_ASSET kind=%s name=%s\n",
                 kind ? kind : "?", name ? name : "?");
+    }
+}
+
+void pc_audit_note_oob_material(const char *where, uint32_t idx, uint32_t limit)
+{
+    pc_audit_ensure_init();
+    if (!g_audit_invariants && g_audit_level < 0) {
+        return;
+    }
+    g_audit_oob_materials++;
+    if (g_audit_oob_materials <= 16) {
+        fprintf(stderr, "[pc_audit] OOB_MATERIAL where=%s idx=%u (0x%x) limit=%u\n",
+                where ? where : "?", idx, idx, limit);
     }
 }
 
