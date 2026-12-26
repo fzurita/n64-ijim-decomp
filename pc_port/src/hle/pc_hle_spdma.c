@@ -1045,8 +1045,11 @@ static int pc_spdma_timing_on(void)
     return v && pc_hle_token_enabled() && pc_hle_virtual_inject_enabled();
 }
 
-/* Service every pending SP DMA kick (both len registers). */
-void pc_spdma_service_pending(void)
+/* Service every pending SP DMA kick (both len registers).
+ * When called synchronously from __wrap___osSpRawStartDma, host_dram_ptr carries
+ * the full 64-bit host pointer before 32-bit MMIO truncation so even a non-mirror
+ * host stack/buffer pointer is copied cleanly instead of mapping to zeroed RDRAM. */
+void pc_spdma_service_pending_ptr(void *host_dram_ptr)
 {
     pthread_mutex_lock(&s_lock);
     for (int sdir = PC_SP_DMA_READ; sdir <= PC_SP_DMA_WRITE; sdir++) {
@@ -1060,6 +1063,11 @@ void pc_spdma_service_pending(void)
         uint32_t sp_off = spmem & SP_MEM_OFFSET_MASK;
         int is_imem = (spmem & SP_MEM_IMEM_BIT) != 0;
         uint32_t win_va = (is_imem ? IMEM_VA_BASE : DMEM_VA_BASE) + sp_off;
+        uintptr_t hptr = (uintptr_t)host_dram_ptr;
+        int use_host_ptr = (host_dram_ptr != NULL) &&
+                           (hptr >= 0x100000000ULL ||
+                            (hptr >= PC_RDRAM_8MB_LIMIT && hptr < PC_KUSEG_BASE_VA &&
+                             !(hptr >= PC_HOST_STACK_BASE && hptr < PC_HOST_STACK_END)));
         uint32_t dram_va = ((dram_raw >= PC_HOST_STACK_BASE && dram_raw < PC_HOST_STACK_END) ||
                             (dram_raw >= PC_KUSEG_BASE_VA && dram_raw < PC_KSEG0_BASE_VA))
                                ? dram_raw
@@ -1067,9 +1075,10 @@ void pc_spdma_service_pending(void)
         uint64_t dram_limit = (dram_va >= PC_KSEG0_BASE_VA) ? (uint64_t)PC_KSEG1_BASE_VA
                             : (dram_va >= PC_KUSEG_BASE_VA) ? (uint64_t)PC_KSEG0_BASE_VA
                                                             : (uint64_t)PC_HOST_STACK_END;
-        int ok = dram_raw != PC_INVALID_ADDR_U32 &&
-                 (uint64_t)sp_off + len <= SP_MEM_WINDOW_SIZE &&
-                 (uint64_t)dram_va + len <= dram_limit;
+        int ok = (uint64_t)sp_off + len <= SP_MEM_WINDOW_SIZE &&
+                 (use_host_ptr ||
+                  (dram_raw != PC_INVALID_ADDR_U32 &&
+                   (uint64_t)dram_va + len <= dram_limit));
         unsigned n = (sdir == PC_SP_DMA_READ ? s_rd : s_wr) + 1;
         if (!ok) {
             s_refused++;
@@ -1078,7 +1087,7 @@ void pc_spdma_service_pending(void)
                     n, sdir == PC_SP_DMA_READ ? "rd" : "wr", spmem, dram_raw, len);
         } else {
             uint8_t *spp = (uint8_t *)pc_guest_ptr(win_va);
-            uint8_t *drp = (uint8_t *)pc_guest_ptr(dram_va);
+            uint8_t *drp = use_host_ptr ? (uint8_t *)host_dram_ptr : (uint8_t *)pc_guest_ptr(dram_va);
             if (sdir == PC_SP_DMA_READ)
                 memcpy(spp, drp, len);
             else
@@ -1133,6 +1142,11 @@ void pc_spdma_service_pending(void)
         REG32(SP_STATUS) &= ~SP_STATUS_BUSY_MASK;
     }
     pthread_mutex_unlock(&s_lock);
+}
+
+void pc_spdma_service_pending(void)
+{
+    pc_spdma_service_pending_ptr(NULL);
 }
 
 /* The linker --wrap entry point lives in boot_main.c (compiled only

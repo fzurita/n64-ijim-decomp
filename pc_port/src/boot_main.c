@@ -101,19 +101,20 @@ extern void *__osViGetCurrentContext(void);
 static unsigned g_vi_ticks, g_vi_posts;
 extern unsigned pc_hle_threads_created(void);
 extern void pc_spdma_service_pending(void);
+extern void pc_spdma_service_pending_ptr(void *host_dram_ptr);
 /* spDmaGbi: linker --wrap on the matched SP DMA issuer
  * (__osSpRawStartDma, legacy alias pi_dma_read_write_issue_if_idle).
  * Synchronous servicing at issue time; see pc_hle_spdma.c header. */
 extern int32_t __real___osSpRawStartDma(int32_t, int32_t, int32_t, int32_t);
 int32_t __wrap___osSpRawStartDma(int32_t dmaDirectionFlag,
                                  int32_t cartMemAddrWord,
-                                 int32_t dramAddrWord,
+                                 void *dramAddr,
                                  int32_t dmaLenBytes)
 {
     int32_t r = __real___osSpRawStartDma(
-        dmaDirectionFlag, cartMemAddrWord, dramAddrWord, dmaLenBytes);
+        dmaDirectionFlag, cartMemAddrWord, (int32_t)(uintptr_t)dramAddr, dmaLenBytes);
     if (r == 0)
-        pc_spdma_service_pending();
+        pc_spdma_service_pending_ptr(dramAddr);
     return r;
 }
 extern unsigned pc_spdma_rd_count(void), pc_spdma_wr_count(void), pc_spdma_refused_count(void);
