@@ -257,6 +257,10 @@ fi
 if [ -f "$ROOT/patches/rt64_cam_interp.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_cam_interp.patch"
 fi
+# Apply the IJIM chunk-boundary >= and pushSubDl failure handling patch.
+if [ -f "$ROOT/patches/rt64_naboo_chunk_and_subdl.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_chunk_and_subdl.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
