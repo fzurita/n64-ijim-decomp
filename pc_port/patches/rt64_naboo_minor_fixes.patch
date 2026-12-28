@@ -1,0 +1,249 @@
+# rt64_naboo_minor_fixes.patch — Minor RT64 Naboo correctness fixes:
+#  - calcST int64 matrix multiply/sub avoiding signed 32-bit overflow UB
+#  - genParticlesVertices signed rds16LE(lightAddr + 2) + 16-bit wrap
+#  - fixed retail 0x170 / 0x480 DMEM bases in adjustVtx and lighting handlers
+#  - initialize Naboo task state & sub-DL chunk walking on non-zero dram_len
+--- a/src/gbi/rt64_gbi_naboo.h
++++ b/src/gbi/rt64_gbi_naboo.h
+@@ -9,8 +9,8 @@
+ namespace RT64 {
+     namespace GBI_F5NABOO {
+         void setup(GBI *gbi);
+-        void beginTask(State *state, uint32_t startPhys, DisplayList **dl);
+-        bool checkChunkBoundary(State *state, DisplayList **dl);
++        void beginTask(State *state, uint32_t startPhys, DisplayList **dl, DisplayList *dlEnd = nullptr);
++        bool checkChunkBoundary(State *state, DisplayList **dl, bool boundedRoot = false);
+         void setMatrixTag(uint32_t phys, uint32_t matrixId);
+         uint32_t setCameraSegment(uint32_t camId, const float *view16, const float *proj16);
+         void setMatrixSplit(uint32_t phys, uint32_t matrixId, uint32_t camSlot,
+--- a/src/gbi/rt64_gbi_naboo.cpp
++++ b/src/gbi/rt64_gbi_naboo.cpp
+@@ -535,7 +535,7 @@
+             return true;
+         }
+ 
+-        void beginTask(State *state, uint32_t startPhys, DisplayList **dl) {
++        void beginTask(State *state, uint32_t startPhys, DisplayList **dl, DisplayList *dlEnd) {
+             // IJ ucode 0x1d60..0x1dbc task-init state.
+             f5dlDepth = 0;
+             pendingCall = 0;
+@@ -580,10 +580,20 @@
+             state->rsp->modelViewProjChanged = true;
+ 
+             f5dlStack[0].retDl = nullptr;
+-            enterChunk(state, startPhys, dl, false);
++            if (dlEnd == nullptr) {
++                enterChunk(state, startPhys, dl, false);
++            } else {
++                // Bounded linear span (non-zero dram_len): no 8-byte Factor5 chunk header
++                // at root, but still initialize f5dlStack[0] so jumpDl/sub-DLs stay clean.
++                f5dlStack[0].nextChunk = 0;
++                f5dlStack[0].chunkEnd = dlEnd;
++            }
+         }
+ 
+-        bool checkChunkBoundary(State *state, DisplayList **dl) {
++        bool checkChunkBoundary(State *state, DisplayList **dl, bool boundedRoot) {
++            if (boundedRoot && f5dlDepth == 0) {
++                return false;
++            }
+             if (*dl != nullptr && *dl >= f5dlStack[f5dlDepth].chunkEnd) {
+                 const uint32_t next = f5dlStack[f5dlDepth].nextChunk;
+                 enterChunk(state, next, dl, false);
+@@ -806,15 +816,16 @@
+         }
+ 
+         static void adjustVtx(State *state, uint32_t w0, uint32_t w1) {
+-            const uint32_t dmemAddr = (w0 >> 8) & 0xFFFu;
++            // Retail IMEM 0x1838 always reads vertices from fixed DMEM 0x170.
++            (void)w0;
+             uint32_t n = (w1 >> 24) & 0x7Fu;
+             if (n == 0) return;
+             if (n > 32) n = 32;
+ 
+-            const bool hasOffset = (rd32(0x128) != 0) || (rd32(0x12C) != 0);
+-            const uint16_t x0 = hasOffset ? rd16(0x128) : 0u;
+-            const uint16_t y0 = hasOffset ? rd16(0x12A) : 0u;
+-            const uint16_t z0 = hasOffset ? rd16(0x12C) : 0u;
++            const bool hasOffset = (rd32(NABOO_DMEM_VTX_OFF_XY) != 0) || (rd32(NABOO_DMEM_VTX_OFF_Z) != 0);
++            const uint16_t x0 = hasOffset ? rd16(NABOO_DMEM_VTX_OFF_XY) : 0u;
++            const uint16_t y0 = hasOffset ? rd16(NABOO_DMEM_VTX_OFF_XY + 2u) : 0u;
++            const uint16_t z0 = hasOffset ? rd16(NABOO_DMEM_VTX_OFF_Z) : 0u;
+             const int16_t sx0 = static_cast<int16_t>(x0);
+             const int16_t sy0 = static_cast<int16_t>(y0);
+             const int16_t sz0 = static_cast<int16_t>(z0);
+@@ -826,8 +837,8 @@
+             mergeActiveScissor(state, state->rsp->projectionIndex);
+ 
+             for (uint32_t i = 0; i < n; ++i) {
+-                const uint32_t off = dmemAddr + i * 8u;
+-                if (off + 6u > 0x1000u) break;
++                const uint32_t off = NABOO_DMEM_VTX_BUF + i * 8u;
++                if (off + 6u > NABOO_DMEM_SIZE) break;
+                 const int16_t x = static_cast<int16_t>(uint16_t(rd16LE(off + 0)) + x0);
+                 const int16_t y = static_cast<int16_t>(uint16_t(rd16LE(off + 2)) + y0);
+                 const int16_t z = static_cast<int16_t>(uint16_t(rd16LE(off + 4)) + z0);
+@@ -1031,8 +1042,9 @@
+             outRGBA[3] =  w        & 0xFFu;
+         }
+ 
+-        static void rebuildAndAdjustColors(uint32_t addr, uint32_t countRaw) {
+-            if (addr >= 0x588u) return;
++        static void rebuildAndAdjustColors(uint32_t countRaw) {
++            // Retail IMEM 0x1be4-0x1bf4 always expands RGB565 colors in-place at DMEM 0x480.
++            constexpr uint32_t addr = NABOO_DMEM_SIZE_LUT;
+             // Retail IMEM 1bd4 masks count to 7 bits (bit 7 is the lightingBasic bypass flag).
+             uint32_t count = countRaw & 0x7Fu;
+             if (count == 0) return;
+@@ -1051,7 +1063,9 @@
+             memcpy(dmem + addr, tmp, count * 4u);
+         }
+ 
+-        static void lightingBasic(uint32_t dataAddr, uint32_t countRaw) {
++        static void lightingBasic(uint32_t countRaw) {
++            // Retail IMEM 0x1be4 / 0x1c44 always reads input colors from fixed DMEM 0x480.
++            constexpr uint32_t dataAddr = NABOO_DMEM_SIZE_LUT;
+             int32_t count = int32_t(countRaw & 0x7Fu);
+             uint32_t fac[2][4];
+             unpackFactorWord(rd32(0x158), fac[0]);
+@@ -1060,7 +1074,7 @@
+             uint32_t idx = 0;
+             while (count > 0) {
+                 for (uint32_t k = 0; k < 4; ++k) {
+-                    const uint32_t dOff = (dataAddr & 0xFFCu) + idx * 4u;
++                    const uint32_t dOff = dataAddr + idx * 4u;
+                     const uint32_t oOff = 0xD40u + idx * 4u;
+                     if (dOff + 4u > 0x1000u || oOff + 4u > 0x1000u) return;
+                     const uint32_t *f = fac[idx & 1u];
+@@ -1117,7 +1131,9 @@
+             uint32_t fac[2][4];
+             unpackFactorWord(rd32(0x158), fac[0]);
+             unpackFactorWord(rd32(0x15C), fac[1]);
+-            const uint32_t dataAddr = (w0 >> 8) & 0xFFFu;
++            // Retail ov_21:1dd0 always reads input colors from fixed DMEM 0x480.
++            (void)w0;
++            constexpr uint32_t dataAddr = NABOO_DMEM_SIZE_LUT;
+             const uint32_t pairCount = byteLen >> 3;
+             uint32_t lightAddr = 0xB10u;
+ 
+@@ -1213,7 +1229,9 @@
+             uint32_t fac[2][4];
+             unpackFactorWord(rd32(0x158), fac[0]);
+             unpackFactorWord(rd32(0x15C), fac[1]);
+-            const uint32_t dataAddr = (w0 >> 8) & 0xFFFu;
++            // Retail ov_1b:1dcc always reads input colors from fixed DMEM 0x480.
++            (void)w0;
++            constexpr uint32_t dataAddr = NABOO_DMEM_SIZE_LUT;
+             const uint32_t count = byteLen >> 2; // number of RGBA vertices
+             uint32_t lightAddr = 0xB10u;
+ 
+@@ -1390,9 +1408,8 @@
+                 }
+                 break;
+             case NABOO_MM_LIGHTING: {
+-                const uint32_t dataAddr = (w0 >> 8) & 0xFFFu;
+                 if ((w0 >> 22) & 2u) {
+-                    rebuildAndAdjustColors(dataAddr, (w1 >> 24) & 0xFFu);
++                    rebuildAndAdjustColors((w1 >> 24) & 0xFFu);
+                 }
+                 const uint32_t c = ((w1 >> 24) & 0xFFu) | uint32_t(rd8(NABOO_DMEM_LIGHT_MODE));
+                 if ((c & 0x80u) == 0) {
+@@ -1402,7 +1419,7 @@
+                         lightingOverlay2(w0, w1);
+                     }
+                 } else {
+-                    lightingBasic(dataAddr, (w1 >> 24) & 0xFFu);
++                    lightingBasic((w1 >> 24) & 0xFFu);
+                 }
+                 break;
+             }
+@@ -1434,19 +1451,18 @@
+                 const uint32_t idx = params[i + 4] & 0xFFu;
+                 const uint32_t off = (0x170u + idx) & 0xFFEu;
+                 if (off + 6u > 0x1000u) { outST[i] = 0; continue; }
+-                const int32_t X = rds16LE(off + 0);
+-                const int32_t Y = rds16LE(off + 2);
+-                const int32_t Z = rds16LE(off + 4);
+-                int32_t X1 = X * mtxStAdjust[0] + Y * mtxStAdjust[4] + Z * mtxStAdjust[8]  + mtxStAdjust[12];
+-                int32_t Y1 = X * mtxStAdjust[1] + Y * mtxStAdjust[5] + Z * mtxStAdjust[9]  + mtxStAdjust[13];
+-                int32_t Z1 = X * mtxStAdjust[2] + Y * mtxStAdjust[6] + Z * mtxStAdjust[10] + mtxStAdjust[14];
+-                X1 -= static_cast<int32_t>(static_cast<uint32_t>(uint16_t(subX)) << 16);
+-                Y1 -= static_cast<int32_t>(static_cast<uint32_t>(uint16_t(subY)) << 16);
+-                Z1 -= static_cast<int32_t>(static_cast<uint32_t>(uint16_t(subZ)) << 16);
++                const int64_t X = rds16LE(off + 0);
++                const int64_t Y = rds16LE(off + 2);
++                const int64_t Z = rds16LE(off + 4);
++                const int64_t X1 = X * mtxStAdjust[0] + Y * mtxStAdjust[4] + Z * mtxStAdjust[8]  + mtxStAdjust[12] - (int64_t(subX) << 16);
++                const int64_t Y1 = X * mtxStAdjust[1] + Y * mtxStAdjust[5] + Z * mtxStAdjust[9]  + mtxStAdjust[13] - (int64_t(subY) << 16);
++                const int64_t Z1 = X * mtxStAdjust[2] + Y * mtxStAdjust[6] + Z * mtxStAdjust[10] + mtxStAdjust[14] - (int64_t(subZ) << 16);
+                 // Retail ov_2a (1e0c-1e58, 1ddc-1de0): signed s16.16 dot/normalize/scale.
+-                const int64_t X2 = int64_t(X1);
+-                const int64_t Y2 = int64_t(Y1);
+-                const int64_t Z2 = int64_t(Z1);
++                // Wrap the 64-bit result to s32 via unsigned conversion to avoid signed
++                // 32-bit overflow UB while keeping X2^2 within 64-bit bounds.
++                const int64_t X2 = static_cast<int32_t>(static_cast<uint32_t>(X1));
++                const int64_t Y2 = static_cast<int32_t>(static_cast<uint32_t>(Y1));
++                const int64_t Z2 = static_cast<int32_t>(static_cast<uint32_t>(Z1));
+                 const uint64_t R = static_cast<uint64_t>(((X2 * X2) >> 16) + ((Y2 * Y2) >> 16) + ((Z2 * Z2) >> 16));
+                 uint32_t R1 = static_cast<uint32_t>(R);
+                 if (R > 0x0000FFFFFFFFULL) R1 = 0x7FFF0000u | uint32_t(R & 0xFFFFu);
+@@ -1882,13 +1898,14 @@
+                 const uint32_t lightAddr = NABOO_DMEM_LIGHT_BUF + count * 8u;
+                 if (((L >> count) & 1u) == 0) continue;
+ 
+-                uint16_t F = static_cast<uint16_t>((((uint32_t(rd16LE(lightAddr + 0)) << 12) + uint32_t(rd16LE(lightAddr + 2)) * corrector) << 4) >> 16);
++                // Retail ov_27:1e04 uses vmadm (signed lightAddr+2 * unsigned corrector).
++                uint16_t F = static_cast<uint16_t>((((uint32_t(rd16LE(lightAddr + 0)) << 12) + uint32_t(int32_t(rds16LE(lightAddr + 2)) * int32_t(corrector))) << 4) >> 16);
+                 bool endCycle = false;
+                 if ((M & NABOO_PARTICLE_FREEZE_AGE) == 0) {
+                     int16_t F1;
+                     int guard = 0;
+                     do {
+-                        F = static_cast<uint16_t>((((uint32_t(rd16LE(lightAddr + 0)) << 12) + uint32_t(rd16LE(lightAddr + 2)) * corrector) << 4) >> 16);
++                        F = static_cast<uint16_t>((((uint32_t(rd16LE(lightAddr + 0)) << 12) + uint32_t(int32_t(rds16LE(lightAddr + 2)) * int32_t(corrector))) << 4) >> 16);
+                         F1 = static_cast<int16_t>(F + 0xF000u);
+                         if (F1 < 0) {
+                             wr16LE(lightAddr + 0, F);
+@@ -1943,12 +1960,18 @@
+                     int16_t ny = static_cast<int16_t>((Y << 4) >> 16);
+                     int16_t nz = static_cast<int16_t>((Z << 4) >> 16);
+                     if ((M & NABOO_PARTICLE_WRAP_BOUNDS) != 0) {
+-                        // Retail ov_27:1f18 (vlt) & 1f24 (vge): wrap into [b, b + s).
++                        // Retail ov_27:1f18 (vlt+vaddc) & 1f24 (vge+vsubc): 16-bit wrapping into [b, b + s).
+                         const int16_t bx = rds16LE(NABOO_DMEM_WRAP_BASE + 0), by = rds16LE(NABOO_DMEM_WRAP_BASE + 2), bz = rds16LE(NABOO_DMEM_WRAP_BASE + 4);
+                         const int16_t sx = rds16LE(NABOO_DMEM_WRAP_SIZE + 0), sy = rds16LE(NABOO_DMEM_WRAP_SIZE + 2), sz = rds16LE(NABOO_DMEM_WRAP_SIZE + 4);
+-                        if (nx < bx) nx = int16_t(nx + sx); else if (nx >= bx + sx) nx = int16_t(nx - sx);
+-                        if (ny < by) ny = int16_t(ny + sy); else if (ny >= by + sy) ny = int16_t(ny - sy);
+-                        if (nz < bz) nz = int16_t(nz + sz); else if (nz >= bz + sz) nz = int16_t(nz - sz);
++                        const int16_t ex = static_cast<int16_t>(uint16_t(bx) + uint16_t(sx));
++                        const int16_t ey = static_cast<int16_t>(uint16_t(by) + uint16_t(sy));
++                        const int16_t ez = static_cast<int16_t>(uint16_t(bz) + uint16_t(sz));
++                        if (nx < bx) nx = static_cast<int16_t>(uint16_t(nx) + uint16_t(sx));
++                        if (nx >= ex) nx = static_cast<int16_t>(uint16_t(nx) - uint16_t(sx));
++                        if (ny < by) ny = static_cast<int16_t>(uint16_t(ny) + uint16_t(sy));
++                        if (ny >= ey) ny = static_cast<int16_t>(uint16_t(ny) - uint16_t(sy));
++                        if (nz < bz) nz = static_cast<int16_t>(uint16_t(nz) + uint16_t(sz));
++                        if (nz >= ez) nz = static_cast<int16_t>(uint16_t(nz) - uint16_t(sz));
+                     }
+                     wr16LE(vtxAddr + 0, uint16_t(nx));
+                     wr16LE(vtxAddr + 2, uint16_t(ny));
+--- a/src/hle/rt64_interpreter.cpp
++++ b/src/hle/rt64_interpreter.cpp
+@@ -222,12 +222,12 @@
+         uint8_t opCode;
+         GBIFunction func;
+         const bool isNaboo = (hleGBI->ucode == GBIUCode::F5NABOO);
+-        if (isNaboo && dl != nullptr && dlEnd == nullptr) {
+-            GBI_F5NABOO::beginTask(state, dlStartAdddress, &dl);
++        if (isNaboo && dl != nullptr) {
++            GBI_F5NABOO::beginTask(state, dlStartAdddress, &dl, dlEnd);
+         }
+         while (dl != nullptr) {
+-            if (isNaboo && dlEnd == nullptr) {
+-                if (GBI_F5NABOO::checkChunkBoundary(state, &dl)) {
++            if (isNaboo) {
++                if (GBI_F5NABOO::checkChunkBoundary(state, &dl, dlEnd != nullptr)) {
+                     if (dl == nullptr) break;
+                 }
+             }

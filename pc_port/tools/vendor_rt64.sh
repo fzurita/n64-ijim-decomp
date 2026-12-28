@@ -270,6 +270,11 @@ fi
 if [ -f "$ROOT/patches/rt64_naboo_state_sync_reset.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_state_sync_reset.patch"
 fi
+# Apply the IJIM minor correctness patch (calcST int64 math, signed particle age
+# velocity + 16-bit wrap, retail fixed 0x170/0x480 bases, and bounded Naboo init).
+if [ -f "$ROOT/patches/rt64_naboo_minor_fixes.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_minor_fixes.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
