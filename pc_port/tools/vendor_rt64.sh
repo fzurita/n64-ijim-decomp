@@ -246,6 +246,11 @@ fi
 if [ -f "$ROOT/patches/rt64_naboo_atten_clamp.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_atten_clamp.patch"
 fi
+# Apply the IJIM geometryGen 0x4F reset patch (handle w1 & 0x40 inside ov_0f
+# instead of letting w1 & 0x3F make NABOO_GEN_RESET_STATE unreachable).
+if [ -f "$ROOT/patches/rt64_naboo_geomgen_reset.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_geomgen_reset.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 

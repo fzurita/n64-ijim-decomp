@@ -1,0 +1,30 @@
+# rt64_naboo_geomgen_reset.patch — Handle geometryGen 0x4F reset bit (w1 & 0x40)
+# inside NABOO_GEN_DEFERRED_0F matching retail ov_0f:1d60-1d64 / 1fec instead of
+# letting w1 & 0x3F make NABOO_GEN_RESET_STATE unreachable.
+--- a/src/gbi/rt64_gbi_naboo.cpp
++++ b/src/gbi/rt64_gbi_naboo.cpp
+@@ -1949,7 +1949,12 @@
+             case NABOO_GEN_DEFERRED_09: logDeferred("05G9", w0, w1); extra = 2; break;
+             case NABOO_GEN_DEFERRED_0C: logDeferred("05GC", w0, w1); extra = 2; break;
+             case NABOO_GEN_DEFERRED_0F:
+-                if (rd8(NABOO_DMEM_GEOM_STATE_37E) == 0) {
++                if ((w1 & 0x40u) != 0u) {
++                    // Retail ov_0f:1d60-1d64 / 1fec (0x4F = NABOO_GEN_RESET_STATE):
++                    // clears DMEM[0x37E] = 0 and consumes 0 extra pairs.
++                    wr8(NABOO_DMEM_GEOM_STATE_37E, 0);
++                    extra = 0;
++                } else if (rd8(NABOO_DMEM_GEOM_STATE_37E) == 0) {
+                     logDeferred("0500", w0, w1);
+                     extra = 7;
+                 } else {
+@@ -1987,10 +1992,6 @@
+                 genParticlesVertices(state, params);
+                 extra = 2;
+                 break;
+-            case NABOO_GEN_RESET_STATE:
+-                wr8(NABOO_DMEM_GEOM_STATE_37E, 0);
+-                extra = 0;
+-                break;
+             default:
+                 logDeferred("05??", w0, w1);
+                 break;
