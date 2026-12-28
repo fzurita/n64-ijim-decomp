@@ -241,6 +241,11 @@ fi
 if [ -f "$ROOT/patches/rt64_naboo_texrect_vtxoff.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_texrect_vtxoff.patch"
 fi
+# Apply the IJIM point-light attenuation saturation patch (matches retail
+# ov_1b/ov_21 vsub/vadd/vmadh saturation so distant vertices never wrap to 0xFFFF).
+if [ -f "$ROOT/patches/rt64_naboo_atten_clamp.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_atten_clamp.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
