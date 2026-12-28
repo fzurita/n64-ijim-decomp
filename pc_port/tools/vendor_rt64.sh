@@ -251,6 +251,12 @@ fi
 if [ -f "$ROOT/patches/rt64_naboo_geomgen_reset.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_geomgen_reset.patch"
 fi
+# Apply the IJIM inverse world-pose camera interpolation patch (interpolate
+# C = V^-1 instead of view matrix V to eliminate chord-offset jitter on camera
+# turns far from the origin).
+if [ -f "$ROOT/patches/rt64_cam_interp.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_cam_interp.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
