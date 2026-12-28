@@ -600,22 +600,31 @@ int pc_gfx_init(void)
                      g_app->swapChain ? g_app->swapChain->getHeight() : 0);
     }
 #endif
-    // Phase 2a smoke frame: sane VI registers + an ENDDL-only display
-    // list at phys 0x100000 (the address main.c submits), so the smoke's
-    // submission walks a valid empty DL and presents a clear frame.
-    *core.VI_STATUS_REG = 0;
-    *core.VI_ORIGIN_REG = SMOKE_FB_PHYS_ADDR;
-    *core.VI_WIDTH_REG = 640u;
-    *core.VI_V_SYNC_REG = 525u;
-    *core.VI_X_SCALE_REG = VI_SCALE_1X_FX10;
-    *core.VI_Y_SCALE_REG = VI_SCALE_1X_FX10;
-    {
-        uint32_t *dl = static_cast<uint32_t *>(pc_guest_ptr(SMOKE_FB_KSEG0_VA));
-        dl[0] = GBI_F3DEX2_ENDDL_WORD;
-        dl[1] = 0;
+    // The offline smoke frame is opt-in. Its scratch framebuffer/DL at phys
+    // 0x100000 (0x80100000) overlaps the live guest heap, so writing it by
+    // default corrupts heap metadata and stalls later asset loads. Gate the
+    // diagnostic behind IJIM_OFFLINE_SMOKE=1 so normal boot/capture runs stay
+    // non-destructive.
+    const bool offline_smoke = std::getenv("IJIM_OFFLINE_SMOKE") &&
+                               std::getenv("IJIM_OFFLINE_SMOKE")[0] == '1';
+    if (offline_smoke) {
+        // Phase 2a smoke frame: sane VI registers + an ENDDL-only display
+        // list at phys 0x100000 (the address main.c submits), so the smoke's
+        // submission walks a valid empty DL and presents a clear frame.
+        *core.VI_STATUS_REG = 0;
+        *core.VI_ORIGIN_REG = SMOKE_FB_PHYS_ADDR;
+        *core.VI_WIDTH_REG = 640u;
+        *core.VI_V_SYNC_REG = 525u;
+        *core.VI_X_SCALE_REG = VI_SCALE_1X_FX10;
+        *core.VI_Y_SCALE_REG = VI_SCALE_1X_FX10;
+        {
+            uint32_t *dl = static_cast<uint32_t *>(pc_guest_ptr(SMOKE_FB_KSEG0_VA));
+            dl[0] = GBI_F3DEX2_ENDDL_WORD;
+            dl[1] = 0;
+        }
     }
 #ifdef PC_PORT_RT64_OFFLINE
-    {
+    if (offline_smoke) {
         /* The shared init above leaves VI_STATUS=0 (BLANK) and zero
          * H/V regions, which RT64's VI::visible()/fbSize() reject.
          * Give the smoke VI a real 16bpp window: type=2 (16-bit),
@@ -655,9 +664,9 @@ int pc_gfx_init(void)
          * rasterize" vs "scratch upload only". */
         if (std::getenv("IJIM_SMOKE_RASTER") &&
             std::getenv("IJIM_SMOKE_RASTER")[0] == '1') {
-            uint32_t *dl = static_cast<uint32_t *>(pc_guest_ptr(0x80100000u));
+            uint32_t *dl = static_cast<uint32_t *>(pc_guest_ptr(SMOKE_FB_KSEG0_VA));
             dl[0] = 0xFF000000u | (2u << 19) | 639u;  /* SETCIMG 16bpp w=640 */
-            dl[1] = 0x00100000u;                       /* FB phys */
+            dl[1] = SMOKE_FB_PHYS_ADDR;                /* FB phys */
             dl[2] = 0xF7000000u;                       /* SETFILLCOLOR */
             dl[3] = 0xF83FF83Fu;                       /* magenta 5551 x2 */
             dl[4] = 0xF6000000u | (1920u << 12) | 1440u; /* FILLRECT lr */
