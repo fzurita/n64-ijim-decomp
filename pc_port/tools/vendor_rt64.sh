@@ -261,6 +261,11 @@ fi
 if [ -f "$ROOT/patches/rt64_naboo_chunk_and_subdl.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_chunk_and_subdl.patch"
 fi
+# Apply the IJIM sector Z_CMP fix (bit 2 is G_ZS_PRIM not CVG_X_ALPHA, and
+# validate OtherModeL field==4 + rendermode bit range before setting Z_CMP).
+if [ -f "$ROOT/patches/rt64_naboo_zcmp_fix.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_zcmp_fix.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 

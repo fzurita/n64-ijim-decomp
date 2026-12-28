@@ -1,0 +1,59 @@
+# rt64_naboo_zcmp_fix.patch — Fix NABOO_OML_Z_SRC_PRIM (0x0004) vs
+# NABOO_OML_CVG_X_ALPHA (0x1000) and scope the sector Z_CMP override to
+# validated OtherModeL (field == 4) rendermode bit-range writes.
+--- a/src/gbi/rt64_gbi_naboo.cpp
++++ b/src/gbi/rt64_gbi_naboo.cpp
+@@ -81,9 +81,10 @@
+         static constexpr uint32_t NABOO_GEOM_USER_MASK        = 0x3FFFFFFFu;
+ 
+         /* OtherModeL bit masks used by the sector-Z compare guard. */
+-        static constexpr uint32_t NABOO_OML_CVG_X_ALPHA       = 0x0004u;
++        static constexpr uint32_t NABOO_OML_Z_SRC_PRIM        = 0x0004u;
+         static constexpr uint32_t NABOO_OML_Z_CMP             = 0x0010u;
+         static constexpr uint32_t NABOO_OML_Z_UPD             = 0x0020u;
++        static constexpr uint32_t NABOO_OML_CVG_X_ALPHA       = 0x1000u;
+         static constexpr uint32_t NABOO_OML_FORCE_BL          = 0x4000u;
+ 
+         /* Particle physics mode flags (0x05:27 params[5] low 16 bits). */
+@@ -2072,17 +2073,32 @@
+         }
+ 
+         static void setOtherModeL(State *state, DisplayList **dl) {
+-            if ((((*dl)->w0 >> 23) & 1u) != rd32(NABOO_DMEM_OTHERMODE_COND)) return;
++            const uint32_t w0 = (*dl)->w0;
++            if (((w0 >> 23) & 1u) != rd32(NABOO_DMEM_OTHERMODE_COND)) return;
+             uint32_t w1 = (*dl)->w1;
+-            // [IJIM] When per-sector portal scissor is bypassed (DMEM 0x120 != 0),
+-            // force Z_CMP=1 (bit 4) on opaque depth-writing sector draws (Z_UPD=1,
+-            // FORCE_BL=0) so behind-wall/under-floor sectors cannot paint over
+-            // foreground geometry.
+-            if (rd32(NABOO_DMEM_SCISSOR_BYPASS) != 0u && (state->rdp->otherMode.L & NABOO_OML_CVG_X_ALPHA) == 0u &&
+-                (w1 & NABOO_OML_Z_UPD) != 0u && (w1 & NABOO_OML_FORCE_BL) == 0u) {
+-                w1 |= NABOO_OML_Z_CMP;
++            const uint32_t field = (w0 >> 16) & 7u;
++            if (field == 4u && rd32(NABOO_DMEM_SCISSOR_BYPASS) != 0u) {
++                const uint32_t k = w0 & 31u;
++                const uint32_t m = (w0 >> 8) & 31u;
++                uint32_t width = k + 1u;
++                int32_t off = 31 - int32_t(m) - int32_t(k);
++                if (off < 0) {
++                    width = 32u - m;
++                    off = 0;
++                }
++                const uint32_t writeMask = (width >= 32u) ? 0xFFFFFFFFu : (((1u << width) - 1u) << uint32_t(off));
++                constexpr uint32_t kRenderModeBits = NABOO_OML_Z_CMP | NABOO_OML_Z_UPD | NABOO_OML_FORCE_BL;
++                // [IJIM] When per-sector portal scissor is bypassed (DMEM 0x120 != 0),
++                // force Z_CMP=1 (bit 4) on opaque pixel-depth sector draws (G_ZS_PRIM=0,
++                // Z_UPD=1, FORCE_BL=0) during valid OtherModeL rendermode writes so
++                // behind-wall/under-floor sectors cannot paint over foreground geometry.
++                if ((writeMask & kRenderModeBits) == kRenderModeBits &&
++                    (state->rdp->otherMode.L & NABOO_OML_Z_SRC_PRIM) == 0u &&
++                    (w1 & NABOO_OML_Z_UPD) != 0u && (w1 & NABOO_OML_FORCE_BL) == 0u) {
++                    w1 |= NABOO_OML_Z_CMP;
++                }
+             }
+-            fieldInsert(state, (*dl)->w0, w1);
++            fieldInsert(state, w0, w1);
+         }
+ 
+         void texture(State *state, DisplayList **dl) {
