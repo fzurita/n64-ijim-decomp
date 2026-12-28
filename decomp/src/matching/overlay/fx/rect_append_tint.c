@@ -18,7 +18,7 @@ extern void dl_append_rect_arg_a_set(u8 a0);
 extern void dl_append_rect_arg_b_set(u8 a0);
 extern void ndc_rect_to_pixels(void *outRectS16Ptr, f32 ndcX0Float, f32 ndcY0Float, f32 ndcX1Float, f32 ndcY1Float);
 
-extern int heap_alloc();
+extern void *heap_alloc();
 extern int mem_zero_dcache();
 extern s32 canvas_display_mode_cfg_block;
 

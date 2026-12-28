@@ -917,7 +917,7 @@ void *sithWeapon_WeaponFireProjectile(void *pSrcThing, void *pTemplateThing, s32
 /* --- member 10: sithWeapon_FireProjectileEx --- */
 
 
-s32 sithWeapon_FireProjectileEx(SithThing *pShooter, void *pProjectileTemplate, u16 hSndFire, s32 submode, rdVector3 *pFirePos, rdVector3 *pTargetPos, f32 extra, s32 flags, f32 autoAimFovX, f32 autoAimFovZ, rdVector3 *pFireOffset, u8 bUseFireOffset) {
+F5_RET_ABI(void *, s32) sithWeapon_FireProjectileEx(SithThing *pShooter, void *pProjectileTemplate, u16 hSndFire, s32 submode, rdVector3 *pFirePos, rdVector3 *pTargetPos, f32 extra, s32 flags, f32 autoAimFovX, f32 autoAimFovZ, rdVector3 *pFireOffset, u8 bUseFireOffset) {
     SithAIControlBlock *pAiLocal;
     f32 secDeltaTime;
     f32 expectedFiresRemainder;
@@ -1054,7 +1054,7 @@ void sithWeapon_FireProjectile(SithThing *pShooter, SithThing *pProjectileTempla
         targetPosVec.m[2] = pAiLocalSub->targetPosZ;
 #ifdef PC_PORT
         /* Propagate return pointer explicitly on x86-64 (see function header comment). */
-        return (void *)sithWeapon_FireProjectileEx(pShooter, pProjectileTemplate, hFireSnd, submode, pFireOffset, &targetPosVec, extra, flags, autoAimFovX, autoAimFovZ, &scratchFireVec, 1);
+        return sithWeapon_FireProjectileEx(pShooter, pProjectileTemplate, hFireSnd, submode, pFireOffset, &targetPosVec, extra, flags, autoAimFovX, autoAimFovZ, &scratchFireVec, 1);
 #else
         sithWeapon_FireProjectileEx(pShooter, pProjectileTemplate, hFireSnd, submode, pFireOffset, &targetPosVec, extra, flags, autoAimFovX, autoAimFovZ, &scratchFireVec, 1);
         return;

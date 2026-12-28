@@ -22,7 +22,7 @@ extern u16 *link_word_tile_cell_lookup();
 extern void sithCog_SurfaceSendMessageEx();
 extern void sithSurface_PlaySurfaceHitSound();
 extern void sithSoundMixer_PlaySoundPos(u16 arg0, s32 arg1, s32 arg2, f32 arg3, f32 arg4, f32 arg5, s32 arg6);
-extern int heap_alloc();
+extern void *heap_alloc();
 extern int mem_zero_dcache();
 
 void sithThing_RefreshSlotBitmapState(void *pThing)

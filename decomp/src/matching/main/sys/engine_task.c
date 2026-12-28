@@ -238,11 +238,11 @@ u32 blocking_acquire_wrapper(SyncMsgBox *sync)
 /* --- member 14: status_checked_acquire_wrapper --- */
 
 
-s32 status_checked_acquire_wrapper(ColdTblState *syncGatePtr) {
+F5_RET_ABI(void *, s32) status_checked_acquire_wrapper(ColdTblState *syncGatePtr) {
     if (osRecvMesg(syncGatePtr, &syncGatePtr->othermode_def_a, 0) == -1) {
         return 0;
     }
-    return syncGatePtr->othermode_def_a;
+    return F5_RET_ABI(F5_PTR(void, syncGatePtr->othermode_def_a), syncGatePtr->othermode_def_a);
 }
 
 /* --- member 15: sync_release_pair_post --- */

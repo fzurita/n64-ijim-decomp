@@ -17,7 +17,7 @@ extern s32 heap_hdr_span_scan(void *, u32);
 extern void ring_slot_stamp_set(LruRing *, u8);
 extern void rom_block_read_wait(s32, u32, u32, void *);
 
-extern int heap_alloc();
+extern void *heap_alloc();
 extern int mem_zero_dcache();
 extern int mem_fill_byte_fast();
 extern int ctrl_block_alloc_init();

@@ -69,7 +69,7 @@ extern void matrix_build_from_origin_target(rdMatrix34 *dst, rdVector3 *origin, 
 extern f32 rs3d_forward_then_store_trio(rdMatrix34 *m, rdVector3 *euler, rdVector3 *pos);
 extern void rs3d_forward_then_zero_trio();
 extern void matrix34_orthonormalize(rdMatrix34 *m);
-extern s32 sithCollision_FindSectorInRadius(s32 startSectorWord, F5Vec3f *pStartPos, F5Vec3f *pEndPos, f32 unusedRadiusArg, s32 collisionFlagsWord);
+extern F5_RET_ABI(void *, s32) sithCollision_FindSectorInRadius(s32 startSectorWord, F5Vec3f *pStartPos, F5Vec3f *pEndPos, f32 unusedRadiusArg, s32 collisionFlagsWord);
 extern void sithCamera_SetLookTarget(f32 *lookVecFloats, u32 modeValueWord);
 extern void sithCamera_ApplyLookPosAndFOV();
 extern void sithCamera_SelectFollowOffset();
@@ -1265,7 +1265,7 @@ decel_u130:
 }
 /* --- member 2: sithCollision_FindSectorInRadius --- */
 
-s32 sithCollision_FindSectorInRadius(s32 startSectorWord, F5Vec3f *pStartPos, F5Vec3f *pEndPos, f32 unusedRadiusArg, s32 collisionFlagsWord) {
+F5_RET_ABI(void *, s32) sithCollision_FindSectorInRadius(s32 startSectorWord, F5Vec3f *pStartPos, F5Vec3f *pEndPos, f32 unusedRadiusArg, s32 collisionFlagsWord) {
     F5Vec3f dirVec;
     
     s32 ret;
@@ -1302,7 +1302,7 @@ s32 sithCollision_FindSectorInRadius(s32 startSectorWord, F5Vec3f *pStartPos, F5
         }
     }
     rs3d_draw_slot_idx -= 1;
-    return ret;
+    return F5_RET_ABI(F5_PTR(void, ret), ret);
 }
 
 /* --- member 3: sithCamera_RenderScene --- */
