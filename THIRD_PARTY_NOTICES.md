@@ -16,7 +16,7 @@ the build scripts retain their respective licenses:
 | **GNU Binutils (MIPS)** | Debian `binutils-mips-linux-gnu` | GPL-3.0 | Standard system MIPS assembler, linker, and objcopy. |
 | **m2c** & `ijim_patches.patch` | `matt-kempster/m2c` | MIT | Optional MIPS-to-C decompiler enhancements provided as a patch in `tools/m2c/`. |
 | **rabbitizer** | `Decompollaborate/rabbitizer` | MIT | Python MIPS disassembler used by optional `make disasm` and matching tools. |
-| **RT64** & `pc_port/patches/rt64_*.patch` | `rt64/rt64` (`d9817c68`) | MIT (with third-party contribs) | Cloned and patched by `pc_port/tools/vendor_rt64.sh` for the source-level PC port renderer. |
+| **RT64** | `rt64/rt64` (`d9817c68`) / `fzurita/rt64` (`f5-pc-port`) | MIT (with third-party contribs) | Unified Factor 5 PC-port fork fetched at a pinned SHA by `pc_port/tools/vendor_rt64.sh` for the source-level PC port renderer. |
 | **SDL3** | `libsdl-org/SDL` (`release-3.2.10`) | zlib License | Windowing, input, and audio for `pc_port` and `recomp`. |
 | **Dear ImGui** | `ocornut/imgui` (`docking`) | MIT | Front-end UI overlay for `pc_port` and `recomp`. |
 | **N64Recomp** & `recomp/patches/n64recomp/` | `N64Recomp/N64Recomp` (`598ce208`) | MIT | Cloned and patched by `recomp/scripts/build_n64recomp.sh` to generate the static recompilation corpus from the user's ROM + built ELF. |
