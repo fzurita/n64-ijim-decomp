@@ -1,0 +1,43 @@
+# rt64_naboo_texrect_vtxoff.patch — Apply DMEM[0x128..0x12C] vertex offset
+# and synchronize applyWorldVertexOffsetToMatrix in indiTexrectGen (0x05:24)
+# matching retail ov_24:1df4 (jal adjustVtx).
+--- a/src/gbi/rt64_gbi_naboo.cpp
++++ b/src/gbi/rt64_gbi_naboo.cpp
+@@ -1688,6 +1688,21 @@
+             const uint64_t R = ((params[6] & 0xFFFFu) << 16) | (mp & 0xFFFFu);
+             const uint32_t colorScale = params[3];
+ 
++            // Retail ov_24:1df4 calls jal 0x1834 (adjustVtx), adding DMEM[0x128..0x12C]
++            // (X0, Y0, Z0) with 16-bit wrapping before MVP transform. Sync
++            // applyWorldVertexOffsetToMatrix in non-split mode so both active offsets
++            // are applied and any stale curFoldedOff from prior draws is unfolded.
++            const bool hasOffset = (rd32(NABOO_DMEM_VTX_OFF_XY) != 0) || (rd32(NABOO_DMEM_VTX_OFF_Z) != 0);
++            const uint16_t x0 = hasOffset ? rd16(NABOO_DMEM_VTX_OFF_XY) : 0u;
++            const uint16_t y0 = hasOffset ? rd16(NABOO_DMEM_VTX_OFF_XY + 2u) : 0u;
++            const uint16_t z0 = hasOffset ? rd16(NABOO_DMEM_VTX_OFF_Z) : 0u;
++            const int16_t sx0 = static_cast<int16_t>(x0);
++            const int16_t sy0 = static_cast<int16_t>(y0);
++            const int16_t sz0 = static_cast<int16_t>(z0);
++
++            if (!curSplitActive) {
++                applyWorldVertexOffsetToMatrix(state, sx0, sy0, sz0);
++            }
+             ensureTransformAndProjection(state);
+             const interop::RSPViewport &vp = state->rsp->viewportStack[state->rsp->viewportStackSize - 1];
+             const bool isWide = (state->ext.sharedQueueResources != nullptr) &&
+@@ -1713,9 +1728,12 @@
+                     K >>= 1;
+                     if (bit == 0) continue;
+ 
+-                    const float vx = float(verts[i * 4 + 0]);
+-                    const float vy = float(verts[i * 4 + 1]);
+-                    const float vz = float(verts[i * 4 + 2]);
++                    const int16_t x = static_cast<int16_t>(uint16_t(verts[i * 4 + 0]) + x0);
++                    const int16_t y = static_cast<int16_t>(uint16_t(verts[i * 4 + 1]) + y0);
++                    const int16_t z = static_cast<int16_t>(uint16_t(verts[i * 4 + 2]) + z0);
++                    const float vx = (!curSplitActive || curSplitIsWorldOffset) ? (float(x) - float(sx0)) : float(x);
++                    const float vy = (!curSplitActive || curSplitIsWorldOffset) ? (float(y) - float(sy0)) : float(y);
++                    const float vz = (!curSplitActive || curSplitIsWorldOffset) ? (float(z) - float(sz0)) : float(z);
+                     // Retail ov_24:1e64 (byte +6 = size index in 0x480) & 1f3c (byte +7 = color index in 0x380).
+                     const uint8_t sizeIdx = rawVerts[i * 8 + 6];
+                     const uint8_t colIdx  = rawVerts[i * 8 + 7];

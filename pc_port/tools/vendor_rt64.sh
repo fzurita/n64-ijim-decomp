@@ -236,6 +236,11 @@ fi
 if [ -f "$ROOT/patches/rt64_naboo_loadvtx_writeback.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_loadvtx_writeback.patch"
 fi
+# Apply the IJIM indiTexrectGen DMEM[0x128..0x12C] vertex-offset & matrix sync
+# patch (retail ov_24 calls adjustVtx before MVP transform).
+if [ -f "$ROOT/patches/rt64_naboo_texrect_vtxoff.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_texrect_vtxoff.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
