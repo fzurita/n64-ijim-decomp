@@ -231,6 +231,11 @@ fi
 if [ -f "$ROOT/patches/rt64_widescreen_guardband.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_widescreen_guardband.patch"
 fi
+# Apply the IJIM loadVtx DMEM[0x170] writeback patch (retail ov_2d unpacks
+# indexed 6B vertices back into DMEM[0x170 + i*8] for skinning/lights/envmap).
+if [ -f "$ROOT/patches/rt64_naboo_loadvtx_writeback.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_loadvtx_writeback.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 
