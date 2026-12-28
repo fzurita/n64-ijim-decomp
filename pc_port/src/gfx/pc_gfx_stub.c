@@ -128,6 +128,9 @@ void pc_gfx_tag_texrect_stretch(uint32_t dl_phys, int mode) {
 void pc_gfx_shutdown(void) {
 }
 
+void pc_gfx_reset_state(void) {
+}
+
 /* ---- PNG writer (stored DEFLATE blocks; no zlib link needed) ---- */
 static uint32_t png_crc32(const unsigned char *data, size_t len)
 {

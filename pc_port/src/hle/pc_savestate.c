@@ -2,6 +2,7 @@
 #define _GNU_SOURCE
 #include "pc_savestate.h"
 #include "pc_worldsnap.h"
+#include "pc_gfx.h"
 #include "pc_hle.h"
 #include "pc_persistence.h"
 
@@ -628,6 +629,7 @@ int pc_savestate_load_file(const char *path, char *err_buf, size_t err_sz)
     pc_spdma_state_rw(0, (void *)spdma_ptr, &slen);
     g_hooks.boot_state_load(boot_ptr, ph.boot_len);
     pc_persist_reset_busy();
+    pc_gfx_reset_state();
 
     if (g_hooks.post_load_hook)
         g_hooks.post_load_hook();
@@ -665,6 +667,7 @@ void pc_savestate_post_result(int is_error, const char *msg)
 void pc_savestate_notify_post_load(void)
 {
     pc_persist_reset_busy();
+    pc_gfx_reset_state();
     if (g_hooks.post_load_hook)
         g_hooks.post_load_hook();
 }

@@ -150,6 +150,26 @@ unsigned g_submitted = 0;
 unsigned g_dl_walked = 0;
 unsigned g_dl_skipped_null_gbi = 0;
 
+struct GbiUcodeCand {
+    uint32_t text, data;
+};
+GbiUcodeCand g_gbi_tried[32];
+unsigned g_gbi_ntried = 0;
+int g_gbi_force_done = -1; /* -1 untried, 0 env-off/failed, 1 forced */
+std::atomic<unsigned> g_last_game_hz{0};
+
+void reset_persistent_gfx_state_locked()
+{
+    g_gbi_ntried = 0;
+    g_gbi_force_done = -1;
+    g_last_game_hz.store(0u, std::memory_order_relaxed);
+#ifdef PC_PORT_RT64_OFFLINE
+    g_vi_seen_n = 0;
+    g_vi_last_mode_w = g_vi_last_mode_s = g_vi_last_mode_h = g_vi_last_mode_v = 0;
+#endif
+    RT64::GBI_F5NABOO::resetPersistentState();
+}
+
 /* Phase 2b hleGBI seam: processDisplayLists (HLE) asserts a GBI selected
  * by matching the RSP ucode CRC. Our direct submit bypasses the RSP task
  * path that normally calls loadUCodeGBI, so try loading it from the
@@ -185,10 +205,7 @@ bool ensure_gbi()
      * through DMEM+0xFC0, so the live window usually holds the audio
      * (MusyX) header at DL-submit time (spDmaGbi boot evidence).
      * Each distinct (text,data) pair is attempted once. */
-    struct Cand {
-        uint32_t text, data;
-    };
-    Cand cands[10];
+    GbiUcodeCand cands[10];
     unsigned ncand = 0;
     int snap_count = 0;
     {
@@ -198,7 +215,7 @@ bool ensure_gbi()
                                       &tx[snap_count], &da[snap_count]))
             snap_count++;
         for (int i = snap_count - 1; i >= 0 && ncand < 9; i--) {
-            Cand c{tx[i] & 0x1FFFFFFFu, da[i] & 0x1FFFFFFFu};
+            GbiUcodeCand c{tx[i] & 0x1FFFFFFFu, da[i] & 0x1FFFFFFFu};
             if (c.text == 0)
                 continue;
             bool dup = false;
@@ -210,7 +227,7 @@ bool ensure_gbi()
         }
     }
     {
-        Cand c{rd32(dmem + 16) & 0x1FFFFFFFu, rd32(dmem + 24) & 0x1FFFFFFFu};
+        GbiUcodeCand c{rd32(dmem + 16) & 0x1FFFFFFFu, rd32(dmem + 24) & 0x1FFFFFFFu};
         if (c.text != 0) {
             bool dup = false;
             for (unsigned j = 0; j < ncand; j++)
@@ -220,8 +237,6 @@ bool ensure_gbi()
                 cands[ncand++] = c;
         }
     }
-    static Cand tried[32];
-    static unsigned ntried;
     /* nabooGbi: an explicitly set IJIM_FORCE_GBI wins over the hash DB
      * (A/B control: force-F3D vs DB-Naboo on the same binary). Unset,
      * the DB stay authoritative (IJ now hits via rt64_naboo.patch). */
@@ -230,13 +245,13 @@ bool ensure_gbi()
     if (!forceEnvSet)
     for (unsigned i = 0; i < ncand; i++) {
         bool seen = false;
-        for (unsigned j = 0; j < ntried; j++)
-            if (tried[j].text == cands[i].text && tried[j].data == cands[i].data)
+        for (unsigned j = 0; j < g_gbi_ntried; j++)
+            if (g_gbi_tried[j].text == cands[i].text && g_gbi_tried[j].data == cands[i].data)
                 seen = true;
         if (seen)
             continue;
-        if (ntried < 32)
-            tried[ntried++] = cands[i];
+        if (g_gbi_ntried < 32)
+            g_gbi_tried[g_gbi_ntried++] = cands[i];
         std::fprintf(stderr,
                      "[pc_gfx] ensure_gbi try: ucode=0x%x ucode_data=0x%x "
                      "-> loadUCodeGBI\n",
@@ -257,10 +272,9 @@ bool ensure_gbi()
      * rsp->setGBI + resetFromTask), so DLs walk under that dialect.
      * The DB path above stays authoritative whenever it hits. */
     {
-        static int force_done = -1; /* -1 untried, 0 env-off/failed, 1 forced */
-        if (force_done < 0) {
+        if (g_gbi_force_done < 0) {
             const char *e = std::getenv("IJIM_FORCE_GBI");
-            force_done = 0;
+            g_gbi_force_done = 0;
             if (e && e[0]) {
                 RT64::GBIUCode uc = RT64::GBIUCode::Unknown;
                 if (!std::strcmp(e, "F3D")) {
@@ -300,14 +314,14 @@ bool ensure_gbi()
                                  "[pc_gfx] GBI FORCE-SELECTED via IJIM_FORCE_GBI=%s "
                                  "ucode=%u (hash DB miss; census-based dialect choice)\n",
                                  e, (unsigned)uc);
-                    force_done = 1;
+                    g_gbi_force_done = 1;
                 } else {
                     std::fprintf(stderr,
                                  "[pc_gfx] IJIM_FORCE_GBI=%s unknown (want F3D|F3DEX|F3DEX2|F3DZEX2)\n", e);
                 }
             }
         }
-        if (force_done == 1 &&
+        if (g_gbi_force_done == 1 &&
             g_app->interpreter->hleGBI != nullptr)
             return true;
     }
@@ -463,6 +477,14 @@ uint8_t *mirror_phys_base()
 
 int pc_gfx_init(void)
 {
+    {
+        std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
+        g_gfx_closing.store(false);
+        g_submitted = 0;
+        g_dl_walked = 0;
+        g_dl_skipped_null_gbi = 0;
+        reset_persistent_gfx_state_locked();
+    }
 #ifdef PC_PORT_RT64_OFFLINE
     /* rt64Offline: force a non-display SDL video driver BEFORE any SDL
      * video init (RT64's ApplicationWindow calls SDL_InitSubSystem).
@@ -1120,7 +1142,12 @@ int pc_gfx_capture_png(const char *prefix, unsigned seq)
 #endif
     // Phase 2b present seam test: updateScreen drives plume's present
     // queue (Phase 2a abort: vkQueueSubmit Invalid queue on dzn).
-    g_app->updateScreen();
+    {
+        std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
+        if (g_gfx_closing.load() || !g_app)
+            return -1;
+        g_app->updateScreen();
+    }
 
 #ifdef _WIN32
     /* [pcWinDeploy] The X11 root-window grab below has no Windows
@@ -1219,6 +1246,13 @@ void pc_gfx_shutdown(void)
         g_app->end(); // stop workers before destroying queues/device
         g_app.reset();
     }
+    reset_persistent_gfx_state_locked();
+}
+
+void pc_gfx_reset_state(void)
+{
+    std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
+    reset_persistent_gfx_state_locked();
 }
 
 /* [ws2Window] Single-game-window seams. The SDL window object lives in
@@ -1354,7 +1388,11 @@ int pc_gfx_set_window_pos(int x, int y)
 
 int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, uint16_t width, uint16_t height)
 {
-    if (!g_app || !fb_front_addr || width == 0 || height == 0) {
+    if (g_gfx_closing.load() || !fb_front_addr || width == 0 || height == 0) {
+        return 0;
+    }
+    std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
+    if (g_gfx_closing.load() || !g_app) {
         return 0;
     }
     const uint32_t fb_front_phys = fb_front_addr & PC_KSEG_PHYS_MASK;
@@ -1375,11 +1413,10 @@ int pc_gfx_readback_fb_to_rdram(uint32_t fb_front_addr, uint32_t fb_back_addr, u
 void pc_gfx_set_game_refresh_rate(unsigned hz)
 {
 #ifndef PC_PORT_RT64_OFFLINE
-    static std::atomic<unsigned> s_last_hz{0};
     if (hz == 0) {
         return;
     }
-    if (s_last_hz.load(std::memory_order_relaxed) == hz) {
+    if (g_last_game_hz.load(std::memory_order_relaxed) == hz) {
         return;
     }
     if (g_gfx_closing.load()) {
@@ -1390,7 +1427,7 @@ void pc_gfx_set_game_refresh_rate(unsigned hz)
         return;
     }
     g_app->state->setRefreshRate(static_cast<uint16_t>(hz));
-    s_last_hz.store(hz, std::memory_order_relaxed);
+    g_last_game_hz.store(hz, std::memory_order_relaxed);
     std::fprintf(stderr, "[pc_gfx] guest logical refresh rate -> %u Hz\n", hz);
 #else
     (void)hz;
@@ -1484,6 +1521,10 @@ float pc_widescreen_aspect_scale(void)
 
 uint64_t pc_gfx_presented_count(void)
 {
+    if (g_gfx_closing.load()) {
+        return 0ull;
+    }
+    std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
     if (g_gfx_closing.load() || !g_app) {
         return 0ull;
     }
@@ -1492,6 +1533,10 @@ uint64_t pc_gfx_presented_count(void)
 
 unsigned pc_gfx_display_refresh_hz(void)
 {
+    if (g_gfx_closing.load()) {
+        return 0u;
+    }
+    std::lock_guard<std::recursive_mutex> lk(g_gfx_mu);
     if (g_gfx_closing.load() || !g_app) {
         return 0u;
     }

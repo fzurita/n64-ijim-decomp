@@ -266,6 +266,10 @@ fi
 if [ -f "$ROOT/patches/rt64_naboo_zcmp_fix.patch" ]; then
   patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_zcmp_fix.patch"
 fi
+# Apply the IJIM Naboo sideband synchronization and persistent state reset patch.
+if [ -f "$ROOT/patches/rt64_naboo_state_sync_reset.patch" ]; then
+  patch -d "$DEST" -p1 --fuzz=0 < "$ROOT/patches/rt64_naboo_state_sync_reset.patch"
+fi
 rm -f "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 

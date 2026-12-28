@@ -29,6 +29,9 @@ int pc_gfx_init(void);
 void pc_gfx_submit_dl(uint32_t dram_phys, size_t dram_len);
 unsigned pc_gfx_submitted_count(void);
 void pc_gfx_shutdown(void);
+/* Reset persistent RT64/Naboo sideband, DMEM, and GBI-selection caches on
+ * shutdown, re-init, or savestate reload. */
+void pc_gfx_reset_state(void);
 /* Present one frame (RT64 updateScreen) and capture the window via an
  * X11 root grab to <prefix>_<seq>.png. Returns 0 on capture, -1 when the
  * backend cannot capture (stub). Screenshot evidence for boot milestones. */

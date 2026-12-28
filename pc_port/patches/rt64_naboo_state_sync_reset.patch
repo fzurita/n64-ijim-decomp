@@ -1,0 +1,245 @@
+# rt64_naboo_state_sync_reset.patch — Synchronize CPU/DL cross-thread
+# accesses to nabooMtxTags, nabooCams, and texRectModeBits, and expose
+# GBI_F5NABOO::resetPersistentState() to clear sideband & DMEM state on
+# shutdown, re-init, and savestate reload.
+--- a/src/gbi/rt64_gbi_naboo.h
++++ b/src/gbi/rt64_gbi_naboo.h
+@@ -17,5 +17,6 @@
+                             const float *model16, bool isWorldOffset);
+         void setTexRectMode(uint32_t dlPhys, uint8_t mode);
+         void setTexRectStretch(uint32_t dlPhys, bool stretch);
++        void resetPersistentState();
+     };
+ };
+--- a/src/gbi/rt64_gbi_naboo.cpp
++++ b/src/gbi/rt64_gbi_naboo.cpp
+@@ -18,11 +18,13 @@
+ #include "rt64_gbi_naboo.h"
+ 
+ #include <algorithm>
++#include <atomic>
+ #include <cassert>
+ #include <cmath>
+ #include <cstdint>
+ #include <cstdio>
+ #include <cstring>
++#include <mutex>
+ #include <unordered_map>
+ 
+ #include "../include/rt64_extended_gbi.h"
+@@ -222,6 +224,9 @@
+         // addresses -> stable RT64 TransformGroup matrixId + optional split M_world/cam.
+         static constexpr uint32_t NABOO_MTX_TAG_SLOTS = 0x20000u; // 8 MiB / 64 B
+         static NabooMtxEntry nabooMtxTags[NABOO_MTX_TAG_SLOTS] = {};
++        // Synchronizes CPU-thread sideband writes (setCameraSegment / setMatrixTag /
++        // setMatrixSplit) against DL-walker reads and persistent-state resets.
++        static std::mutex nabooSidebandMutex;
+ 
+         static bool curSplitActive = false;
+         static uint32_t curSplitCamSlot = 0;
+@@ -242,6 +247,7 @@
+         }
+ 
+         uint32_t setCameraSegment(uint32_t camId, const float *view16, const float *proj16) {
++            std::lock_guard<std::mutex> lock(nabooSidebandMutex);
+             uint32_t seq = nabooCamNextSeq++;
+             if (seq == 0u) {
+                 seq = nabooCamNextSeq++;
+@@ -257,6 +263,7 @@
+         void setMatrixTag(uint32_t phys, uint32_t matrixId) {
+             const uint32_t slot = (phys & 0xFFFFFFu) >> 6;
+             if (slot < NABOO_MTX_TAG_SLOTS) {
++                std::lock_guard<std::mutex> lock(nabooSidebandMutex);
+                 NabooMtxEntry &e = nabooMtxTags[slot];
+                 e.matrixId = matrixId;
+                 e.hasSplit = 0;
+@@ -268,6 +275,7 @@
+                             const float *model16, bool isWorldOffset) {
+             const uint32_t slot = (phys & 0xFFFFFFu) >> 6;
+             if (slot < NABOO_MTX_TAG_SLOTS) {
++                std::lock_guard<std::mutex> lock(nabooSidebandMutex);
+                 NabooMtxEntry &e = nabooMtxTags[slot];
+                 e.matrixId = matrixId;
+                 e.camSlot = camSlot;
+@@ -277,18 +285,30 @@
+             }
+         }
+ 
+-        static inline const NabooMtxEntry *lookupMatrixEntry(uint32_t phys) {
++        static inline bool lookupMatrixEntry(uint32_t phys, NabooMtxEntry &out) {
+             const uint32_t slot = (phys & 0xFFFFFFu) >> 6;
+             if (slot < NABOO_MTX_TAG_SLOTS) {
+-                return &nabooMtxTags[slot];
++                std::lock_guard<std::mutex> lock(nabooSidebandMutex);
++                out = nabooMtxTags[slot];
++                return true;
+             }
+-            return nullptr;
++            return false;
++        }
++
++        static inline bool lookupCameraEntry(uint32_t camSlot, NabooCamEntry &out) {
++            std::lock_guard<std::mutex> lock(nabooSidebandMutex);
++            const NabooCamEntry &cam = nabooCams[camSlot & (NABOO_CAM_SLOTS - 1u)];
++            if (cam.camSeq == camSlot) {
++                out = cam;
++                return true;
++            }
++            return false;
+         }
+ 
+         static inline uint32_t lookupMatrixTag(uint32_t phys) {
+-            const NabooMtxEntry *e = lookupMatrixEntry(phys);
+-            if (e != nullptr) {
+-                const uint32_t id = e->matrixId;
++            NabooMtxEntry e;
++            if (lookupMatrixEntry(phys, e)) {
++                const uint32_t id = e.matrixId;
+                 if (id != 0u && id != G_EX_ID_AUTO && id != G_EX_ID_IGNORE) {
+                     return id;
+                 }
+@@ -877,8 +897,8 @@
+             if (mask == 0) return;
+ 
+             RSP *rsp = state->rsp.get();
+-            const NabooMtxEntry *eB = lookupMatrixEntry(mtxVtxGenAddr);
+-            if (curSplitActive && eB != nullptr && eB->hasSplit && eB->camSlot == curSplitCamSlot) {
++            NabooMtxEntry eB;
++            if (curSplitActive && lookupMatrixEntry(mtxVtxGenAddr, eB) && eB.hasSplit && eB.camSlot == curSplitCamSlot) {
+                 // Fast native path: both bones share the exact same camera Projection;
+                 // only swap modelMatrixStack / worldIdx for the secondary bone!
+                 const int mIdx = rsp->modelMatrixStackSize - 1;
+@@ -895,7 +915,7 @@
+                 const uint32_t savedPendingPhys = curPendingSplitPhys;
+                 const uint32_t savedPendingId = curPendingSplitId;
+ 
+-                bindNabooSplitModel(state, mtxVtxGenAddr, *eB);
++                bindNabooSplitModel(state, mtxVtxGenAddr, eB);
+                 ensureTransformAndProjection(state);
+                 mergeActiveScissor(state, rsp->projectionIndex);
+ 
+@@ -1317,27 +1337,25 @@
+                 } else if (w0 == NABOO_CMD_MOVEMEM_MTX_MAIN) {
+                     const uint32_t phys = w1 & 0xFFFFFFu;
+                     if (phys + 64u <= RDRAMSize) {
+-                        const NabooMtxEntry *e = lookupMatrixEntry(phys);
++                        NabooMtxEntry e;
++                        NabooCamEntry cam;
+                         bool usedSplit = false;
+-                        if (e != nullptr && e->hasSplit) {
+-                            const NabooCamEntry &cam = nabooCams[e->camSlot & (NABOO_CAM_SLOTS - 1u)];
+-                            if (cam.camSeq == e->camSlot) {
+-                                RSP *rsp = state->rsp.get();
+-                                if (!curSplitActive || curSplitCamSlot != e->camSlot) {
+-                                    setNabooViewProjGroupId(rsp, cam.camId);
+-                                    const hlslpp::float4x4 camProj = float16ToMatrix(cam.proj);
+-                                    const hlslpp::float4x4 camView = float16ToMatrix(cam.view);
+-                                    rsp->matrixCommon(camProj, phys, uint8_t(rsp->projMask | rsp->loadMask));
+-                                    rsp->matrixCommon(camView, phys, uint8_t(rsp->projMask));
+-                                    curSplitActive = true;
+-                                    curSplitCamSlot = e->camSlot;
+-                                }
+-                                curSplitIsWorldOffset = (e->isWorldOffset != 0u);
+-                                curBaseMvpValid = false;
+-                                curFoldedOff[0] = curFoldedOff[1] = curFoldedOff[2] = 0;
+-                                bindNabooSplitModel(state, phys, *e);
+-                                usedSplit = true;
++                        if (lookupMatrixEntry(phys, e) && e.hasSplit && lookupCameraEntry(e.camSlot, cam)) {
++                            RSP *rsp = state->rsp.get();
++                            if (!curSplitActive || curSplitCamSlot != e.camSlot) {
++                                setNabooViewProjGroupId(rsp, cam.camId);
++                                const hlslpp::float4x4 camProj = float16ToMatrix(cam.proj);
++                                const hlslpp::float4x4 camView = float16ToMatrix(cam.view);
++                                rsp->matrixCommon(camProj, phys, uint8_t(rsp->projMask | rsp->loadMask));
++                                rsp->matrixCommon(camView, phys, uint8_t(rsp->projMask));
++                                curSplitActive = true;
++                                curSplitCamSlot = e.camSlot;
+                             }
++                            curSplitIsWorldOffset = (e.isWorldOffset != 0u);
++                            curBaseMvpValid = false;
++                            curFoldedOff[0] = curFoldedOff[1] = curFoldedOff[2] = 0;
++                            bindNabooSplitModel(state, phys, e);
++                            usedSplit = true;
+                         }
+                         if (!usedSplit) {
+                             RSP *rsp = state->rsp.get();
+@@ -2179,14 +2197,20 @@
+             TEXRECT_MODE_ANCHOR_RIGHT = 3
+         };
+         static constexpr uint32_t TEXRECT_MODE_WORDS = (8u * 1024u * 1024u) / (8u * 16u);
+-        static uint32_t texRectModeBits[TEXRECT_MODE_WORDS] = {};
++        static std::atomic<uint32_t> texRectModeBits[TEXRECT_MODE_WORDS];
+ 
+         void setTexRectMode(uint32_t dlPhys, uint8_t mode) {
+             const uint32_t slot = (dlPhys & NABOO_RDRAM_ADDR_MASK) >> 3;
+             const uint32_t wordIdx = slot >> 4;
+             if (wordIdx >= TEXRECT_MODE_WORDS) return;
+             const uint32_t shift = (slot & 15u) * 2u;
+-            texRectModeBits[wordIdx] = (texRectModeBits[wordIdx] & ~(3u << shift)) | (uint32_t(mode & 3u) << shift);
++            const uint32_t mask = 3u << shift;
++            const uint32_t bits = uint32_t(mode & 3u) << shift;
++            uint32_t expected = texRectModeBits[wordIdx].load(std::memory_order_relaxed);
++            while (!texRectModeBits[wordIdx].compare_exchange_weak(
++                expected, (expected & ~mask) | bits,
++                std::memory_order_release, std::memory_order_relaxed)) {
++            }
+         }
+ 
+         void setTexRectStretch(uint32_t dlPhys, bool stretch) {
+@@ -2198,7 +2222,7 @@
+             const uint32_t wordIdx = slot >> 4;
+             if (wordIdx >= TEXRECT_MODE_WORDS) return TEXRECT_MODE_NORMAL;
+             const uint32_t shift = (slot & 15u) * 2u;
+-            return uint8_t((texRectModeBits[wordIdx] >> shift) & 3u);
++            return uint8_t((texRectModeBits[wordIdx].load(std::memory_order_acquire) >> shift) & 3u);
+         }
+ 
+         static void texRectCommon(State *state, DisplayList **dl, bool flip) {
+@@ -2265,6 +2289,47 @@
+             logDeferred("0xBE", (*dl)->w0, (*dl)->w1);
+         }
+ 
++        void resetPersistentState() {
++            {
++                std::lock_guard<std::mutex> lock(nabooSidebandMutex);
++                for (auto &c : nabooCams) {
++                    c = NabooCamEntry{};
++                }
++                nabooCamNextSeq = 1u;
++                memset(nabooMtxTags, 0, sizeof(nabooMtxTags));
++            }
++            for (uint32_t i = 0; i < TEXRECT_MODE_WORDS; ++i) {
++                texRectModeBits[i].store(0u, std::memory_order_relaxed);
++            }
++            std::atomic_thread_fence(std::memory_order_release);
++
++            memset(dmem, 0, sizeof(dmem));
++            memset(f5dlStack, 0, sizeof(f5dlStack));
++            f5dlDepth = 0;
++            pendingCall = 0;
++            for (auto &v : nabooVerts) {
++                v = NabooVertex{};
++            }
++            mtxVtxGen = hlslpp::float4x4::identity();
++            mtxVtxGenAddr = 0;
++            memset(mtxStAdjust, 0, sizeof(mtxStAdjust));
++            curBaseMvp = hlslpp::float4x4::identity();
++            curBaseMvpPhys = 0;
++            curBaseMvpValid = false;
++            curFoldedOff[0] = curFoldedOff[1] = curFoldedOff[2] = 0;
++            curSplitActive = false;
++            curSplitCamSlot = 0;
++            curSplitIsWorldOffset = false;
++            curPendingSplitPhys = 0;
++            curPendingSplitId = 0;
++            taskWorldIdxCache.clear();
++            cacheWorkloadCursor = -1;
++            cacheWorldCount = 0;
++            particleClock = 0;
++            moveWordSeen.clear();
++            deferredSeen.clear();
++        }
++
+         static GBIReset f3dReset = nullptr;
+ 
+         static void nabooReset(State *state) {
