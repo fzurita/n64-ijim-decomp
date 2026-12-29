@@ -79,7 +79,7 @@ void sithActor_Update(SithThing *pThing, u32 msecDeltaTime) {
         aux88[0x0B] = (u8)(u32)v;
     }
 
-    thing2 = F5_PTR(SithAiActorSectorState, actorUpdateRec->pJointCtx);
+    thing2 = F5_PTR(SithThing, actorUpdateRec->pJointCtx);
     if (thing2 != 0) {
         f32 x;
         f32 y;
@@ -137,46 +137,27 @@ void sithActor_Update(SithThing *pThing, u32 msecDeltaTime) {
 }
 /* --- member 1: sithActor_DamageActor --- */
 /* MATCHING TIER-1 C FUNCTION: sithActor_DamageActor (profile=gcc2951_w32_o2_r4k_asn64_gas1) */
-typedef struct SithDamageActorView
-{
-  u8 pad00[0x04];
-  u8 type;
-  u8 pad05[0x01];
-  u8 controlType;
-  u8 moveStatus;
-  u8 pad08[0x20];
-  F5Ptr32 pParentThing;
-  u8 pad2C[0x67];
-  u8 renderType;
-  u8 pad94[0x48];
-  s32 pClassCog;
-  u8 padE0[0x24];
-  u32 actorFlags;
-  f32 health;
-  u8 pad10C[0xEC];
-  s32 pAIControl;
-} SithDamageActorView;
-f32 sithActor_DamageActor(SithDamageActorView *pActor, SithDamageActorView *pDamager, f32 damage, s32 damageType)
+f32 sithActor_DamageActor(SithThing *pActor, SithThing *pDamager, f32 damage, s32 damageType)
 {
   if (pActor->type == SITH_THING_PLAYER)
   {
-    if (((pActor->moveStatus >= 0x46) && (pActor->moveStatus <= 0x49)) || (pActor->moveStatus == SITHPLAYERMOVE_MINECAR_BOARDING))
+    if (((pActor->moveStatusU.moveStatus >= 0x46) && (pActor->moveStatusU.moveStatus <= 0x49)) || (pActor->moveStatusU.moveStatus == SITHPLAYERMOVE_MINECAR_BOARDING))
     {
       return 0.0f;
     }
-    if (pActor->moveStatus == SITHPLAYERMOVE_MINECAR_UNBOARDING_LEFT)
+    if (pActor->moveStatusU.moveStatus == SITHPLAYERMOVE_MINECAR_UNBOARDING_LEFT)
     {
       return 0.0f;
     }
-    if (pActor->moveStatus == SITHPLAYERMOVE_MINECAR_UNBOARDING_RIGHT)
+    if (pActor->moveStatusU.moveStatus == SITHPLAYERMOVE_MINECAR_UNBOARDING_RIGHT)
     {
       return 0.0f;
     }
-    if (pActor->moveStatus == SITHPLAYERMOVE_JEEP_BOARDING)
+    if (pActor->moveStatusU.moveStatus == SITHPLAYERMOVE_JEEP_BOARDING)
     {
       return 0.0f;
     }
-    if (pActor->moveStatus == SITHPLAYERMOVE_JEEP_UNBOARDING)
+    if (pActor->moveStatusU.moveStatus == SITHPLAYERMOVE_JEEP_UNBOARDING)
     {
       return 0.0f;
     }
@@ -245,13 +226,13 @@ f32 sithActor_DamageActor(SithDamageActorView *pActor, SithDamageActorView *pDam
     }
     track_idx_stream_acquire_gate(idx + 4, 1.0f);
   }
-  if ((((pDamager != 0) && (pDamager->type == SITH_THING_WEAPON)) && (pDamager->actorFlags & 0x00400000)) && (!(pActor->actorFlags & 0x100)))
+  if ((((pDamager != 0) && (pDamager->type == SITH_THING_WEAPON)) && (pDamager->flags2U.flags2 & 0x00400000)) && (!(pActor->flags2U.flags2 & 0x100)))
   {
     particle_slot_spawn(pActor, pDamager, damage);
   }
-  if (((pActor->actorFlags >> 3) & 1) && (damageType != 0x80))
+  if (((pActor->flags2U.flags2 >> 3) & 1) && (damageType != 0x80))
   {
-    if ((pDamager->pParentThing != (F5Ptr32)0) && (F5_PTR(SithDamageActorView, pDamager->pParentThing)->type == SITH_THING_PLAYER))
+    if ((pDamager->pParentThing != 0) && (F5_PTR(SithThing, pDamager->pParentThing)->type == SITH_THING_PLAYER))
     {
       sithActor_PlayDamageSoundFx(pActor, damageType);
     }
@@ -277,11 +258,11 @@ f32 sithActor_DamageActor(SithDamageActorView *pActor, SithDamageActorView *pDam
     {
       z = damage;
     }
-    pActor->renderType = (u8) ((u32) (z * 2.125f));
+    pActor->damageFlash = (u8) ((u32) (z * 2.125f));
   }
   else
   {
-    pActor->renderType = 0xFF;
+    pActor->damageFlash = 0xFF;
   }
   pActor->health -= damage;
   sithActor_PlayDamageSoundFx(pActor, damageType);
@@ -298,7 +279,7 @@ f32 sithActor_DamageActor(SithDamageActorView *pActor, SithDamageActorView *pDam
     sithActor_KillActor(pActor, pDamager, damageType);
     return damage - pActor->health;
   }
-  if ((pActor->pClassCog != 0) && (pActor != pDamager))
+  if ((pActor->pAnimTable != 0) && (pActor != pDamager))
   {
     if ((((f32) rand_next()) * 3.051e-05f) < (damage * 0.05f))
     {

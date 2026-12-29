@@ -1833,7 +1833,7 @@ void title_tile_streamer(void)
           cfg.h = F5_U16_LO8(&((u16 *)&map->hdr_type)[1]);
           ctx = jpeg_open(name, &cfg, &ctxOutSlotWord);
           y = 0;
-          map = (TileMap *) F5_PTR(TileCfgHeader, msg->cfg_hdr);
+          map = F5_PTR(TileMap, msg->cfg_hdr);
           titleAssetWord = msg->title_asset_word;
           x = 0;
           break;

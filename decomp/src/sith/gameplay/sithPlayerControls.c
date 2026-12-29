@@ -2111,19 +2111,19 @@ s32 sithPlayerControls_TryBoardVehicle(SithThing *pThing, u8 bBoardFlag, u8 extr
     {
       break;
     }
-    if (((hit->flags & 1) && (F5_PTR(struct ActorObj, hit->actor) != pThing)) && ((F5_PTR(struct ActorObj, hit->actor)->kind & 7) == 1))
+    if (((hit->flags & 1) && (F5_PTR(SithThing, hit->actor) != pThing)) && ((F5_PTR(SithThing, hit->actor)->aux90U.aux90 & 7) == 1))
     {
-      id = F5_PTR(ActorDef, F5_PTR(struct ActorObj, hit->actor)->modelDef)->id & 0xFFF;
+      id = F5_PTR(ActorDef, F5_PTR(SithThing, hit->actor)->aux88U.aux88)->id & 0xFFF;
       if ((id == 0x469) | (id == 0x87))
       {
-        found = F5_PTR(struct ActorObj, hit->actor);
+        found = F5_PTR(SithThing, hit->actor);
         match_type = 1;
         break;
       }
       else
         if (id == 0x6F2)
       {
-        found = F5_PTR(struct ActorObj, hit->actor);
+        found = F5_PTR(SithThing, hit->actor);
         match_type = 3;
         break;
       }
@@ -2831,37 +2831,37 @@ try_water_ledge:
 
 
 void sithPlayerControls_FinishClimbMount(s32 mountFlagWord) {
-    SithClimbMountActor *actor = F5_PTR_LOAD(F5_PTR_LOAD((&cur_actor_ptr), F5_PTR_CELL(SithClimbMountActor)), SithClimbMountActor);
+    SithThing *actor = F5_PTR_LOAD(F5_PTR_LOAD((&cur_actor_ptr), F5_PTR_CELL(SithThing)), SithThing);
     s32 i = 0;
-    SithClimbMountSlot *slot = (F5_PTR_LOAD(&actor->stop_key_u32, SithClimbMountPuppet))->slots;
+    SithClimbMountSlot *slot = (F5_PTR_LOAD(&actor->puppetEntriesU.puppetEntries, SithClimbMountPuppet))->slots;
 
     do {
         if (slot->flags_u32 & 0x400) {
             f32 frac = slot->cur_time / (f32)F5_PTR(SithClimbMountSlotSub, slot->ovl63_sub5_c_ptr)->climb_markers_u16;
             s32 idx;
             slot->pfCallback = 0;
-            sithPuppet_StopKey((F5_PTR_LOAD(&actor->stop_key_u32, SithClimbMountPuppet)), i, 0);
-            actor->posX = actor->forceMoveStartX;
-            actor->posY = actor->forceMoveStartY;
-            actor->posZ = actor->forceMoveStartZ;
+            sithPuppet_StopKey((F5_PTR_LOAD(&actor->puppetEntriesU.puppetEntries, SithClimbMountPuppet)), i, 0);
+            actor->pos.x = actor->forceMoveStartPos.x;
+            actor->pos.y = actor->forceMoveStartPos.y;
+            actor->pos.z = actor->forceMoveStartPos.z;
             if (mountFlagWord != 0) {
                 sithInventory_SetSwimmingInventory(actor, 1);
-                actor->movesize = 0xA3;
-                actor->moveStatus = SITHPLAYERMOVE_CRAWL_TO_STAND;
+                actor->movesizeU.movesize_s = 0xA3;
+                actor->moveStatusU.moveStatus_s = SITHPLAYERMOVE_CRAWL_TO_STAND;
                 actor->physHeight = 0.09f;
-                actor->posZ -= 0.045870002f;
+                actor->pos.z -= 0.045870002f;
                 idx = sithPuppet_PlayMode(actor, SITHPUPPETSUBMODE_CRAWL2STAND, 0, 0.14f);
             } else {
                 sithInventory_SetSwimmingInventory(actor, 0);
-                actor->movesize = 0x51;
-                actor->moveStatus = SITHPLAYERMOVE_STAND_TO_CRAWL;
-                actor->posZ += 0.045870002f;
+                actor->movesizeU.movesize_s = 0x51;
+                actor->moveStatusU.moveStatus_s = SITHPLAYERMOVE_STAND_TO_CRAWL;
+                actor->pos.z += 0.045870002f;
                 sithPuppet_SetArmedMode(actor, 2);
                 idx = sithPuppet_PlayMode(actor, SITHPUPPETSUBMODE_STAND2CRAWL, 0, 0.14f);
             }
             {
                 s32 off = idx * 0x64;
-                RdPuppet *rec = (F5_PTR_LOAD(&actor->stop_key_u32, SithClimbMountPuppet));
+                RdPuppet *rec = (F5_PTR_LOAD(&actor->puppetEntriesU.puppetEntries, SithClimbMountPuppet));
                 slot = (SithClimbMountSlot *)&rec->tracks[idx];
                 anim_entry_tick_flags_pushpull_climb_markers(rec, idx, (f32)F5_PTR(SithClimbMountSlotSub, slot->ovl63_sub5_c_ptr)->climb_markers_u16 * (1.0f - frac));
             }
@@ -3882,7 +3882,7 @@ s8 sithPlayerControls_SortFrontAutoAimTargets(SithThing *actorPtr, f32 maxDistan
     fwd.z = actorPtr->orient.uvec.y;
     if (idx >= 0) {
         do {
-            SithThing *act = F5_PTR(sSithClimbActor, ((ChainNode *)target_chain_base)[idx].actor);
+            SithThing *act = F5_PTR(SithThing, ((ChainNode *)target_chain_base)[idx].actor);
             if (act->type != SITH_THING_FREE && !(act->flagsU.flags_s & (SITH_TF_DESTROYED | SITH_TF_INVISIBLE | SITH_TF_DYING | SITH_TF_DISABLED)) && !(act->flags2U.flags2_s & SITH_AF_NOTARGET)) {
                 f32 d2;
                 diff.x = act->pos.x - actorPtr->pos.x;

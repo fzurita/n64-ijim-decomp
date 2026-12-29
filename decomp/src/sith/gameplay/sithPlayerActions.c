@@ -1778,7 +1778,7 @@ s32 sithPlayerActions_ProbeClimbMove(SithThing *pThing, rdVector3 *pPointVec, u8
             }
             break;
         } else if (flags & 1) {
-            SithThing *thing = ((SithActorUpdateArg *)slot->hit_actor_view.actor);
+            SithThing *thing = ((SithThing *)slot->hit_actor_view.actor);
             if (!(thing->flagsU.flags & SITH_TF_STANDON) && thing->type != SITH_THING_ITEM) {
                 ret = 0;
                 break;

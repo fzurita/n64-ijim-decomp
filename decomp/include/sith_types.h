@@ -250,7 +250,6 @@ struct sSithThing {
     u16 cogIdx;     /* 0x1A */
     u8 pad_1C[0x6]; /* 0x1C */
     u8 treasureId;    /* 0x22 */
-    u8 pad_23;      /* 0x23 */
     union {
         s32 sectorIndex;     /* 0x24 index form (several funcs) */
         u32 pInSector; /* HANDLE of SithSectorRec* pInSector */ /* 0x24 pointer form (N64 sector rec, 0x40 stride) */
@@ -281,7 +280,8 @@ struct sSithThing {
     } aux90U; /* 0x90 */
     s8 joint_cache_state;       /* 0x91 */
     u8 shadowAlpha;      /* 0x92 (thing_shadow f92) */
-    u8 pad_93[0x9];   /* 0x93 */
+    u8 damageFlash;      /* 0x93 (sithActor_DamageActor damage flash intensity) */
+    u8 pad_94[0x8];      /* 0x94 */
     u8 tintRgb[3];    /* 0x9C */
     u8 alpha;       /* 0x9F */
     u32 quetz_v1_or_vec3_array_ptr; /* HANDLE of void* field_A0 */    /* 0xA0 */
@@ -318,7 +318,6 @@ struct sSithThing {
     s16 attachOffX;      /* 0xC4 */
     s16 attachOffY;      /* 0xC6 */
     s16 attachOffZ;      /* 0xC8 */
-    u8 pad_CA[0x2];    /* 0xCA */
     s32 count_s32;      /* 0xCC */
     s32 last_update_frame;      /* 0xD0 */
     s32 pCog;      /* 0xD4 */
@@ -361,7 +360,6 @@ struct sSithThing {
     s8 aiState;      /* 0x158 */
     u8 whipAttachIdx;  /* 0x159 */
     u8 base_fwd_speed;      /* 0x15A */
-    u8 pad_15B;        /* 0x15B */
     f32 secWeaponActivationStartTime;     /* 0x15C */
     f32 secTimeLastRapidFired;     /* 0x160 */
     f32 secWeaponActivationWaitEndTime;     /* 0x164 */
@@ -404,7 +402,6 @@ struct sSithThing {
     u8 p_obj_byte;      /* 0x1EF */
     s8 numEntries;      /* 0x1F0 */
     u8 curEntryIdx;      /* 0x1F1 */
-    u8 pad_1F2[0x2];   /* 0x1F2 */
     s32 id_s32;     /* 0x1F4 */
     u32 pAIControl; /* HANDLE of SithAIControlBlock* pAIControl */ /* 0x1F8 controlInfo.aiControl.pLocal */
 }; /* N64 size == 0x1FC */
@@ -502,13 +499,11 @@ typedef struct sSithActorCombatState {
     s16 minHeadPitch;        /* 0x34 */
     s16 maxHeadPitch;        /* 0x36 */
     s16 maxHeadYaw;        /* 0x38 */
-    u16 pad_3A;     /* 0x3A */
 } SithActorCombatState; /* 0x3C */
 
 /* Embedded view at AIControl+0x2B8 (sithAIInstinct_FearGunshot Sub2B8). */
 typedef struct sSithAiPerceptionState {
     s32 eventMask;      /* 0x00 */
-    u8 pad_4[0];      /* zero-size anchor, 0x04 (views below size-preserving) */
     f32 bit_slot_idx_flt[0];    /* sight-range stamps @0x04 */
     u8 pad_8[0x10];   /* 0x08 */
     rdVector3 key_record_table_cell_rd_vector3[0]; /* vec stamps @0x14 */
@@ -549,7 +544,6 @@ typedef struct sSithSurfRec {
 /* Water surface item/node heads (sithPlayerControls_CheckWaterLedge). */
 typedef struct sSithSurfaceItemRec {
     u8 flags_u8;    /* 0x00 */
-    u8 pad_1;      /* 0x01 */
     u16 norms_idx;   /* 0x02 */
 } SithSurfaceItemRec; /* 0x04 */
 
@@ -569,7 +563,6 @@ typedef struct sSithHitRec {
     u8 flags;          /* 0x00 */
     u8 pad_1[0x3];     /* 0x01 */
     u16 sector_idx;    /* 0x04 */
-    u16 pad_6;         /* 0x06 */
     u32 actor; /* HANDLE of SithThing* actor */  /* 0x08 */
     u8 pad_C[0x4];     /* 0x0C */
     u32 surf; /* HANDLE of SithSurfRec* surf */ /* 0x10 */
@@ -605,7 +598,6 @@ typedef struct sSithSoundAttachSlot {
 /* Merged draw-hit record (snap DrawHit + SearchClimb DrawHit union). */
 typedef struct sSithDrawHitMerged {
     u8 flags;              /* 0x00 */
-    u8 pad_1[0x3];         /* 0x01 */
     s32 flags_s32;           /* 0x04 (snap hit word) */
     s32 id_s32;           /* 0x08 (climb) */
     u8 pad_C[0x4];         /* 0x0C */
@@ -668,7 +660,6 @@ typedef struct sSithPlayerControlBlock {
     f32 secFocusInterpDeltaTime;         /* 0xB4 */
     u8 bPosInterp;           /* 0xB8 */
     u8 bLookInterp;           /* 0xB9 */
-    u8 pad_BA[0x2];      /* 0xBA */
     f32 interpSpeed;           /* 0xBC */
     s32 followFlags;         /* 0xC0 */
     s32 followOffsetMode;    /* 0xC4 */
@@ -962,7 +953,6 @@ struct sSithWorld {
 
 typedef struct SithVehicleExhaustSlot {
   u8 active;
-  u8 pad01[3];
   f32 moveLength;
   f32 offsetY;
   f32 offsetZ;
@@ -1117,7 +1107,6 @@ typedef struct sSithAiPushState {
 
 u8 pad0[0x61D];
     u8 mode_code_u8;
-    u8 pad61E[2];
     f32 pushDist;
 
 } sSithAiPushState;
@@ -1130,19 +1119,6 @@ u32 flags;
     u32 flags2;
 
 } sSithAiDangerTarget;
-
-typedef struct SithTargetEnt {
-
-u32 flags;
-    u8 type;
-    u8 pad5[0x1F];
-    u32 pInSector; /* HANDLE of u16* f24 */
-    u8 pad28[0x48];
-    rdVector3 pos;
-    u8 pad7C[0x88];
-    u32 flags2;
-
-} SithTargetEnt;
 
 typedef struct SithFloorThrustSurface {
 
@@ -1161,25 +1137,6 @@ typedef struct SithClimbMountSlotSub {
 
 } SithClimbMountSlotSub;
 
-
-typedef struct sSithClimbActor {
-
-    s32 flags;
-    u8 type;
-    u8 pad5[0x3F];
-    f32 rvecY;
-    u8 pad48[8];
-    f32 lvecY;
-    u8 pad54[8];
-    f32 uvecY;
-    u8 pad60[0x10];
-    f32 posX;
-    f32 posY;
-    f32 posZ;
-    u8 pad7C[0x88];
-    s32 flags2;
-
-} sSithClimbActor;
 
 typedef struct sAnimTrack {
 
@@ -1379,7 +1336,6 @@ typedef struct sSithWeaponParams {
     /* 0x0C (0x110) */ u8 pad_0c[0x18];
     /* 0x24 (0x128) */ u16 explodeTemplateIdx;
     /* 0x26 (0x12A) */ u8 ricochetCount;
-    /* 0x27 (0x12B) */ u8 pad_27;
 } SithWeaponParams; /* sizeof == 0x28 */
 
 /* Explosion timing view at SithThing+0x104 (SITH_THING_EXPLOSION) */

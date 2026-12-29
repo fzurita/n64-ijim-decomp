@@ -22,13 +22,6 @@ typedef struct
 } WorldNode;
 typedef struct 
 {
-  u8 pad0[0xC];
-  F5Ptr32 nodes;
-  u8 pad10[0x32];
-  u16 count;
-} ShadowWorldView;
-typedef struct 
-{
   u8 pad0[0x32];
   u16 static_shadow_count;
 } ShadowWpCtxView;
@@ -131,8 +124,8 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
     idx = 0;
     i = 0;
     ctx->sshw_buf = (F5Ptr32)(u32)res_load_by_name(buf);
-    node = F5_PTR(WorldNode, (*F5_PTR(ShadowWorldView, world_ptr)).nodes);
-    if ((*F5_PTR(ShadowWorldView, world_ptr)).count != 0)
+    node = F5_PTR(WorldNode, (*F5_PTR(WorldCtx, world_ptr)).cells);
+    if ((*F5_PTR(WorldCtx, world_ptr)).cell_count != 0)
     {
       off = 0;
  do {
@@ -145,7 +138,7 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
          }
          i++;
          node++;
-     } while (i < (*F5_PTR(ShadowWorldView, world_ptr)).count);
+     } while (i < (*F5_PTR(WorldCtx, world_ptr)).cell_count);
  } while (0);
     }
     heap_free(F5_PTR(void, ctx->sshw_buf));

@@ -123,7 +123,6 @@ typedef struct TitleSaveSlotCaptionCtx {
 typedef struct SithCogWaitRecord {
  u8 pad_0[0x5];
  s8 wait_mode;
- u8 pad_1[0x2];
  s32 target_ptr;
  s32 track_key;
 } SithCogWaitRecord;
@@ -237,20 +236,13 @@ typedef struct TitleMenuSeedRecord {
     u8 sel_count;
     s16 y_scroll_offset;
     u16 slot_enable_mask;
-    u8 pad_B6[2];
     f32 anim_timer_a;
     f32 anim_timer_b;
     u8 pad_C0[0x54];
     u8 dispatch_pending;
-    u8 pad_115[3];
 } TitleMenuSeedRecord;
 
 
-/* UiPtrList: first seen 0x410ac7f4 */
-typedef struct UiPtrList {
-
-    u32 p[11];
-} UiPtrList;
 
 
 /* ArtifactMenuItem_647c: first seen 0x410a647c */
@@ -332,14 +324,12 @@ typedef struct BankSlot {
 
     u8 pair_toggle;
     s8 dir;
-    u8 pad2[2];
     f32 alpha;
     u8 ctx_idx;
     u8 slot_idx;
     s16 x;
     s16 y;
     u8 rate;
-    u8 pad_F;
     s32 emit_param; /* 0x10 caption_dual_slot_emit_alloc emitParamWord */
     s32 layer_hdr; /* 0x14 ctx1->layer_hdr */
 } BankSlot; /* sizeof == 0x18 */
@@ -476,7 +466,6 @@ typedef struct CapEntry {
     s16 uv3_t;        /* 0x22 */
     F5ColorRGBA color[4];/* 0x24..0x33 */
     s16 char_idx;        /* 0x34 */
-    u8 pad36[2];    /* 0x36 */
 } CapEntry;
 
 /* CapLayerSlot: first seen 0x4109d634 */
@@ -558,7 +547,6 @@ typedef struct CaptionCtxInit {
   u8 font_kind_u8;
   s8 desc_arg_a_s8;
   s8 desc_arg_b_s8;
-  u8 pad_7;
   u32 reserved_word_u32;
   u32 slot_pair_table_ptr_u32;
   u32 pair_table_ptr_u32;
@@ -567,7 +555,6 @@ typedef struct CaptionCtxInit {
   u32 handle_table_buf;
   u16 slot_count_u16;
   u8 entry_count_u8;
-  u8 pad_23;
   u32 font_desc_ptr_u32;
 } CaptionCtxInit;
 
@@ -620,7 +607,6 @@ typedef struct TitleMenuCaptionCtx {
   u8 name_len;
   u8 padb1[3];
   u16 chan_enable_mask;
-  u8 padb6[2];
   f32 anim_t;
   u8 padbc[4];
   f32 str_delay_t;
@@ -641,7 +627,6 @@ typedef struct CaptionStepObj {
     u8 step_state;
     u8 alloc_pending_flag;
     u8 done_flag;
-    u8 pad_17;
     /* 0x18 */ s32 channel_bufs[16];
     /* 0x58 */ s32 scroll_pos;
     /* 0x5C */ f32 scroll_speed;
@@ -696,7 +681,6 @@ typedef struct FxTableSlot {
     u8 in_use_flag;
     u8 clear_flag_1;
     s8 sub_idx;
-    u8 pad3;
     f32 float_arg_4;
     f32 float_arg_8;
     s32 zero_word_c;
@@ -774,7 +758,6 @@ typedef struct DualLayerBox {
     UiLayerRec b;
     u8 pad_78[0x14];
     s8 active_flag;
-    u8 pad_8d;
     u16 tex_id;
 } DualLayerBox;
 
@@ -865,7 +848,6 @@ typedef struct FollowerRec {
 
     u8 pad0[5];
     u8 slot_kind_5;
-    u8 pad6[2];
     u32 slot_cell_ptr;
     u32 track_data_ptr;
 } FollowerRec;
@@ -1044,7 +1026,6 @@ typedef struct InstNode {
     u8 mode_bits;
     u32 block_ptr;
     u16 pinned;
-    u16 pad_16;
 } InstNode;
 
 /* InstRec_410aaa78: first seen 0x410aaa78 */
@@ -1142,7 +1123,6 @@ typedef struct SithTemplateSwapSlot {
 
   s16 entry_id_masked_s16;
   s8 entry_code_s8;
-  u8 pad_end[0x1];
 } SithTemplateSwapSlot;
 
 /* SithSectorTintBytes: first seen 0x4108ff10 */
@@ -1244,7 +1224,6 @@ typedef struct MenuCtx {
     u8 sel_count;
     u8 pad_B2[0x02];
     u16 slot_enable_mask;
-    u8 pad_B6[0x02];
     f32 shadow_t;
     f32 sine_phase_t;
     u8 pad_C0[0x0C];
@@ -1263,7 +1242,6 @@ typedef struct MenuCtx {
 typedef struct LevelSelectPanelCtx {
     u16 tex_ids[12];
     u8 tex_idx_map[17][0xA];
-    u8 pad_C2[2];
     union {
         CaptionRec obj_rec_c4;
         TextObj objC4;
@@ -1313,7 +1291,6 @@ typedef struct MenuPage {
     u8 count;
     u8 padB2[2];
     u16 mask;
-    u16 padB6;
     s32 anim_state;
     f32 anim_timer;
 } MenuPage;
@@ -1324,7 +1301,6 @@ typedef struct MenuRowDesc {
     s8 tbl_id_byte;
     s8 mult;
     s8 inc;
-    s8 pad_3;
     s16 str_a;
     s16 str_b;
 } MenuRowDesc;
@@ -1359,7 +1335,6 @@ typedef struct FrontendCanvasModeEntry {
     u8 rect_arg_a;
     u8 rect_arg_b;
     u16 fb_offset_kb;
-    u16 pad_16;
     s32 mode_flags;
 } FrontendCanvasModeEntry;
 
@@ -1420,7 +1395,6 @@ typedef struct SithExplosionObj {
   u32 obj_flags_lo;
   u8 pad4[0xC];
   u16 tmpl_cache_id;
-  u8 pad12[2];
   s32 blast_age_time;
   u8 pad18[0xC];
   u32 spawn_arg_c;
@@ -1509,7 +1483,6 @@ typedef struct CreditsScrollCtx {
     s32 chan_mask_bits;
     u8 pad14;
     u8 done_flag;
-    u8 pad16[0x2];
     u32 line_buf_0;
     u32 line_buf_1;
     u32 line_bufs[14];
@@ -1645,13 +1618,11 @@ typedef struct CaptionDualSlotToggle {
 
     u8 pair_toggle;
     s8 pair_state;
-    u8 pad2[2];
     f32 alpha_f;
     u8 chan_id_8;
     u8 base_idx_9;
     s16 float_arg_a;
     s16 float_arg_c;
-    u8 padE[2];
     F5S32Long saved_state_word;
 } CaptionDualSlotToggle;
 
@@ -1660,7 +1631,6 @@ typedef struct SithSoundPlaySlot {
 
     u8 pad0[5];
     u8 sound_kind_6;
-    u8 pad6[2];
     s32 play_handle;
 } SithSoundPlaySlot;
 
@@ -1715,7 +1685,6 @@ typedef struct ParticleTexEntry {
     u8 use_flag_c;
     u8 padD[0x87];
     s16 tex_id_first;
-    u8 pad96[2];
 } ParticleTexEntry;
 
 /* ParticleTexTableCtx: first seen 0x410af3e0 */
@@ -1855,7 +1824,6 @@ typedef struct UiParticlePhaseSys {
 
     u8 pad0[0xC18];
     UiParticleStateSlot slots[300];
-    u8 pad6528[0x6528 - (0xC18 + 300 * 0x4C)];
     s32 count;
 } UiParticlePhaseSys;
 
@@ -1960,7 +1928,6 @@ typedef struct SlotState {
 
     s16 val;
     u8 flags;
-    u8 pad3;
 } SlotState;
 
 /* SlotStateTbl: first seen 0x4108af3c */
@@ -2007,7 +1974,6 @@ typedef struct StagePairCtx {
     u8 mode_code_u8;
     u8 pad_11;
     u8 stream_base_pending;
-    u8 pad_13;
     s32 sweep_out_word;
     s32 thresh_flag;
     u32 render_head_ptr;
@@ -2022,15 +1988,6 @@ typedef struct AttractLogoTitleStr {
 } AttractLogoTitleStr;
 
 /* TileSubMap: first seen 0x4109dec4 */
-
-/* TileCfgHeader: first seen 0x4109dec4 */
-typedef struct TileCfgHeader {
-
-  u8 w;
-  u8 h;
-  u8 pad2;
-  u8 pad3;
-} TileCfgHeader;
 
 /* StreamMsg: first seen 0x4109dec4 */
 typedef struct StreamMsg {
@@ -2180,7 +2137,6 @@ typedef struct TexDescReq {
     u16 tile_w;
     u16 tile_h;
     u8 mips;
-    u8 pad_45[3];
     u32 flags;
     u8 pad_4c[4];
     u32 jpeg_info_ptr;
@@ -2197,7 +2153,6 @@ typedef struct TexDescGradReq {
     u16 tile_w;
     u16 tile_h;
     s8 mips;
-    u8 pad_2d[3];
     s32 flags;
     s32 color_rgba;
     u8 pad_38[8];
@@ -2404,7 +2359,6 @@ typedef struct TitleMenuCfgScratch {
     u8 count;
     s16 base_y;
     u16 mask;
-    u16 pad_b6;
     s32 anim_state;
     union {
         u8 reserved_bc[0x50];

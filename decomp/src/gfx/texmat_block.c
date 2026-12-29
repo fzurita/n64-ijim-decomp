@@ -91,7 +91,7 @@ s32 texmat_block_entries_instantiate(TexmatBlockCtx *texBlockPtr, s32 texOffsetW
         TexmatBlockEntry *entry = (TexmatBlockEntry *)(res + i * 8);
         if (entry->flag != -1) {
             InstRec *rec;
-            RgbTailRecord *subs = &F5_PTR(TexmatBlockSub, texBlockPtr->subs)[i];
+            RgbTailRecord *subs = &F5_PTR(RgbTailRecord, texBlockPtr->subs)[i];
             ptr = (F5Ptr32)(u32)(res + (entry->off + 0x80A));
             rec = &((InstRec *)inst_rec_tbl)[((TexMatSlot *)texmat_table)[(u16)(subs->g + texBlockPtr->base_idx)].inst_idx];
             rec->tex_off = texOffsetWord;

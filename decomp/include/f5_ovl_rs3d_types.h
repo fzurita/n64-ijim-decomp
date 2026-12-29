@@ -73,7 +73,6 @@ typedef struct Rs3dAtlasCtx Rs3dAtlasCtx;
 typedef struct Rs3dAttractCtx Rs3dAttractCtx;
 typedef struct TexmatBlockCtx TexmatBlockCtx;
 typedef struct TexmatBlockEntry TexmatBlockEntry;
-typedef struct TexmatBlockSub TexmatBlockSub;
 typedef struct Rs3dShadowMatrixBuf Rs3dShadowMatrixBuf;
 typedef struct Rs3dCamDissolveCtx Rs3dCamDissolveCtx;
 typedef struct Rs3dCamArgs Rs3dCamArgs;
@@ -163,7 +162,6 @@ typedef struct Rs3dDlInstNode Rs3dDlInstNode;
 typedef struct Rs3dInstOwner Rs3dInstOwner;
 typedef struct Rs3dAgeSweepInst Rs3dAgeSweepInst;
 typedef struct Rs3dCullRangeInst Rs3dCullRangeInst;
-typedef struct Rs3dPickupCountInst Rs3dPickupCountInst;
 typedef struct Rs3dPagedAnimItem Rs3dPagedAnimItem;
 typedef struct ParticleClaimItem ParticleClaimItem;
 typedef struct Rs3dKeyEntry Rs3dKeyEntry;
@@ -447,7 +445,6 @@ struct Rs3dChanState {
   u8 pad4[5];
   s8 prio_a;
   s8 prio_b;
-  u8 padB;
   f32 weight;
   u8 pad10[4];
   f32 time;
@@ -707,7 +704,6 @@ struct Rs3dAttractCtx {
   u8 studio_master_vol;
   u8 studio_dry_mix;
   u8 studio_active_flag;
-  u8 pad33;
   u16 studio_coeff_a;
   u16 studio_coeff_b;
   u16 studio_coeff_c;
@@ -734,12 +730,6 @@ struct TexmatBlockEntry {
     u8 h;
     s8 flag;
     u8 pad5[3];
-};
-
-struct TexmatBlockSub {
-    u8 pad0[6];
-    u8 idx;
-    u8 pad7;
 };
 
 struct Rs3dShadowMatrixBuf {
@@ -792,7 +782,6 @@ struct Rs3dHudItem {
     s8 shadow_dx;
     s8 shadow_dy;
     u8 shadow_alpha;
-    u8 pad3B;
 };
 
 struct Rs3dCamLanePtrs {
@@ -820,11 +809,9 @@ struct Rs3dCamSceneStepCtx {
   u32 instance_release;
   u32 preview_inst_ptr;
   s16 prev_preview_slot_id;
-  u8 pad366[2];
   u32 id_u32;
   f32 ring_open_t;
   s16 prev_action_slot_id;
-  u8 pad372[2];
   s32 pending_equip_slot_id;
   f32 key_bind_timer;
   u8 mode_code_u8;
@@ -844,7 +831,6 @@ struct Rs3dCamSceneStepCtx {
   s8 chan_idx;
   s8 dir;
   u8 scale_quantize_u8;
-  u8 pad80B;
   f32 ring_scroll_pos[4];
   f32 ring_scroll_vel[4];
   f32 menu_fade_t;
@@ -855,7 +841,6 @@ struct Rs3dCamSceneStepCtx {
   s8 mode_idx;
   u8 pad845[3];
   s8 pending_menu_action;
-  u8 pad849[3];
   u32 flags_u32;
   u8 pad850[0x278];
   s32 snd_chan_handle;
@@ -989,7 +974,6 @@ struct Rs3dCloneObj {
     s8 fog_r;
     s8 fog_g;
     s8 fog_b;
-    u8 pad6[2];
     f32 fog_near;
     f32 fog_far;
     f32 fog_scale;
@@ -1042,7 +1026,6 @@ struct Rs3dAnimChannelBlockEntry {
     s32 flags;
     u32 pad4;
     s8 speed_scale;
-    u8 pad9[3];
     f32 blend_weight;
     f32 blend_rate;
     f32 cur_time;
@@ -1056,7 +1039,6 @@ struct Rs3dAnimChannelCtx {
     u32 wp_node;
     Rs3dAnimChannelBlockEntry entries[4];
     u8 paused;
-    u8 pad_195[3];
 };
 
 struct Rs3dMuzzleDiscCtx {
@@ -1216,13 +1198,11 @@ struct Rs3dDlInst {
     u8 tint_r;
     u8 tint_g;
     u8 tint_b;
-    u8 pad_17;
 };
 
 struct Rs3dDlList {
     u32 arr;
     u16 count;
-    u8 pad6[2];
 };
 
 
@@ -1390,7 +1370,6 @@ struct SectorGlowEntryRec {
     s8 idx;
     u8 pad5[0x235];
     u8 glow_active;
-    u8 pad23B;
     s32 geom;
 };
 
@@ -1471,7 +1450,6 @@ struct Rs3dGroupRec {
     u8 mode_flags;
     u8 joint_idx_a;
     u8 joint_idx_b;
-    u8 pad7;
     u16 idx;
     u8 padA[2];
     u8 elems_base[6];
@@ -1561,7 +1539,6 @@ struct Rs3dSpriteTexBuildSlot {
   s8 shadow_dx;
   u8 shadow_dy;
   u8 alpha;
-  u8 pad3B;
 };
 
 struct Rs3dHudObj {
@@ -1575,7 +1552,6 @@ struct Rs3dHudObj {
   u16 box_yellow_tex;
   u16 item_icon_tex_ids[19];
   u16 active_icon_tex_ids[15];
-  u8 pad7E[2];
   Rs3dSpriteTexBuildSlot c_memcpy_rs3d_lo_slot3_c_sprite_tex_obj_buil;
   Rs3dSpriteTexBuildSlot primary_box_layer;
   Rs3dSpriteTexBuildSlot quick_icons_layer;
@@ -1643,7 +1619,6 @@ struct Rs3dInstOwner {
     u8 render_flags;
     u8 rs3d_lo_inst_owner_byte;
     u8 alpha;
-    u8 padB;
     u32 bits[4];
     u32 inst_ptr;
     u32 thing;
@@ -1666,12 +1641,6 @@ struct Rs3dCullRangeInst {
     u32 owner;
     u8 pad8[0x8];
     u16 cull_flags;
-};
-
-struct Rs3dPickupCountInst {
-    u32 nodes;
-    u8 pad4[4];
-    u16 model_id;
 };
 
 struct Rs3dPagedAnimItem {
@@ -1697,7 +1666,6 @@ struct Rs3dKeyEntry {
   s32 key;
   u8 pad4;
   u8 val;
-  u8 pad6[2];
 };
 
 
@@ -1718,7 +1686,6 @@ struct Rs3dLayerSortRec {
  s32 id;
  u8 sort_key;
  u8 state;
- u8 pad[2];
 };
 
 struct Rs3dLayerTableHdr {
@@ -1777,7 +1744,6 @@ struct Rs3dLightPoolSrcElem {
   s32 y;
   s32 z;
   u8 c[3];
-  u8 pad13;
 };
 
 struct LightPoolListCtx {
@@ -1975,7 +1941,6 @@ struct Rs3dMotionCtx {
     u8 padD334[0xC];
     u8 transform_node[0x74];
     struct sVec3s prev;
-    u8 padD3BA[2];
     f32 radii[24];
     u8 probes[0x120];
     s32 n_probes;
@@ -2158,7 +2123,6 @@ struct Rs3dDriveRingStrObj {
     u8 cur_r;
     u8 cur_g;
     u8 cur_b;
-    u8 pad6[2];
     f32 cur_fog_near;
     f32 cur_fog_far;
     f32 ease_t;
@@ -2169,7 +2133,6 @@ struct Rs3dDriveRingStrObj {
     u8 target_r;
     u8 target_g;
     u8 target_b;
-    u8 pad1E[2];
     f32 start_fog_near;
     f32 start_fog_far;
     f32 target_fog_near;
@@ -2283,12 +2246,10 @@ struct Rs3dOptionsToggleEntry {
     u16 off_str;
     u16 on_str;
     u8 bit;
-    u8 pad;
 };
 
 struct SineOscAnimCtx {
     u8 flags;
-    u8 pad1[3];
     f32 osc_time;
     f32 osc_amp;
 };
@@ -2336,7 +2297,6 @@ struct LightBlendOutRec {
   Rs3dBlendVecSub point_lights[3];
   s8 light_count;
   s8 dir_light_mode;
-  u8 pad192[2];
 };
 
 
@@ -2345,13 +2305,11 @@ struct InvRingMenuCtx {
     u32 rec_entries_ptr;
     s32 preview_inst;
     s16 preview_slot_id;
-    u8 pad366[2];
     s32 menu_state;
     s32 col_expand_t;
     s16 prev_slot_id;
     u8 pad372[0xA];
     u8 action_mode;
-    u8 pad37D[3];
     u32 store_bind_u32;
     u8 pad384[4];
     f32 fly_anim_t;
@@ -2374,7 +2332,6 @@ struct Rs3dPadBtnSlot {
     u16 pad_held_buttons_getter_tbl_word;
     u16 stick_xy;
     u8 mode_code_u8;
-    u8 pad5;
 };
 
 struct Rs3dPadCtl {
@@ -2477,7 +2434,6 @@ struct Rs3dParticleVel {
     s16 vy;
     s16 vz;
     u8 flags;
-    u8 pad7;
 };
 
 struct Rs3dParticleChunk {
@@ -2570,7 +2526,6 @@ struct Rs3dParticleState {
 struct Rs3dParticleSys {
     s32 flags;
     u16 tex_idx;
-    u16 pad06;
     f32 scaleX;
     f32 scaleY;
     s32 param_word;
@@ -2597,7 +2552,6 @@ struct Rs3dParticleSys {
     u32 chunks;
     u32 states;
     s16 type;
-    u16 padEE;
 };
 
 
@@ -2683,11 +2637,9 @@ struct Rs3dQueueMsg {
 struct Rs3dRamp {
     u8 pad0[3];
     Rs3dColor c3;
-    u8 pad6[2];
     f32 fog_near, fog_far, blend_t, blend_rate;
     Rs3dColor start_color;
     Rs3dColor target_color;
-    u8 pad1E[2];
     f32 ramp_state_ptr, start_fog_far, ramp_val_f8_arg, ramp_val_fc_arg;
     u8 mode_code_u8;
 };
@@ -2772,7 +2724,6 @@ struct Rs3dScenePool {
   u8 probe_ring_storage[0x100];
   s32 particle_flags;
   s16 flake_tex_id;
-  u8 pad_D2D6[2];
   f32 scale_x;
   f32 scale_y;
   u8 color_r;
@@ -2854,7 +2805,6 @@ struct Rs3dSectorCtx {
   u8 pad12AC[8];
   F5ColorRGBA col12B4;
   u16 lastSector;
-  u8 pad12BA[2];
   u32 visited[0x4A];
   s32 skyCnt;
 };
@@ -2933,7 +2883,6 @@ struct Rs3dLightingPoolSlot {
 struct Rs3dEventLayerTileSlot {
     u8 pad0[5];
     u8 len;
-    u8 pad6[2];
     u32 tiles;
     u32 xs;
     u8 pad10[4];
@@ -3128,7 +3077,6 @@ struct LevelFogPreset {
 
 struct Rs3dStickRet {
     u8 action_code;
-    u8 pad1[3];
     s32 stick_ctx;
 };
 
@@ -3148,7 +3096,6 @@ struct Rs3dStreamSec {
 struct Rs3dShadowLinkSub {
     u8 pad0[4];
     u8 flags;
-    u8 pad5[3];
     u32 next;
 };
 
@@ -3191,7 +3138,6 @@ struct Rs3dTrailAllocSub {
   u8 emitter_sub_buf[0x28];
   u8 f24_h[0x18];
   u16 wp_id;
-  u8 padD6[2];
 };
 
 
@@ -3251,7 +3197,6 @@ struct Rs3dTrailHandleSub {
 struct Rs3dAnimMarkerSub {
     u8 pad0[2];
     u8 marker_count;
-    u8 pad3;
     u16 duration_frames;
     u8 pad6[0x10];
     u8 count_u8[0xE];
@@ -3411,23 +3356,19 @@ struct Rs3dMuzzleQuadPlaceCfg {
     u8 color_r;
     u8 color_g;
     u8 color_b;
-    u8 pad1B;
 };
 
 
 struct SectorGlowAnimRow {
     u8 val;
-    u8 pad1[3];
     f32 scale_y;
     f32 z_offset;
     f32 rot_speed;
     u8 flags;
-    u8 pad11[3];
 };
 
 struct Rs3dHobLookupSlot {
     u16 next;
-    u16 pad2;
     u32 ctx;
     s32 hob_ptr;
 };
@@ -3441,10 +3382,8 @@ struct Rs3dTexEventLayerCtx {
     u8 event_bytes[8];
     s32 event_words[8];
     u8 enabled;
-    u8 pad4D;
     s16 circle_tex_id;
     s16 rect_tex_id;
-    u8 pad52[2];
     u32 caption_layer_hdr;
     u32 slot_layer_hdr;
     Rs3dRadialWheelSlot caption_slot;
@@ -3478,7 +3417,6 @@ struct Rs3dTexDescReq {
     s16 w;
     s16 h;
     u8 pixel_fmt;
-    u8 _pad2D[3];
     s32 flags;
     u8 _pad34[0xC];
 };
@@ -3487,7 +3425,6 @@ struct Rs3dTexEntry {
     u32 desc_flags;
     u32 desc_attrs;
     s16 tex_id;
-    u16 pad_a;
 };
 
 struct Rs3dTexHdr {
@@ -3512,7 +3449,6 @@ struct Rs3dTexRecCtx {
     u8 cols;
     u8 rows;
     u8 total_tiles;
-    u8 _pad23;
     s32 tex_base;
     s16 tile_ids[0x100];
     Rs3dTileSpriteRec spr;
@@ -3613,7 +3549,6 @@ struct Rs3dTileReleaseEntry {
 struct Rs3dTileMeta {
     u32 offset;
     u16 words;
-    u16 pad6;
 };
 
 struct TintRgbS8 {
@@ -3649,7 +3584,6 @@ struct Rs3dTrailAnimObj {
   u32 pos_b;
   u32 sub18_ptr;
   u8 flicker_enable;
-  u8 pad15[3];
   Rs3dTrailAllocSub alloc_sub;
 };
 
@@ -3851,7 +3785,6 @@ struct Rs3dTileWindowWorldCtx {
 
 struct Rs3dWorldGlowTable {
  s16 count;
- u8 pad2[2];
  WorldGlowEntry entries[1];
 };
 

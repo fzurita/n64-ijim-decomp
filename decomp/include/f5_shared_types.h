@@ -24,7 +24,6 @@ typedef struct EngineGameState {
     /* 0x0B */ u8 alt_mode_flag;
     /* 0x0C */ u8 pad_ready_flag;
     /* 0x0D */ s8 pak_write_latch;
-    /* 0x0E */ u8 pad_0e[2];
     /* 0x10 */ u32 difficulty10;
     /* 0x14 */ u32 cog_state_word;
     /* 0x18 */ u32 save_ext_word_a;
@@ -66,7 +65,6 @@ typedef struct EngineGameState {
     /* 0x76 */ u8 cur_pad;
     /* 0x77 */ u8 slot_present[13];
     /* 0x84 */ u8 mode_advance_flag;
-    /* 0x85 */ u8 pad_85[3];
 } EngineGameState; /* sizeof == 0x88 */
 
 /* F5Vec3fPadded (0x40 B): 64-byte-strided 3-float vector slot shared across main/overlay */

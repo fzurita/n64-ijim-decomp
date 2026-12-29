@@ -2104,15 +2104,15 @@ void sithAIMove_UpdateHeadTrackTarget(SithAIControlBlock *pLocal) {
     SithVec3Padded actorLVec;
     SithVec3Padded actorRVec;
 
-    SithAiMoveActorView *actor = ((SithAiMoveActorView *)pLocal->pOwner);
-    SithAiMoveActorView *target = ((SithAiMoveActorView *)pLocal->pTargetThing);
-    SithAiMoveTargetSub *sub = &actor->actorInfo;
+    SithThing *actor = ((SithThing *)pLocal->pOwner);
+    SithThing *target = ((SithThing *)pLocal->pTargetThing);
+    SithAiMoveTargetSub *sub = (SithAiMoveTargetSub *)&actor->flags2U;
     u32 flags;
     f32 d;
 
     headPYR.x = sub->sp_x;
     headPYR.y = sub->sp_y;
-    flags = actor->actorInfo.flags;
+    flags = actor->flags2U.flags2;
     headPYR.z = sub->sp_z;
 
     if (flags & 0x40000) {
@@ -2124,17 +2124,17 @@ void sithAIMove_UpdateHeadTrackTarget(SithAIControlBlock *pLocal) {
 
     eyePos.x = 0.0f;
     eyePos.y = 0.0f;
-    eyePos.z = actor->actorInfo.eyeOffset.z;
-    math_scalar_util_5(&actor->rvecX, &eyePos, &eyePos);
+    eyePos.z = actor->eyeOffset.z;
+    math_scalar_util_5(&actor->orient.rvec.x, &eyePos, &eyePos);
     eyePos.x += actor->pos.x;
     eyePos.y += actor->pos.y;
     eyePos.z += actor->pos.z;
 
     if (target != NULL) {
-        u32 aflags = actor->actorInfo.flags;
+        u32 aflags = actor->flags2U.flags2;
         if (!(aflags & 0x1000)) {
             if ((target->type == SITH_THING_ACTOR) | (target->type == SITH_THING_PLAYER)) {
-                if (target->actorInfo.flags & 0x80) {
+                if (target->flags2U.flags2 & 0x80) {
                     target = NULL;
                 }
             }
@@ -2144,16 +2144,16 @@ void sithAIMove_UpdateHeadTrackTarget(SithAIControlBlock *pLocal) {
         }
     }
 
-    actorUVec.x = actor->rvecZ;
-    actorUVec.y = actor->lvecZ;
-    actorUVec.z = actor->uvecZ;
-    actorLVec.x = actor->rvecY;
-    actorLVec.y = actor->lvecY;
-    actorLVec.z = actor->uvecY;
+    actorUVec.x = actor->orient.rvec.z;
+    actorUVec.y = actor->orient.lvec.z;
+    actorUVec.z = actor->orient.uvec.z;
+    actorLVec.x = actor->orient.rvec.y;
+    actorLVec.y = actor->orient.lvec.y;
+    actorLVec.z = actor->orient.uvec.y;
 
     if (target != NULL) {
         if ((target->type == SITH_THING_ACTOR) | (target->type == SITH_THING_PLAYER)) {
-            math_scalar_util_5(&target->rvecX, &target->actorInfo.eyeOffset, &targetPos);
+            math_scalar_util_5(&target->orient.rvec.x, &target->eyeOffset, &targetPos);
             targetPos.x += target->pos.x;
             targetPos.y += target->pos.y;
             targetPos.z += target->pos.z;
@@ -2269,9 +2269,9 @@ void sithAIMove_UpdateHeadTrackTarget(SithAIControlBlock *pLocal) {
         }
 
         if (dot > 0.0f) {
-            actorRVec.x = actor->rvecX;
-            actorRVec.y = actor->lvecX;
-            actorRVec.z = actor->uvecX;
+            actorRVec.x = actor->orient.rvec.x;
+            actorRVec.y = actor->orient.lvec.x;
+            actorRVec.z = actor->orient.uvec.x;
             pitch_target = dot_class_signed_result(&aimDir, &pitchDir, &actorRVec);
         } else {
             pitch_target = 0.0f;
@@ -2290,7 +2290,7 @@ void sithAIMove_UpdateHeadTrackTarget(SithAIControlBlock *pLocal) {
             headPYR.x = val;
         }
 
-        sithActor_SetHeadPYR(((SithAiMoveActorView *)pLocal->pOwner), &headPYR);
+        sithActor_SetHeadPYR(((SithThing *)pLocal->pOwner), &headPYR);
     }
 }
 /* --- member 19: sithAIMove_UpdateHeadTrackLookPos --- */

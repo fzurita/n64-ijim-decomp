@@ -209,7 +209,7 @@ void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 
     sys->first_node = (u32)node;
     node->owner = (u32)sys;
     node->dl_cmd = 0x09321200;
-    node->alloc_byte_view.b.system_alloc_byte_unk1_d = 0x3F;
+    node->alloc_byte_view.b.sort_priority = 0x3F;
 
     switch (sysTypeCode) {
     case PARTICLE_SYS_RADIAL_FOUNTAIN:

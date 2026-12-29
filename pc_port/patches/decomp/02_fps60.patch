@@ -443,7 +443,7 @@
                      sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_GASP);
                  }
              }
-@@ -330,7 +330,7 @@
+@@ -311,7 +311,7 @@
          sithSoundClass_PlayModeRandom(pThing, SITHSOUNDCLASS_HURTFISTS);
          break;
      case SITH_DAMAGE_DROWN:

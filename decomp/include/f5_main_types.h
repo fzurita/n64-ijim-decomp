@@ -49,12 +49,9 @@ typedef struct ModeSndCfg {
     /* 0x04 */ u8 voice_num;
     /* 0x05 */ u8 max_music;
     /* 0x06 */ u8 max_sfx;
-    /* 0x07 */ u8 pad_07;
     /* 0x08 */ u16 poly_count;
-    /* 0x0A */ u16 pad_0a;
     /* 0x0C */ s32 freq_variant_s32;
     /* 0x10 */ u8 flags;
-    /* 0x11 */ u8 pad_11;
 } ModeSndCfg; /* sizeof == 0x12 (embedded at ModeCfg + 0x10) */
 
 typedef struct ModeCfg {
@@ -90,7 +87,6 @@ typedef struct ModeCfg {
     } freq_args_hi;
     /* 0x22 */ u16 freq_pad;
     /* 0x24 */ u16 xform_count_word;
-    /* 0x26 */ u16 pad_26;
     /* 0x28 */ u32 arena_bytes;
     /* 0x2C */ u32 fb_offset;
     /* 0x30 */ u32 pal_delta;
@@ -101,7 +97,6 @@ typedef struct ModeCfg {
     /* 0x3C */ u16 emitstat_count_word;
     /* 0x3E */ u16 h_extra_a;
     /* 0x40 */ u16 h_extra_b;
-    /* 0x42 */ u16 pad_42;
     /* 0x44 */ u32 mode_flags;
 } ModeCfg; /* sizeof == 0x48 */
 
@@ -133,7 +128,6 @@ typedef struct DriveFile {
     /* 0x04 */ s32 raw_size;
     /* 0x08 */ u32 stored_size;
     /* 0x0C */ u8 flags;
-    /* 0x0D */ u8 pad_d[3];
 } DriveFile; /* sizeof == 0x10 */
 
 typedef struct DriveDirEntry {
@@ -145,7 +139,6 @@ typedef struct DriveDirEntry {
 typedef struct DirNode {
     /* 0x00 */ u8 pad_0[0x0C];
     /* 0x0C */ u8 flags;
-    /* 0x0D */ u8 pad_d;
     /* 0x0E */ u16 size;
     /* 0x10 */ u8 name[0x10];
 } DirNode; /* sizeof == 0x20 */
@@ -158,12 +151,10 @@ typedef struct DriveSlot {
     /* 0x28 */ u32 node_count;
     /* 0x2C */ u16 read_inhibit;
     /* 0x2E */ u8 active;
-    /* 0x2F */ u8 pad_2f;
 } DriveSlot; /* sizeof == 0x30 */
 
 typedef struct DriveHandle {
     /* 0x00 */ u8 active;
-    /* 0x01 */ u8 pad_1[3];
     /* 0x04 */ u32 file;
     /* 0x08 */ s32 slot_idx;
 } DriveHandle; /* sizeof == 0x0C */
@@ -243,7 +234,6 @@ typedef struct DriveRingSlot {
     /* 0x02 */ u16 slot_seq_no;
     /* 0x04 */ u32 req;
     /* 0x08 */ u16 flags;
-    /* 0x0A */ u16 pad_a;
     /* 0x0C */ s32 dma_slot;
     /* 0x10 */ u32 next_in;
     /* 0x14 */ u32 avail_in;
@@ -267,7 +257,6 @@ typedef struct DriveRingSlot {
     /* 0x68 */ s32 prev_total_out;
     /* 0x6C */ u32 out_rem;
     /* 0x70 */ u8 odd_flag;
-    /* 0x71 */ u8 pad_71[3];
 } DriveRingSlot; /* sizeof == 0x74 */
 
 /* ---- Pad (pad_event_daemon.c) ---- */
@@ -286,7 +275,6 @@ typedef struct PadRecord {
     /* 0x6A */ u8 motor_on;
     /* 0x6B */ u8 motor_active;
     /* 0x6C */ u8 state_flags;
-    /* 0x6D */ u8 pad6d[3];
     /* 0x70 */ u32 ramp;
     /* 0x74 */ f32 phase_timer;
     /* 0x78 */ f32 on_dur;
@@ -337,7 +325,6 @@ typedef struct ColdTblState {
     /* 0x3C */ f32 grad_end;
     /* 0x40 */ u8 pad_40[0x0C];
     /* 0x4C */ s8 init_state;
-    /* 0x4D */ u8 pad_4d[3];
     /* 0x50 */ u32 owner_thread;
     /* 0x54 */ s32 frame_counter;
     /* 0x58 */ s16 tex_rec_seq;
@@ -406,7 +393,6 @@ typedef struct InstNode {
     /* 0x0F */ u8 mode_bits;
     /* 0x10 */ F5Ptr32 block_ptr; /* HANDLE of u8* block_ptr */
     /* 0x14 */ u16 pinned;
-    /* 0x16 */ u16 pad_16;
 } InstNode; /* sizeof == 0x18 */
 
 /* ---- Display list (dl_renderer.c, dl_chunk_stream.c) ---- */
@@ -436,7 +422,6 @@ typedef struct SegDesc {
     /* 0x17 */ u8 color_a;
     /* 0x18 */ u32 scissor_rect;
     /* 0x1C */ u8 alpha_byte;
-    /* 0x1D */ u8 pad_1d[3];
 } SegDesc; /* sizeof == 0x20 */
 
 typedef struct DlSegRec {
@@ -458,7 +443,6 @@ typedef struct MeshDesc {
     /* 0x24 */ s32 verts;
     /* 0x28 */ s32 norms;
     /* 0x2C */ u16 xform_idx;
-    /* 0x2E */ u16 pad_2e;
 } MeshDesc; /* sizeof == 0x30 */
 
 /* MeshSubDesc (0x40 B): mesh sub-descriptor emitted by dl_mesh_prim_emit and
@@ -512,7 +496,6 @@ typedef struct MeshPrim {
     /* 0x00 */ u32 flags;
     /* 0x04 */ u32 stride_word;
     /* 0x08 */ u16 mat_idx;
-    /* 0x0A */ u16 pad_a;
 } MeshPrim; /* sizeof == 0x0C */
 
 /* F5ColorRGBA: single canon in f5_shared_types.h (included above); duplicate guarded copy deleted Wave17-W5. */
@@ -542,7 +525,6 @@ typedef struct SpriteLayerRec {
     s8 shadow_dx;
     s8 shadow_dy;
     u8 alpha;
-    u8 pad_3b;
 } SpriteLayerRec; /* sizeof == 0x3C */
 
 /* ---- VI frame table (vi_fb_mode.c) ---- */
@@ -582,7 +564,6 @@ typedef struct DlCmdState {
     /* 0x214 */ u8 has_stamp_pair;
     /* 0x215 */ u8 slot_count;
     /* 0x216 */ u8 mode_byte;
-    /* 0x217 */ u8 pad_217;
 } DlCmdState; /* sizeof == 0x218 */
 
 /* HobNode (0x44 B): main render/HOB object passed to child_link_walk() */
@@ -593,7 +574,6 @@ typedef struct HobNode {
     /* 0x0C */ u32 render_flags;
     /* 0x10 */ u8 pad_10[0x0D];
     /* 0x1D */ u8 xlu_sort_bucket;
-    /* 0x1E */ u8 pad_1e[0x02];
     /* 0x20 */ u32 desc;
     /* 0x24 */ u32 moveword_arg;
     /* 0x28 */ u8 pad_28[0x04];
@@ -620,7 +600,6 @@ typedef struct DriveRelayEntry {
     /* 0x08 */ u32 dst_addr;
     /* 0x0C */ u32 tail_mq;
     /* 0x10 */ u8 is_tail;
-    /* 0x11 */ u8 pad_11[3];
 } DriveRelayEntry; /* sizeof == 0x14 */
 
 /* EngineTaskRec (0x4c B): main engine cooperative task roster entry */
@@ -725,7 +704,6 @@ typedef struct SyncMsgBox {
 typedef struct LightXformRec {
     /* 0x00 */ u32 pad_00;
     /* 0x04 */ u8 type;
-    /* 0x05 */ u8 pad_05[3];
     /* 0x08 */ f32 pos[3];
     /* 0x14 */ f32 dir[3];
     /* 0x20 */ u8 pad_20[0x0C];

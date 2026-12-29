@@ -208,7 +208,7 @@ s32 sithAIInstinct_Listen(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Si
         }
         if ((f32)rand_next() * 0.00003051f < pInstinct->alignment) {
             s32 bFoundAlertPos = 0;
-            SithThing *thing3 = F5_PTR(SithTargetEnt, listenAlertState->target_ent_ptr);
+            SithThing *thing3 = F5_PTR(SithThing, listenAlertState->target_ent_ptr);
             s32 bHasTargetPos = 0;
             s32 fp = 0;
             targetFoundFlagWord = 0;
@@ -2783,7 +2783,7 @@ void sithAIInstinct_SnakeFindMovePos(SithAiTargetPosArg *pLocal, rdVector3 *pMov
     f32 z = 0.0f;
     f32 ang;
 
-    sub = F5_PTR(SithAiTargetPosView, pLocal->pOwner);
+    sub = F5_PTR(SithThing, pLocal->pOwner);
     angles.z = z;
     angles.y = z;
     angles.x = z;

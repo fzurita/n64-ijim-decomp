@@ -163,7 +163,7 @@ void sithRender_BuildSectorThingList(SithVisSweepCtx *pSectorCtx) {
             }
 
             sec = &F5_PTR(SithVisSweepSector, pSectorCtx->sectors)[i];
-            for (act = F5_PTR(SithSectorActorNode, sec->actors); act != NULL; act = F5_PTR(SithThing, act->pNextThingInSector)) {
+            for (act = F5_PTR(SithThing, sec->actors); act != NULL; act = F5_PTR(SithThing, act->pNextThingInSector)) {
                 if (!(act->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_INVISIBLE | SITH_TF_DISABLED))) {
                     f32 radius;
                     dref = ((DrawRef *)&act->aux88U.aux88);

@@ -76,11 +76,9 @@ typedef struct JpegParams {
     /* 0x004 */ u8 div_w;
     /* 0x005 */ u8 div_h;
     /* 0x006 */ u8 alloc_flags;    /* 0 or 4 */
-    /* 0x007 */ u8 pad_007;
     /* 0x008 */ s16 bright_r;
     /* 0x00A */ s16 bright_g;
     /* 0x00C */ s16 bright_b;
-    /* 0x00E */ u16 pad_00e;
     /* 0x010 */ float ycc_coeffs[4];
 } JpegParams; /* sizeof == 0x20 (32 B) */
 
@@ -89,7 +87,6 @@ typedef struct HuffTbl {
     /* 0x04 */ F5Ptr32 huffsize; /* 4B HANDLE of s8* huffsize */
     /* 0x08 */ u32 huffcode; /* HANDLE of s32* huffcode */
     /* 0x0C */ u16 num_syms;
-    /* 0x0E */ u16 pad_0e;
     /* 0x10 */ u32 huffval; /* HANDLE of u8* huffval */
     /* 0x14 */ s32 maxcode[18];    /* 1-indexed [1..16], sentinel maxcode[17] = 0xFFFFF */
     /* 0x5C */ s32 valoffset[18];  /* 1-indexed [1..16] */
@@ -123,11 +120,9 @@ typedef struct JpegCtx {
     /* 0x004 */ u8 div_w;
     /* 0x005 */ u8 div_h;
     /* 0x006 */ u8 alloc_flags;
-    /* 0x007 */ u8 pad_007;
     /* 0x008 */ s16 bright_r;
     /* 0x00A */ s16 bright_g;
     /* 0x00C */ s16 bright_b;
-    /* 0x00E */ u16 pad_00e;
     /* 0x010 */ float ycc_coeffs[4];
     /* 0x020 */ u32 buf_start; /* HANDLE of u8* buf_start */
     /* 0x024 */ u32 cur; /* HANDLE of u8* cur */
@@ -144,7 +139,6 @@ typedef struct JpegCtx {
     /* 0x03B */ u8 max_v_samp;
     /* 0x03C */ u8 num_comps;
     /* 0x03D */ u8 eoi;
-    /* 0x03E */ u16 pad_03e;
     /* 0x040 */ u32 range_limit;       /* HANDLE of u8* range_limit, biased +0x100; free(range_limit - 0x100) */
     /* 0x044 */ u32 range_limit_5bit;  /* HANDLE of u8* range_limit_5bit, biased +0x100; free(range_limit_5bit - 0x100) */
     /* 0x048 */ HuffTbl huff[4];
@@ -157,7 +151,6 @@ typedef struct JpegCtx {
     /* 0x7C0 */ u16 mcu_rows_in_scan;
     /* 0x7C2 */ u16 mcu_row_idx;
     /* 0x7C4 */ u16 mcu_h_px;
-    /* 0x7C6 */ u16 pad_7c6;
     /* 0x7C8 */ u32 cr_r_tab; /* HANDLE of s32* cr_r_tab */
     /* 0x7CC */ u32 cb_b_tab; /* HANDLE of s32* cb_b_tab */
     /* 0x7D0 */ u32 cr_g_tab; /* HANDLE of s32* cr_g_tab */

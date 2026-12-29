@@ -370,7 +370,7 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
             }
 
             if (slot->flags & 1) {
-                SithThing *other = F5_PTR(SithCollMoveActor, slot->other);
+                SithThing *other = F5_PTR(SithThing, slot->other);
                 u8 tA = pThing->type;
                 u8 tB = other->type;
                 if (tA == 0xA && (other->flags_u8_field_e & 8)) {
@@ -1371,68 +1371,25 @@ typedef struct
 } Vec3;
 typedef struct 
 {
-  f32 x;
-  f32 y;
-  f32 z;
-  u8 pad0C[0x34];
-} Vec3Slot;
-typedef struct 
-{
   u8 pad00[0x14];
   f32 dist;
   Vec3 normal;
 } HitInfo;
-typedef struct Thing
-{
-  u32 flags;
-  u8 type;
-  u8 phys_type;
-  u8 field06;
-  u8 sub_type;
-  u8 field08;
-  u8 field09;
-  u8 pad0A[0x2A];
-  F5Ptr32 parent;
-  u8 pad38[0xC];
-  f32 m44;
-  u8 pad48[8];
-  f32 m50;
-  u8 pad54[8];
-  f32 m5C;
-  u8 pad60[0x5C];
-  u16 state_bc;
-  u8 padBE[0xE];
-  s32 soundclass;
-  u8 padD0[0x18];
-  Vec3 vel_e8;
-  u8 padF4[0x10];
-  u32 flags_104;
-  u8 pad108[0x7C];
-  union {
-      u32 v;
-      f32 f;
-  } phys_flags_u;
-  Vec3 vel;
-  u8 pad194[0xC];
-  Vec3 accel;
-  u8 pad1AC[0xC];
-  f32 mass;
-} Thing;
 s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v, u8 bSecondThingIsSource) {
-    Thing *pSrcThing = (Thing *)arg0_v;
-    Thing *pThingCollided = (Thing *)arg1_v;
+    SithThing *pSrcThing = (SithThing *)arg0_v;
+    SithThing *pThingCollided = (SithThing *)arg1_v;
     HitInfo *pCollision = (HitInfo *)arg2_v;
-  Vec3Slot normal;
-  Vec3Slot imp_a;
-  Vec3Slot imp_b;
-  Vec3Slot tmp_v1;
-  Vec3Slot tmp_v2;
+  SithVec3Padded normal;
+  SithVec3Padded imp_a;
+  SithVec3Padded imp_b;
+  SithVec3Padded tmp_v1;
+  SithVec3Padded tmp_v2;
   u8 do_push;
-  Thing *a;
-  Thing *b;
+  SithThing *a;
+  SithThing *b;
   u8 pa;
   u8 pb;
-  if ((((pSrcThing->type == SITH_THING_COG) && (pThingCollided->type == SITH_THING_COG)) && (!(pSrcThing->flags & 0x40000000))) && (!(pThingCollided->flags & 0x40000000)))
+  if ((((pSrcThing->type == SITH_THING_COG) && (pThingCollided->type == SITH_THING_COG)) && (!(pSrcThing->flagsU.flags & 0x40000000))) && (!(pThingCollided->flagsU.flags & 0x40000000)))
   {
     return 0;
   }
@@ -1449,11 +1406,11 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
     a = pSrcThing;
     b = pThingCollided;
   }
-  if ((a->type != SITH_THING_ITEM) && (a->flags & 0x400))
+  if ((a->type != SITH_THING_ITEM) && (a->flagsU.flags & 0x400))
   {
     sithCog_ThingSendMessageEx(a, b, SITHCOG_MSG_TOUCHED, 0, 0, 0, 0);
   }
-  if ((b->type != SITH_THING_ITEM) && (b->flags & 0x400))
+  if ((b->type != SITH_THING_ITEM) && (b->flagsU.flags & 0x400))
   {
     sithCog_ThingSendMessageEx(b, a, SITHCOG_MSG_TOUCHED, 0, 0, 0, 0);
   }
@@ -1461,14 +1418,14 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
   {
     return 1;
   }
-  if (b->flags & 0x8000)
+  if (b->flagsU.flags & 0x8000)
   {
-    if ((a->type == SITH_THING_PLAYER) && (a->phys_flags_u.v & 0x04000000))
+    if ((a->type == SITH_THING_PLAYER) && (a->flags3U.flags3 & 0x04000000))
     {
-      tmp_v1.x = b->m44;
-      tmp_v1.y = b->m50;
-      tmp_v1.z = b->m5C;
-      if ((((tmp_v1.x * a->vel.x) + (tmp_v1.y * a->vel.y)) + (tmp_v1.z * a->vel.z)) >= 0.0f)
+      tmp_v1.x = b->orient.rvec.y;
+      tmp_v1.y = b->orient.lvec.y;
+      tmp_v1.z = b->orient.uvec.y;
+      if ((((tmp_v1.x * a->physVelX) + (tmp_v1.y * a->physVelY)) + (tmp_v1.z * a->physVelZ)) >= 0.0f)
       {
         return 0;
       }
@@ -1478,23 +1435,23 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
       return 0;
     }
   }
-  pa = a->phys_type;
-  if ((pa != 1) || (a->mass == 0.0f))
+  pa = a->state_5;
+  if ((pa != 1) || (a->physMass == 0.0f))
   {
-    pb = b->phys_type;
-    if ((pb == 1) && (b->mass != 0.0f))
+    pb = b->state_5;
+    if ((pb == 1) && (b->physMass != 0.0f))
     {
       f32 dot;
-      if (b->phys_flags_u.v & 0x01000000)
+      if (b->flags3U.flags3 & 0x01000000)
       {
         sithPhysics_ResetThingMovement(b);
         return 0;
       }
-      if ((((b->parent != (F5Ptr32)0) && (F5_PTR(Thing, b->parent)->state_bc & 0x40)) || (b->state_bc & 0x40)) && (a->field09 == 0x11))
+      if ((((b->pAttachedThing != 0) && (F5_PTR(SithThing, b->pAttachedThing)->attachFlags & 0x40)) || (b->attachFlags & 0x40)) && (a->mode_code_u8_field_9 == 0x11))
       {
         return 0;
       }
-      dot = ((a->vel_e8.x * normal.x) + (a->vel_e8.y * normal.y)) + (a->vel_e8.z * normal.z);
+      dot = ((a->moveDir.x * normal.x) + (a->moveDir.y * normal.y)) + (a->moveDir.z * normal.z);
       dot = ((dot < 0.0f) ? ((-dot) > 0.00001f) : (dot > 0.00001f)) ? (dot) : (0.0f);
       if (dot >= 0.0f)
       {
@@ -1510,28 +1467,28 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
         moved = sithCollision_MoveThing(b, (Vec3 *) (&tmp_v1), push, 0);
         if (moved < push)
         {
-          if (!(a->flags & 0x800))
+          if (!(a->flagsU.flags & 0x800))
           {
             sithThing_DamageThing(b, a, (push - moved) * 100.0f, 1);
           }
-          a->vel_e8.z = 0.0f;
-          a->vel_e8.y = 0.0f;
-          a->vel_e8.x = 0.0f;
+          a->moveDir.z = 0.0f;
+          a->moveDir.y = 0.0f;
+          a->moveDir.x = 0.0f;
         }
       }
       return 1;
     }
     return 1;
   }
-  pb = b->phys_type;
-  if ((pb != pa) || (b->mass == 0.0f))
+  pb = b->state_5;
+  if ((pb != pa) || (b->physMass == 0.0f))
   {
-    f32 vz = a->vel.z;
-    f32 vn = -(((a->vel.x * normal.x) + (a->vel.y * normal.y)) + (vz * normal.z));
-    u32 pflags = a->phys_flags_u.v;
+    f32 vz = a->physVelZ;
+    f32 vn = -(((a->physVelX * normal.x) + (a->physVelY * normal.y)) + (vz * normal.z));
+    u32 pflags = a->flags3U.flags3;
     if (pflags & 0x01000000)
     {
-      if (a->field06 == 2)
+      if (a->controlType == 2)
       {
         sithCog_ThingSendMessageEx(a, (void *) 0, SITHCOG_MSG_BLOCKED, 0, 0, 0, 0);
       }
@@ -1542,18 +1499,18 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
     {
       if (bSecondThingIsSource == 0)
       {
-        pSrcThing->vel.x = ((((f32) rand_next()) * 0.00003051f) - 0.5f) * 0.3f;
-        pSrcThing->vel.y = ((((f32) rand_next()) * 0.00003051f) - 0.5f) * 0.3f;
-        pSrcThing->vel.z = (((f32) rand_next()) * 0.00003051f) * 0.3f;
+        pSrcThing->physVelX = ((((f32) rand_next()) * 0.00003051f) - 0.5f) * 0.3f;
+        pSrcThing->physVelY = ((((f32) rand_next()) * 0.00003051f) - 0.5f) * 0.3f;
+        pSrcThing->physVelZ = (((f32) rand_next()) * 0.00003051f) * 0.3f;
       }
       else
       {
-        pThingCollided->vel.x = ((((f32) rand_next()) * 0.00003051f) - 0.5f) * 0.3f;
-        pThingCollided->vel.y = ((((f32) rand_next()) * 0.00003051f) - 0.5f) * 0.3f;
-        pThingCollided->vel.z = (((f32) rand_next()) * 0.00003051f) * 0.3f;
+        pThingCollided->physVelX = ((((f32) rand_next()) * 0.00003051f) - 0.5f) * 0.3f;
+        pThingCollided->physVelY = ((((f32) rand_next()) * 0.00003051f) - 0.5f) * 0.3f;
+        pThingCollided->physVelZ = (((f32) rand_next()) * 0.00003051f) * 0.3f;
       }
     }
-    if ((((a->parent != (F5Ptr32)0) && (F5_PTR(Thing, a->parent)->state_bc & 0x40)) || (a->state_bc & 0x40)) && (a->field09 == 0x11))
+    if ((((a->pAttachedThing != 0) && (F5_PTR(SithThing, a->pAttachedThing)->attachFlags & 0x40)) || (a->attachFlags & 0x40)) && (a->mode_code_u8_field_9 == 0x11))
     {
       return 0;
     }
@@ -1565,13 +1522,13 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
     {
       f32 avz = fabsf(vz);
       vn = (avz < vn) ? (vn) : (avz);
-      if ((a->type == SITH_THING_PLAYER) && (!(a->phys_flags_u.v & 0x07000000)))
+      if ((a->type == SITH_THING_PLAYER) && (!(a->flags3U.flags3 & 0x07000000)))
       {
-        if ((pSrcThing->state_bc == 0) & (vn >= 1.45f))
+        if ((pSrcThing->attachFlags == 0) & (vn >= 1.45f))
         {
           if (vn >= 1.65f)
           {
-            if (!(pSrcThing->flags_104 & 8))
+            if (!(pSrcThing->flags2U.flags2 & 8))
             {
               sithActor_KillActor(pSrcThing, pSrcThing, 1);
             }
@@ -1585,24 +1542,24 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
           {
             sithThing_DamageThing(pSrcThing, pSrcThing, 200.0f, 1);
           }
-          if (pSrcThing->soundclass != 0)
+          if (pSrcThing->count_s32 != 0)
           {
             sithSoundClass_PlayModeRandom(pSrcThing, SITHSOUNDCLASS_LANDHURT);
           }
         }
       }
       vn = (vn > 1.0f) ? (1.0f) : (vn);
-      if (b->flags & 0x400000)
+      if (b->flagsU.flags & 0x400000)
       {
         sithSoundClass_PlayModeFirstEx(a, SITHSOUNDCLASS_HITMETAL, vn);
       }
       else
-        if (b->flags & 0x800000)
+        if (b->flagsU.flags & 0x800000)
       {
         sithSoundClass_PlayModeFirstEx(a, SITHSOUNDCLASS_HITEARTH, vn);
       }
       else
-        if (!(b->flags & 0x01000000))
+        if (!(b->flagsU.flags & 0x01000000))
       {
         sithSoundClass_PlayModeFirstEx(a, SITHSOUNDCLASS_HITHARD, vn);
       }
@@ -1618,21 +1575,21 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
     f32 mb;
     f32 k;
     do_push = pb;
-    va = -(((a->vel.x * normal.x) + (a->vel.y * normal.y)) + (a->vel.z * normal.z));
-    vb = ((b->vel.x * normal.x) + (b->vel.y * normal.y)) + (b->vel.z * normal.z);
+    va = -(((a->physVelX * normal.x) + (a->physVelY * normal.y)) + (a->physVelZ * normal.z));
+    vb = ((b->physVelX * normal.x) + (b->physVelY * normal.y)) + (b->physVelZ * normal.z);
     vrel = va + vb;
-    ma = a->mass;
-    mb = b->mass;
+    ma = a->physMass;
+    mb = b->physMass;
     vrel = ((vrel < 0.0f) ? ((-vrel) > 0.00001f) : (vrel > 0.00001f)) ? (vrel) : (0.0f);
     if (vrel <= 0.0f)
     {
       return 0;
     }
-    if (!(a->phys_flags_u.v & 0x20))
+    if (!(a->flags3U.flags3 & 0x20))
     {
       vrel *= 0.5f;
     }
-    if (!(b->phys_flags_u.v & 0x20))
+    if (!(b->flags3U.flags3 & 0x20))
     {
       vrel *= 0.5f;
     }
@@ -1643,22 +1600,22 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
     imp_b.x = -imp_a.x;
     imp_b.y = -imp_a.y;
     imp_b.z = -imp_a.z;
-    if ((a->phys_type == 1) && (a->phys_flags_u.v & 0x05000000))
+    if ((a->state_5 == 1) && (a->flags3U.flags3 & 0x05000000))
     {
       sithCollision_VehicleCollisionHandler(a, b, (Vec3 *) (&imp_a), (Vec3 *) (&imp_b), &do_push, (Vec3 *) (&normal), va, vb);
     }
     else
-      if ((b->phys_type == 1) && (b->phys_flags_u.v & 0x05000000))
+      if ((b->state_5 == 1) && (b->flags3U.flags3 & 0x05000000))
     {
       sithCollision_VehicleCollisionHandler(a, b, (Vec3 *) (&imp_a), (Vec3 *) (&imp_b), &do_push, (Vec3 *) (&normal), va, vb);
     }
     else
-      if (((a->parent != (F5Ptr32)0) && (0x40 & F5_PTR(Thing, a->parent)->state_bc)) || (a->state_bc & 0x40))
+      if (((a->pAttachedThing != 0) && (0x40 & F5_PTR(SithThing, a->pAttachedThing)->attachFlags)) || (a->attachFlags & 0x40))
     {
       f32 d;
-      tmp_v2.x = b->m44;
-      tmp_v2.y = b->m50;
-      tmp_v2.z = b->m5C;
+      tmp_v2.x = b->orient.rvec.y;
+      tmp_v2.y = b->orient.lvec.y;
+      tmp_v2.z = b->orient.uvec.y;
       d = ((tmp_v2.x * normal.x) + (tmp_v2.y * normal.y)) + (tmp_v2.z * normal.z);
       if (d < 0.0f)
       {
@@ -1666,13 +1623,13 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
       }
       {
         f32 nv;
-        vrel = vec3_length(&b->accel) * frame_dt;
+        vrel = vec3_length(&b->physThrustX) * frame_dt;
         vrel *= d;
         vrel += va + vb;
         nv = -vrel;
-        imp_b.x = normal.x * (nv * b->mass);
-        imp_b.y = normal.y * (nv * b->mass);
-        imp_b.z = normal.z * (nv * b->mass);
+        imp_b.x = normal.x * (nv * b->physMass);
+        imp_b.y = normal.y * (nv * b->physMass);
+        imp_b.z = normal.z * (nv * b->physMass);
         imp_b.x *= 1.2f;
         imp_b.y *= 1.2f;
         imp_b.z *= 1.2f;
@@ -1683,23 +1640,23 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
       }
     }
     else
-      if (((b->parent != (F5Ptr32)0) && (F5_PTR(Thing, b->parent)->state_bc & 0x40)) || (b->state_bc & 0x40))
+      if (((b->pAttachedThing != 0) && (F5_PTR(SithThing, b->pAttachedThing)->attachFlags & 0x40)) || (b->attachFlags & 0x40))
     {
       f32 d;
-      tmp_v2.x = a->m44;
-      tmp_v2.y = a->m50;
-      tmp_v2.z = a->m5C;
+      tmp_v2.x = a->orient.rvec.y;
+      tmp_v2.y = a->orient.lvec.y;
+      tmp_v2.z = a->orient.uvec.y;
       d = ((tmp_v2.x * normal.x) + (tmp_v2.y * normal.y)) + (tmp_v2.z * normal.z);
       if (d < 0.0f)
       {
         d = -d;
       }
-      vrel = vec3_length(&a->accel) * frame_dt;
+      vrel = vec3_length(&a->physThrustX) * frame_dt;
       vrel *= d;
       vrel += va + vb;
-      imp_a.x = normal.x * (vrel * a->mass);
-      imp_a.y = normal.y * (vrel * a->mass);
-      imp_a.z = normal.z * (vrel * a->mass);
+      imp_a.x = normal.x * (vrel * a->physMass);
+      imp_a.y = normal.y * (vrel * a->physMass);
+      imp_a.z = normal.z * (vrel * a->physMass);
       imp_a.x *= 1.2f;
       imp_a.y *= 1.2f;
       imp_a.z *= 1.2f;

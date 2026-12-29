@@ -32,7 +32,7 @@ extern void mem_zero_dcache();
 extern s32 sithSector_GetSectorIndex(s32);
 
 void sithFX_UpdateSpriteTintPulse(SithThing *pActor) {
-    SithActorCombatState *actorState = ((SithSpriteTintPulseState *)&pActor->flags2U.flags2);
+    SithActorCombatState *actorState = ((SithActorCombatState *)&pActor->flags2U.flags2);
     SithThing *thing;
     SithSpriteTintPulseSub *spriteTintPulseSub;
     SithSpriteTintAgeSub *spriteTintAgeSub;
@@ -124,7 +124,7 @@ s32 sithFX_UpdateDistanceFadeAlpha(SithThing *actorPtr)
   f32 f2_2;
   f32 fadeAlpha;
   SithThing *thing;
-  fadeSub = ((SithActorDistanceFadeState *)&actorPtr->flags2U.flags2);
+  fadeSub = ((SithActorCombatState *)&actorPtr->flags2U.flags2);
   if (fadeSub->pos.z < 0.005f)
   {
     return 0;

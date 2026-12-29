@@ -723,7 +723,7 @@ u8 sithVehicleControls_CanMoveInDirection(SithThing *pThing, rdVector3 *pDirVec)
     u8 flags = slot->hit_kind_view.kind;
     if (flags & 1)
     {
-      if (pThing != ((SithVehicleDirCheckActor *)slot->hit_actor_view.actor)) {
+      if (pThing != ((SithThing *)slot->hit_actor_view.actor)) {
           ok = 0;
       }
     }
@@ -760,7 +760,7 @@ u8 sithVehicleControls_CanMoveInDirection(SithThing *pThing, rdVector3 *pDirVec)
     u8 flags = slot->hit_kind_view.kind;
     if (flags & 1)
     {
-      if (pThing != ((SithVehicleDirCheckActor *)slot->hit_actor_view.actor))
+      if (pThing != ((SithThing *)slot->hit_actor_view.actor))
       {
         ok = 0;
         break;

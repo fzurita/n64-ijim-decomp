@@ -2218,7 +2218,7 @@ void pickup_count_text_render(InGameHudCtx *pPickupCtx, InGameHudCtx *pNodeList)
     PropInstHeader *inst;
 
     if (pPickupCtx->pickup_done != 0) {
-        PropInstHeader *f364 = F5_PTR(Rs3dPickupCountInst, pPickupCtx->pickup_inst);
+        PropInstHeader *f364 = F5_PTR(PropInstHeader, pPickupCtx->pickup_inst);
         s32 idx = ((u16)f364->id);
         WorldMeshMgr *f68 = ((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr);
         if (f68->bits_b[idx >> 5] & (1 << (idx & 0x1F))) {
@@ -2230,7 +2230,7 @@ void pickup_count_text_render(InGameHudCtx *pPickupCtx, InGameHudCtx *pNodeList)
             return;
         }
     }
-    inst = F5_PTR(Rs3dPickupCountInst, pPickupCtx->pickup_inst);
+    inst = F5_PTR(PropInstHeader, pPickupCtx->pickup_inst);
     if (inst != 0 && pPickupCtx->pickup_done == 0) {
         u16 halfVal = ((u16)inst->id);
         if (((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->bits_a[halfVal >> 5] & (1 << (halfVal & 0x1F))) {

@@ -995,13 +995,6 @@ typedef struct {
 } Vec3;
 
 typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 pad[13];
-} SithWorldVecPad;
-
-typedef struct {
     s16 x;
     s16 y;
     s16 z;
@@ -1049,8 +1042,8 @@ typedef struct {
 } IntersectWpCtx;
 
 s32 sithIntersect_IsSphereInSector(Vec3 *pt, u16 sec_idx) {
-    SithWorldVecPad d;
-    SithWorldVecPad diff;
+    SithVec3Padded d;
+    SithVec3Padded diff;
     SithIntersectSector *sec;
     f32 rad;
     f32 inv_len;
