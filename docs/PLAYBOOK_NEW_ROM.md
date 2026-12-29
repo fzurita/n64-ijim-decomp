@@ -125,7 +125,7 @@ If you have high/100% C coverage, compiling the matched C directly to native 64-
    - Convert big-endian ROM data segments to host-endian at load time (`pc_port/src/loader/pc_loader.c`) using ELF/DWARF struct layout metadata (`pc_port/tools/gen_data_layout.py`).
    - **Audit for LP64 sign-extension bugs:** Scan compiled host `.o` files with `objdump -d` for `movslq` / `cltq` on guest addresses (`0x80xxxxxx` sign-extended to `0xFFFFFFFF80xxxxxx` causes immediate crashes).
 2. **Keep `decomp/` untouched via minimal tagged overlays (`pc_port/src/matched_compat/`):**
-   - Compile matched TUs directly from `decomp/src/matching/` by default.
+   - Compile matched TUs directly from `decomp/src/` by default.
    - Only override the small subset of files needing host endianness/LP64/ABI adjustments, tagging every modified line (`[pc_port LP64]`, `[pc_port LE]`, `[pc_port ABI]`) so 3-way merges stay effortless.
 3. **HLE OS, fiber threads & deterministic virtual-tick pacing:**
    - Replace hand-written ASM `libultra` OS threads with cooperative/fiber host threads (`pc_port/src/hle/pc_hle_thread.c`) driven by a **virtual tick clock** (no wall-clock sleeps during automated testing!).

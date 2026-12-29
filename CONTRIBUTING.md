@@ -11,7 +11,7 @@ Contributions are welcome across all four areas of the monorepo:
      - **Never** commit retail ROM images, extracted assets, IPL3 binaries, RSP microcode binaries, raw retail `.s` data dumps, or generated `recomp/gen/recomp/ijim_game.c`.
 
 2. **`pc_port/` (Native Source-Level PC Port):**
-   - Whenever you edit a matched C file in `decomp/src/matching/` that also has a minimal overlay in `pc_port/src/matched_compat/`, 3-way merge the change into the overlay while preserving all `[pc_port ...]` tagged lines.
+   - Whenever you edit a matched C file in `decomp/src/` that also has a minimal overlay in `pc_port/src/matched_compat/`, 3-way merge the change into the overlay while preserving all `[pc_port ...]` tagged lines.
    - Verify LP64 stub build (0 matched-TU warnings, bit-identical 4 MiB & 8 MiB boots) and RT64 offline capture (`seq=70` title + `seq=120` in-game).
 
 3. **`recomp/` (Static Recompilation Port):**

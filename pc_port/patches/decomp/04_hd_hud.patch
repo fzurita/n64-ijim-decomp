@@ -1,5 +1,5 @@
---- a/main/gfx/coldtbl_tex.c
-+++ b/main/gfx/coldtbl_tex.c
+--- a/gfx/coldtbl_tex.c
++++ b/gfx/coldtbl_tex.c
 @@ -2759,7 +2759,21 @@
          tbl_idx |= 0x40;
      }
@@ -23,8 +23,8 @@
      cur++;
      cur->words.dl_cmd_word = G_ENDDL;
      cur->words.dl_arg_word = 0xFFFFFFFFU;
---- a/overlay/sys/texmat_ramp_helpers.c
-+++ b/overlay/sys/texmat_ramp_helpers.c
+--- a/sys/texmat_ramp_helpers.c
++++ b/sys/texmat_ramp_helpers.c
 @@ -15,6 +15,89 @@
  extern void mem_zero_dcache(void *, s32);
  extern s32 tex_desc_relay(void *, void *);
@@ -164,8 +164,8 @@
      rec->tex_off = texDataOffArg;
      if (F5_PTR(void, rec->dl_ptr) != 0) {
          u8 *ptr2 = F5_PTR(void, rec->dl_ptr);
---- a/overlay/ui/hud_value_health_render.c
-+++ b/overlay/ui/hud_value_health_render.c
+--- a/ui/hud_value_health_render.c
++++ b/ui/hud_value_health_render.c
 @@ -1365,7 +1365,7 @@
    s->tile_table = (u32)(&obj->primary_icon_tex);
    s->xy_table = (u32)obj->primary_slot_xy;

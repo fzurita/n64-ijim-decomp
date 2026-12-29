@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """make_compat_copies.py — minimal host-runtime compat overlays for the
-252 unified retail TUs in rom_match/rom_build/src/matching/.
+252 unified retail TUs in decomp/src/.
 
 Because Pass A+B made all 1,268 header structs, 12 local structs, zlib,
 pointer derefs, and signed 32->64 casts natively LP64-portable inside
@@ -25,9 +25,9 @@ remain (across 12 files out of 252):
                                   2-arg) + studio buf zero-length clamp
   H7  heap.c                    : heap reinit signed pin-carve guard and
                                   pin-span reserve continuation
-  H8  main/gfx/coldtbl_tex.c    : skip block-less in-flight InstNode in
+  H8  gfx/coldtbl_tex.c    : skip block-less in-flight InstNode in
                                   coldtbl_reclaim_one
-  H9  (mergeLast8 audit T250) overlay/sith/world/sithSurfaceOverrides.c :
+  H9  (mergeLast8 audit T250) sith/world/sithSurfaceOverrides.c :
                                   NULL thing-slot (find_slot returns 0 when
                                   flag 0x100 set but no table entry yet)
                                   must alias phys0 retail contents
@@ -35,20 +35,20 @@ remain (across 12 files out of 252):
                                   on MIPS; host VA0 is unmapped) -> map
                                   NULL to KSEG0 phys0 mirror 0x80000000
                                   at the 8 unchecked-deref sites
-  H10 (mergeLast8 audit T251) overlay/world/sector_frustum_dl.c :
+  H10 (mergeLast8 audit T251) world/sector_frustum_dl.c :
                                   mesh_entry_vertex_load info[] must live
                                   on the guest heap, not the host stack:
                                   nodes store (u32)&info[i] into guest
                                   cells, which truncates a host-stack VA
                                   (main-thread stack 0x7fff...) lossily
-  H11 (merge4r audit T252) overlay/world/sector_tiles_2.c :
+  H11 (merge4r audit T252) world/sector_tiles_2.c :
                                   dl_face_packet_emit DL cursor must be
                                   bounded to its BSS buffer region
                                   (gameplay ..0x40074568, mesh
                                   ..0x40076558, re-derived from unified
                                   data_symbols.S/linker); overflow packet
                                   dropped (multi_w_4006dc80 += count)
-  H12 (merge4r audit T253) main/gfx/dl_renderer.c :
+  H12 (merge4r audit T253) gfx/dl_renderer.c :
                                   dl_chunk_pop empty freelist (pp==0,
                                   reclaim finds none) must alias phys0
                                   chunk/next instead of host-NULL deref
@@ -58,7 +58,7 @@ remain (across 12 files out of 252):
                                   sithCog_ProcessCogs via sithCog.c,
                                   sithPathMove Skip/MoveToFrame) ->
                                   NULL latch aliases phys0 0x80000000
-  H14 (merge4r audit T255) overlay/sys/named_res.c :
+  H14 (merge4r audit T255) sys/named_res.c :
                                   lookup_bitflag_gather_13 NULL slot
                                   entry (get_slot_entry_if_desc_flag1
                                   returns 0) -> phys0 alias at entry+2
@@ -81,11 +81,11 @@ OSDEVMGR_NEW = (
 )
 
 RUNNING_THREAD_FILES = {
-    "main/gfx/coldtbl_tex.c",
-    "main/gfx/dl_renderer.c",
-    "main/sys/engine_task.c",
-    "main/sys/mode_launch.c",
-    "overlay/gfx/scene_mutex_dyn_task.c",
+    "gfx/coldtbl_tex.c",
+    "gfx/dl_renderer.c",
+    "sys/engine_task.c",
+    "sys/mode_launch.c",
+    "gfx/scene_mutex_dyn_task.c",
 }
 
 
@@ -184,7 +184,7 @@ def transform_file(rel: str, text: str):
         if n83:
             text = "\n".join(out_lines)
             fired.append(f"H5-tls-tid(x{n83})")
-        if rel == "overlay/gfx/scene_mutex_dyn_task.c":
+        if rel == "gfx/scene_mutex_dyn_task.c":
             old_u = (
                 "    osSendMesg(((s32)&dyn_task_msgq),0,0);\n"
                 "    scene_mutex_depth_w = 0;\n"
@@ -199,7 +199,7 @@ def transform_file(rel: str, text: str):
             assert old_u in text, f"H5 scene_mutex_unlock anchor missing in {rel}"
             text = text.replace(old_u, new_u, 1)
             fired.append("H5-smp-scene-unlock")
-        if rel == "main/gfx/dl_renderer.c":
+        if rel == "gfx/dl_renderer.c":
             dl_unlocks = [
                 (
                     "        osSendMesg(&resource_mgr_port, 0, 0);\n"
@@ -305,7 +305,7 @@ def transform_file(rel: str, text: str):
         fired.append("H6-studio-zero-clamp")
 
     # H7: heap reinit signed pin-carve guard and pin-span reserve continuation
-    if rel == "main/io/heap.c":
+    if rel == "io/heap.c":
         old_91 = "            if ((avail - sz) >= 0x21U)"
         new_91 = "            if (((s32)(avail - sz)) >= 0x21) /* [pc_port H7] signed pin-carve guard */"
         old_123 = "  g_heap_region_secondary_head = 0;\n  heap_region_tertiary_pp = 0;\n}"
@@ -355,7 +355,7 @@ def transform_file(rel: str, text: str):
         fired.append("H7-heap-reinit")
 
     # H8: coldtbl_reclaim_one skip block-less in-flight node
-    if rel == "main/gfx/coldtbl_tex.c":
+    if rel == "gfx/coldtbl_tex.c":
         old = "if (cur->age != 0 && cur->pinned == 0 && (best == 0 || cur->age >= best->age)) {"
         new = "if (cur->age != 0 && cur->pinned == 0 && cur->block_ptr != 0 && (best == 0 || cur->age >= best->age)) { /* [pc_port H8] */"
         assert old in text, f"H8 anchor missing in {rel}"
@@ -372,7 +372,7 @@ def transform_file(rel: str, text: str):
     # Checked-NULL sites (clear paths `if (slot != 0)`) untouched.
     # TRANSFORM-ONLY: an explicit check in Tier-1 C would change retail
     # bytes (rom_match untouched, VERIFY stays GREEN by construction).
-    if rel == "overlay/sith/world/sithSurfaceOverrides.c":
+    if rel == "sith/world/sithSurfaceOverrides.c":
         _phys0 = "(unsigned int)0x80000000u"
         _t250_sites = [
             ("        SurfOverrideSlot *slot = find_slot(thingSlotPtr);",
@@ -403,7 +403,7 @@ def transform_file(rel: str, text: str):
     # info[] that truncates the VA (0x7fffdeffxxxx -> 0xdeffxxxx on the
     # main thread; only lossless on <2GiB guest-thread stacks). Guest-heap
     # info is lossless in the u32 guest VA space. Freed before return.
-    if rel == "overlay/world/sector_frustum_dl.c":
+    if rel == "world/sector_frustum_dl.c":
         _a1 = "    SubInfo info[4];"
         _n1 = "    SubInfo *info = 0; /* [pc_port H10/T251] guest-heap info (was host stack; (u32)&info[i] truncates host-stack VA) */"
         assert text.count(_a1) == 1, "H10/T251 info decl anchor"
@@ -439,7 +439,7 @@ def transform_file(rel: str, text: str):
     # (identical values). Drop (no write/count) any packet exceeding its
     # region; multi_w_4006dc80 still advances by count (idx==0x7FF
     # early-path precedent). TRANSFORM-ONLY (Tier-1 bytes unchanged).
-    if rel == "overlay/world/sector_frustum_dl.c":
+    if rel == "world/sector_frustum_dl.c":
         _o252 = "    total_words = off_uv + count;\n    out[0] = hi | 0x854;"
         _n252 = ("    total_words = off_uv + count;\n"
                  "    { u32 _addr252 = (u32)(unsigned int)(void *)out; u32 _lim252 = (_addr252 < 0x40070568u) ? 0xFFFFFFFFu : ((_addr252 < 0x40074568u) ? 0x40074568u : 0x40076558u); if (_addr252 + (u32)total_words * 4u > _lim252) { g_mesh_face_idx_cursor += count; return; } } /* [pc_port H11/T252] DL region bound (phase4r R-4q-1 GT: 55KB DL overflow byte-wrote rs3d_draw_slot_idx+2, LE-amplified index exited mirror; retail BE -5121 in-BSS tolerated) */\n"
@@ -455,7 +455,7 @@ def transform_file(rel: str, text: str):
     # NULL. Retail lw 0($zero) reads phys-low RDRAM (tolerated). Unified
     # spelling differs from store pipeline (typed next/prev F5Ptr32).
     # TRANSFORM-ONLY.
-    if rel == "main/gfx/dl_renderer.c":
+    if rel == "gfx/dl_renderer.c":
         _o253 = "    dl_arena_freelist_pp = F5_PTR(DisplayListChunk, dl_arena_freelist_pp)->next;"
         _n253 = ("    if (c == 0) c = (DisplayListChunk *)(unsigned int)0x80000000u; /* [pc_port H12/T253] empty pop -> phys0 alias chunk (retail lw 0(0) tolerated) */\n"
                  "    dl_arena_freelist_pp = F5_PTR(DisplayListChunk, dl_arena_freelist_pp ? dl_arena_freelist_pp : 0x80000000u)->next; /* [pc_port H12/T253] guest next@+0, phys0 alias when empty */")
@@ -473,19 +473,19 @@ def transform_file(rel: str, text: str):
     # lacks the store pipeline's (unsigned int) cast -- anchor adapted.
     # TRANSFORM-ONLY.
     _t254_sites = {
-        "overlay/actor_input_poll_tick.c": [
+        "sith/gameplay/actor_input_poll_tick.c": [
             ("(((ActorInputModeLatch *)g_sithCog_pUiControlCog)->cutscene_skip_latch == 0 || ((ActorInputModeLatch *)g_sithCog_pUiControlCog)->mode_code_u8 != 0x1D)",
              "(((ActorInputModeLatch *)(g_sithCog_pUiControlCog ? g_sithCog_pUiControlCog : 0x80000000u))->cutscene_skip_latch == 0 || ((ActorInputModeLatch *)(g_sithCog_pUiControlCog ? g_sithCog_pUiControlCog : 0x80000000u))->mode_code_u8 != 0x1D) /* [pc_port H13/T254] NULL latch -> phys0 alias (retail lbu 4/5(0)) */"),
         ],
-        "overlay/sith/ai/sith_ai_owner_accessors.c": [
+        "sith/ai/sith_ai_owner_accessors.c": [
             ("(F5_PTR(SithCogMsgNode, g_sithCog_pUiControlCog)->active_state != 0) && (F5_PTR(SithCogMsgNode, g_sithCog_pUiControlCog)->mode_code == 0x1D)",
              "(F5_PTR(SithCogMsgNode, g_sithCog_pUiControlCog ? g_sithCog_pUiControlCog : 0x80000000u)->active_state != 0) && (F5_PTR(SithCogMsgNode, g_sithCog_pUiControlCog ? g_sithCog_pUiControlCog : 0x80000000u)->mode_code == 0x1D) /* [pc_port H13/T254] NULL latch -> phys0 alias */"),
         ],
-        "overlay/sith/cog/sithCog.c": [
+        "sith/cog/sithCog.c": [
             ("((F5_PTR(SithCogMsgNode, g_sithCog_pUiControlCog)->active_state == 0 || F5_PTR(SithCogMsgNode, g_sithCog_pUiControlCog)->mode_code != 0x1d) &&",
              "((F5_PTR(SithCogMsgNode, g_sithCog_pUiControlCog ? g_sithCog_pUiControlCog : 0x80000000u)->active_state == 0 || F5_PTR(SithCogMsgNode, g_sithCog_pUiControlCog ? g_sithCog_pUiControlCog : 0x80000000u)->mode_code != 0x1d) && /* [pc_port H13/T254] NULL latch -> phys0 alias */"),
         ],
-        "overlay/sith/engine/sithPathMove.c": [
+        "sith/engine/sithPathMove.c": [
             ("if (sithCog_cutsceneSkipCountdown != -1 || (((ActorInputModeLatch *)g_sithCog_pUiControlCog)->cutscene_skip_latch != 0 && ((ActorInputModeLatch *)g_sithCog_pUiControlCog)->mode_code_u8 == 0x1D)) {",
              "if (sithCog_cutsceneSkipCountdown != -1 || (((ActorInputModeLatch *)(g_sithCog_pUiControlCog ? g_sithCog_pUiControlCog : 0x80000000u))->cutscene_skip_latch != 0 && ((ActorInputModeLatch *)(g_sithCog_pUiControlCog ? g_sithCog_pUiControlCog : 0x80000000u))->mode_code_u8 == 0x1D)) { /* [pc_port H13/T254] NULL latch -> phys0 alias */"),
             ("else if (((ActorInputModeLatch *)g_sithCog_pUiControlCog)->cutscene_skip_latch != 0 && ((ActorInputModeLatch *)g_sithCog_pUiControlCog)->mode_code_u8 == 0x1D)",
@@ -503,7 +503,7 @@ def transform_file(rel: str, text: str):
     # post-T254, world_ctx_teardown_all): entry=0 SIGSEGV; retail
     # lbu 2($zero) phys-low tolerated. Unified spelling casts via (u32).
     # TRANSFORM-ONLY.
-    if rel == "overlay/sys/named_res.c":
+    if rel == "sys/named_res.c":
         _o255 = "    g_hud_slot_present_flags[idx] = (entry[2] >> 3) & 1;"
         _n255 = "    g_hud_slot_present_flags[idx] = ((entry ? entry : F5_PTR(u8, 0x80000000u))[2] >> 3) & 1; /* [pc_port H14/T255] NULL slot entry -> phys0 alias (retail lbu 2(0)) */"
         assert text.count(_o255) == 1, f"H14/T255 anchor not unique ({text.count(_o255)}x)"
@@ -520,7 +520,7 @@ def transform_file(rel: str, text: str):
     # tex_idx_word<<16 writers (hob_submesh_grid_node.c:137,
     # scene_bundle_geom.c:144/174/948) NOT changed -- consumer extraction
     # unverified, owed residual (ws4Gameplay FINDINGS).
-    if rel == "overlay/gfx/simple_quad.c":
+    if rel == "gfx/simple_quad.c":
         _o256 = "sac->tex_id_packed = ((u32) ((WpRenderEntry *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->render_entries), void))[wp_id].tex_idx) << 16;"
         _n256 = "sac->tex_id_packed = (u32) ((WpRenderEntry *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->render_entries), void))[wp_id].tex_idx; /* [pc_port H15] LE bytes == retail BE bytes (tex<<16 BE-placed); <<16 LE sampled texmat_table[0] */"
         assert text.count(_o256) == 1, f"H15 anchor not unique ({text.count(_o256)}x)"
@@ -533,7 +533,7 @@ def transform_file(rel: str, text: str):
     # compiled with the empty prototype reads garbage register. Census:
     # sole dropped-arg DetachThing callsite corpus-wide (all other
     # callers pass their thing pointer). TRANSFORM-ONLY.
-    if rel == "overlay/sith/world/sithThingTransformAttach.c":
+    if rel == "sith/world/sithThingTransformAttach.c":
         _o257 = "      sithThing_DetachThing();"
         _n257 = "      sithThing_DetachThing(pThing); /* [pc_port H16] restore dropped $a0 arg (retail passes pThing; empty-proto call read garbage SysV register) */"
         assert text.count(_o257) == 1, f"H16 anchor not unique ({text.count(_o257)}x)"
@@ -564,7 +564,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument(
         "--src",
-        default=os.path.normpath(os.path.join(here, "../../decomp/src/matching")),
+        default=os.path.normpath(os.path.join(here, "../../decomp/src")),
     )
     ap.add_argument(
         "--out",

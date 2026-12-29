@@ -22,7 +22,7 @@
  * by name with host libz on purpose (static definition wins over the
  * shared library for the matched_game archive references). adler32 and
  * crc32 are NOT defined here; host libz provides them once the guest
- * adler32 TU is excluded (see tools/zlib_names.txt).
+ * zlib TUs are excluded by CMake (PC_PORT_HLE_ZLIB=ON).
  */
 #pragma once
 

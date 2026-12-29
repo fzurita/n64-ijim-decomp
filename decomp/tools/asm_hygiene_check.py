@@ -22,13 +22,13 @@ float whose whole asm is exactly
 with no volatile, no clobbers and no other operands. Any other asm is still K1.
 
 Exception K4-L (owner ruling 2026-12-10): upstream retail Nintendo `libultra` MMIO-status
-polling local `volatile u32 pi_stat;` in `src/matching/libultra/io/leointerrupt.c`
+polling local `volatile u32 pi_stat;` in `src/libultra/io/leointerrupt.c`
 (`WAIT_ON_IOBUSY` under IDO 5.3 `-O1`, verified load-bearing: removing `volatile` changes
 compiled length 2168->2160 B). Any other `volatile` local or `(volatile T *)&x` cast in any
 file (including game/Factor 5 code and other libultra locals) remains K4 FAIL.
 
 Usage:
-  asm_hygiene_check.py [FILES...]          # default: src/matching + wip_nonmatching under rom_build
+  asm_hygiene_check.py [FILES...]          # default: src/ under decomp/
   asm_hygiene_check.py --strict FILES...   # ignore the legacy baseline (use this for every new promotion)
   asm_hygiene_check.py --write-baseline    # owner-only: rewrite the grandfather list
 
@@ -42,7 +42,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROM_BUILD = os.path.dirname(HERE)
 BASELINE = os.path.join(HERE, "asm_hygiene_legacy_baseline.txt")
-DEFAULT_ROOTS = [os.path.join(ROM_BUILD, "src", "matching"), os.path.join(ROM_BUILD, "wip_nonmatching")]
+DEFAULT_ROOTS = [os.path.join(ROM_BUILD, "src")]
 
 ASM_KW = r"(?:__asm__|__asm|asm)"
 RE_ASM_STMT = re.compile(ASM_KW + r"\s*(?:volatile|__volatile__|goto)?\s*\(\s*((?:\"(?:[^\"\\]|\\.)*\"\s*)+)")
@@ -57,7 +57,7 @@ RE_INTRINSIC_FN = re.compile(
     r"(?:static\s+(?:__inline__|inline)|(?:__inline__|inline)\s+static)\s+(?:f32|float)\s+(sqrtf|fabsf)\s*\(\s*(?:f32|float)\s+\w+\s*\)\s*\{[^{}]*$")
 INTRINSIC_FOR = {"sqrt": "sqrtf", "abs": "fabsf"}
 # K4-L (owner ruling 2026-12-10): upstream retail Nintendo libultra MMIO-status polling local
-K4L_ALLOWED_REL = "src/matching/libultra/io/leointerrupt.c"
+K4L_ALLOWED_REL = "src/libultra/io/leointerrupt.c"
 RE_K4L_MMIO_LOCAL = re.compile(r"^\s*u32\s+pi_stat\s*;")
 
 

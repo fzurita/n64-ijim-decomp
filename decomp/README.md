@@ -33,7 +33,7 @@ make disasm ROM="/path/to/Indiana Jones and the Infernal Machine (USA).z64"
 
 | Path | Description |
 |---|---|
-| `src/matching/` | 252 unified retail C translation units (`main/`, `overlay/`, `musyx/`, `libultra/`, `libjpeg/`, `zlib/`) |
+| `src/` | 252 unified retail C translation units organized by subsystem (`audio/`, `fx/`, `gfx/`, `io/`, `math/`, `sith/`, `sys/`, `ui/`, `world/`, `musyx/`, `libultra/`, `libjpeg/`, `zlib/`) |
 | `include/` | Shared C89 struct, enum, and function headers (LP64-safe via `F5_PTR` macros in `types.h`) |
 | `linker/` | `ijim_rom.ld` (Main `0x40000400` + RS3D Overlay `0x41000000`) and `symbol_addrs.ld` |
 | `config/` | Pure-metadata build recipes (`rom_extract_manifest.json`, `asset_codecs.json`) — zero ROM bytes |

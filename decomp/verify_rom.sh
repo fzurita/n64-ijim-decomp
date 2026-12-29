@@ -37,6 +37,6 @@ if [ -n "$RETAIL" ] && [ -f "$RETAIL" ]; then
     fi
 fi
 
-C_CNT=$(find src/matching -name '*.c' | wc -l)
+C_CNT=$(find src -name '*.c' | wc -l)
 echo "Matched C  : $C_CNT unified retail translation units (2,439 functions, 100% matched)"
 echo "VERIFY_ROM: GREEN"

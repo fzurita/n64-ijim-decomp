@@ -43,7 +43,7 @@ canonical source of truth**: the 100% byte-exact N64 C decompilation in
 
 Unlike older N64 decomp layouts that commit retail IPL3 assembly, raw `.data`
 `.word` dumps, or disassembled retail hand-ASM blobs, `decomp/` stores only:
-1. Human-authored C sources (`decomp/src/matching/**`) and headers (`decomp/include/`).
+1. Human-authored C sources (`decomp/src/**`) and headers (`decomp/include/`).
 2. Pure-metadata extraction recipes (`decomp/config/rom_extract_manifest.json`
    and `decomp/config/asset_codecs.json`) containing **zero** ROM bytes, strings,
    or instructions.

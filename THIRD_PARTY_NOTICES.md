@@ -21,6 +21,6 @@ the build scripts retain their respective licenses:
 | **Dear ImGui** | `ocornut/imgui` (`docking`) | MIT | Front-end UI overlay for `pc_port` and `recomp`. |
 | **N64Recomp** & `recomp/patches/n64recomp/` | `N64Recomp/N64Recomp` (`598ce208`) | MIT | Cloned and patched by `recomp/scripts/build_n64recomp.sh` to generate the static recompilation corpus from the user's ROM + built ELF. |
 | **paraLLEl-RDP & Granite** & `recomp/patches/prdp/` | `Themaister/parallel-rdp` (`1cecd042`), `Themaister/Granite` (`cf71dee7`) | MIT | Cloned and patched by `recomp/scripts/prepare_prdp.sh` for the static recompilation RDP backend. |
-| **zlib** (decompiled retail copy) | Jean-loup Gailly & Mark Adler | zlib License | Matched retail C in `decomp/src/matching/zlib/`. |
-| **IJG libjpeg** (decompiled retail copy) | Independent JPEG Group | IJG License | Matched retail C in `decomp/src/matching/libjpeg/`. |
+| **zlib** (decompiled retail copy) | Jean-loup Gailly & Mark Adler | zlib License | Matched retail C in `decomp/src/zlib/`. |
+| **IJG libjpeg** (decompiled retail copy) | Independent JPEG Group | IJG License | Matched retail C in `decomp/src/libjpeg/`. |
 | **Jones3D / Sith canonical naming reference** | `infernal-machine-decomp-public` | Public reference | Used solely for canonical engine/enum identifier naming cross-checks (no code copied). |

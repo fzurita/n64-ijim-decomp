@@ -224,7 +224,7 @@ endif()
 
 # --- matched game sources (252 unified retail TUs directly from ../decomp) ---
 if(PC_PORT_MATCHED_SOURCES)
-  set(_ROM_MATCH_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../decomp/src/matching")
+  set(_ROM_MATCH_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../decomp/src")
   set(_COMPAT_DIR    "${CMAKE_CURRENT_SOURCE_DIR}/src/matched_compat")
   set(_DECOMP_PATCH_DIR   "${CMAKE_CURRENT_SOURCE_DIR}/patches/decomp")
   set(_PATCHED_DECOMP_DIR "${CMAKE_CURRENT_BINARY_DIR}/patched_decomp")
@@ -299,8 +299,7 @@ if(PC_PORT_MATCHED_SOURCES)
     message(STATUS "PC_PORT_HLE_ZLIB: excluded guest zlib TUs")
   endif()
   if(PC_PORT_LIBULTRASHIP)
-    # mergeLast8 LUS-link fix: master's per-function store-TU exclusion
-    # (tools/libultra_names.txt) does not port to unified group TUs:
+    # mergeLast8 LUS-link fix: per-function store-TU exclusion does not port to unified group TUs:
     # excluding a TU drops sibling symbols that fn_aliases.ld and game
     # TUs still reference (measured: osMotorStop via si_pad_read_txn_cycle
     # in pad_event_daemon.c; __osInsertTimer; __osContGetInitData).

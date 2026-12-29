@@ -2,7 +2,7 @@
  * PC_PORT_LIBULTRASHIP=ON build (Phase 2c, mission item 4).
  *
  * With LUS on, CMake excludes 53 store libultra TUs (tools/
- * libultra_names.txt) and Libultraship provides only CamelCase
+ * CMakeLists.txt) and Libultraship provides only CamelCase
  * symbols with its own layouts. The matched game calls the
  * snake_case surface; pc_port_boot then failed to link with 30
  * undefined symbols (Phase-2b logs/lus_undefined.txt). This TU

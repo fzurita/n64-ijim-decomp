@@ -44,7 +44,7 @@ cannot be removed without breaking byte-exact ROM matching:
 ## 3. Minimal Compatibility Overlays (`pc_port/src/matched_compat/`)
 
 Only **37 of 252** matched TUs need a compatibility overlay for 64-bit/little-endian
-execution (the other **215** compile verbatim from `decomp/src/matching/`).
+execution (the other **215** compile verbatim from `decomp/src/`).
 Every overlay divergence is tagged inline (`[pc_port LP64]`, `[pc_port LE]`,
 `[pc_port ABI]`, `[pc_port HLE]`) and falls into four clean classes:
 - **Big-endian bitfield/byte-offset reads** (e.g., byte indexing into `u32` flags/colors).

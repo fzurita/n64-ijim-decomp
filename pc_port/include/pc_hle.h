@@ -4,8 +4,7 @@
  * COP0 accesses, libultra scheduler primitives backed by host threads, and
  * RCP register doors. Original bodies that ARE matched C compile natively
  * (pc_port matched-source glob); only ASM-only bodies land here as rewrites.
- * See pc_port/src/hle/ for implementations and tools/asm_inventory.csv for
- * the full rewrite queue.
+ * See pc_port/src/hle/ for implementations.
  */
 #pragma once
 

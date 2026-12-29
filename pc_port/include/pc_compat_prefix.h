@@ -1,6 +1,6 @@
 /* pc_compat_prefix.h — force-included into every matched TU (CMake).
  *
- * The 252 unified retail TUs in rom_match/rom_build/src/matching/ are
+ * The 252 unified retail TUs in decomp/src/ are
  * already ILP32==LP64 layout-identical and include types.h directly.
  * This prefix declares only the two libm helpers (for TUs that call
  * fabsf/sqrtf without including f5_fpu_intrinsics.h) and the three

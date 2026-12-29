@@ -57,7 +57,7 @@ python3 tools/matching_kit/compare_o.py \
 ### Audit C Decompilation Cleanliness & Switch Constants
 
 ```bash
-python3 tools/matching_kit/decomp_audit.py decomp/src/matching
+python3 tools/matching_kit/decomp_audit.py decomp/src
 ```
 
 ### Hill-Climb a Near-Miss C Function with `micro_permuter.py`

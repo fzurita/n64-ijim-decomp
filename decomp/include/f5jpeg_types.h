@@ -6,7 +6,7 @@
  * rodata survival map, and 21-function API for Factor 5's N64 IJG libjpeg v6a
  * + f5jpeg decoder TU (0x410942C0..0x41096EB4 / RAM 0x810942C0..0x81096EB4).
  *
- * All 21 matched CUs in rom_build/src/matching/libjpeg/ compile EQUAL-RAW
+ * All 21 matched CUs in decomp/src/libjpeg/ compile EQUAL-RAW
  * directly against this exact JpegParams / HuffTbl / CompInfo / JpegCtx layout.
  *
  * Host / 64-bit little-endian adoption notes:

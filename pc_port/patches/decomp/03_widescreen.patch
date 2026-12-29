@@ -1,5 +1,5 @@
---- a/overlay/world/sector_frustum_dl.c
-+++ b/overlay/world/sector_frustum_dl.c
+--- a/world/sector_frustum_dl.c
++++ b/world/sector_frustum_dl.c
 @@ -289,6 +289,15 @@
                  break;
              }
@@ -96,8 +96,8 @@
        }
      }
      if (mflags & 2)
---- a/overlay/ui/hud_value_health_render.c
-+++ b/overlay/ui/hud_value_health_render.c
+--- a/ui/hud_value_health_render.c
++++ b/ui/hud_value_health_render.c
 @@ -1332,7 +1332,7 @@
  
    s = &obj->c_memcpy_rs3d_lo_slot3_c_sprite_tex_obj_buil;
@@ -190,8 +190,8 @@
              dl_append_rect_arg_a_set(0);
              dl_append_rect_arg_b_set(1);
              dl_clear_pass_enable_set(1);
---- a/overlay/sith/world/sithThingSlot.c
-+++ b/overlay/sith/world/sithThingSlot.c
+--- a/sith/world/sithThingSlot.c
++++ b/sith/world/sithThingSlot.c
 @@ -142,7 +142,7 @@
              }
          }
@@ -201,8 +201,8 @@
              f32 vx = v->x;
              f32 vz = v->z;
              f32 vy = v->y;
---- a/overlay/gfx/scene_mutex_dyn_task.c
-+++ b/overlay/gfx/scene_mutex_dyn_task.c
+--- a/gfx/scene_mutex_dyn_task.c
++++ b/gfx/scene_mutex_dyn_task.c
 @@ -75,7 +75,7 @@
          s32 byte_idx = (i >> 3);
          s32 bit = i & 7;
@@ -212,8 +212,8 @@
                  pTileLoadCtx->bits[byte_idx] |= (1 << bit);
              }
          }
---- a/overlay/sys/named_res.c
-+++ b/overlay/sys/named_res.c
+--- a/sys/named_res.c
++++ b/sys/named_res.c
 @@ -282,7 +282,7 @@
      ((MainWorldCtxBlock *)world_ptr)->audio_ctx = audio_music_ctx_init();
      ((MainWorldCtxBlock *)world_ptr)->paged_cache = paged_file_cache_construct((*(u16 *)&((ModeTableEntry *)mode_desc_tbl_pp)->cache_construct_u8));
@@ -223,8 +223,8 @@
      ((MainWorldCtxBlock *)world_ptr)->inv_menu_ctx = inv_menu_ctx_create();
      ((MainWorldCtxBlock *)world_ptr)->mesh_ctx = mesh_ctx_construct(0x6000);
      ((MainWorldCtxBlock *)world_ptr)->swap_entry_table = sithThing_AllocSwapEntryTable(0x20);
---- a/main/gfx/coldtbl_tex.c
-+++ b/main/gfx/coldtbl_tex.c
+--- a/gfx/coldtbl_tex.c
++++ b/gfx/coldtbl_tex.c
 @@ -28,6 +28,8 @@
      u16 node_idx;
  } PoolEntry;

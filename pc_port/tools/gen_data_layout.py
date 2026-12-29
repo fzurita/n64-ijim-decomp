@@ -360,13 +360,13 @@ def main():
         nxt = min(nxt, chunk_end_of(va))
         return max(0, nxt - va)
 
-    # 2. Parse all C extern declarations across matching/**/*.c and include/*.h
+    # 2. Parse all C extern declarations across src/**/*.c and include/*.h
     c_decls = {}
     decl_re = re.compile(
         r"^\s*extern\s+(?:const\s+)?(?:volatile\s+)?([^;()]+?)\s+([A-Za-z_]\w*)\s*(\[[^\]]*\])?\s*;",
         re.M,
     )
-    all_c = sorted(glob.glob(os.path.join(rb, "src/matching/**/*.c"), recursive=True))
+    all_c = sorted(glob.glob(os.path.join(rb, "src/**/*.c"), recursive=True))
     all_h = sorted(glob.glob(os.path.join(rb, "include/*.h")))
     for f in all_c + all_h:
         txt = open(f, errors="ignore").read()
@@ -601,10 +601,10 @@ def main():
 
     # 6. Compiled matching C .rodata string literals (matched against each TU's own .rodata chunk!)
     for sec, va, sz, sn, obj in chunks:
-        if "/matching/" not in obj or sn != ".rodata":
+        if not obj.startswith("build/src/") or sn != ".rodata":
             continue
-        c_rel = obj[len("build/matching/"):-2] + ".c"
-        c_path = os.path.join(rb, "src/matching", c_rel)
+        c_rel = obj[len("build/src/"):-2] + ".c"
+        c_path = os.path.join(rb, "src", c_rel)
         if not os.path.isfile(c_path):
             continue
         sbase, ssz, sraw = secs[sec]
@@ -627,7 +627,7 @@ def main():
     #    inside *_data_*.s.
     # Scan all pointer words in .main.data / .ovl.data pointing into *_data_*.s
     # where the target bytes are a NUL-terminated ASCII string of length >= 2.
-    sdata_ranges = [(va, va + sz) for _, va, sz, _, obj in chunks if "/matching/" not in obj]
+    sdata_ranges = [(va, va + sz) for _, va, sz, _, obj in chunks if not obj.startswith("build/src/")]
     def in_sdata(addr):
         return any(lo <= addr < hi for lo, hi in sdata_ranges)
 
@@ -685,7 +685,7 @@ def main():
         return False
 
     for _, cva, csz, _, obj in chunks:
-        if "/matching/" in obj:
+        if obj.startswith("build/src/"):
             continue
         sec, base, sz = sec_of(cva)
         raw = secs[sec][2]

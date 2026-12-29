@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply PC-port feature patches onto decomp/src/matching into a staged build dir.
+"""Apply PC-port feature patches onto decomp/src into a staged build dir.
 
 Pure-Python zero-fuzz unified diff applier (no external GNU `patch` needed, works
 identically on Linux, macOS, and Windows).

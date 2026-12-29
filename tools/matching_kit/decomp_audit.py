@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """decomp_audit.py — Standalone C Decompilation Code-Quality & Switch Auditor.
 
-Scans any C source tree (e.g. `decomp/src/matching`) for common decompiler
+Scans any C source tree (e.g. `decomp/src`) for common decompiler
 artifacts that should be cleaned up after byte-exact matching:
   - Raw-integer `case` labels in `switch` statements (instead of enums/#defines)
   - Ghidra/m2c residue (`undefined*` types, `pad_XX` field accesses, `goto block_N`)
@@ -9,8 +9,8 @@ artifacts that should be cleaned up after byte-exact matching:
   - Mid-file `extern` declarations inside function bodies
 
 Examples:
-  python3 tools/matching_kit/decomp_audit.py decomp/src/matching
-  python3 tools/matching_kit/decomp_audit.py decomp/src/matching --json
+  python3 tools/matching_kit/decomp_audit.py decomp/src
+  python3 tools/matching_kit/decomp_audit.py decomp/src --json
 """
 
 import argparse
@@ -74,7 +74,7 @@ def audit_tree(root: str) -> dict:
 
 def main():
     ap = argparse.ArgumentParser(description="Standalone C decompilation code-quality & switch auditor")
-    ap.add_argument("dir", help="Root directory of C sources to audit (e.g. decomp/src/matching)")
+    ap.add_argument("dir", help="Root directory of C sources to audit (e.g. decomp/src)")
     ap.add_argument("--json", action="store_true", help="Print JSON summary")
     args = ap.parse_args()
 

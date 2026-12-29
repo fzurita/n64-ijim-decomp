@@ -1,5 +1,5 @@
 /* pc_hle_closure_stubs.c — link-closure support for the 15 retail ASM-only
- * functions that have no C source in rom_match/rom_build/src/matching/.
+ * functions that have no C source in decomp/src/.
  *
  * Ten are faithfully transcribed from their byte-exact retail MIPS ASM
  * bodies (3 math helpers, 6 sector-queue/portal helpers from Phase 4e T225,
@@ -820,7 +820,7 @@ void gsm_subframe_synthesis_decode(void *Sv, int32_t srcWord, int32_t dstWord)
  * _Printf = fmt_vsnprintf). The only guest caller in the matched corpus
  * is libultra/libc/sprintf.c:570 (excluded TU; host libc sprintf serves
  * the port), so no MIPS-ABI va_list caller exists in this build
- * (census: grep _Printf( over matching/ = sprintf.c only). Semantics:
+ * (census: grep _Printf( over decomp/src/ = sprintf.c only). Semantics:
  * format with host vsnprintf into a bounded buffer and push through the
  * caller's outputfn (proutSprintf law: append at arg, return arg+len;
  * 0/length accounting per xprintf.c _Printf). */
@@ -874,4 +874,4 @@ int fmt_vsnprintf(void *(*pfn)(void *, const char *, size_t), void *arg,
 /* All other retail symbols (level_shadow_ctx_build, mesh_entry_vertex_load,
  * sithActor_DamageActor, sithCollision_ThingCollisionHandler,
  * sithIntersect_IsSphereInSector, etc.) are compiled directly from
- * rom_match/rom_build/src/matching/ into libmatched_game.a. */
+ * decomp/src/ into libmatched_game.a. */
