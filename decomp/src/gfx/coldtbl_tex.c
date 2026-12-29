@@ -2165,7 +2165,7 @@ void obj_texture_instance_coldtbl_register(TexRegisterRenderNode *obj) {
 
     coldtbl_sync_acquire_gate();
     saved_state = tex_state_id_edc;
-    if (!(obj->dl_cmd & 0x10000) && g_coldtbl_tex_state_alt_flag != 0) {
+    if (!(obj->dl_cmd & F5_RNODE_FLAG_ALT_STATE_SKIP) && g_coldtbl_tex_state_alt_flag != 0) {
         tex_state_id_edc = 0x82;
     } else {
         tex_state_id_edc = 1;
@@ -2173,10 +2173,10 @@ void obj_texture_instance_coldtbl_register(TexRegisterRenderNode *obj) {
     sub_b = 0;
     sub_a = 0;
     mode = 2;
-    if (obj->dl_cmd & 0x200) {
+    if (obj->dl_cmd & F5_RNODE_FLAG_TEX_MODE_B) {
         sub_a = F5_PTR(ColdTblTexOwner, obj->owner);
         tex_idx = sub_a->tex_idx;
-    } else if (obj->dl_cmd & 0x40000800) {
+    } else if (obj->dl_cmd & (F5_RNODE_FLAG_TEX_MODE_C_ALT | F5_RNODE_FLAG_TEX_MODE_C)) {
         sub_b = F5_PTR(ColdTblFlaggedTexOwner, obj->owner);
         tex_idx = sub_b->tex_idx;
     }
@@ -2184,7 +2184,7 @@ void obj_texture_instance_coldtbl_register(TexRegisterRenderNode *obj) {
     {
         InstRec *tbl = (InstRec *)inst_rec_tbl;
         InstRec *rec = &tbl[rec_idx];
-        if ((rec->flags) & 0xAC000000U) {
+        if ((rec->flags) & F5_TEX_FLAG_XLU_MASK) {
             mode = 3;
         }
     }
@@ -2195,7 +2195,7 @@ void obj_texture_instance_coldtbl_register(TexRegisterRenderNode *obj) {
     if (coldtbl_find_instance((u16)rec_idx, mode, head_p, 1) == 0) {
         inst_bucket_insert((u16)rec_idx, mode, head_p, 1);
     }
-    obj->dl_cmd |= 0x400;
+    obj->dl_cmd |= F5_RNODE_FLAG_TEX_REGISTERED;
     tex_state_id_edc = saved_state;
     coldtbl_sync_release_gate();
 }

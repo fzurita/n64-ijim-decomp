@@ -208,8 +208,8 @@ void *particle_system_alloc(u8 *pBaseBuf, s32 sysTypeCode, u16 entryIdxU16, s32 
     sys->type = sysTypeCode;
     sys->first_node = (u32)node;
     node->owner = (u32)sys;
-    node->dl_cmd = 0x09321200;
-    node->alloc_byte_view.b.sort_priority = 0x3F;
+    node->dl_cmd = F5_RNODE_CMD_PARTICLE_SYS;
+    node->alloc_byte_view.b.xlu_sort_bucket = F5_XLU_SORT_BUCKET_MAX;
 
     switch (sysTypeCode) {
     case PARTICLE_SYS_RADIAL_FOUNTAIN:

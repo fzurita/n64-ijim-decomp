@@ -93,7 +93,7 @@ void mesh_sector_cmd_sort_emit(Rs3dCamRangeParams *pSectorParams, Rs3dMeshCmdSor
     for (i = 0; i < 8; i++) {
         RenderNode *rec = &pSectorRecs->recs[i];
         c_memcpy(rec, F5_PTR_LOAD((u32)F5_PTR(MeshDescMid, (F5_PTR_LOAD((u32)pSectorRecs->c_memcpy_u32, Rs3dHashEntry))->c_memcpy_u32)->sub_pp, MeshDescSub), 0x44);
-        rec->dl_cmd = 0x3D0000;
+        rec->dl_cmd = F5_RNODE_CMD_SECTOR_GLOW;
         rec->owner = (u32)&batchCtx;
         rec->sector_recs_end = (u32)&pSectorRecs->recs[8];
         batchCtx.cmd_ptr = cmd;

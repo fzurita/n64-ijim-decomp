@@ -319,6 +319,23 @@
 #define F5_TEX_FLAG_HAS_ALPHA        0x80000000U
 #define F5_TEX_FLAG_XLU_MASK         (F5_TEX_FLAG_HAS_ALPHA | F5_TEX_FLAG_XLU_INTENSITY | F5_TEX_FLAG_AUX_ALPHA_I4 | F5_TEX_FLAG_AUX_ALPHA_I8)
 
+/* RS3D RenderNode / HobNode translucent Z-sort buckets (0..63) and dl_cmd flags (+0x08) */
+#define F5_XLU_SORT_BUCKET_COUNT     64
+#define F5_XLU_SORT_BUCKET_MAX       0x3F
+#define F5_RNODE_FLAG_TEX_MODE_B     0x00000200U
+#define F5_RNODE_FLAG_TEX_REGISTERED 0x00000400U
+#define F5_RNODE_FLAG_TEX_MODE_C     0x00000800U
+#define F5_RNODE_FLAG_ALT_STATE_SKIP 0x00010000U
+#define F5_RNODE_FLAG_TEX_MODE_C_ALT 0x40000000U
+#define F5_RNODE_CMD_GROUP_SUB_A     0x00000084U
+#define F5_RNODE_CMD_GROUP_SUB_B     0x00000088U
+#define F5_RNODE_CMD_SHADOW_QUAD     0x00104009U
+#define F5_RNODE_CMD_SHADOW_EMIT     0x00160008U
+#define F5_RNODE_CMD_SCENE_QUAD      0x00168008U
+#define F5_RNODE_CMD_SECTOR_GLOW     0x003D0000U
+#define F5_RNODE_CMD_HOB_SUBMESH     0x04760009U
+#define F5_RNODE_CMD_PARTICLE_SYS    0x09321200U
+
 /* ============================================================================
  * 5. Exact IEEE-754 Math & Fixed-Point Scale Constants
  * ============================================================================ */

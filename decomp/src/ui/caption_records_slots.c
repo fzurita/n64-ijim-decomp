@@ -858,7 +858,7 @@ s32 part_entry_append_load_textures(ParticleTexTableCtx *partCtx, ParticleTexEnt
         } else {
             sprintf(stk_buf, g_part_tex_indexed_name_fmt, entry->entry_name_id, i);
         }
-        ret = tex_desc_load_register(stk_buf, 0, entry->use_flag_c != 0 ? 0x20000000 : 0);
+        ret = tex_desc_load_register(stk_buf, 0, entry->use_flag_c != 0 ? F5_TEX_FLAG_XLU_INTENSITY : 0);
         if (i == 0) {
             entry->tex_id_first = ret;
         }

@@ -112,7 +112,7 @@ GridNode *grid_node_constructor(char *blendParam0Word, char *blendParam1Word, s3
     node_pending_pair_clear(renderNode);
     renderNode->owner = (u32)batchPool;
     renderNode->verts = node->verts;
-    renderNode->dl_cmd = 0x04760009;
+    renderNode->dl_cmd = F5_RNODE_CMD_HOB_SUBMESH;
     renderNode->flags = 1;
     renderNode->color.r = 0xFF;
     renderNode->color.g = 0xFF;

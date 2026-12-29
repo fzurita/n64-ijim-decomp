@@ -2115,10 +2115,10 @@ void sithAIMove_UpdateHeadTrackTarget(SithAIControlBlock *pLocal) {
     flags = actor->flags2U.flags2;
     headPYR.z = sub->sp_z;
 
-    if (flags & 0x40000) {
+    if (flags & SITH_AF_IMMOBILE) {
         return;
     }
-    if (!(flags & 1)) {
+    if (!(flags & SITH_AF_CANROTATEHEAD)) {
         return;
     }
 
@@ -2132,13 +2132,13 @@ void sithAIMove_UpdateHeadTrackTarget(SithAIControlBlock *pLocal) {
 
     if (target != NULL) {
         u32 aflags = actor->flags2U.flags2;
-        if (!(aflags & 0x1000)) {
+        if (!(aflags & SITH_AF_SEEINVISIBLE)) {
             if ((target->type == SITH_THING_ACTOR) | (target->type == SITH_THING_PLAYER)) {
-                if (target->flags2U.flags2 & 0x80) {
+                if (target->flags2U.flags2 & SITH_AF_INVISIBLE) {
                     target = NULL;
                 }
             }
-            if (aflags & 0x800) {
+            if (aflags & SITH_AF_BLIND) {
                 target = NULL;
             }
         }

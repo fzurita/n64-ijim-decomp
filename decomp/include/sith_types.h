@@ -2079,6 +2079,7 @@ typedef enum eSithSpriteTintStyle {
 #define SITH_PF_STARTORIENTMOVE        0x00020000
 #define SITH_PF_PARTIALGRAVITY         0x00040000
 #define SITH_PF_ONWATERSURFACE         0x00100000
+#define SITH_PF_SURFACE_STEP_RESET     0x00200000
 #define SITH_PF_NOTHRUST               0x00400000
 #define SITH_PF_NOUPDATE               0x00800000
 #define SITH_PF_MINECAR                0x01000000
@@ -2194,6 +2195,7 @@ typedef enum eSithSpriteTintStyle {
 #define SITH_AF_SEEINDARK              0x02000000
 #define SITH_AF_HUMAN                  0x08000000
 #define SITH_AF_FLYERMOVE              0x10000000
+#define SITH_AF_IGNORE_ATTACH_COLLIDE  0x20000000
 #define SITH_AF_ELECTRICWHIP           0x40000000
 
 /* SithThing.flags2U.flags2: Weapon flags (type == SITH_THING_WEAPON) */

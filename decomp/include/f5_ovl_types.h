@@ -1906,7 +1906,7 @@ typedef struct RenderNode {
     /* 0x1C */ union {
         u32 f1C; struct {
             u8 b1C;
-            u8 sort_priority;
+            u8 xlu_sort_bucket;
             u16 pad_1E;
         } b;
     } alloc_byte_view;

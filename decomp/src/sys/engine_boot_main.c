@@ -228,7 +228,7 @@ void no_controller_overlay_prepend(s32 cellPtrWord, f32 alphaFloat) {
         if (player_ctx_queue_slot_pp == 0) {
             allocCellWord = heap_alloc(0x3C, 0U);
             mem_zero_dcache(allocCellWord, 0x3C);
-            F5_PTR(LayerRec, allocCellWord)->u0c.inline_tile[0] = (s16)tex_desc_load_register((s32) &g_no_controller_tex_name_str, 0, 0x20000000);
+            F5_PTR(LayerRec, allocCellWord)->u0c.inline_tile[0] = (s16)tex_desc_load_register((s32) &g_no_controller_tex_name_str, 0, F5_TEX_FLAG_XLU_INTENSITY);
             ((LayerRec *)(((u32)allocCellWord)))->tile_table = (void *)(&F5_PTR(LayerRec, allocCellWord)->u0c.inline_tile[0]);
             ((LayerRec *)(((u32)allocCellWord)))->h = 1;
             ((LayerRec *)(((u32)allocCellWord)))->w = 1;
@@ -299,7 +299,7 @@ LayerRec *player_ctx_queue_slot_alloc_init(void) {
 
     slotRec = heap_alloc(0x3C, 0);
     mem_zero_dcache(slotRec, 0x3C);
-    slotRec->u0c.inline_tile[0] = tex_desc_load_register(&g_no_controller_tex_name_str, 0, 0x20000000);
+    slotRec->u0c.inline_tile[0] = tex_desc_load_register(&g_no_controller_tex_name_str, 0, F5_TEX_FLAG_XLU_INTENSITY);
     F5_PTR_STORE(&slotRec->tile_table, void, (void *)&slotRec->u0c.inline_tile[0]);
     slotRec->h = 1;
     slotRec->w = 1;

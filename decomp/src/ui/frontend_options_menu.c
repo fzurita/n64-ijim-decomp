@@ -361,7 +361,7 @@ Rs3dTexRecCtx *inv_menu_ctx_create(void) {
     for (i = 0; i < 12; i++) {
         char icon_name[0x40];
         sprintf(icon_name, "tr_%02ld", i);
-        ctx->icons[i] = tex_desc_load_register(icon_name, 0, 0x20000);
+        ctx->icons[i] = tex_desc_load_register(icon_name, 0, F5_TEX_FLAG_DYNAMIC_CACHE);
     }
 
     ctx->item1_tile = tex_desc_load_register("iq_gr", 0, 0);

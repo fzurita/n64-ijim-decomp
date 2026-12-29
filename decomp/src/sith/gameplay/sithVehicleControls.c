@@ -388,19 +388,19 @@ void sithVehicleControls_ProcessJeepPlayerMove(SithVehicleBoardActor *actor, f32
   f32 dv_g;
   f32 z0;
   f32 step_g;
-  if ((actor->state == 0x36) || (actor->state == 0x55))
+  if ((actor->state == SITHPLAYERMOVE_JEEP_BOARDING) || (actor->state == SITHPLAYERMOVE_JEEP_UNBOARDING))
   {
     return;
   }
-  if (actor->state == 0x53)
+  if (actor->state == SITHPLAYERMOVE_JEEP_ROLLOVER_DEATH)
   {
     return;
   }
-  if (actor->state == 0x54)
+  if (actor->state == SITHPLAYERMOVE_JEEP_FALL_DEATH)
   {
     return;
   }
-  if (actor->state == 0x11)
+  if (actor->state == SITHPLAYERMOVE_JEEP_IMPACT)
   {
     return;
   }
@@ -523,7 +523,7 @@ void sithVehicleControls_ProcessJeepPlayerMove(SithVehicleBoardActor *actor, f32
         sithSoundClass_PlayModeFirst(actor, SITHSOUNDCLASS_STOPMOVE);
         actor->bControlsDisabled = 1;
         sithPuppet_PlayMode(actor, SITHPUPPETSUBMODE_PULLITEM, (void *) (&sithVehicleControls_PuppetCallback), 0.0f);
-        actor->state = 0x55;
+        actor->state = SITHPLAYERMOVE_JEEP_UNBOARDING;
         sithVehicleControls_sendActivateMessage(actor);
         return;
       }
@@ -607,7 +607,7 @@ void sithVehicleControls_ProcessJeepPlayerMove(SithVehicleBoardActor *actor, f32
     }
     jeep_move_state_byte_b = 0;
   }
-  if (actor->state != 0x52)
+  if (actor->state != SITHPLAYERMOVE_JEEP_AIRBORNE)
   {
     if (((sub->velocity.x != 0.0f) || (sub->velocity.y != 0.0f)) || (sub->velocity.z != 0.0f))
     {

@@ -319,7 +319,7 @@ s32 sithWhip_SearchWhipSwingThing(SithThing *pThing) {
         }
         if (sithCollision_SearchForCollisions((void *)((u32)box_res), 0, (s32)&vecBuf1, (s32)&vecBuf0, dist_near, dist_far, cmd) <= dist_near) {
             while ((slot = sithCollision_PopStack()) != NULL) {
-                if ((slot->hit_kind_view.kind & 1) && (((SithThing *)slot->hit_actor_view.actor) != pThing) && (((SithThing *)slot->hit_actor_view.actor)->flagsU.flags & 0x80000000)) {
+                if ((slot->hit_kind_view.kind & 1) && (((SithThing *)slot->hit_actor_view.actor) != pThing) && (((SithThing *)slot->hit_actor_view.actor)->flagsU.flags & SITH_TF_WHIPSWING)) {
                     F5_PTR_STORE((&sithWhip_pSwingTargetThing), SithThing, ((SithThing *)slot->hit_actor_view.actor));
                     break;
                 }

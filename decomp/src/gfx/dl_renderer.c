@@ -4587,7 +4587,7 @@ void child_link_walk(HobNode *pChildObj, Gfx *linkValuePtr, void *pTransform_v, 
                 val = pTransform->pos[2] * 256.0f * F5_INV_FX9_F;
             }
             i = (s32)val;
-            idx = (i < 0) ? 0 : ((i >= 0x40) ? 0x3F : i);
+            idx = (i < 0) ? 0 : ((i >= F5_XLU_SORT_BUCKET_COUNT) ? F5_XLU_SORT_BUCKET_MAX : i);
             {
                 LinkNode *base = child_link_walk_entries;
                 s32 off = child_link_frame_count * 0x14;

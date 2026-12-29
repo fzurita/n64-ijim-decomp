@@ -36,7 +36,7 @@ Rs3dStickyLockCtxObj *sticky_lock_ctx_construct(void) {
     obj->render_node = (u32)obj->render_node_buf;
     obj->prims = (u32)(&obj->nodes[0]);
     obj->render_flags = 0x40160000;
-    obj->target_tex_id = tex_desc_load_register(&g_fx_texname_target, 0, 0x20000000);
+    obj->target_tex_id = tex_desc_load_register(&g_fx_texname_target, 0, F5_TEX_FLAG_XLU_INTENSITY);
     for (i = 0; i < 4; i++) {
         obj->nodes[i].draw_flags = 0x301;
         obj->nodes[i].next = (i < 3) ? &obj->nodes[i + 1] : NULL;

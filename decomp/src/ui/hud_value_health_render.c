@@ -1316,13 +1316,13 @@ Rs3dHudObj *hud_ctx_create(void)
   for (i = 1; i < 15; i++)
   {
     sprintf(buf, "a_%ld", i);
-    obj->active_icon_tex_ids[i] = tex_desc_load_register(buf, 0, 0x20020000);
+    obj->active_icon_tex_ids[i] = tex_desc_load_register(buf, 0, F5_TEX_FLAG_XLU_INTENSITY | F5_TEX_FLAG_DYNAMIC_CACHE);
   }
 
   for (i = 1; i < 19; i++)
   {
     sprintf(buf, "i_%02ld", i);
-    obj->item_icon_tex_ids[i] = tex_desc_load_register(buf, 0, 0x20000);
+    obj->item_icon_tex_ids[i] = tex_desc_load_register(buf, 0, F5_TEX_FLAG_DYNAMIC_CACHE);
   }
 
   s = &obj->c_memcpy_rs3d_lo_slot3_c_sprite_tex_obj_buil;
@@ -1826,12 +1826,12 @@ void hud_texdesc_scale_init(InGameHudCtx *pHudObj) {
     Rs3dHudTexScaleSlot *hudTexSlot1;
 
     pHudObj->tex_hr = tex_desc_load_register("h_r", "h_ra", 0);
-    pHudObj->health_tex = tex_desc_load_register("h_w", 0, 0x20000000);
-    pHudObj->tex_hs = tex_desc_load_register("h_s", 0, 0x20000000) | 0x4000;
+    pHudObj->health_tex = tex_desc_load_register("h_w", 0, F5_TEX_FLAG_XLU_INTENSITY);
+    pHudObj->tex_hs = tex_desc_load_register("h_s", 0, F5_TEX_FLAG_XLU_INTENSITY) | 0x4000;
     pHudObj->tex_hm = tex_desc_load_register("h_m", 0, 0);
     pHudObj->tex_hb = tex_desc_load_register("h_b", "h_ra2", 0);
     pHudObj->tex_ha = tex_desc_load_register("h_a", 0, 0);
-    pHudObj->endur_tex = tex_desc_load_register("h_i", 0, 0x20000000);
+    pHudObj->endur_tex = tex_desc_load_register("h_i", 0, F5_TEX_FLAG_XLU_INTENSITY);
 
     s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[0]);
     s->w = 2;

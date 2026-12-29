@@ -79,7 +79,7 @@ s32 tex_desc_load_register(char *name1, char *name2, u32 flags)
     res2 = res_load_by_name(buf);
     (F5_PTR_LOAD(&(desc.pixels), u8)) + 0;
     desc.aux_pixels = (u32)res2->data;
-    desc.flags |= 0x08000000;
+    desc.flags |= F5_TEX_FLAG_AUX_ALPHA_I4;
   }
   else
   {

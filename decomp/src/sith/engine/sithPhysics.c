@@ -381,7 +381,7 @@ void sithPhysics_UpdateAttachedThingPhysics(SithThing *pThing, f32 secDeltaTime)
   f32 dot;
   phys = ((SithPhysicsInfo *)&pThing->flags3U.flags3);
   accelDeltaVec.x = (accelDeltaVec.y = (accelDeltaVec.z = 0.0f));
-  pThing->flags3U.flags3 &= ~0x200000U;
+  pThing->flags3U.flags3 &= ~SITH_PF_SURFACE_STEP_RESET;
   sithPhysics_GetAttachedSurfaceInfo(pThing, &surfNormalVec, &surfDistFloat, &dragScaleFloat);
   dot = ((def_plane_nrm_x.x * surfNormalVec.x) + (def_plane_nrm_x.y * surfNormalVec.y)) + (def_plane_nrm_x.z * surfNormalVec.z);
   if (pThing->flags3U.flags3 & SITH_PF_ALIGNUP)

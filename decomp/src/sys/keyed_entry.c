@@ -199,7 +199,7 @@ Rs3dTexEventLayerCtx *tex_ctx_construct(u8 texIdxByte) {
     mem_zero_dcache(p, 0x3C4);
     p->count = 0;
     p->enabled = 0;
-    p->circle_tex_id = tex_desc_load_register(&g_ui_texname_menu_circle, 0, 0x20000000);
+    p->circle_tex_id = tex_desc_load_register(&g_ui_texname_menu_circle, 0, F5_TEX_FLAG_XLU_INTENSITY);
     p->rect_tex_id = tex_desc_load_register(&g_ui_texname_menu_rectangle, 0, 0);
     p->cap_idx = texIdxByte;
     p->angles[2] = 0;

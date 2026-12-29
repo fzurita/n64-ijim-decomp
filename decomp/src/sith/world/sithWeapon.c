@@ -1659,12 +1659,12 @@ s32 sithWeapon_GetAimOrient(rdMatrix34 *outMatrix, SithThing *actorStateObj, voi
         if (lock == 0) {
             lock = (SithThing *)sithPlayerControls_pStickyTargetThing;
         }
-        if (lock != 0 && !(lock->flags2U.flags2 & 0x00100000)) {
+        if (lock != 0 && !(lock->flags2U.flags2 & SITH_AF_NOTARGET)) {
             h = lock->eyeOffset.z;
             target.x = lock->pos.x;
             target.y = lock->pos.y;
             target.z = lock->pos.z;
-            if (lock->flags2U.flags2 & 0x08000000) {
+            if (lock->flags2U.flags2 & SITH_AF_HUMAN) {
                 h *= 0.25f;
             } else if (state == 8 || state == 9) {
                 h *= 0.5f;

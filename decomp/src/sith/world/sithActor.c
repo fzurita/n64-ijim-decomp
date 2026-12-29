@@ -141,7 +141,7 @@ f32 sithActor_DamageActor(SithThing *pActor, SithThing *pDamager, f32 damage, s3
 {
   if (pActor->type == SITH_THING_PLAYER)
   {
-    if (((pActor->moveStatusU.moveStatus >= 0x46) && (pActor->moveStatusU.moveStatus <= 0x49)) || (pActor->moveStatusU.moveStatus == SITHPLAYERMOVE_MINECAR_BOARDING))
+    if (((pActor->moveStatusU.moveStatus >= SITHPLAYERMOVE_RAFT_BOARDING) && (pActor->moveStatusU.moveStatus <= SITHPLAYERMOVE_RAFT_UNBOARD_START)) || (pActor->moveStatusU.moveStatus == SITHPLAYERMOVE_MINECAR_BOARDING))
     {
       return 0.0f;
     }
@@ -226,7 +226,7 @@ f32 sithActor_DamageActor(SithThing *pActor, SithThing *pDamager, f32 damage, s3
     }
     track_idx_stream_acquire_gate(idx + 4, 1.0f);
   }
-  if ((((pDamager != 0) && (pDamager->type == SITH_THING_WEAPON)) && (pDamager->flags2U.flags2 & 0x00400000)) && (!(pActor->flags2U.flags2 & 0x100)))
+  if ((((pDamager != 0) && (pDamager->type == SITH_THING_WEAPON)) && (pDamager->flags2U.flags2 & SITH_WF_ACTORKILLDESTROY)) && (!(pActor->flags2U.flags2 & SITH_AF_DROID)))
   {
     particle_slot_spawn(pActor, pDamager, damage);
   }

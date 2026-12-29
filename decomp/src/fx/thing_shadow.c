@@ -151,7 +151,7 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
   meshDesc.prim_count = 1;
   primDesc.prim_flags = 0xE;
   primDesc.layout = 0x0A0C9005;
-  primDesc.mat_packed = F5_PACK_MAT_ONLY(tex_desc_load_register("shad_streak", 0, 0x20000000));
+  primDesc.mat_packed = F5_PACK_MAT_ONLY(tex_desc_load_register("shad_streak", 0, F5_TEX_FLAG_XLU_INTENSITY));
   sub = &ctx->items[0];
   primDesc.color_rgba = -1;
   primDesc.v1 = 0x1000;
@@ -165,7 +165,7 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
   verts[1].z = 0.0f;
   verts[2].z = 0.0f;
   verts[3].z = 0.0f;
-  sub->dl_cmd = 0x104009;
+  sub->dl_cmd = F5_RNODE_CMD_SHADOW_QUAD;
   verts[0].x = -0.01f;
   verts[0].y = 0.005f;
   verts[1].x = -0.01f;
@@ -190,9 +190,9 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
   verts[2].y = -0.05f;
   verts[3].x = 0.05f;
   verts[3].y = 0.05f;
-  primDesc.mat_packed = F5_PACK_MAT_ONLY(tex_desc_load_register("shad_round", 0, 0x20000000));
+  primDesc.mat_packed = F5_PACK_MAT_ONLY(tex_desc_load_register("shad_round", 0, F5_TEX_FLAG_XLU_INTENSITY));
   sub = &ctx->items[1];
-  sub->dl_cmd = 0x104009;
+  sub->dl_cmd = F5_RNODE_CMD_SHADOW_QUAD;
   sub->mesh_desc.i = (s32) &meshDesc;
   sub->verts.i = (s32) verts;
   node_pending_pair_clear(sub);
@@ -209,9 +209,9 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
   verts[1].y = -0.1f;
   verts[2].y = -0.1f;
   verts[3].y = 0.1f;
-  primDesc.mat_packed = F5_PACK_MAT_ONLY(tex_desc_load_register("shad_square", 0, 0x20000000));
+  primDesc.mat_packed = F5_PACK_MAT_ONLY(tex_desc_load_register("shad_square", 0, F5_TEX_FLAG_XLU_INTENSITY));
   sub = &ctx->items[2];
-  sub->dl_cmd = 0x104009;
+  sub->dl_cmd = F5_RNODE_CMD_SHADOW_QUAD;
   sub->mesh_desc.i = (s32) &meshDesc;
   sub->verts.i = (s32) verts;
   node_pending_pair_clear(sub);
@@ -239,7 +239,7 @@ void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dMeshPolyEmitArg *pMeshDe
     local.next = 0;
     local.out_buf = (u32)buf;
     local.count = count;
-    pEmitCtx->dl_cmd = 0x160008;
+    pEmitCtx->dl_cmd = F5_RNODE_CMD_SHADOW_EMIT;
     pEmitCtx->dl_flags = 0x1000;
     if (*(F5_PTR_LOAD(&((WorldCtx *)world_ptr)->color_ramp, u8)) != 0) {
         pEmitCtx->dl_flags = 0x1010;

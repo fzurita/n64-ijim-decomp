@@ -855,7 +855,7 @@ SceneBundleGradQuadObj *scene_bundle_grad_quad_create(s32 texDescIdxWord) {
     obj->render_owner_ptr = (u32)(obj->batch_hdr_bytes);
     obj->batch_quad_count = 1;
     obj->slot_ptr_copy = (u32)(slot);
-    obj->render_dl_cmd = 0x00168008;
+    obj->render_dl_cmd = F5_RNODE_CMD_SCENE_QUAD;
     obj->render_flags = 1;
     obj->color_r = 0xFF;
     obj->color_g = 0xFF;

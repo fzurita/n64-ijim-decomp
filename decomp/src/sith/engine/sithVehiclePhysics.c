@@ -1736,7 +1736,7 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
   {
     vecBuf1.x = (vecBuf1.y = (vecBuf1.z = 0.0f));
     ctx = (PhysCtx *) &F5_PTR(SithJeepPhysicsBlock, pThing->pUserBlock)->wheelOffset;
-    pThing->flags3U.flags3 &= ~0x200000U;
+    pThing->flags3U.flags3 &= ~SITH_PF_SURFACE_STEP_RESET;
     ctx->bSkidding = 0;
     align_scale = grip;
     if (((phys->velocity.x != 0.0f) || (phys->velocity.y != 0.0f)) || (phys->velocity.z != 0.0f))
@@ -2131,7 +2131,7 @@ void sithPhysics_UpdateMineCarPhysics(SithThing *ent)
     f32 delta;
     f32 ry0;
     EntityCfg *cfg;
-    ent->flags3U.flags3_s &= ~0x200000;
+    ent->flags3U.flags3_s &= ~SITH_PF_SURFACE_STEP_RESET;
     sub64 = &((EntityCfg *)ent->pUserBlock)->mineCarState;
     sithPhysics_GetAttachedSurfaceInfo(ent, &surfProbePosVec, &distance, &dragFactor);
     dragFactor = (dragFactor < 0.25f) ? (0.25f) : ((dragFactor > 1.0f) ? (1.0f) : (dragFactor));
@@ -3775,7 +3775,7 @@ void sithPhysics_UpdateRaftPhysics(SithThing *pThing)
   raftZeroVec.z = z;
   raftZeroVec.y = z;
   raftZeroVec.x = z;
-  pThing->flags3U.flags3 &= 0xFFDFFFFF;
+  pThing->flags3U.flags3 &= ~SITH_PF_SURFACE_STEP_RESET;
   sithPhysics_GetAttachedSurfaceInfo(pThing, (rdVector3 *) (&surfNormalVec), &heightAboveSurfFloat, &dragScaleFloat);
   surfaceDot = surfNormalVec.y;
   surfaceDot = ((def_plane_nrm_x.x * surfNormalVec.x) + (def_plane_nrm_x.y * surfaceDot)) + (def_plane_nrm_x.z * surfNormalVec.z);

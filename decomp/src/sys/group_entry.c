@@ -143,7 +143,7 @@ Rs3dDlInst *dl_instance_create(DlInstMaskArg *pInstanceMask, Rs3dDlCtx *ctx, u16
             sub->color = g_gfx_default_white_rgba;
             dl_subnode_flags_apply_from_hdr_bits(sub, hdr);
             if (!(part->flags & 0x8000)) {
-                sub->dl_cmd = 0x84;
+                sub->dl_cmd = F5_RNODE_CMD_GROUP_SUB_A;
                 sub->inst_sub = &(F5_PTR_LOAD(&first->nodes, Rs3dDlInstNode))[i].sub;
             }
         }
@@ -241,7 +241,7 @@ s32 mesh_omod_record_build(Rs3dDlInstAllocCtx *pSrcRec, Rs3dGroupRec *pGroupRec,
         ent = &F5_PTR(Rs3dGroupMeshEntry, pGroupRec->entries)[i];
         sub = ((Rs3dGroupEntrySub *)&ent->pos);
         node_pending_pair_clear(sub);
-        sub->dl_cmd = 0x88;
+        sub->dl_cmd = F5_RNODE_CMD_GROUP_SUB_B;
         base_flags = dl_instance_mesh_omod_table[(*entry_hdr & 0x6000) >> 13];
         flags = base_flags | 0x81;
         if (pSrcRec->mode_code_u8 == 0) {
