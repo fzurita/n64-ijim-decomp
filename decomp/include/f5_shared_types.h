@@ -256,4 +256,45 @@ typedef struct LightXformRec {
     /* 0x4C */ f32 radius_sq;
 } LightXformRec; /* sizeof == 0x50 */
 
+/* GridNodeMtxLink (0x34 B): render-node list head + 4x3 float transform matrix */
+typedef struct GridNodeMtxLink {
+    /* 0x00 */ u32 link_ptr_0;
+    /* 0x04 */ union {
+        f32 m[12];
+        f32 matrix[4][3];
+    } mtx;
+} GridNodeMtxLink; /* sizeof == 0x34 */
+
+/* CanvasCtx (0xc0 B): canonical canvas/display-segment context shared across main/overlay */
+typedef struct CanvasCtx {
+    /* 0x00 */ u32 draw_list_head;
+    /* 0x04 */ s32 light_list;
+    /* 0x08 */ u32 layer_head;
+    /* 0x0c */ s32 layer_rec_ptr;
+    /* 0x10 */ u16 width;
+    /* 0x12 */ u16 height;
+    /* 0x14 */ s16 half_width;
+    /* 0x16 */ s16 half_height;
+    /* 0x18 */ f32 fov;
+    /* 0x1c */ f32 near_z;
+    /* 0x20 */ f32 far_z;
+    /* 0x24 */ u8 mtx[0x30];
+    /* 0x54 */ u8 inv_scale_mtx[0x40];
+    /* 0x94 */ u8 pad_94[0x2C];
+} CanvasCtx; /* sizeof == 0xc0 */
+
+/* InstNode (0x18 B): cold-table texture instance LRU node shared across main/overlay */
+typedef struct InstNode {
+    /* 0x00 */ u32 next; /* HANDLE of struct InstNode* next */
+    /* 0x04 */ u32 prev; /* HANDLE of struct InstNode* prev */
+    /* 0x08 */ u16 age;
+    /* 0x0A */ u16 rec_idx;
+    /* 0x0C */ u8 tex_state;
+    /* 0x0D */ u8 accum_w_save;
+    /* 0x0E */ u8 tex_state_copy;
+    /* 0x0F */ u8 mode_bits;
+    /* 0x10 */ F5Ptr32 block_ptr; /* HANDLE of u8* block_ptr */
+    /* 0x14 */ u16 pinned;
+} InstNode; /* sizeof == 0x18 */
+
 #endif

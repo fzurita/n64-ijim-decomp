@@ -24,7 +24,7 @@ extern s32 particle_slot_claim_ptr_value;
 extern s32 g_particle_debris_uv_keyframes;
 extern s32 rand_next(void);
 extern void particle_slot_sink_update();
-extern void sithSoundMixer_PlaySoundPos(s32, F5Vec3f *, RgbTailRecord *, f32, f32, f32, s32);
+extern void sithSoundMixer_PlaySoundPos(s32, F5Vec3f *, SithSectorRec *, f32, f32, f32, s32);
 extern void particle_slot_expire_release();
 extern f32 frame_dt;
 extern u8 g_sys_bLowMemSkipFx;
@@ -131,15 +131,15 @@ void particle_slot_spawn(SithThing *src_ctx, SithThing *obj_ctx, f32 scale_in) {
         }
         {
             f32 scale;
-            RgbTailRecord *rec5;
+            SithSectorRec *rec5;
             scale = 8.5f * scale_f;
-            rec5 = F5_PTR(RgbTailRecord, obj_ctx->inSector.pInSector);
+            rec5 = F5_PTR(SithSectorRec, obj_ctx->inSector.pInSector);
             sub->scale_y = scale;
             sub->scale_x = scale;
-            sub->color_r = rec5->r;
+            sub->color_r = rec5->tintRgb[0];
         }
-        sub->color_g = F5_PTR(RgbTailRecord, obj_ctx->inSector.pInSector)->g;
-        sub->color_b = F5_PTR(RgbTailRecord, obj_ctx->inSector.pInSector)->b;
+        sub->color_g = F5_PTR(SithSectorRec, obj_ctx->inSector.pInSector)->tintRgb[1];
+        sub->color_b = F5_PTR(SithSectorRec, obj_ctx->inSector.pInSector)->tintRgb[2];
         sub->eased_byte = 0xFF;
         slot->vel.x = obj_ctx->physDispX;
         slot->vel.y = obj_ctx->physDispY;
@@ -201,14 +201,14 @@ void particle_slot_claim(SithThing *pParticleTemplate) {
         sub->color_g = (u8)(rand_next() | 0xE0U);
         sub->color_b = (u8)(rand_next() | 0xE0U);
         sub->eased_byte = 0xFF;
-        sub->color_r = (sub->color_r * F5_PTR(RgbTailRecord, pParticleTemplate->inSector.pInSector)->r) >> 8;
-        sub->color_g = (sub->color_g * F5_PTR(RgbTailRecord, pParticleTemplate->inSector.pInSector)->g) >> 8;
-        sub->color_b = (sub->color_b * F5_PTR(RgbTailRecord, pParticleTemplate->inSector.pInSector)->b) >> 8;
+        sub->color_r = (sub->color_r * F5_PTR(SithSectorRec, pParticleTemplate->inSector.pInSector)->tintRgb[0]) >> 8;
+        sub->color_g = (sub->color_g * F5_PTR(SithSectorRec, pParticleTemplate->inSector.pInSector)->tintRgb[1]) >> 8;
+        sub->color_b = (sub->color_b * F5_PTR(SithSectorRec, pParticleTemplate->inSector.pInSector)->tintRgb[2]) >> 8;
         slot->pos.x = pParticleTemplate->pos.x + (((f32)rand_next() * 3.051e-05f - 0.5f) * 0.02f);
         slot->pos.y = pParticleTemplate->pos.y + (((f32)rand_next() * 3.051e-05f - 0.5f) * 0.02f);
         slot->pos.z = pParticleTemplate->pos.z + ((f32)rand_next() * 3.051e-05f * 0.02f);
         F5_PTR_STORE(&(slot->update_fn), F5_PTR_CELL(void), &particle_slot_sink_update);
-        sithSoundMixer_PlaySoundPos(0x101, &pParticleTemplate->pos, F5_PTR(RgbTailRecord, *(u32 *)&pParticleTemplate->inSector.pInSector), 1.0f, 0.5f, 2.0f, 2);
+        sithSoundMixer_PlaySoundPos(0x101, &pParticleTemplate->pos, F5_PTR(SithSectorRec, *(u32 *)&pParticleTemplate->inSector.pInSector), 1.0f, 0.5f, 2.0f, 2);
     }
 }
 /* --- member 3: particle_pool_tick --- */

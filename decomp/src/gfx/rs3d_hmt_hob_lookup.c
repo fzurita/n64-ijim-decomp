@@ -314,7 +314,7 @@ void *rs3d_name_hash_lookup(u8 *pNameStr) {
 /* --- member 2: hob_sprite_id_stager --- */
 
 
-void hob_sprite_id_stager(Rs3dHobGeomNode *node, u32 relocDeltaWord, u32 defaultOffWord, u16 *pSpriteIdRemap, GfxMatrixListNode *tbl) {
+void hob_sprite_id_stager(RenderNode *node, u32 relocDeltaWord, u32 defaultOffWord, u16 *pSpriteIdRemap, GfxMatrixListNode *tbl) {
     while (node != 0) {
         u32 off = defaultOffWord;
         u32 i = 0;
@@ -331,8 +331,8 @@ void hob_sprite_id_stager(Rs3dHobGeomNode *node, u32 relocDeltaWord, u32 default
         if (node->next != 0) {
             node->next += relocDeltaWord;
         }
-        if (node->id_u32 != 0) {
-            Rs3dHobSpriteStagerSub *p = (Rs3dHobSpriteStagerSub *)(node->id_u32 += off);
+        if (node->owner != 0) {
+            Rs3dHobSpriteStagerSub *p = (Rs3dHobSpriteStagerSub *)(node->owner += off);
             while (p != 0) {
                 if (p->next != 0) {
                     p->next += off;
@@ -358,11 +358,11 @@ void hob_sprite_id_stager(Rs3dHobGeomNode *node, u32 relocDeltaWord, u32 default
         if (node->verts != 0) {
             node->verts += off;
         }
-        if (node->indices != 0) {
-            node->indices += off;
+        if (node->norms_or_indices != 0) {
+            node->norms_or_indices += off;
         }
         node_pending_pair_clear(node);
-        node = (Rs3dHobGeomNode *)node->next;
+        node = (RenderNode *)node->next;
     }
 }
 /* --- member 3: overlay_free_chain_seed_init --- */
@@ -482,19 +482,11 @@ void node_blob_link_rebase_transform_walk(void *pNodeBlob, s32 relocDeltaWord, s
                 node_blob_link_rebase_transform_walk(F5_PTR(void, ((Rs3dTransformTreeNode *)curNode)->sibling), relocDeltaWord, defaultOffWord, spriteRemapWord, tbl12Word);
             }
             {
-                typedef struct Rs3dTransformTreeNodeExt {
-                    Rs3dTransformTreeNode base;
-                    s32 xform_flags;
-                    f32 pivot[3];
-                    f32 scale[3];
-                    f32 quat[4];
-                    f32 translate[3];
-                } Rs3dTransformTreeNodeExt;
                 Rs3dTransformTreeNodeExt *xnode = (Rs3dTransformTreeNodeExt *)curNode;
                 pNodeMatrix = xnode->base.mat;
                 matrix_identity_init(pNodeMatrix);
                 if (xnode->xform_flags & 1) {
-                    vec3_add_inplace(pNodeMatrix, -xnode->pivot[0], -xnode->pivot[1], -xnode->pivot[2]);
+                    vec3_add_inplace(pNodeMatrix, -xnode->pivot.x, -xnode->pivot.y, -xnode->pivot.z);
                 }
                 if (xnode->xform_flags & 2) {
                     matrix_scale_mul(pNodeMatrix, xnode->scale[0], xnode->scale[1], xnode->scale[2]);
@@ -506,7 +498,7 @@ void node_blob_link_rebase_transform_walk(void *pNodeBlob, s32 relocDeltaWord, s
                     vec3_add_inplace(pNodeMatrix, xnode->translate[0], xnode->translate[1], xnode->translate[2]);
                 }
                 if (xnode->xform_flags & 1) {
-                    vec3_add_inplace(pNodeMatrix, xnode->pivot[0], xnode->pivot[1], xnode->pivot[2]);
+                    vec3_add_inplace(pNodeMatrix, xnode->pivot.x, xnode->pivot.y, xnode->pivot.z);
                 }
             }
             curNode = (F5_PTR_LOAD((curNode), void));

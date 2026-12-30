@@ -11,7 +11,7 @@
 extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern void ring_head_update(LruRing *, u8);
 extern void free_table_range_check(void *, u32, u32);
-extern void geo_cell_span_byte_stamp(GeoSpanRec *span, u8 stamp_byte);
+extern void geo_cell_span_byte_stamp(SithSectorRec *span, u8 stamp_byte);
 extern s32 free_extent_fits_any_test(void *, u32);
 extern s32 heap_hdr_span_scan(void *, u32);
 extern void ring_slot_stamp_set(LruRing *, u8);
@@ -23,7 +23,7 @@ extern int mem_fill_byte_fast();
 extern int ctrl_block_alloc_init();
 extern int suballoc_handle_create();
 extern u32 world_ptr;
-extern s32 sithWorld_FindKeyEntry(Rs3dTileArg *);
+extern s32 sithWorld_FindKeyEntry(SithSurfRec *);
 
 u16 *geo_cell_alloc_dispatch(Rs3dTileCellAllocCtx *pGeoCtx, s32 cellIdxWord) {
     u8 slot;
@@ -141,11 +141,11 @@ Rs3dTileCellAllocCtx *sized_ctx_construct(u32 arg_size_req_1)
 /* --- member 2: link_word_tile_cell_lookup --- */
 
 
-u16 *link_word_tile_cell_lookup(Rs3dTileArg *tileArgPtr)
+u16 *link_word_tile_cell_lookup(SithSurfRec *tileArgPtr)
 {
   Rs3dTileCellAllocCtx *sub = F5_PTR(Rs3dTileCellAllocCtx, ((WorldCtx *)world_ptr)->sized_ctx);
-  u8 key = tileArgPtr->cell_key;
-  s32 idx = tileArgPtr->vert_idx | ((tileArgPtr->flags_u16 & 0xC000) >> 6);
+  u8 key = tileArgPtr->key_fld;
+  s32 idx = tileArgPtr->idx_fld | ((tileArgPtr->norm_idx & 0xC000) >> 6);
   u16 *res;
   if (key != 0xFF)
   {
@@ -159,14 +159,14 @@ u16 *link_word_tile_cell_lookup(Rs3dTileArg *tileArgPtr)
 }
 /* --- member 3: geo_cell_span_byte_stamp --- */
 
-void geo_cell_span_byte_stamp(GeoSpanRec *span, u8 stamp_byte)
+void geo_cell_span_byte_stamp(SithSectorRec *span, u8 stamp_byte)
 {
   WorldSurfaceRec *cell;
   u32 iter = 0;
   u8 span_count;
 
-  cell = &F5_PTR(WorldSurfaceRec, F5_PTR(WpCtx, wp_ctx_ptr)->surfaces)[span->start_idx];
-  span_count = span->span_count;
+  cell = &F5_PTR(WorldSurfaceRec, F5_PTR(WpCtx, wp_ctx_ptr)->surfaces)[span->surfBaseIdx];
+  span_count = span->numSurfs;
   if (span_count != 0) {
     do {
       cell->stamp_byte = stamp_byte;

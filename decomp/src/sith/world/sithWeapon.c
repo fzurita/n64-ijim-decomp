@@ -724,12 +724,12 @@ void sithWeapon_SetHolsterModel(SithThing *pThing, s32 slotKindIndex, s32 meshNu
     if (pThing->type == SITH_THING_PLAYER) {
         switch (slotKindIndex) {
             case SITHWEAPON_WHIP:
-                sithWeapon_playerWhipHolsterSwapRefNum = sithThing_AddSwapEntry(pThing, meshNumArg, F5_PTR(MeshBatchPoolHdr, ((WorldCtx *)world_ptr)->mesh_mgr)->count + ((u16 *)((MeshBatchPoolHdr *)((WorldCtx *)world_ptr)->mesh_mgr)->items)[((SithInventoryType *)slot_desc_res_ptr)[slotKindIndex].holster_mesh_idx], 0);
+                sithWeapon_playerWhipHolsterSwapRefNum = sithThing_AddSwapEntry(pThing, meshNumArg, F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr)->base + ((u16 *)((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->indices)[((SithInventoryType *)slot_desc_res_ptr)[slotKindIndex].holster_mesh_idx], 0);
                 break;
             case SITHWEAPON_PISTOL:
             case SITHWEAPON_TOKAREV:
             case SITHWEAPON_MAUSER:
-                sithWeapon_playerPistolHolsterSwapRefNum = sithThing_AddSwapEntry(pThing, meshNumArg, F5_PTR(MeshBatchPoolHdr, ((WorldCtx *)world_ptr)->mesh_mgr)->count + ((u16 *)((MeshBatchPoolHdr *)((WorldCtx *)world_ptr)->mesh_mgr)->items)[((SithInventoryType *)slot_desc_res_ptr)[slotKindIndex].holster_mesh_idx], 0);
+                sithWeapon_playerPistolHolsterSwapRefNum = sithThing_AddSwapEntry(pThing, meshNumArg, F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr)->base + ((u16 *)((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->indices)[((SithInventoryType *)slot_desc_res_ptr)[slotKindIndex].holster_mesh_idx], 0);
                 break;
             case SITHWEAPON_SIMONOV:
             case SITHWEAPON_MACHETE:

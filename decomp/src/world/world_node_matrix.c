@@ -145,10 +145,10 @@ void get_node_world_matrix_via_link_chain_to_dst(SithThing *ctx, s32 vtx_idx, Rs
     tbl = links_base + 0x22;
     do
     {
-      Rs3dWorldLinkIdxPair *lk = (Rs3dWorldLinkIdxPair *) (tbl + (vtx_idx * 0x16));
+      DlInstPartRec *lk = (DlInstPartRec *) (tbl + (vtx_idx * 0x16));
       chain[count] = &(F5_PTR_LOAD((u32)(*(u32 *)(sub + 0x1C)), Rs3dDlInstNode))[vtx_idx].mtx;
-      vtx_idx = (lk->to_dst >> 11) * 2;
-      vtx_idx += (lk->vtx_idx_word >> 6) & 1;
+      vtx_idx = (lk->mount_packed >> 11) * 2;
+      vtx_idx += (lk->flags >> 6) & 1;
       count++;
     }
     while (vtx_idx != 0x3F);

@@ -228,9 +228,9 @@ void sithFX_UpdateAnimMoveSequencer(SithAnimMoveSeqArg *pMoveSeqCtx)
             s->fadeRates[k] = 0.0f;
           }
           s->stepProgress[k] = v;
-          F5_PTR(sSithThingInterpVec, s->s_sub30_array[k])->interpX = ((s->endX - s->startY) * v) + s->startX;
-          F5_PTR(sSithThingInterpVec, s->s_sub30_array[k])->interpY = ((s->endY - s->startX) * v) + s->startY;
-          F5_PTR(sSithThingInterpVec, s->s_sub30_array[k])->interpZ = ((s->endZ - s->startZ) * v) + s->startZ;
+          F5_PTR(SithActorCombatState, s->s_sub30_array[k])->pos.x = ((s->endX - s->startY) * v) + s->startX;
+          F5_PTR(SithActorCombatState, s->s_sub30_array[k])->pos.y = ((s->endY - s->startX) * v) + s->startY;
+          F5_PTR(SithActorCombatState, s->s_sub30_array[k])->pos.z = ((s->endZ - s->startZ) * v) + s->startZ;
         }
       }
 
@@ -240,7 +240,7 @@ void sithFX_UpdateAnimMoveSequencer(SithAnimMoveSeqArg *pMoveSeqCtx)
         if (!(s->stepTimer < s->stepInterval))
         {
           s->stepTimer = 0.0f;
-          if (F5_PTR(sSithThingInterpVec, s->s_sub30_array[s->s_sub30_ptr_c]) != 0)
+          if (F5_PTR(SithActorCombatState, s->s_sub30_array[s->s_sub30_ptr_c]) != 0)
           {
             s->fadeRates[s->s_sub30_ptr_c] = (-1.0f) / s->fadeDuration;
           }
@@ -260,7 +260,7 @@ void sithFX_UpdateAnimMoveSequencer(SithAnimMoveSeqArg *pMoveSeqCtx)
             s->mode_code_u8 = 0;
           }
           else
-            if (F5_PTR(sSithThingInterpVec, s->s_sub30_array[s->s_sub30_ptr_c]) != 0)
+            if (F5_PTR(SithActorCombatState, s->s_sub30_array[s->s_sub30_ptr_c]) != 0)
           {
             s->fadeRates[s->s_sub30_ptr_c] = 1.0f / s->fadeDuration;
           }
@@ -350,7 +350,7 @@ void sithFX_LinkActorSubrecordSlot(s32 worldSlotIdxArg, s32 slotWordIdxArg, Sith
     }
     if (actorRecPtr != 0) {
         SithActorCombatState *sub = &actorRecPtr->flags2U.flags2;
-        u8 *slot = &F5_PTR(u8, F5_PTR(SithWorldSlotLinkTable, ((WorldCtx *)world_ptr)->slot_links)->ptrs[worldSlotIdxArg])[slotWordIdxArg * 4];
+        u8 *slot = &F5_PTR(u8, F5_PTR(SithAnimMoveSeqArg, ((WorldCtx *)world_ptr)->slot_links)->elems[worldSlotIdxArg])[slotWordIdxArg * 4];
         s32 id;
         F5_PTR_STORE((slot + 0x30), SithActorCombatState, sub);
         sub->timer_color_view.b.b9 = worldSlotIdxArg;

@@ -811,11 +811,11 @@ void entry_pool_light_shadow_update(WorldGlowCtx *world_rec) {
     s32 i;
     for (i = 0; i < world_rec->out_count; i++) {
         SithThing *chunk_ptr;
-        SithShadowNodeHdr *chunk_hdr;
+        Rs3dShadowGroupRec *chunk_hdr;
         entry_light_blend_update(world_rec, i);
         chunk_ptr = F5_PTR_AT(SithThing, world_rec->entry_ptrs, i);
-        chunk_hdr = F5_PTR(SithShadowNodeHdr, chunk_ptr->pShadowNodes);
-        if (chunk_hdr != NULL && (chunk_hdr->flags & 8) != 0) {
+        chunk_hdr = F5_PTR(Rs3dShadowGroupRec, chunk_ptr->pShadowNodes);
+        if (chunk_hdr != NULL && (chunk_hdr->mode_flags & 8) != 0) {
             thing_shadow_update((s32)chunk_ptr, &F5_PTR(EntryPoolShadowElem, world_rec->out_recs)[i]);
         }
     }

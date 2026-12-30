@@ -200,7 +200,7 @@ typedef struct sSithSectorRec {
     u8 pad_30[0x6];    /* 0x30 */
     u16 id_u16;        /* 0x36 */
     u32 pFirstThingInSector; /* HANDLE of void* pFirstThingInSector */ /* 0x38 */
-    u8 pad_3C[0x2];    /* 0x3C */
+    u16 sshwOff;       /* 0x3C (byte offset into level sshw_buf) */
     u8 hasExtra;       /* 0x3E */
     u8 shadowIdx;      /* 0x3F */
 } SithSectorRec; /* 0x40 */
@@ -1005,15 +1005,6 @@ typedef struct sSithMineCarUserBlock {
     SithMineCarState state;             /* 0x64 */
     SithMineCarFxState fxstate;         /* 0x8C */
 } SithMineCarUserBlock; /* 0x9C */
-
-typedef struct sSithThingInterpVec {
-
-  u8 pad0[0xC];
-  f32 interpX;
-  f32 interpY;
-  f32 interpZ;
-
-} sSithThingInterpVec;
 
 
 typedef struct sPropInst {

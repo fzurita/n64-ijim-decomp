@@ -155,13 +155,6 @@ WpCtx *wrld_params_ctx_construct(u32 arg_ctx, u8 res_mode)
 /* --- member 1: mesh_entry_vertex_load --- */
 /* MATCHING TIER-1 C FUNCTION: mesh_entry_vertex_load (profile=gcc295_w32_o2_r4k_asn64) */
 
-typedef struct {
-    u32 next;
-    u32 pad_04;
-    F5Ptr32 prims;
-    u32 prim_count;
-} SubInfo;
-
 s32 mesh_entry_vertex_load(WpCtx *mgr, u16 idx) {
     s32 counts[16];
     u32 slots[16];
@@ -169,9 +162,9 @@ s32 mesh_entry_vertex_load(WpCtx *mgr, u16 idx) {
 #ifdef PC_PORT
     /* N64 stack lives in 32-bit KSEG0 RDRAM so (u32)&info[i] round-trips; on 64-bit PC
      * host stacks sit above 4 GiB, so allocate info on the 32-bit guest heap instead. */
-    SubInfo *info = 0;
+    MeshBatchPoolHdr *info = 0;
 #else
-    SubInfo info[4];
+    MeshBatchPoolHdr info[4];
 #endif
     RenderNode *nodes[16];
     u8 flag0;
@@ -203,8 +196,8 @@ s32 mesh_entry_vertex_load(WpCtx *mgr, u16 idx) {
         return 0;
     }
 #ifdef PC_PORT
-    /* Guest-heap allocation counterpart to N64 stack SubInfo info[4] (see declaration above). */
-    info = F5_PTR(SubInfo, heap_alloc(0x20, 0));
+    /* Guest-heap allocation counterpart to N64 stack MeshBatchPoolHdr info[4] (see declaration above). */
+    info = F5_PTR(MeshBatchPoolHdr, heap_alloc(0x20, 0));
     if (info == 0) {
         heap_free((void *)g_mesh_vtx_color_uv_buf);
         return 0;
@@ -271,8 +264,8 @@ s32 mesh_entry_vertex_load(WpCtx *mgr, u16 idx) {
 
     for (i = 0; i < 2; i++) {
         if (counts[i] != 0) {
-            info[i].prims = (F5Ptr32)(u32)((i == 0) ? &g_dl_packet_staging_buf_a : &g_dl_packet_staging_buf_b);
-            info[i].prim_count = counts[i];
+            info[i].items = (F5Ptr32)(u32)((i == 0) ? &g_dl_packet_staging_buf_a : &g_dl_packet_staging_buf_b);
+            info[i].count = counts[i];
             if (flag0 != 0) {
                 entry->flags |= 0x800;
                 nodes[i]->flags |= 0x200;

@@ -522,7 +522,7 @@ void record_table64_insert(void *new_rec_ptr)
 
 s32 simple_quad_node_build(SithThing *quadObjPtr) {
     SithActorCombatState *actorState = (SithActorCombatState *)&quadObjPtr->flags2U.flags2;
-    Rs3dParticleQuadNodeSub *particleQuadNodeSub = (F5_PTR_LOAD(&actorState->owner_eye_pos_flt, Rs3dParticleQuadNodeSub));
+    Rs3dParticleSys *particleQuadNodeSub = (F5_PTR_LOAD(&actorState->owner_eye_pos_flt, Rs3dParticleSys));
     f32 *m = particleQuadNodeSub->mtx;
     s32 *link = &particleQuadNodeSub->next;
     s32 c;

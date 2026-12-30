@@ -31,7 +31,7 @@ extern s32 stream_buffer;
 extern s32 queue_sync_acquire_gate(void *);
 extern u32 drive_sync_wait_result();
 extern s32 drive_completion_release(void *, void *, void *, u16);
-extern s32 mesh_omod_record_build(WorldMeshMgr *, Rs3dMeshRec *, u32);
+extern s32 mesh_omod_record_build(WorldMeshMgr *, Rs3dDlInst *, u32);
 extern void atlas_tex_reload_pending_mask_slots(AtlasCtx *);
 extern void atlas_tmem_run_alloc_compact_and_dl_reemit(AtlasCtx *);
 extern void *heap_alloc();
@@ -155,13 +155,13 @@ void mesh_stream_worker(s32 *pSyncWordPtr) {
         osRecvMesg(F5_PTR(void, st->mutex), 0, 1);
         for (i = 0; i < F5_PTR(ModeTableEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->mode_flags; i++) {
             if (mgr->count != 0 && (coldtbl_record_bytes_total() > 0x14000U || scene_mode_progress_latch == 2)) {
-                Rs3dMeshRec *rec;
+                Rs3dDlInst *rec;
                 u16 id;
                 s32 n;
                 osRecvMesg((F5_PTR_LOAD(&(mgr->mq), F5_PTR_CELL(void))), 0, 1);
                 mgr->busy = 1;
                 n = mgr->count - 1;
-                rec = F5_PTR(Rs3dMeshRec, mgr->queue[(u16)n]);
+                rec = F5_PTR(Rs3dDlInst, mgr->queue[(u16)n]);
                 mgr->count = n;
                 id = rec->model_id;
                 osSendMesg((F5_PTR_LOAD(&(mgr->mq), F5_PTR_CELL(void))), 0, 0);

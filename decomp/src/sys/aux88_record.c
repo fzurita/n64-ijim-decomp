@@ -48,14 +48,14 @@ void aux88_record_release_by_kind(Rs3dAuxZeroInitObj *auxObjPtrArg) {
         break;
     case RD_THING_MODEL3:
         if (auxObjPtrArg->id_s32 != 0) {
-            AuxMgrInstRec *inst = F5_PTR(AuxMgrInstRec, auxObjPtrArg->id_s32);
+            Rs3dDlInst *inst = F5_PTR(Rs3dDlInst, auxObjPtrArg->id_s32);
             WorldMeshMgr *f68 = F5_PTR_LOAD(&((WorldCtx *)world_ptr)->mesh_mgr, WorldMeshMgr);
-            u16 idx = inst->idx;
+            u16 idx = inst->model_id;
             if (f68->bits_b[idx >> 5] & (1 << (idx & 0x1F))) {
-                inst->state = -1;
+                inst->owner = -1;
             } else {
                 if (mgr_instance_release(f68, (s32)inst) == 0) {
-                    inst->state = -1;
+                    inst->owner = -1;
                 }
             }
             auxObjPtrArg->id_s32 = 0;

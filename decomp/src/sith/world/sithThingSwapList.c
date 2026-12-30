@@ -12,11 +12,11 @@ extern u8 g_sys_bLowMemForceEvict;
 extern u32 sithTime_curFrame;
 extern s32 mgr_instance_release(WorldMeshMgr *, s32);
 
-extern ParticleSub *world_table_entry_read(s32);
-extern ParticleSub *dl_instance_create(s32, WorldMeshMgr *, s32);
+extern Rs3dDlInst *world_table_entry_read(s32);
+extern Rs3dDlInst *dl_instance_create(s32, WorldMeshMgr *, s32);
 extern void group_entry_ptr_rebind();
-extern void proxy_node_author(s32, s32, ParticleSub *, s32);
-extern void sub40_entry_link_bind(s32, s32, ParticleSub *, s32);
+extern void proxy_node_author(s32, s32, Rs3dDlInst *, s32);
+extern void sub40_entry_link_bind(s32, s32, Rs3dDlInst *, s32);
 extern s32 sithModel_FindMeshEntryByKey(void *, s32);
 extern void * heap_alloc(u32, u16);
 extern void mem_fill_byte_fast();
@@ -93,17 +93,17 @@ void sithThing_BindMeshSwapEntries(SithThing *pInstance) {
             }
             slot = &F5_PTR(SithMeshSwapMgrSlot, F5_PTR(SithMeshSwapMgr, ((WorldCtx *)world_ptr)->ovl77_mgr)->ovl77_slot_array)[rec->mgr_slot_scan_idx];
             idx = (u16)rec->src_model & 0x7FFF;
-            if (F5_PTR(SithMeshSwapNode, slot->ovl77_node_ptr) == 0) {
+            if (F5_PTR(Rs3dDlInst, slot->ovl77_node_ptr) == 0) {
                 WorldMeshMgr *p2 = F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr);
                 slot->ovl77_node_ptr = (u32)(world_table_entry_read(((s32)p2->base) + F5_PTR(u16, p2->indices)[idx]));
-                if (F5_PTR(SithMeshSwapNode, slot->ovl77_node_ptr) == 0) {
+                if (F5_PTR(Rs3dDlInst, slot->ovl77_node_ptr) == 0) {
                     slot->ovl77_node_ptr = (u32)(dl_instance_create(0, pool, idx));
-                    if (F5_PTR(SithMeshSwapNode, slot->ovl77_node_ptr) == 0) {
+                    if (F5_PTR(Rs3dDlInst, slot->ovl77_node_ptr) == 0) {
                         any_pending = 1;
                         continue;
                     }
                 }
-                F5_PTR(SithMeshSwapNode, slot->ovl77_node_ptr)->flags |= 2;
+                F5_PTR(Rs3dDlInst, slot->ovl77_node_ptr)->flags |= 2;
             }
             if (pool->bits_a[idx >> 5] & (1 << (idx & 0x1F))) {
                 s32 ctx = pInstance->render_group;
@@ -111,9 +111,9 @@ void sithThing_BindMeshSwapEntries(SithThing *pInstance) {
                 group_entry_ptr_rebind(ctx, i);
                 p3 = F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr);
                 if (*F5_PTR(u16, ((s32)p3->base) + F5_PTR(u16, p3->indices)[slot->swap_entry_key]) & 0x4000) {
-                    proxy_node_author(ctx, i, F5_PTR(SithMeshSwapNode, slot->ovl77_node_ptr), rec->mount_entry_value);
+                    proxy_node_author(ctx, i, F5_PTR(Rs3dDlInst, slot->ovl77_node_ptr), rec->mount_entry_value);
                 } else {
-                    sub40_entry_link_bind(ctx, i, F5_PTR(SithMeshSwapNode, slot->ovl77_node_ptr), rec->mount_entry_value);
+                    sub40_entry_link_bind(ctx, i, F5_PTR(Rs3dDlInst, slot->ovl77_node_ptr), rec->mount_entry_value);
                 }
                 rec->src_model &= 0x7FFF;
             } else {
@@ -209,7 +209,7 @@ void sithThing_RemoveSwapEntry(SithThing *thingPtr, s32 entryIndex) {
     s32 count;
     SithMeshSwapRec *rec;
     s32 scanIdx;
-    SithSlotEntryTail *worldMgrEntry;
+    SithMeshSwapMgrSlot *worldMgrEntry;
 
     if (entryIndex < 0 || thingPtr == NULL) {
         return;
@@ -250,10 +250,10 @@ loop_cond:
     if (((void *)thingPtr->render_group) != NULL) {
         group_entry_ptr_rebind(F5_PTR(void, thingPtr->render_group), entryIndex);
     }
-    worldMgrEntry = &(F5_PTR_LOAD((u32)((WorldCtx *)world_ptr)->ovl77_mgr, SithSlotEntryTail))[rec->mgr_slot_scan_idx];
+    worldMgrEntry = &(F5_PTR_LOAD((u32)((WorldCtx *)world_ptr)->ovl77_mgr, SithMeshSwapMgrSlot))[rec->mgr_slot_scan_idx];
     worldMgrEntry->count_u8--;
     if (worldMgrEntry->count_u8 == 0) {
-        worldMgrEntry->evictTimer = 0xC8;
+        worldMgrEntry->previous_mgr_slot_byte = 0xC8;
     }
     rec->src_model = -1;
     rec->mount_entry_value = -1;

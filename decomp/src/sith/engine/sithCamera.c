@@ -1314,10 +1314,10 @@ void sithCamera_RenderScene(void *camMatrixPtrArg) {
     WpCtx *wp;
 
     if (g_sithCamera_bUseRigCamera != 0) {
-        if (((SithTexRenderCtx *)g_sithRender_pTexCtx)->b_skip_rig == 0 && sithCamera_bCutsceneCamActive == 0) {
-            rig_pose_update_chain((SithCutsceneCamState *)sithCamera_pCutsceneCameraState, camMatrixPtrArg);
+        if (((Rs3dTexEventLayerCtx *)g_sithRender_pTexCtx)->enabled == 0 && sithCamera_bCutsceneCamActive == 0) {
+            rig_pose_update_chain((Rs3dCursorRec *)sithCamera_pCutsceneCameraState, camMatrixPtrArg);
         }
-        pSrcOrient = ((SithCutsceneCamState *)sithCamera_pCutsceneCameraState)->orient;
+        pSrcOrient = ((Rs3dCursorRec *)sithCamera_pCutsceneCameraState)->orient;
     } else {
         matrix_axis_permute_scale(camMatrixPtrArg, &F5_PTR_LOAD((&player_ctrl_ptr), SithPlayerControlBlock)->orient, orient_mtx);
         sine_osc_anim_step((u8 *)F5_PTR_LOAD((&player_ctrl_ptr), SithPlayerControlBlock) + 0x150, orient_mtx);

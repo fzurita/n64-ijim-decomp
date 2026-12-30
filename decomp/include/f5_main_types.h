@@ -128,20 +128,16 @@ typedef struct DriveFile {
     /* 0x04 */ s32 raw_size;
     /* 0x08 */ u32 stored_size;
     /* 0x0C */ u8 flags;
-} DriveFile; /* sizeof == 0x10 */
+    /* 0x0D */ u8 pad_0d;
+    /* 0x0E */ u16 size;
+    /* 0x10 */ u8 name[0x10];
+} DriveFile; /* sizeof == 0x20 */
 
 typedef struct DriveDirEntry {
     /* 0x00 */ u8 name[24];
     /* 0x18 */ s32 entry_state_s32;
     /* 0x1C */ u32 blob_off;
 } DriveDirEntry; /* sizeof == 0x20 */
-
-typedef struct DirNode {
-    /* 0x00 */ u8 pad_0[0x0C];
-    /* 0x0C */ u8 flags;
-    /* 0x0E */ u16 size;
-    /* 0x10 */ u8 name[0x10];
-} DirNode; /* sizeof == 0x20 */
 
 typedef struct DriveSlot {
     /* 0x00 */ u8 mount_prefix;
@@ -190,13 +186,6 @@ typedef struct DriveReqPart {
     } buf_ptr_u;
 } DriveReqPart; /* sizeof == 0x10 */
 
-typedef struct DriveRingReq {
-    /* 0x00 */ u8 pad_0[0x0C];
-    /* 0x0C */ u32 reply;
-    /* 0x10 */ s32 task;
-    /* 0x14 */ DriveReqPart part;
-} DriveRingReq; /* sizeof == 0x24 */
-
 typedef struct DriveCmdRec {
     /* 0x00 */ u16 op;
     /* 0x02 */ u16 pad_2;
@@ -205,6 +194,7 @@ typedef struct DriveCmdRec {
     /* 0x0C */ u32 reply;
     /* 0x10 */ s32 task;
     /* 0x14 */ union {
+        DriveReqPart part;
         struct {
             u32 entry;
             s32 drive_idx;
@@ -410,18 +400,7 @@ typedef struct InstRec {
 } InstRec; /* sizeof == 0x28 */
 #endif /* !IJIM_F5_OVL_TYPES_H: ovl InstRec (f5_ovl_types.h) is the canon when co-included */
 
-typedef struct InstNode {
-    /* 0x00 */ u32 next; /* HANDLE of struct InstNode* next */
-    /* 0x04 */ u32 prev; /* HANDLE of struct InstNode* prev */
-    /* 0x08 */ u16 age;
-    /* 0x0A */ u16 rec_idx;
-    /* 0x0C */ u8 tex_state;
-    /* 0x0D */ u8 accum_w_save;
-    /* 0x0E */ u8 tex_state_copy;
-    /* 0x0F */ u8 mode_bits;
-    /* 0x10 */ F5Ptr32 block_ptr; /* HANDLE of u8* block_ptr */
-    /* 0x14 */ u16 pinned;
-} InstNode; /* sizeof == 0x18 */
+/* InstNode: promoted to f5_shared_types.h canon */
 
 /* ---- Display list (dl_renderer.c, dl_chunk_stream.c) ---- */
 
@@ -439,39 +418,12 @@ typedef struct DisplayListChunk {
     /* 0x08 */ Gfx cmds[32];
 } DisplayListChunk; /* sizeof == 0x108 */
 
-typedef struct SegDesc {
-    /* 0x00 */ u8 pad_0[8];
-    /* 0x08 */ u32 flags;
-    /* 0x0C */ u32 render_flags;
-    /* 0x10 */ u8 pad_10[4];
-    /* 0x14 */ u8 color_r;
-    /* 0x15 */ u8 color_g;
-    /* 0x16 */ u8 color_b;
-    /* 0x17 */ u8 color_a;
-    /* 0x18 */ u32 scissor_rect;
-    /* 0x1C */ u8 alpha_byte;
-} SegDesc; /* sizeof == 0x20 */
-
 typedef struct DlSegRec {
     /* 0x00 */ u32 dl_start_addr;
     /* 0x04 */ u32 mtx_a;
     /* 0x08 */ u32 mtx_b;
     /* 0x0C */ u32 desc;
 } DlSegRec; /* sizeof == 0x10 */
-
-typedef struct MeshDesc {
-    /* 0x00 */ u32 pad_0;
-    /* 0x04 */ u32 pad_4;
-    /* 0x08 */ u32 flags;
-    /* 0x0C */ u32 render_flags;
-    /* 0x10 */ u32 light_list;
-    /* 0x14 */ u8 pad_14[0xA];
-    /* 0x1E */ s16 xform_idx2;
-    /* 0x20 */ u8 pad_20[4];
-    /* 0x24 */ s32 verts;
-    /* 0x28 */ s32 norms;
-    /* 0x2C */ u16 xform_idx;
-} MeshDesc; /* sizeof == 0x30 */
 
 /* MeshSubDesc (0x40 B): mesh sub-descriptor emitted by dl_mesh_prim_emit and
  * consumed as Arg1Mat by dl_tri_quad_vertex_slot_emit (flags@0x0,
@@ -577,17 +529,25 @@ typedef struct DlCmdState {
     /* 0x216 */ u8 mode_byte;
 } DlCmdState; /* sizeof == 0x218 */
 
-/* HobNode (0x44 B): main render/HOB object passed to child_link_walk() */
+/* HobNode (0x44 B): main render/HOB object passed to child_link_walk(),
+ * dl_record_subwalk(), and seal_tail_consumer() */
 typedef struct HobNode {
-    /* 0x00 */ u32 pad_0;
+    /* 0x00 */ u32 next;
     /* 0x04 */ F5_PTR_CELL(struct HobNode) target;
     /* 0x08 */ u32 flags;
     /* 0x0C */ u32 render_flags;
-    /* 0x10 */ u8 pad_10[0x0D];
+    /* 0x10 */ u32 light_list;
+    /* 0x14 */ u8 color_r;
+    /* 0x15 */ u8 color_g;
+    /* 0x16 */ u8 color_b;
+    /* 0x17 */ u8 color_a;
+    /* 0x18 */ u32 scissor_rect;
+    /* 0x1C */ u8 alpha_byte;
     /* 0x1D */ u8 xlu_sort_bucket;
+    /* 0x1E */ s16 xform_idx2;
     /* 0x20 */ u32 desc;
     /* 0x24 */ u32 moveword_arg;
-    /* 0x28 */ u8 pad_28[0x04];
+    /* 0x28 */ s32 norms;
     /* 0x2C */ union {
         u32 state_word;
         struct {
@@ -685,16 +645,6 @@ typedef struct EngineMsgPacket {
         s32 ptr_s;
     } msg_ptr_u;
 } EngineMsgPacket; /* sizeof == 0x08 */
-
-/* SpriteListRec (0x18 B): main sprite render dispatch list context */
-typedef struct SpriteListRec {
-    /* 0x00 */ u8 pad_00[8];
-    /* 0x08 */ u32 list_hi;
-    /* 0x0C */ u32 list_lo;
-    /* 0x10 */ u8 pad_10[4];
-    /* 0x14 */ s16 origin_x;
-    /* 0x16 */ s16 origin_y;
-} SpriteListRec; /* sizeof == 0x18 */
 
 /* SyncMsgBox (0x1C B): heap-allocated OSMesgQueue + receive value slot */
 typedef struct SyncMsgBox {

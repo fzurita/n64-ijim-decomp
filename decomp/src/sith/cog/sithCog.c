@@ -784,12 +784,7 @@ s32 is_latch_cog_record_executed_byte_nonzero(void) {
 
 /* --- member 20: tile_ptr_pair_fill --- */
 
-typedef struct CogTileRef {
-    u16 pad_0;
-    u16 tile_idx;
-} CogTileRef;
-
-void tile_ptr_pair_fill(CogTileRef *cogTileRecPtr, F5_PTR_CELL(SithTileObj) *outTileObj, F5_PTR_CELL(SithTileEntry) *outTileEntry, s32 soughtEntryId) {
+void tile_ptr_pair_fill(SithCogMsgNode *cogTileRecPtr, F5_PTR_CELL(SithTileObj) *outTileObj, F5_PTR_CELL(SithTileEntry) *outTileEntry, s32 soughtEntryId) {
     SithTileObj *obj;
     SithTileEntry *entries;
     u32 i;

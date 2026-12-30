@@ -34,17 +34,14 @@ typedef sDrawRef DrawRef;
 typedef sPropInst PropInst;
 typedef struct sSithAnimMoveSeqElem SithAnimMoveSeqElem;
 typedef struct sSithAnimMoveSeqArg SithAnimMoveSeqArg;
-typedef struct sSithWorldSlotLinkTable SithWorldSlotLinkTable;
 typedef struct SithSwimBubbleState SithSwimBubbleState;
 typedef struct OptionsTexMatEntry OptionsTexMatEntry;
 typedef SithThing SithThingHandleAlias;
 typedef struct SithMeshSwapPoolEntry SithMeshSwapPoolEntry;
 typedef struct SithMeshSwapRec SithMeshSwapRec;
 typedef struct SithMeshSwapModelHdr SithMeshSwapModelHdr;
-typedef struct SithMeshSwapNode SithMeshSwapNode;
 typedef struct SithMeshSwapMgrSlot SithMeshSwapMgrSlot;
 typedef struct SithMeshSwapMgr SithMeshSwapMgr;
-typedef struct sSithSlotEntryTail SithSlotEntryTail;
 typedef struct sSithTrackSegmentSolver SithTrackSegmentSolver;
 typedef struct sVec3x4Pad Vec3x4Pad;
 typedef struct sS32x4Pad S32x4Pad;
@@ -176,7 +173,7 @@ struct sSithAnimMoveSeqElem {
   s32 count_s32_a;
   s32 targetSeqId;
   s32 id_s32_b;
-  u32 s_sub30_array[10]; /* HANDLEs of sSithThingInterpVec* s_sub30_array[10] */
+  u32 s_sub30_array[10]; /* HANDLEs of SithActorCombatState* s_sub30_array[10] */
   f32 stepTimer;
   s32 s_sub30_ptr_c;
   u8 mode_code_u8;
@@ -187,12 +184,6 @@ struct sSithAnimMoveSeqElem {
 struct sSithAnimMoveSeqArg {
   s32 count;
   u32 elems[1]; /* HANDLEs of SithAnimMoveSeqElem* elems[1] */
-};
-
-
-struct sSithWorldSlotLinkTable {
-    u8 pad0[4];
-    u32 ptrs[1]; /* HANDLEs of u8* ptrs[1] */
 };
 
 struct SithSwimBubbleState {
@@ -227,29 +218,16 @@ struct SithMeshSwapModelHdr {
     u16 model_key_packed;
 };
 
-struct SithMeshSwapNode {
-    u8 pad0[0x12];
-    u8 flags;
-};
-
 struct SithMeshSwapMgrSlot {
     s16 swap_entry_key;
     u8 count_u8;
     u8 previous_mgr_slot_byte;
-    u32 ovl77_node_ptr; /* HANDLE of SithMeshSwapNode* f4 */
+    u32 ovl77_node_ptr; /* HANDLE of Rs3dDlInst* f4 */
 };
 
 struct SithMeshSwapMgr {
     u32 ovl77_slot_array; /* HANDLE of SithMeshSwapMgrSlot* f0 */
     u16 count_u16; /* @0x04 (sithThing_AddSwapEntry count; Ovl77Mgr_41077ac0 count_u16) */
-};
-
-
-struct sSithSlotEntryTail {
-    u8 pad0[2];
-    u8 count_u8;
-    u8 evictTimer;
-    u8 pad4[4];
 };
 
 struct sSithTrackSegmentSolver {

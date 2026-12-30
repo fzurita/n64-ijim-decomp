@@ -91,9 +91,9 @@ s32 texmat_block_entries_instantiate(FontObj *texBlockPtr, s32 texOffsetWord) {
         TexmatBlockEntry *entry = (TexmatBlockEntry *)(res + i * 8);
         if (entry->flag != -1) {
             InstRec *rec;
-            RgbTailRecord *subs = &F5_PTR(RgbTailRecord, texBlockPtr->glyphs)[i];
+            Rs3dGlyph *subs = &F5_PTR(Rs3dGlyph, texBlockPtr->glyphs)[i];
             ptr = (F5Ptr32)(u32)(res + (entry->off + 0x80A));
-            rec = &((InstRec *)inst_rec_tbl)[((TexMatSlot *)texmat_table)[(u16)(subs->g + (u16)texBlockPtr->base_tex)].inst_idx];
+            rec = &((InstRec *)inst_rec_tbl)[((TexMatSlot *)texmat_table)[(u16)(subs->tile_delta + (u16)texBlockPtr->base_tex)].inst_idx];
             rec->tex_off = texOffsetWord;
             texOffsetWord = texture_upload_mip_levels_swizzled(texOffsetWord, 4, entry->w, entry->h, 1, &ptr, 0);
             if (F5_PTR(void, rec->dl_ptr) != 0) {

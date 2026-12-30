@@ -123,7 +123,7 @@ extern void rot_matrix_angle_fill_b(void *, f32);
 extern void rot_matrix_angle_fill(void *, f32);
 extern void math_scalar_util_3(void *, void *, void *);
 extern void math_scalar_util_4();
-extern HobSubmeshEntry *hob_submesh_name_lookup(s32, const char *, F5_PTR_CELL(HobPivotInfo) *);
+extern HobSubmeshEntry *hob_submesh_name_lookup(s32, const char *, F5_PTR_CELL(Rs3dTransformTreeNodeExt) *);
 extern void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 arg1, f32 arg2, f32 arg3);
 extern f32 g_attract_gear_rim_light_dir[3];
 extern f32 g_attract_gear_key_light_dir[3];
@@ -452,10 +452,10 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
     
     f32 mat_a[16];
     f32 mat_b[16];
-    F5_PTR_CELL(HobPivotInfo) piv;
+    F5_PTR_CELL(Rs3dTransformTreeNodeExt) piv;
     HobSubmeshEntry *entry;
     void *mat;
-    HobSubmeshNode *node;
+    RenderNode *node;
     void *tmp_ptr;
     RenderNode *attr;
     f32 ease;
@@ -540,13 +540,13 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
         if (ease != 1.0f || flags.a[i] != 0) {
             HobSubmeshEntry *prev;
             tmp_ptr = &piv;
-            entry = hob_submesh_name_lookup(nameTableWord, F5_PTR(const char, names.a[i]), (F5_PTR_CELL(HobPivotInfo) *)tmp_ptr);
-            mat = (void *)(F5_PTR_LOAD(&entry->mat, MatWrapU))->g.m;
-            node = F5_PTR_LOAD(F5_PTR_LOAD(&(F5_PTR_LOAD(&entry->desc, MeshSubDesc))->nodes, F5_PTR_CELL(HobSubmeshNode)), HobSubmeshNode);
-            attr = F5_PTR(RenderNode, node->attr);
+            entry = hob_submesh_name_lookup(nameTableWord, F5_PTR(const char, names.a[i]), (F5_PTR_CELL(Rs3dTransformTreeNodeExt) *)tmp_ptr);
+            mat = (void *)(F5_PTR_LOAD(&entry->mat, GridNodeMtxLink))->mtx.m;
+            node = F5_PTR_LOAD(F5_PTR_LOAD(&(F5_PTR_LOAD(&entry->desc, MeshSubDesc))->nodes, F5_PTR_CELL(RenderNode)), RenderNode);
+            attr = F5_PTR(RenderNode, node->inst_sub);
 
-            node->mat_ptr = (u32)(&hob_submesh_caller_a_ptr_value);
-            cast_walk_rec_init_triple(mat, -(F5_PTR_GET(piv, HobPivotInfo))->pos.x, -(F5_PTR_GET(piv, HobPivotInfo))->pos.y, -(F5_PTR_GET(piv, HobPivotInfo))->pos.z);
+            node->draw_enable = (u32)(&hob_submesh_caller_a_ptr_value);
+            cast_walk_rec_init_triple(mat, -(F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.x, -(F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.y, -(F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.z);
             switch (i) {
             case F5_GEAR_PART_RAD_G:
                 rot_matrix_angle_scaled_call(mat, osc_ch1_pos_bdc * 15.0f);
@@ -554,27 +554,27 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
             case F5_GEAR_PART_REF:
                 attr->dl_cmd |= 0x60000;
                 rot_matrix_angle_scaled_call(mat, osc_ch1_pos_bdc * -18.0f);
-                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(F5_PTR(GearObj, pGearSlots[0].obj)->data14);
+                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(&F5_PTR(GridNode, pGearSlots[0].obj)->mtx_list_node);
                 break;
             case F5_GEAR_PART_RAD_1:
                 rot_matrix_angle_scaled_call(mat, osc_ch1_pos_bdc * -30.0f);
-                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(F5_PTR(GearObj, pGearSlots[1].obj)->data14);
+                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(&F5_PTR(GridNode, pGearSlots[1].obj)->mtx_list_node);
                 break;
             case F5_GEAR_PART_RAD_2:
                 rot_matrix_angle_scaled_call(mat, osc_ch1_pos_bdc * 30.0f);
-                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(F5_PTR(GearObj, pGearSlots[2].obj)->data14);
+                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(&F5_PTR(GridNode, pGearSlots[2].obj)->mtx_list_node);
                 break;
             case F5_GEAR_PART_RAD_3:
                 rot_matrix_angle_scaled_call(mat, osc_ch1_pos_bdc * -46.875f);
-                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(F5_PTR(GearObj, pGearSlots[3].obj)->data14);
+                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(&F5_PTR(GridNode, pGearSlots[3].obj)->mtx_list_node);
                 break;
             case F5_GEAR_PART_SPEICHE:
                 rot_matrix_angle_scaled_call(mat, osc_ch1_pos_bdc * 75.0f);
-                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(F5_PTR(GearObj, pGearSlots[4].obj)->data14);
+                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(&F5_PTR(GridNode, pGearSlots[4].obj)->mtx_list_node);
                 break;
             case F5_GEAR_PART_RAD_4:
                 rot_matrix_angle_scaled_call(mat, osc_ch1_pos_bdc * 20.0f);
-                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(F5_PTR(GearObj, pGearSlots[6].obj)->data14);
+                (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(&F5_PTR(GridNode, pGearSlots[6].obj)->mtx_list_node);
                 break;
             case F5_GEAR_PART_ARM:
                 if (ease == 0.0f) {
@@ -584,7 +584,7 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
                 }
                 break;
             }
-            vec3_add_inplace(mat, (F5_PTR_GET(piv, HobPivotInfo))->pos.x, (F5_PTR_GET(piv, HobPivotInfo))->pos.y, (F5_PTR_GET(piv, HobPivotInfo))->pos.z);
+            vec3_add_inplace(mat, (F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.x, (F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.y, (F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.z);
 
             if (g_attract_osc_ch2_rate >= 127.5f) {
                 f32 amp = (g_attract_osc_ch2_rate - 127.5f) / 127.5f;
@@ -606,10 +606,10 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
 
             math_scalar_util_3(mat_a, mat, mat);
             node->flags = 1;
-            node->r = (u8)g_attract_logo_fade_master;
-            node->g = (u8)g_attract_logo_fade_master;
-            node->b = (u8)g_attract_logo_fade_master;
-            node->a = 0xFF;
+            node->color.r = (u8)g_attract_logo_fade_master;
+            node->color.g = (u8)g_attract_logo_fade_master;
+            node->color.b = (u8)g_attract_logo_fade_master;
+            node->color.a = 0xFF;
             prev = F5_PTR_LOAD(head_ptr, HobSubmeshEntry);
             F5_PTR_STORE(head_ptr, HobSubmeshEntry, entry);
             entry->next = (u32)(prev);
@@ -617,31 +617,31 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
     }
 
     entry = hob_submesh_name_lookup(nameTableWord, "rad_arm", &piv);
-    mat = (void *)(F5_PTR_LOAD(&entry->mat, MatWrapU))->g.m;
+    mat = (void *)(F5_PTR_LOAD(&entry->mat, GridNodeMtxLink))->mtx.m;
 
-    cast_walk_rec_init_triple(mat, -(F5_PTR_GET(piv, HobPivotInfo))->pos.x, -(F5_PTR_GET(piv, HobPivotInfo))->pos.y, -(F5_PTR_GET(piv, HobPivotInfo))->pos.z);
+    cast_walk_rec_init_triple(mat, -(F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.x, -(F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.y, -(F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.z);
     rot_matrix_angle_scaled_call(mat, osc_ch1_pos_bdc * -20.0f);
-    vec3_add_inplace(mat, (F5_PTR_GET(piv, HobPivotInfo))->pos.x, (F5_PTR_GET(piv, HobPivotInfo))->pos.y, (F5_PTR_GET(piv, HobPivotInfo))->pos.z);
+    vec3_add_inplace(mat, (F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.x, (F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.y, (F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.z);
 
     {
-        HobSubmeshNode *n2;
-        attr = (F5_PTR_LOAD(F5_PTR_LOAD(&(F5_PTR_LOAD(&entry->desc, MeshSubDesc))->nodes, F5_PTR_CELL(HobSubmeshNode)), HobSubmeshNode))->attr;
+        RenderNode *n2;
+        attr = (F5_PTR_LOAD(F5_PTR_LOAD(&(F5_PTR_LOAD(&entry->desc, MeshSubDesc))->nodes, F5_PTR_CELL(RenderNode)), RenderNode))->inst_sub;
         attr->dl_cmd |= 8;
-        tmp_ptr = F5_PTR_LOAD(F5_PTR_LOAD(&(F5_PTR_LOAD(&entry->desc, MeshSubDesc))->nodes, F5_PTR_CELL(HobSubmeshNode)), HobSubmeshNode);
-        n2 = (HobSubmeshNode *)tmp_ptr;
-        n2->mat_ptr = (u32)(&hob_submesh_caller_a_ptr_value);
+        tmp_ptr = F5_PTR_LOAD(F5_PTR_LOAD(&(F5_PTR_LOAD(&entry->desc, MeshSubDesc))->nodes, F5_PTR_CELL(RenderNode)), RenderNode);
+        n2 = (RenderNode *)tmp_ptr;
+        n2->draw_enable = (u32)(&hob_submesh_caller_a_ptr_value);
         n2->flags |= 1;
-        n2->r = (u8)g_attract_logo_fade_master;
-        n2->g = (u8)g_attract_logo_fade_master;
-        n2->b = (u8)g_attract_logo_fade_master;
-        n2->a = 0xFF;
+        n2->color.r = (u8)g_attract_logo_fade_master;
+        n2->color.g = (u8)g_attract_logo_fade_master;
+        n2->color.b = (u8)g_attract_logo_fade_master;
+        n2->color.a = 0xFF;
     }
-    (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->flag0_view.slot0 = F5_PTR(GearObj, pGearSlots[5].obj)->data14;
+    (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->flag0_view.slot0 = (u32)(&F5_PTR(GridNode, pGearSlots[5].obj)->mtx_list_node);
 
     for (i = 0; i < 7; i++) {
-        F5_PTR(GearObj, pGearSlots[i].obj)->r = (u8)(((u32)g_attract_logo_fade_master * 5) >> 3);
-        F5_PTR(GearObj, pGearSlots[i].obj)->g = (u8)(((u32)g_attract_logo_fade_master * 5) >> 3);
-        F5_PTR(GearObj, pGearSlots[i].obj)->b = (u8)(((u32)g_attract_logo_fade_master * 5) >> 3);
+        F5_PTR(GridNode, pGearSlots[i].obj)->render_node.color.r = (u8)(((u32)g_attract_logo_fade_master * 5) >> 3);
+        F5_PTR(GridNode, pGearSlots[i].obj)->render_node.color.g = (u8)(((u32)g_attract_logo_fade_master * 5) >> 3);
+        F5_PTR(GridNode, pGearSlots[i].obj)->render_node.color.b = (u8)(((u32)g_attract_logo_fade_master * 5) >> 3);
     }
 
     return 0;
@@ -650,52 +650,52 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
 
 
 void backdrop_tex_loader(AttractBackdropTable *pBackdrop) {
-    u8 *p;
+    void *p;
 
     F5_PTR_STORE(&pBackdrop->t0, void, texture_loader_main("i_big", 0x40, 0x40, 0U));
     F5_PTR_STORE(&pBackdrop->g0, void, grid_node_constructor(0, 0, 0, 0x100, 0x100, 0x40, 0x40, F5_PTR(TextPageObj, pBackdrop->t0)->tile_table));
-    F5_PTR(Grid, pBackdrop->g0)->color_r = 0xA0;
-    F5_PTR(Grid, pBackdrop->g0)->color_g = 0xA0;
-    F5_PTR(Grid, pBackdrop->g0)->color_b = 0xA0;
-    p = F5_PTR(Grid, pBackdrop->g0)->xform_mtx;
+    F5_PTR(GridNode, pBackdrop->g0)->render_node.color.r = 0xA0;
+    F5_PTR(GridNode, pBackdrop->g0)->render_node.color.g = 0xA0;
+    F5_PTR(GridNode, pBackdrop->g0)->render_node.color.b = 0xA0;
+    p = F5_PTR(GridNode, pBackdrop->g0)->mtx_link.mtx.m;
     matrix_scale_init(p, 1.225f, 1.225f, 1.0f);
     vec3_add_inplace(p, 0.375f, 0.1f, 0.1f);
 
     F5_PTR_STORE(&pBackdrop->t1, void, texture_loader_main("i_upleft", 0x30, 0x40, 0U));
     F5_PTR_STORE(&pBackdrop->g1, void, grid_node_constructor(0, 0, 0, 0x60, 0x40, 0x30, 0x40, F5_PTR(TextPageObj, pBackdrop->t1)->tile_table));
-    p = F5_PTR(Grid, pBackdrop->g1)->xform_mtx;
+    p = F5_PTR(GridNode, pBackdrop->g1)->mtx_link.mtx.m;
     matrix_scale_init(p, 0.95f, 0.95f, 1.0f);
     vec3_add_inplace(p, -1.0669999f, -1.63f, -0.3f);
 
     F5_PTR_STORE(&pBackdrop->t2, void, texture_loader_main("i_body", 0x30, 0x40, 0U));
     F5_PTR_STORE(&pBackdrop->g2, void, grid_node_constructor(0, 0, 0, 0x60, 0x80, 0x30, 0x40, F5_PTR(TextPageObj, pBackdrop->t2)->tile_table));
-    p = F5_PTR(Grid, pBackdrop->g2)->xform_mtx;
+    p = F5_PTR(GridNode, pBackdrop->g2)->mtx_link.mtx.m;
     matrix_scale_init(p, 0.9f, 1.21f, 1.0f);
     vec3_add_inplace(p, 0.38f, -0.14f, -0.3f);
 
     F5_PTR_STORE(&pBackdrop->t3, void, texture_loader_main("i_feet", 0x28, 0x28, 0U));
     F5_PTR_STORE(&pBackdrop->g3, void, grid_node_constructor(0, 0, 0, 0x50, 0x50, 0x28, 0x28, F5_PTR(TextPageObj, pBackdrop->t3)->tile_table));
-    p = F5_PTR(Grid, pBackdrop->g3)->xform_mtx;
+    p = F5_PTR(GridNode, pBackdrop->g3)->mtx_link.mtx.m;
     matrix_scale_init(p, 0.7f, 0.7f, 1.0f);
     vec3_add_inplace(p, 0.49899998f, 1.72f, -0.3f);
 
     F5_PTR_STORE(&pBackdrop->t4, void, texture_loader_main("i_upright", 0x30, 0x30, 0U));
     F5_PTR_STORE(&pBackdrop->g4, void, grid_node_constructor(0, 0, 0, 0x30, 0x30, 0x30, 0x30, F5_PTR(TextPageObj, pBackdrop->t4)->tile_table));
-    p = F5_PTR(Grid, pBackdrop->g4)->xform_mtx;
+    p = F5_PTR(GridNode, pBackdrop->g4)->mtx_link.mtx.m;
     matrix_scale_init(p, 0.82f, 0.92f, 1.0f);
     vec3_add_inplace(p, 1.4f, -1.39f, -0.6f);
 
     F5_PTR_STORE(&pBackdrop->t5, void, texture_loader_main("i_head", 0x30, 0x31, 0U));
     F5_PTR_STORE(&pBackdrop->g5, void, grid_node_constructor(0, 0, 0, 0x30, 0x31, 0x30, 0x31, F5_PTR(TextPageObj, pBackdrop->t5)->tile_table));
-    p = F5_PTR(Grid, pBackdrop->g5)->xform_mtx;
+    p = F5_PTR(GridNode, pBackdrop->g5)->mtx_link.mtx.m;
     matrix_scale_init(p, 0.75f, 0.75f, 1.0f);
     rot_matrix_angle_scaled_call(p, -140.0f);
     vec3_add_inplace(p, 3.7641249f, -1.212125f, -0.845f);
-    F5_PTR(Grid, pBackdrop->g5)->flags_s32 &= ~0x40000;
+    F5_PTR(GridNode, pBackdrop->g5)->render_node.dl_cmd &= ~0x40000;
 
     F5_PTR_STORE(&pBackdrop->t6, void, texture_loader_main("i_hand", 0x28, 0x1A, 0U));
     F5_PTR_STORE(&pBackdrop->g6, void, grid_node_constructor(0, 0, 0, 0x28, 0x1A, 0x28, 0x1A, F5_PTR(TextPageObj, pBackdrop->t6)->tile_table));
-    p = F5_PTR(Grid, pBackdrop->g6)->xform_mtx;
+    p = F5_PTR(GridNode, pBackdrop->g6)->mtx_link.mtx.m;
     matrix_scale_init(p, 0.75f, 0.75f, 1.0f);
     vec3_add_inplace(p, 2.05f, -1.81f, -0.8f);
 }
@@ -704,7 +704,7 @@ void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 m
 {
   AttractLogoPartNames names = { { (s32)"ltr_f", (s32)"ltr_a", (s32)"ltr_c", (s32)"ltr_t", (s32)"ltr_o", (s32)"glow", (s32)"ltr_r" } };
   
-  F5_PTR_CELL(HobPivotInfo) piv;
+  F5_PTR_CELL(Rs3dTransformTreeNodeExt) piv;
   f32 osc_amp;
   s32 i;
   if (time_accum_f > 13.0f)
@@ -720,32 +720,32 @@ void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 m
   {
     HobSubmeshEntry *entry = hob_submesh_name_lookup(modelHandle, F5_PTR(const char, names.a[i]), &piv);
     void *mat;
-    HobSubmeshNode *node;
+    RenderNode *node;
     RenderNode *attr;
-    F5_PTR_CELL(HobSubmeshNode) *np;
-    MatWrapU *mw;
+    F5_PTR_CELL(RenderNode) *np;
+    GridNodeMtxLink *mw;
     f32 alpha;
     f32 sc;
     f32 one;
 
-    np = (F5_PTR_CELL(HobSubmeshNode) *)(u32)F5_PTR(MeshSubDesc, entry->desc)->nodes;
+    np = (F5_PTR_CELL(RenderNode) *)(u32)F5_PTR(MeshSubDesc, entry->desc)->nodes;
     do
     {
-      mw = F5_PTR(MatWrapU, entry->mat);
+      mw = F5_PTR(GridNodeMtxLink, entry->mat);
       one = 1.0f;
-      node = F5_PTR_LOAD(np, HobSubmeshNode);
-      mat = mw->g.m;
+      node = F5_PTR_LOAD(np, RenderNode);
+      mat = mw->mtx.m;
     }
     while (0);
-    if (F5_PTR(MatWrapU, entry->mat) || mw->g.m)
+    if (F5_PTR(GridNodeMtxLink, entry->mat) || mw->mtx.m)
     {
-      attr = F5_PTR(RenderNode, node->attr);
-      node->mat_ptr = (u32)(&hob_submesh_caller_b_ptr_value);
+      attr = F5_PTR(RenderNode, node->inst_sub);
+      node->draw_enable = (u32)(&hob_submesh_caller_b_ptr_value);
     }
     else
     {
-      attr = F5_PTR(RenderNode, node->attr);
-      node->mat_ptr = (u32)(&hob_submesh_caller_b_ptr_value);
+      attr = F5_PTR(RenderNode, node->inst_sub);
+      node->draw_enable = (u32)(&hob_submesh_caller_b_ptr_value);
     }
 
     if (fadeScale == one)
@@ -759,14 +759,14 @@ void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 m
     if (alpha < 1.0f)
     {
       node->flags |= 0x10;
-      node->a = (u8) ((u32) (alpha * 255.0f));
+      node->color.a = (u8) ((u32) (alpha * 255.0f));
     }
     else
     {
-      node->a = 0xFF;
+      node->color.a = 0xFF;
       node->flags &= ~0x10;
     }
-    cast_walk_rec_init_triple(mat, -(F5_PTR_GET(piv, HobPivotInfo))->pos.x, -(F5_PTR_GET(piv, HobPivotInfo))->pos.y, -(F5_PTR_GET(piv, HobPivotInfo))->pos.z);
+    cast_walk_rec_init_triple(mat, -(F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.x, -(F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.y, -(F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.z);
     switch (i)
     {
       case F5_LETTER_PART_R:
@@ -776,7 +776,7 @@ void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 m
         {
           s32 h = twelve_slot_table_slot_alloc(g_attract_particle_table_handle, g_attract_spark_part_idx, 3.9f, desc);
           HobSubmeshEntry *e2 = twelve_slot_table_find_by_id(g_attract_particle_table_handle, h);
-          cast_walk_rec_init_triple(F5_PTR(MatWrapU, e2->mat)->g.m, 2.2f, 1.2f, 0.0f);
+          cast_walk_rec_init_triple(F5_PTR(GridNodeMtxLink, e2->mat)->mtx.m, 2.2f, 1.2f, 0.0f);
         }
       }
 
@@ -798,7 +798,7 @@ void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 m
         (*(s32 *)&attr->dl_cmd) |= 8;
         t = (t < 0.0f) ? (0.0f) : (t);
         node->flags |= 0x400;
-        node->alpha2 = (u8) ((u32) (math_ease_in_out_quad(t) * 255.0f));
+        node->alloc_byte_view.b.b1C = (u8) ((u32) (math_ease_in_out_quad(t) * 255.0f));
         break;
       }
 
@@ -813,17 +813,17 @@ void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 m
         matrix_scale_mul(mat, sc, sc, sc);
         rot_matrix_angle_scaled_call(mat, (-g_attract_osc_ch2_pos) * 5.0f);
         (*(s32 *)&attr->dl_cmd) |= 0x120008;
-        node->a = 0;
+        node->color.a = 0;
         if (g_attract_osc_ch2_rate >= 127.5f)
         {
-          node->a = (u8) ((u32) (((g_attract_osc_ch2_rate - 127.5f) * 2.0f) * fadeScale));
+          node->color.a = (u8) ((u32) (((g_attract_osc_ch2_rate - 127.5f) * 2.0f) * fadeScale));
         }
         break;
       }
 
     }
 
-    vec3_add_inplace(mat, (F5_PTR_GET(piv, HobPivotInfo))->pos.x, (F5_PTR_GET(piv, HobPivotInfo))->pos.y, (F5_PTR_GET(piv, HobPivotInfo))->pos.z);
+    vec3_add_inplace(mat, (F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.x, (F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.y, (F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.z);
     if (((i == 4) || (i == 5)) && (time_accum_f > 19.5f))
     {
       sc = (time_accum_f - 19.5f) * 1.3f;
@@ -850,13 +850,13 @@ void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 m
     rot_matrix_angle_neg_call(mat, (-(1.0f - easeProgress)) * 180.0f);
     vec3_add_inplace(mat, 0.0f, 0.0f, 0.6f);
     vec3_add_inplace(mat, 0.0f, 0.0f, 11.0f);
-    if (node->a != 0)
+    if (node->color.a != 0)
     {
       HobSubmeshEntry *prev;
       node->flags |= 1;
-      node->r = (u8)g_attract_logo_fade_master;
-      node->g = (u8)g_attract_logo_fade_master;
-      node->b = (u8)g_attract_logo_fade_master;
+      node->color.r = (u8)g_attract_logo_fade_master;
+      node->color.g = (u8)g_attract_logo_fade_master;
+      node->color.b = (u8)g_attract_logo_fade_master;
       prev = F5_PTR_LOAD(head_ptr, HobSubmeshEntry);
       F5_PTR_STORE(head_ptr, HobSubmeshEntry, entry);
       entry->next = (u32)(prev);
@@ -865,19 +865,19 @@ void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 m
 
   {
     HobSubmeshEntry *e = hob_submesh_name_lookup(modelHandle, "glow", &piv);
-    void *mat = F5_PTR(MatWrapU, e->mat)->g.m;
-    GlowRec *g1;
-    GlowRec *g2;
-    math_scalar_util_4(mat, &(F5_PTR_GET(piv, HobPivotInfo))->pos.x, g_attract_gear_logo_ambient_light_pos);
+    void *mat = F5_PTR(GridNodeMtxLink, e->mat)->mtx.m;
+    LightXformRec *g1;
+    LightXformRec *g2;
+    math_scalar_util_4(mat, &(F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.x, g_attract_gear_logo_ambient_light_pos);
     osc_amp = (g_attract_osc_ch2_rate - 105.0f) / 150.0f;
-    g1 = (GlowRec *) (g_attract_gear_logo_ambient_light_pos - 2);
-    g1->glow_decay_t -= 1.7653f;
+    g1 = (LightXformRec *) (g_attract_gear_logo_ambient_light_pos - 2);
+    g1->pos.z -= 1.7653f;
     osc_amp = (osc_amp < 0.0f) ? (0.0f) : (osc_amp);
-    g1->glow_osc_amp = ((osc_amp * 7.5f) + math_sin((time_accum_f * g_attract_osc_ch2_rate) * 0.14f)) + 0.1f;
-    math_scalar_util_4(mat, &(F5_PTR_GET(piv, HobPivotInfo))->pos.x, g_attract_f5_logo_ambient_light_pos);
-    g2 = (GlowRec *) (g_attract_f5_logo_ambient_light_pos - 2);
-    g2->glow_osc_amp = ((osc_amp * 11.5f) + (math_sin((time_accum_f * g_attract_osc_ch2_rate) * 0.05f) * 0.5f)) + 0.1f;
-    g2->glow_decay_t -= 2.7653f;
+    g1->radius = ((osc_amp * 7.5f) + math_sin((time_accum_f * g_attract_osc_ch2_rate) * 0.14f)) + 0.1f;
+    math_scalar_util_4(mat, &(F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.x, g_attract_f5_logo_ambient_light_pos);
+    g2 = (LightXformRec *) (g_attract_f5_logo_ambient_light_pos - 2);
+    g2->radius = ((osc_amp * 11.5f) + (math_sin((time_accum_f * g_attract_osc_ch2_rate) * 0.05f) * 0.5f)) + 0.1f;
+    g2->pos.z -= 2.7653f;
   }
 }
 /* --- member 5: attract_lucasarts_letters_update --- */
@@ -889,7 +889,7 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
         char buf[0x40];
     } titleStr;
     char buf[0x40];
-    F5_PTR_CELL(HobPivotInfo) pSubPosOut;
+    F5_PTR_CELL(Rs3dTransformTreeNodeExt) pSubPosOut;
     s32 i;
     f32 fadeOutT;
 
@@ -904,7 +904,7 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
         f32 enterEase;
         s32 tmpVal;
         AttractLetterSubNode *letterNode;
-        GfxItem *gfxItem;
+        RenderNode *gfxItem;
         RenderNode *meshFlags;
         void *slotPtr;
         f32 alpha;
@@ -923,13 +923,13 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
 
         sprintf(buf, "%s_%c", (tmpVal = (i < 5)) ? "luc" : "ar", (s32)(u8)titleStr.buf[i]);
         letterNode = (AttractLetterSubNode *)hob_submesh_name_lookup(lookupIdWord, buf, &pSubPosOut);
-        gfxItem = (F5_PTR_LOAD(&F5_PTR(WpRenderEntry, letterNode->wp_entry_ptr)->tex_idx, GfxSlot))->item_ptr;
+        gfxItem = F5_PTR(RenderNode, (F5_PTR_LOAD(&F5_PTR(WpRenderEntry, letterNode->wp_entry_ptr)->tex_idx, GfxSlot))->item_ptr);
         slotPtr = &F5_PTR(u8, letterNode->pos_bytes_ptr)[4];
-        gfxItem->item_flags |= 0x1;
-        meshFlags = F5_PTR(RenderNode, gfxItem->mesh_flags_ptr);
+        gfxItem->flags |= 0x1;
+        meshFlags = F5_PTR(RenderNode, gfxItem->inst_sub);
         meshFlags->dl_cmd |= (!tmpVal) ? 0x30000008 : 0x8;
 
-        cast_walk_rec_init_triple(slotPtr, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.x, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.y, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.z);
+        cast_walk_rec_init_triple(slotPtr, -(F5_PTR_GET(pSubPosOut, Rs3dTransformTreeNodeExt))->pivot.x, -(F5_PTR_GET(pSubPosOut, Rs3dTransformTreeNodeExt))->pivot.y, -(F5_PTR_GET(pSubPosOut, Rs3dTransformTreeNodeExt))->pivot.z);
         sincos_rotate_buffer_scaled(slotPtr, 90.0f);
         rot_matrix_angle_neg_call(slotPtr, fadeOutT * 85.0f);
 
@@ -941,34 +941,34 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
 
         alpha = 1.0f - fadeOutT;
         if (alpha < 1.0f) {
-            gfxItem->item_flags |= 0x10;
-            gfxItem->color_a = (u8)(u32)(alpha * 255.0f);
+            gfxItem->flags |= 0x10;
+            gfxItem->color.a = (u8)(u32)(alpha * 255.0f);
         } else {
-            gfxItem->color_a = 0xFF;
-            gfxItem->item_flags &= ~0x10;
+            gfxItem->color.a = 0xFF;
+            gfxItem->flags &= ~0x10;
         }
 
         if (tmpVal) {
             f32 v = (0.9f < enterT) ? (enterT - 0.9f) * 10.0f : 0.0f;
             f32 base = (1.0f - v) * 255.0f;
-            gfxItem->color_r = ((s32)(v * 144.0f + base) * g_attract_logo_fade_master) >> 8;
-            gfxItem->color_g = ((s32)(v * 85.0f + base) * g_attract_logo_fade_master) >> 8;
-            gfxItem->color_b = ((s32)(v * 234.0f + base) * g_attract_logo_fade_master) >> 8;
+            gfxItem->color.r = ((s32)(v * 144.0f + base) * g_attract_logo_fade_master) >> 8;
+            gfxItem->color.g = ((s32)(v * 85.0f + base) * g_attract_logo_fade_master) >> 8;
+            gfxItem->color.b = ((s32)(v * 234.0f + base) * g_attract_logo_fade_master) >> 8;
         } else {
-            gfxItem->color_r = (u8)g_attract_logo_fade_master;
-            gfxItem->color_g = (u8)g_attract_logo_fade_master;
-            gfxItem->color_b = (u8)g_attract_logo_fade_master;
+            gfxItem->color.r = (u8)g_attract_logo_fade_master;
+            gfxItem->color.g = (u8)g_attract_logo_fade_master;
+            gfxItem->color.b = (u8)g_attract_logo_fade_master;
         }
 
         if ((F5_PTR_LOAD(&F5_PTR(WpRenderEntry, letterNode->wp_entry_ptr)->buf_x, WpRenderEntry)) != 0) {
             matrix_scale_init(&((u8 *)(F5_PTR_LOAD(&(F5_PTR_LOAD(&F5_PTR(WpRenderEntry, letterNode->wp_entry_ptr)->buf_x, WpRenderEntry))->tex_idx, GfxSlot)))[4], 1.0f, (1.0f - enterT) * 10.0f + 0.001f, 1.0f);
-            gfxItem = (F5_PTR_LOAD(&(F5_PTR_LOAD(&(F5_PTR_LOAD(&F5_PTR(WpRenderEntry, letterNode->wp_entry_ptr)->buf_x, WpRenderEntry))->buf_x, WpRenderEntry))->tex_idx, GfxSlot))->item_ptr;
-            gfxItem->item_flags |= 0x1;
-            gfxItem->color_r = (u8)g_attract_logo_fade_master;
-            gfxItem->color_g = (u8)g_attract_logo_fade_master;
-            gfxItem->color_b = (u8)g_attract_logo_fade_master;
-            gfxItem->color_a = (u8)(u32)((1.0f - enterT * 0.5f) * 255.0f);
-            meshFlags = F5_PTR(RenderNode, gfxItem->mesh_flags_ptr);
+            gfxItem = F5_PTR(RenderNode, (F5_PTR_LOAD(&(F5_PTR_LOAD(&(F5_PTR_LOAD(&F5_PTR(WpRenderEntry, letterNode->wp_entry_ptr)->buf_x, WpRenderEntry))->buf_x, WpRenderEntry))->tex_idx, GfxSlot))->item_ptr);
+            gfxItem->flags |= 0x1;
+            gfxItem->color.r = (u8)g_attract_logo_fade_master;
+            gfxItem->color.g = (u8)g_attract_logo_fade_master;
+            gfxItem->color.b = (u8)g_attract_logo_fade_master;
+            gfxItem->color.a = (u8)(u32)((1.0f - enterT * 0.5f) * 255.0f);
+            meshFlags = F5_PTR(RenderNode, gfxItem->inst_sub);
             meshFlags->dl_cmd |= 0x8;
         }
 
@@ -1031,51 +1031,51 @@ void blend_layer_pair_composite(void *pOwnerObj, void *pLayerA, void *pLayerB, f
 /* --- member 7: attract_backdrop_flares_update --- */
 
 
-void attract_backdrop_flares_update(F5_PTR_CELL(SpliceNode) *head, SpliceNode *node_a, SpliceNode *node_b) {
+void attract_backdrop_flares_update(F5_PTR_CELL(GfxMatrixListNode) *head, GridNode *node_a, GridNode *node_b) {
     f32 t;
     f32 sin_v;
     f32 s;
     void *mtx;
-    NodePart *part;
-    SpliceNode *prev;
+    RenderNode *part;
+    GfxMatrixListNode *prev;
 
     t = (time_accum_f - 7.5f) * 1.2f;
     if (t > 0.0f && t < 1.0f) {
         sin_v = math_sin(t * F5_PI_F);
         s = sin_v * 0.9f + 0.05f;
-        mtx = node_a->mtx;
+        mtx = node_a->mtx_link.mtx.m;
         matrix_scale_init(mtx, s, s, s);
         rot_matrix_angle_scaled_call(mtx, math_ease_in_out_quad(t) * 140.0f);
         vec3_add_inplace(mtx, 0.1f, 0.03f, 5.0f);
-        part = &node_a->part;
+        part = &node_a->render_node;
         part->dl_cmd |= 0x01000000;
         part->flags |= 1;
-        part->r = (u8)g_attract_logo_fade_master;
-        part->g = (u8)g_attract_logo_fade_master;
-        part->b = (u8)g_attract_logo_fade_master;
-        part->a = (u8)(u32)(sin_v * 200.0f + 15.0f);
-        prev = F5_PTR_LOAD(head, SpliceNode);
-        F5_PTR_STORE(head, SpliceNode, &node_a->next);
-        node_a->next = (u32)(prev);
+        part->color.r = (u8)g_attract_logo_fade_master;
+        part->color.g = (u8)g_attract_logo_fade_master;
+        part->color.b = (u8)g_attract_logo_fade_master;
+        part->color.a = (u8)(u32)(sin_v * 200.0f + 15.0f);
+        prev = F5_PTR_LOAD(head, GfxMatrixListNode);
+        F5_PTR_STORE(head, GfxMatrixListNode, &node_a->mtx_list_node);
+        node_a->mtx_list_node.next = (u32)(prev);
     }
     t = (time_accum_f - 20.0f) * 1.1f;
     if (t > 0.0f && t < 1.0f) {
         sin_v = math_sin(t * F5_PI_F);
         s = sin_v * 0.75f + 0.05f;
-        mtx = node_b->mtx;
+        mtx = node_b->mtx_link.mtx.m;
         matrix_scale_init(mtx, s, s, s);
         rot_matrix_angle_scaled_call(mtx, math_ease_in_out_quad(t) * 170.0f);
         vec3_add_inplace(mtx, 0.05f, 0.15f, 5.0f);
-        part = &node_b->part;
+        part = &node_b->render_node;
         part->dl_cmd |= 0x01000000;
         part->flags |= 1;
-        part->r = (u8)g_attract_logo_fade_master;
-        part->g = (u8)g_attract_logo_fade_master;
-        part->b = (u8)g_attract_logo_fade_master;
-        part->a = (u8)(u32)(sin_v * 240.0f + 15.0f);
-        prev = F5_PTR_LOAD(head, SpliceNode);
-        F5_PTR_STORE(head, SpliceNode, &node_b->next);
-        node_b->next = (u32)(prev);
+        part->color.r = (u8)g_attract_logo_fade_master;
+        part->color.g = (u8)g_attract_logo_fade_master;
+        part->color.b = (u8)g_attract_logo_fade_master;
+        part->color.a = (u8)(u32)(sin_v * 240.0f + 15.0f);
+        prev = F5_PTR_LOAD(head, GfxMatrixListNode);
+        F5_PTR_STORE(head, GfxMatrixListNode, &node_b->mtx_list_node);
+        node_b->mtx_list_node.next = (u32)(prev);
     }
 }
 /* --- member 8: attract_logo_particles_init --- */

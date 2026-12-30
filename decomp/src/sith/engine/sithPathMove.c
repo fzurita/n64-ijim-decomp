@@ -234,7 +234,7 @@ void sithPathMove_SkipToFrame(SithThing *pThing, s32 frame, f32 velocity) {
     pathVelState->moveSpeed.f = velocity;
     flags = pathVelState->moveFlags & 0xFB;
     pathVelState->moveFlags = flags;
-    if (sithCog_cutsceneSkipCountdown != -1 || (F5_PHYS0_PTR(ActorInputModeLatch, g_sithCog_pUiControlCog)->cutscene_skip_latch != 0 && F5_PHYS0_PTR(ActorInputModeLatch, g_sithCog_pUiControlCog)->mode_code_u8 == 0x1D)) {
+    if (sithCog_cutsceneSkipCountdown != -1 || (F5_PHYS0_PTR(SithCogMsgNode, g_sithCog_pUiControlCog)->active_state != 0 && F5_PHYS0_PTR(SithCogMsgNode, g_sithCog_pUiControlCog)->mode_code == 0x1D)) {
         pathVelState->moveFlags = flags | 0x40;
     } else {
         pathVelState->moveFlags &= 0xBF;
@@ -257,7 +257,7 @@ void sithPathMove_MoveToFrame(SithThing *thingPtr, s32 frameIndex, f32 moveSpeed
   {
     sub->moveFlags |= 0x40;
   }
-  else if (F5_PHYS0_PTR(ActorInputModeLatch, g_sithCog_pUiControlCog)->cutscene_skip_latch != 0 && F5_PHYS0_PTR(ActorInputModeLatch, g_sithCog_pUiControlCog)->mode_code_u8 == 0x1D)
+  else if (F5_PHYS0_PTR(SithCogMsgNode, g_sithCog_pUiControlCog)->active_state != 0 && F5_PHYS0_PTR(SithCogMsgNode, g_sithCog_pUiControlCog)->mode_code == 0x1D)
   {
     sub->moveFlags |= 0x40;
   }

@@ -13,7 +13,6 @@ typedef void (*ColdCallback)(void);
 struct TaskArg;
 struct PakCfg;
 struct MeshPart;
-struct XformCtx;
 struct MeshChunk;
 struct ProjMtx;
 struct ColdTblSpriteRec;
@@ -21,7 +20,6 @@ struct SpriteDesc;
 struct TexChan;
 struct TexRelayArg;
 struct ColdTblTexOwner;
-struct ColdTblFlaggedTexOwner;
 struct SND_SEQVOLDEF;
 struct LAYER;
 struct KEYMAP;
@@ -62,13 +60,6 @@ typedef struct MeshPart {
     u8 pad_20[0xC];
     u32 packed_xform;
 } MeshPart;
-
-typedef struct XformCtx {
-    u32 pad_0;
-    u32 force_draw;
-    u8 pad_8[0x4C];
-    u8 inv_scale_mtx[0x40];
-} XformCtx;
 
 typedef struct MeshChunk {
     u32 next;
@@ -123,12 +114,6 @@ typedef struct ColdTblTexOwner {
     u8 pad_0[4];
     u16 tex_idx;
 } ColdTblTexOwner;
-
-typedef struct ColdTblFlaggedTexOwner {
-    u8 pad_0[0xC];
-    u16 tex_idx;
-    u16 flags;
-} ColdTblFlaggedTexOwner;
 
 
 typedef struct SND_SEQVOLDEF {

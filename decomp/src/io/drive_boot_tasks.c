@@ -235,10 +235,10 @@ s32 drive_dma_single_chunk_step(s32 slot) {
 /* --- member 4: dir_tree_find_entry_by_name --- */
 
 
-DirNode *dir_tree_find_entry_by_name(s32 dirIdxWord, u8 *pNameToFind) {
+DriveFile *dir_tree_find_entry_by_name(s32 dirIdxWord, u8 *pNameToFind) {
     u8 buf[256];
     u8 part[64];
-    DirNode *dir;
+    DriveFile *dir;
     s32 rem;
     u8 *cur;
     u8 *slash;
@@ -317,7 +317,7 @@ s32 drive_task_ring_stage_by_kind(TaskArg *taskArgPtr) {
 
 void drive_handle_slot_allocate(u32 *handleIdxOut) {
     u32 slotIdx;
-    DriveRingReq *mountRecPtr;
+    DriveCmdRec *mountRecPtr;
 
     for (slotIdx = 0; slotIdx < 16; slotIdx++) {
         if (drive_handle_table[slotIdx].active == 0) {
@@ -325,9 +325,9 @@ void drive_handle_slot_allocate(u32 *handleIdxOut) {
         }
     }
     drive_handle_table[slotIdx].active = 1;
-    mountRecPtr = ((DriveRingReq *)g_drive_task_ring_slots[drive_worker_head_index].req);
-    drive_handle_table[slotIdx].file = mountRecPtr->part.handle_idx;
-    drive_handle_table[slotIdx].slot_idx = mountRecPtr->part.arg_word;
+    mountRecPtr = ((DriveCmdRec *)g_drive_task_ring_slots[drive_worker_head_index].req);
+    drive_handle_table[slotIdx].file = mountRecPtr->payload.part.handle_idx;
+    drive_handle_table[slotIdx].slot_idx = mountRecPtr->payload.part.arg_word;
     *handleIdxOut = slotIdx;
 }
 
@@ -336,17 +336,17 @@ void drive_handle_slot_allocate(u32 *handleIdxOut) {
 
 s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
     s32 head = drive_worker_head_index;
-    DriveRingReq *req = F5_PTR(DriveRingReq, g_drive_task_ring_slots[head].req);
+    DriveCmdRec *req = F5_PTR(DriveCmdRec, g_drive_task_ring_slots[head].req);
     DriveRingSlot *slot;
     DriveReqPart *req_part;
     DriveHandle *handle;
     DriveFile *file;
     u8 *p;
 
-    handle = &drive_handle_table[req->part.handle_idx];
+    handle = &drive_handle_table[req->payload.part.handle_idx];
     *pStatusOutByte = 0;
     slot = &g_drive_task_ring_slots[head];
-    req_part = &req->part;
+    req_part = &req->payload.part;
     file = (F5_PTR_LOAD(&handle->file, DriveFile));
     if (file->stored_size == -1 || (file->flags & 4)) {
         if (drive_slot_entries[handle->slot_idx].read_inhibit != 0) {
@@ -426,7 +426,7 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
         slot->last_dma = 0;
         slot->out_pos = 0;
         slot->prev_total_out = 0;
-        slot->out_rem = F5_PTR(DriveRingReq, slot->req)->part.len;
+        slot->out_rem = F5_PTR(DriveCmdRec, slot->req)->payload.part.len;
         if (req_part->arg_word != 0) {
             slot->flags |= 0x1000;
         } else {
@@ -439,10 +439,10 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
         fl = slot->flags;
     }
     if (fl & 0x2000) {
-        DriveRingReq *r2 = F5_PTR(DriveRingReq, slot->req);
+        DriveCmdRec *r2 = F5_PTR(DriveCmdRec, slot->req);
         u32 out_pos = slot->out_pos;
-        u32 target = r2->part.arg_word;
-        u32 req_len = r2->part.len;
+        u32 target = r2->payload.part.arg_word;
+        u32 req_len = r2->payload.part.len;
         if (out_pos < target) {
             s32 ok;
             s32 total_out;
@@ -455,14 +455,14 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
                 if (rem >= 0x1001U) {
                     slot->chunk_len = 0x1000U;
                 }
-                slot->next_out = (u32)(F5_PTR(DriveRingReq, slot->req)->part.buf_ptr_u.p);
+                slot->next_out = (u32)(F5_PTR(DriveCmdRec, slot->req)->payload.part.buf_ptr_u.p);
                 slot->avail_out = slot->chunk_len;
             } else {
                 slot->flags = fl & 0xF7FF;
             }
             if (slot->flags & 0x400) {
                 slot->flags &= 0xFBFF;
-                slot->next_out = (u32)(F5_PTR(DriveRingReq, slot->req)->part.buf_ptr_u.p);
+                slot->next_out = (u32)(F5_PTR(DriveCmdRec, slot->req)->payload.part.buf_ptr_u.p);
                 slot->avail_out = slot->chunk_len;
             }
             ok = (u32)inflate(&slot->next_in, 1) < 2U;
@@ -477,7 +477,7 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
                     slot->flags &= 0xDFFF;
                 }
                 if (slot->avail_out == 0) {
-                    slot->next_out = (u32)(F5_PTR(DriveRingReq, slot->req)->part.buf_ptr_u.p);
+                    slot->next_out = (u32)(F5_PTR(DriveCmdRec, slot->req)->payload.part.buf_ptr_u.p);
                     slot->avail_out = slot->chunk_len;
                 }
                 if (slot->out_pos >= target) {
@@ -491,7 +491,7 @@ s32 inst_rec_table_author_family(u8 *pStatusOutByte) {
             s32 delta;
             if (fl & 0x200) {
                 slot->flags = fl & 0xFDFF;
-                p = F5_PTR(u8, r2->part.buf_ptr_u.p);
+                p = F5_PTR(u8, r2->payload.part.buf_ptr_u.p);
                 slot->next_out = (u32)(p);
             }
             if (slot->avail_out == 0) {
@@ -577,11 +577,11 @@ void drive_task_ring_worker_loop(s32 *pQueueWord) {
                     switch (slot->kind) {
                         case DRIVE_TASK_OPEN:
                             drive_handle_slot_allocate(&open_handle);
-                            F5_PTR(DriveReply, F5_PTR(DriveRingReq, slot->req)->reply)->u_result.result = open_handle;
+                            F5_PTR(DriveReply, F5_PTR(DriveCmdRec, slot->req)->reply)->u_result.result = open_handle;
                             done = 1;
                             break;
                         case DRIVE_TASK_CLOSE:
-                            drive_handle_table[F5_PTR(DriveRingReq, g_drive_task_ring_slots[drive_worker_head_index].req)->part.handle_idx].active = 0;
+                            drive_handle_table[F5_PTR(DriveCmdRec, g_drive_task_ring_slots[drive_worker_head_index].req)->payload.part.handle_idx].active = 0;
                             done = 1;
                             break;
                         case DRIVE_TASK_READ:
@@ -590,7 +590,7 @@ void drive_task_ring_worker_loop(s32 *pQueueWord) {
                             done = read_done;
                             if (read_done == 1) {
                                 heap_free(((void *)slot->buf48));
-                                F5_PTR(DriveReply, F5_PTR(DriveRingReq, slot->req)->reply)->u_result.result = read_status;
+                                F5_PTR(DriveReply, F5_PTR(DriveCmdRec, slot->req)->reply)->u_result.result = read_status;
                             }
                             break;
                         }
@@ -599,7 +599,7 @@ void drive_task_ring_worker_loop(s32 *pQueueWord) {
                             break;
                     }
                     if (done == 1) {
-                        drive_completion_release((void *)drive_ring_handle, F5_PTR(DriveRingReq, slot->req)->task, F5_PTR(DriveReply, F5_PTR(DriveRingReq, slot->req)->reply), 1);
+                        drive_completion_release((void *)drive_ring_handle, F5_PTR(DriveCmdRec, slot->req)->task, F5_PTR(DriveReply, F5_PTR(DriveCmdRec, slot->req)->reply), 1);
                         g_drive_task_ring_slots[drive_worker_head_index].active = 0;
                         drive_worker_head_index = (drive_worker_head_index + 1) % 8;
                         drive_dispatch_counter++;

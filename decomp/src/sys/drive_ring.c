@@ -233,10 +233,10 @@ void matrix_axis_permute_scale(u32 unusedCamMatrixPtrArg, f32 *src_mat, f32 *dst
 
 void read_authoritative_position(F5Vec3f *outVec3PtrWord) {
     if (g_sithCamera_bUseRigCamera != 0) {
-        Rs3dCursorCtrl *c = (Rs3dCursorCtrl *)sithCamera_pCutsceneCameraState;
-        ((Rs3dRigSpawnVec3i *)outVec3PtrWord)->x = c->x;
-        ((Rs3dRigSpawnVec3i *)outVec3PtrWord)->y = c->y;
-        ((Rs3dRigSpawnVec3i *)outVec3PtrWord)->z = c->z;
+        Rs3dCursorRec *c = (Rs3dCursorRec *)sithCamera_pCutsceneCameraState;
+        ((Rs3dRigSpawnVec3i *)outVec3PtrWord)->x = c->axis_a_x;
+        ((Rs3dRigSpawnVec3i *)outVec3PtrWord)->y = *(s32 *)&c->axis_a_y;
+        ((Rs3dRigSpawnVec3i *)outVec3PtrWord)->z = c->axis_a_z;
     } else {
         SithPlayerControlBlock *p = F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock);
         outVec3PtrWord->x = p->orient.r0[1];

@@ -379,7 +379,7 @@ void save_slot_cfg_blob_select(u8 padSlotIndexByte) {
 /* --- member 10: trigraph_char_pack --- */
 
 
-void trigraph_char_pack(TrigraphCodePair *dst, u8 *in) {
+void trigraph_char_pack(Rs3dPakPkt *dst, u8 *in) {
     u8 buf[0x40];
     u8 i;
     u16 packed;
@@ -404,7 +404,7 @@ void trigraph_char_pack(TrigraphCodePair *dst, u8 *in) {
 /* --- member 11: packed_three_char_code_decode --- */
 
 
-void packed_three_char_code_decode(TrigraphCodePair *src, char *out) {
+void packed_three_char_code_decode(Rs3dPakPkt *src, char *out) {
     u8 i;
     for (i = 0; i < 3; i++) {
         u32 c = ((src->packed_lo | (src->packed_hi << 8)) >> (i * 5)) & 0x1F;

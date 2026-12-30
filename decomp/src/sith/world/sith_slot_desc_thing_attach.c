@@ -72,17 +72,17 @@ set_bound:
 s16 sithInventory_SetInventory(SithThing *pSlotOwnerObj, s32 slotIdx, f32 slotValFloat)
 {
     SithInventoryType *desc = &((SithInventoryType *)slot_desc_res_ptr)[slotIdx];
-    SlotState *state;
+    SlotEntry *state;
     f32 old_f;
     s32 val;
     s32 new_val;
 
-    if (((F5_PTR_LOAD((&slot_state_tbl_ptr), SlotStateTbl)) == 0) || !(desc->flags & 1))
+    if (((F5_PTR_LOAD((&slot_state_tbl_ptr), SithInventorySlotTable)) == 0) || !(desc->flags & 1))
     {
         return 0;
     }
 
-    state = &(F5_PTR_LOAD((&slot_state_tbl_ptr), SlotStateTbl))->slots[slotIdx];
+    state = &(F5_PTR_LOAD((&slot_state_tbl_ptr), SithInventorySlotTable))->entries[slotIdx];
     old_f = (f32)state->val;
     state->val = (s32)slotValFloat;
     state->val = (state->val < desc->min_val) ? desc->min_val : ((state->val > desc->max_val) ? desc->max_val : state->val);

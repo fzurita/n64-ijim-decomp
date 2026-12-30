@@ -30,11 +30,11 @@ extern void audio_seq_unload(void *ctx, s32 track);
 extern void audio_seq_play(void *ctx, s32 track, s32 vol);
 extern void audio_seq_stop(void *ctx, s32 track);
 extern void audio_seq_fade_volume(void *ctx, s32 track, s32 ch, f32 sec);
-extern MeshBatchPoolHdr *text_page_record_assemble(void *name, s32 a1, s16 a2, s16 a3, s16 a4, s16 a5);
+extern TextPageObj *text_page_record_assemble(void *name, s32 a1, s16 a2, s16 a3, s16 a4, s16 a5);
 extern void frontend_canvas_init(s32 a0, CanvasCtx *a1);
 extern void scene_teardown_sync(CanvasCtx *a0);
-extern MenuPage *title_menu_page_build(u8 id);
-extern void title_menu_items_animate(MenuPage *page, f32 alpha, u8 changed, u8 flag);
+extern TitleMenuCfgScratch *title_menu_page_build(u8 id);
+extern void title_menu_items_animate(TitleMenuCfgScratch *page, f32 alpha, u8 changed, u8 flag);
 extern void title_caption_pools_init(void);
 extern s32 layer_pool_handle_get(void);
 extern void level_bg_stream_task();
@@ -77,9 +77,9 @@ extern s32 g_concept_quoted_title_fmt;
 
 void inst_rec_table_allocator(u8 altTableSelFlag) {
     CanvasCtx canvas;
-    MenuPage *page;
+    TitleMenuCfgScratch *page;
     LayerRec *node;
-    MeshBatchPoolHdr *caprec;
+    TextPageObj *caprec;
     u32 mode;
     s32 img_idx;
     s32 done;
@@ -112,7 +112,7 @@ void inst_rec_table_allocator(u8 altTableSelFlag) {
     exiting = 0;
     sel_track = 0x82;
     fade = 0.0f;
-    node = F5_PTR(LayerRec, caprec->count);
+    node = F5_PTR(LayerRec, caprec->layer);
     node->pos_x = (f32)(-((s16)canvas_display_mode_cfg_block.w) / 2);
     switch_timer = 0.0f;
     node->pos_y = (f32)(-((s16)canvas_display_mode_cfg_block.h) / 2);
@@ -176,7 +176,7 @@ void inst_rec_table_allocator(u8 altTableSelFlag) {
                                 if (page->sel == page->count) {
                                     page->sel = 0;
                                 }
-                            } while (!((page->mask >> page->sel) & 1) || (page->items[page->sel] == 0) || (page->items[page->sel] == 8));
+                            } while (!((page->mask >> page->sel) & 1) || (page->action[page->sel] == 0) || (page->action[page->sel] == 8));
                         }
                         if (input_pressed_buttons(0) & (F5_PAD_LEFT | F5_PAD_UP)) {
                             do {
@@ -184,12 +184,12 @@ void inst_rec_table_allocator(u8 altTableSelFlag) {
                                 if (page->sel == 0xFF) {
                                     page->sel = page->count - 1;
                                 }
-                            } while (!((page->mask >> page->sel) & 1) || (page->items[page->sel] == 0) || (page->items[page->sel] == 8));
+                            } while (!((page->mask >> page->sel) & 1) || (page->action[page->sel] == 0) || (page->action[page->sel] == 8));
                         }
                         if (page->sel != old_sel) {
                             sndFXStartEx(0x16C, 0x50, 0x40, 0);
                             page->anim_state = 0;
-                            page->anim_timer = 0.5f;
+                            page->sine_phase_t = 0.5f;
                         }
                         if ((input_pressed_buttons(0) & (B_BUTTON | L_TRIG)) && ((page->id == 6) || (page->parent_id != page->id))) {
                             if (page->id == 6) {
@@ -199,7 +199,7 @@ void inst_rec_table_allocator(u8 altTableSelFlag) {
                             sndFXStartEx(0x16A, 0x50, 0x40, 0);
                             goto set_mode_1;
                         } else if (input_pressed_buttons(0) & (A_BUTTON | START_BUTTON)) {
-                            switch (page->items[page->sel]) {
+                            switch (page->action[page->sel]) {
                             case TITLE_ACT_BACK:
                                 if (page->id == 6) {
 exit_menu:
@@ -210,7 +210,7 @@ exit_menu:
                                 next_page = page->parent_id;
                                 goto set_mode_1;
                             case TITLE_ACT_OPEN_PAGE:
-                                next_page = page->sub_ids[page->sel];
+                                next_page = page->param[page->sel];
                                 if ((next_page == 7) && !(g_game_options_flags & 0x10)) {
                                     sndFXStartEx(0x2F5, 0x50, 0x40, 0);
                                 } else {
@@ -363,8 +363,8 @@ set_mode_1:
 
         dl_clear_pass_enable_set(fade == 0.0f);
         {
-            MeshBatchPoolHdr *caprec2 = (MeshBatchPoolHdr *)caption_page_rec_w;
-            LayerRec *n = F5_PTR(LayerRec, caprec2->count);
+            TextPageObj *caprec2 = (TextPageObj *)caption_page_rec_w;
+            LayerRec *n = F5_PTR(LayerRec, caprec2->layer);
             LayerRec *prev;
             n->r = (u32)(fade * 230.0f);
             n->g = (u32)(fade * 207.0f);
@@ -462,9 +462,9 @@ u8 sel_queue_pending_flag_get(void)
 
 /* --- member 6: caption_quoted_entry_program --- */
 
-void caption_quoted_entry_program(MenuPage *page, s32 entry_index)
+void caption_quoted_entry_program(TitleMenuCfgScratch *page, s32 entry_index)
 {
   fmt_snprintf(g_cutscene_quoted_title_buf, &g_concept_quoted_title_fmt, g_cutscene_quoted_titles[entry_index]);
-  page->title_str = (u32)g_cutscene_quoted_title_buf;
+  page->label[1] = (u32)g_cutscene_quoted_title_buf;
   title_menu_labels_layout(page, 7, 0);
 }

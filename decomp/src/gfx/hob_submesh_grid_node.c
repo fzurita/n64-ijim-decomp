@@ -107,7 +107,7 @@ GridNode *grid_node_constructor(char *blendParam0Word, char *blendParam1Word, s3
     renderNode = &node->render_node;
     mtxLink = &node->mtx_link;
     mtxListNode = &node->mtx_list_node;
-    batchPool->items = node->quads;
+    batchPool->items = (F5Ptr32)node->quads;
     batchPool->count = node->num_tiles;
     node_pending_pair_clear(renderNode);
     renderNode->owner = (u32)batchPool;
@@ -118,7 +118,7 @@ GridNode *grid_node_constructor(char *blendParam0Word, char *blendParam1Word, s3
     renderNode->color.g = 0xFF;
     renderNode->color.b = 0xFF;
     renderNode->color.a = 0xFF;
-    matrix_identity_init(mtxLink->mtx);
+    matrix_identity_init(mtxLink->mtx.m);
     mtxListNode->matrix_buf_or_pal_item_ptr = (u32)mtxLink;
     mtxLink->link_ptr_0 = (u32)(renderNode);
 

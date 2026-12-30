@@ -21,8 +21,6 @@ typedef struct sSithCogWpEdgePair SithCogWpEdgePair;
 typedef struct sSithCogStateFlags SithCogStateFlags;
 typedef struct sSithCogMessageTarget SithCogMessageTarget;
 typedef struct sSithLinkRec SithLinkRec;
-typedef struct sSithTileEntry SithTileEntry;
-typedef struct sSithTileObj SithTileObj;
 typedef union sSithCollVecPadUnion SithCollVecPadUnion;
 typedef struct sSithCollEntry SithCollEntry;
 typedef struct sSithLatchSlot SithLatchSlot;
@@ -171,17 +169,6 @@ struct sSithLinkRec {
     u16 mask;
     u8 cog_idx;
     u8 link_id;
-};
-
-struct sSithTileEntry {
-u16 id;
-  u16 pad2;
-};
-
-struct sSithTileObj {
-u8 pad0[6];
-  u8 count;
-  SithTileEntry entries[1];
 };
 
 union sSithCollVecPadUnion {

@@ -542,7 +542,7 @@ Rs3dStickRet *radial_wheel_stick_update(Rs3dTexEventLayerCtx *pStickCtx) {
 /* MATCHING TIER-1 C FUNCTION: object_layer_clone_scaled @ 0x41003698 (512 B, profile=gcc295_fpfix_o2_r4k_cop1_gas0) */
 
 
-void object_layer_clone_scaled(Rs3dCloneDst *dst, Rs3dCloneSrc *src)
+void object_layer_clone_scaled(CanvasCtx *dst, Rs3dTexEventLayerCtx *src)
 {
   F5_PTR_CELL(EngineGameState) *caption_ctx_tbl;
   u8 i;
@@ -552,32 +552,32 @@ void object_layer_clone_scaled(Rs3dCloneDst *dst, Rs3dCloneSrc *src)
   caption_ctx_tbl = (F5_PTR_CELL(EngineGameState) *)g_caption_ctx_table;
   for (i = 0; i < 8; i++)
   {
-    layer_record_dispatch(F5_PTR(void, src->caption_layer_hdr), (F5_PTR_GET(caption_ctx_tbl[src->caption_ctx_idx], EngineGameState))->cog_state_word + (i * 0x3C), 0);
+    layer_record_dispatch(F5_PTR(void, src->caption_layer_hdr), (F5_PTR_GET(caption_ctx_tbl[src->cap_idx], EngineGameState))->cog_state_word + (i * 0x3C), 0);
   }
 
-  layer_record_dispatch(F5_PTR(void, src->caption_layer_hdr), src->caption_slot, 0);
+  layer_record_dispatch(F5_PTR(void, src->caption_layer_hdr), &src->caption_slot, 0);
   if (src->enabled != 0)
   {
     src->draw_node_head = 0;
-    F5_PTR_STORE(&(dst->head), F5_PTR_CELL(void), &src->draw_node_head);
+    F5_PTR_STORE(&(dst->draw_list_head), F5_PTR_CELL(void), &src->draw_node_head);
     dst->layer_head = (u32)zero_arg_heap_free_leaker(F5_PTR(void, src->slot_layer_hdr), -1);
     dst->layer_rec_ptr = 0;
-    tmp = dst->mtx;
-    matrix_identity_init(&dst->mtx);
+    tmp = *(Rs3dMtx3x4 *)dst->mtx;
+    matrix_identity_init(dst->mtx);
     dl_segment_begin(dst);
     frame_counter_reset();
-    dst->mtx = tmp;
+    *(Rs3dMtx3x4 *)dst->mtx = tmp;
     for (i = 0; i < src->count; i++)
     {
       caption_ctx_tbl = (F5_PTR_CELL(EngineGameState) *)g_caption_ctx_table;
-      layer_record_dispatch(F5_PTR(void, src->caption_layer_hdr), (F5_PTR_GET(caption_ctx_tbl[src->caption_ctx_idx], EngineGameState))->cog_state_word + (i * 0x3C), 1);
+      layer_record_dispatch(F5_PTR(void, src->caption_layer_hdr), (F5_PTR_GET(caption_ctx_tbl[src->cap_idx], EngineGameState))->cog_state_word + (i * 0x3C), 1);
     }
 
-    layer_record_dispatch(F5_PTR(void, src->caption_layer_hdr), src->caption_slot, 1);
+    layer_record_dispatch(F5_PTR(void, src->caption_layer_hdr), &src->caption_slot, 1);
   }
   dst->layer_head = (u32)zero_arg_heap_free_leaker(F5_PTR(void, src->caption_layer_hdr), -1);
   dst->layer_rec_ptr = 0;
-  F5_PTR_STORE(&(dst->head), F5_PTR_CELL(void), 0);
+  F5_PTR_STORE(&(dst->draw_list_head), F5_PTR_CELL(void), 0);
 }
 /* --- member 9: append_event_triple_to_fixed8_table --- */
 

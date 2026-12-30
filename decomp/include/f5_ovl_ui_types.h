@@ -73,9 +73,6 @@ typedef struct SithCogWaitRecord {
 
 /* AudioChan: first seen 0x41087430 */
 
-/* AttractBackdropGrid: first seen 0x410a30b8 */
-typedef Grid AttractBackdropGrid;
-
 /* AttractBackdropTable: first seen 0x410a30b8 */
 typedef struct AttractBackdropTable {
 
@@ -355,20 +352,6 @@ typedef struct PanelSpinTransformNode {
     u8 transform_mtx[4];
 } PanelSpinTransformNode;
 
-/* PanelSpinSlotElem: first seen 0x410a853c */
-typedef struct PanelSpinSlotElem {
-
-    u8 pad0[0x4];
-    s32 row_idx;
-    u8 item_kind_u8;
-    u8 pad9[0x17];
-    u32 inst_record_ptr_u32;
-    f32 spin_phase;
-    u32 text_obj_ptr_u32;
-    u32 alt_label_str_ptr_u32;
-    u32 label_str_ptr_u32;
-} PanelSpinSlotElem;
-
 /* Elem5C: first seen 0x410892c4 */
 
 /* Elem5C_41089340: first seen 0x41089340 */
@@ -428,20 +411,6 @@ typedef struct GearSlot {
     s32 pad4;
 } GearSlot;
 
-/* GfxItem: first seen 0x410a3d58 */
-typedef struct GfxItem {
-
-    u8 pad0[0x4];
-    u32 mesh_flags_ptr;
-    u8 pad8[0x4];
-    u32 item_flags;
-    u8 pad10[0x4];
-    u8 color_r;
-    u8 color_g;
-    u8 color_b;
-    u8 color_a;
-} GfxItem;
-
 /* GfxSlot: first seen 0x410a3d58 */
 typedef struct GfxSlot {
 
@@ -480,12 +449,7 @@ typedef struct Quad {
     u8 a;
 } Quad;
 
-/* SithSpriteTintAgeSub: first seen 0x410acd10 */
-typedef struct GridNodeMtxLink {
-
-    u32 link_ptr_0;
-    u8 mtx[0x30];
-} GridNodeMtxLink;
+/* GridNodeMtxLink: promoted to f5_shared_types.h canon */
 
 /* GridNode: first seen 0x410acd10 */
 typedef struct GridNode {
@@ -519,20 +483,7 @@ typedef struct GridState {
 
 /* HudObj: first seen 0x410a7220 */
 
-/* InstNode: first seen 0x410ac00c */
-typedef struct InstNode {
-
-    u32 next; /* HANDLE of struct InstNode* next */
-    u32 prev; /* HANDLE of struct InstNode* prev */
-    u16 age;
-    u16 rec_idx;
-    u8 tex_state;
-    u8 pad_d;
-    u8 tex_state_copy;
-    u8 mode_bits;
-    u32 block_ptr;
-    u16 pinned;
-} InstNode;
+/* InstNode: promoted to f5_shared_types.h canon */
 
 /* InstRec_410aaa78: first seen 0x410aaa78 */
 
@@ -603,31 +554,6 @@ typedef struct SithCogTimerRec {
     s16 timer_delay_msec;
 } SithCogTimerRec;
 
-/* MatWrap: first seen 0x410a25ac */
-typedef TextPageObj MatWrap;
-
-/* MatWrapU: union canon of the MatWrap object (0x34 B) -- TextPageObj view
- * (attract_gear_logo_update entry->mat, (u8*)mat+4 matrix) and the gs 0x410a3510
- * view {u8 pad00[4]; f32 m[12]@+4} (attract_factor_letters_update mw->m). Same object:
- * both callers reach it through hob_submesh_name_lookup HobSubmeshEntry* and
- * caller_a calls caller_b. Named union members (GCC 2.95 C). */
-typedef union MatWrapU {
-    TextPageObj t;
-    struct {
-        u8 pad00[4];
-        f32 m[12];
-    } g;
-} MatWrapU;
-
-/* GlowRec: first seen 0x410a3510 (gs body, verbatim) */
-typedef struct GlowRec {
-    u8 pad00[8];
-    f32 pos_xy[2];
-    f32 glow_decay_t;
-    u8 pad14[0x18];
-    f32 glow_osc_amp;
-} GlowRec;
-
 /* AttractLogoPartNames: first seen 0x410a3510 (gs body, verbatim) */
 typedef struct AttractLogoPartNames {
     s32 a[7];
@@ -680,25 +606,6 @@ typedef struct LevelSelectPanelCtx {
     u8 pad1CC[0x34];
 } LevelSelectPanelCtx;
 
-/* MenuPage: first seen 0x410a9510 */
-typedef struct MenuPage {
-
-    u8 pad00[0x04];
-    s32 id;
-    s32 parent_id;
-    u32 pad0C;
-    u32 title_str;
-    u8 pad14[0x18];
-    s32 items[25];
-    s32 sub_ids[8];
-    u8 sel;
-    u8 count;
-    u8 padB2[2];
-    u16 mask;
-    s32 anim_state;
-    f32 anim_timer;
-} MenuPage;
-
 /* MenuRowDesc: first seen 0x410a7220 */
 typedef struct MenuRowDesc {
 
@@ -747,19 +654,6 @@ typedef struct AttractGearPartNames {
 
     u32 a[10];
 } AttractGearPartNames;
-
-/* NodePart: first seen 0x410a455c */
-typedef struct NodePart {
-
-    u8 pad_0[8];
-    s32 dl_cmd;
-    s32 flags;
-    u8 pad_10[4];
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-} NodePart;
 
 /* Obj: first seen 0x41092bf0 */
 
@@ -1075,13 +969,6 @@ typedef struct SlotState {
     u8 flags;
 } SlotState;
 
-/* SlotStateTbl: first seen 0x4108af3c */
-typedef struct SlotStateTbl {
-
-    u8 pad0[8];
-    SlotState slots[1];
-} SlotStateTbl;
-
 /* SithInventorySlotTable: first seen 0x4108b074 */
 typedef struct SithInventorySlotTable {
 
@@ -1092,16 +979,6 @@ typedef struct SithInventorySlotTable {
 /* SoundSlot: first seen 0x41087c0c */
 
 /* SoundSlot91c0: first seen 0x410891c0 */
-
-/* SpliceNode: first seen 0x410a455c */
-typedef struct SpliceNode {
-
-    u8 pad_0[0x14];
-    u32 next;
-    u8 pad_18[0xC];
-    u8 mtx[0x30];
-    NodePart part;
-} SpliceNode;
 
 /* GsmLarParamSrc: first seen 0x410b2eb0 */
 typedef struct GsmLarParamSrc {
@@ -1115,7 +992,7 @@ typedef struct StagePairCtx {
     s32 sweep_arg_0;
     s32 stream_key_src_4;
     f32 sweep_arg_8;
-    u8 pad_C[4];
+    f32 rate;
     u8 mode_code_u8;
     u8 pad_11;
     u8 stream_base_pending;
@@ -1156,22 +1033,6 @@ typedef struct SithSoundClassEntry {
 /* SithHeadAttachEntry: moved to f5_ovl_types.h (with WorldCtx.sub23_recs owner) */
 
 /* Sub68: first seen 0x4108bb90 */
-
-/* HobSubmeshNode: first seen 0x410a25ac */
-typedef struct HobSubmeshNode {
-
-    u8 pad00[4];
-    u32 attr;
-    u8 pad08[4];
-    s32 flags;
-    u32 mat_ptr;
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 a;
-    u8 pad18[4];
-    u8 alpha2;
-} HobSubmeshNode;
 
 /* MeshSubDesc: first seen 0x410a25ac */
 typedef struct MeshSubDesc {
@@ -1280,15 +1141,6 @@ typedef struct TexNameBuf {
 /* TextPageObj_41096ec0: first seen 0x41096ec0 */
 
 /* TextPageObj_410984e0: first seen 0x410984e0 */
-
-/* TimerAccum: first seen 0x410a0ba8 */
-typedef struct TimerAccum {
-
-    u8 pad_0[8];
-    f32 accum;
-    f32 rate;
-    u8 done;
-} TimerAccum;
 
 /* TripleIdx: first seen 0x4109e2d4 */
 typedef struct TripleIdx {

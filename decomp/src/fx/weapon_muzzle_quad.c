@@ -85,12 +85,13 @@ Rs3dMuzzleDiscHolder *weapon_muzzle_disc_build(void) {
     node_pending_pair_clear((s32)tail);
     record_emit_driver((s32)tail);
     for (i = 0; i < 4; i++) {
-        Rs3dMuzzleSub *sub = &obj->items[i].sub;
-        F5_PTR_STORE(&obj->items[i].next_sub_ptr, void, &obj->items[i].sub_ptr);
-        F5_PTR_STORE(&obj->items[i].sub_ptr, void, (void *)sub);
+        Rs3dDlInstNode *node = &obj->slots[i].node;
+        RenderNode *sub = &node->sub;
+        F5_PTR_STORE(&node->dl_head, void, &node->render_node_ptr);
+        F5_PTR_STORE(&node->render_node_ptr, void, (void *)sub);
         sub->dl_cmd = 4;
         sub->flags = 1;
-        sub->hob_node = (u32)&obj->tail;
+        sub->inst_sub = (u32)&obj->tail;
     }
     return obj;
 }
@@ -102,18 +103,18 @@ void weapon_muzzle_quad_place(SithThing *pThing) {
     F5Vec3fPadded muzzleMat;
     u8 *ptr = F5_PTR(u8, ((WorldCtx *)world_ptr)->muzzle_obj);
     if (g_sys_bLowMemSkipFx == 0) {
-        if (((Rs3dMuzzleQuadHolder *)ptr)->active_mask != 0xF) {
+        if (((Rs3dMuzzleDiscHolder *)ptr)->active_mask != 0xF) {
             Rs3dMuzzleQuadPlaceCfg *muzzleQuadPlaceCfg = &rs3d_lo_tbl20_ae4_table[pThing->curWeaponID];
             if (muzzleQuadPlaceCfg->to_dst > 0.0f) {
                 s32 idx = 0;
                 Rs3dMuzzleLifetimeSlot *muzzleQuadSlot;
                 void *ptr2;
                 f32 s;
-                for (idx = 0; idx < 4 && (*(u32 *)&((Rs3dMuzzleQuadHolder *)ptr)->active_mask & (1 << idx)); idx++) {
+                for (idx = 0; idx < 4 && (*(u32 *)&((Rs3dMuzzleDiscHolder *)ptr)->active_mask & (1 << idx)); idx++) {
                 }
                 muzzleQuadSlot = (Rs3dMuzzleLifetimeSlot *)(ptr + idx * 0x8C);
-                ((Rs3dMuzzleQuadHolder *)ptr)->active_mask |= (1 << idx);
-                ptr2 = muzzleQuadSlot->quad_sub_buf;
+                ((Rs3dMuzzleDiscHolder *)ptr)->active_mask |= (1 << idx);
+                ptr2 = &muzzleQuadSlot->node.mtx;
                 get_node_world_matrix_via_link_chain_to_dst(pThing, sithModel_FindMeshEntryByKey(pThing->aux88U.aux88, sithModel_GetMeshIndex(pThing, 8)), ptr2);
                 muzzleOffsetVec.x = muzzleQuadPlaceCfg->muzzle_offset_vec_x * 0.1f;
                 muzzleOffsetVec.y = muzzleQuadPlaceCfg->muzzle_offset_vec_y * 0.1f;
@@ -123,14 +124,14 @@ void weapon_muzzle_quad_place(SithThing *pThing) {
                 s = muzzleQuadPlaceCfg->scale * 0.008f;
                 matrix_scale_mul(&muzzleMat, s, s, s);
                 math_scalar_util_3(&muzzleMat, ptr2, ptr2);
-                muzzleQuadSlot->world_pos[0] = muzzleOffsetVec.x;
-                muzzleQuadSlot->world_pos[1] = muzzleOffsetVec.y;
-                muzzleQuadSlot->world_pos[2] = muzzleOffsetVec.z;
+                muzzleQuadSlot->node.mtx.rows[3].x = muzzleOffsetVec.x;
+                muzzleQuadSlot->node.mtx.rows[3].y = muzzleOffsetVec.y;
+                muzzleQuadSlot->node.mtx.rows[3].z = muzzleOffsetVec.z;
                 muzzleQuadSlot->life_t = 1.0f;
                 muzzleQuadSlot->decay_rate = 1.0f / muzzleQuadPlaceCfg->to_dst;
-                muzzleQuadSlot->color_r = muzzleQuadPlaceCfg->color_r;
-                muzzleQuadSlot->color_g = muzzleQuadPlaceCfg->color_g;
-                muzzleQuadSlot->color_b = muzzleQuadPlaceCfg->color_b;
+                muzzleQuadSlot->node.sub.color.r = muzzleQuadPlaceCfg->color_r;
+                muzzleQuadSlot->node.sub.color.g = muzzleQuadPlaceCfg->color_g;
+                muzzleQuadSlot->node.sub.color.b = muzzleQuadPlaceCfg->color_b;
             }
         }
     }
@@ -138,7 +139,7 @@ void weapon_muzzle_quad_place(SithThing *pThing) {
 /* --- member 2: muzzle_slot_lifetime_tick --- */
 
 
-void muzzle_slot_lifetime_tick(Rs3dMuzzleQuadHolder *muzzleOwnerObj, F5_PTR_CELL(Rs3dMuzzleLifetimeSlot) *ppSlotListHead) {
+void muzzle_slot_lifetime_tick(Rs3dMuzzleDiscHolder *muzzleOwnerObj, F5_PTR_CELL(Rs3dMuzzleLifetimeSlot) *ppSlotListHead) {
     s32 i;
     Rs3dMuzzleLifetimeSlot *slot;
     s32 bit;
@@ -157,12 +158,12 @@ void muzzle_slot_lifetime_tick(Rs3dMuzzleQuadHolder *muzzleOwnerObj, F5_PTR_CELL
             } else {
                 if (g_sys_bLowMemSkipFx == 0) {
                     Rs3dMuzzleLifetimeSlot *prev;
-                    slot->alpha = (u8)(u32)(val * 255.0f);
+                    slot->node.sub.color.a = (u8)(u32)(val * 255.0f);
                     prev = F5_PTR_LOAD(ppSlotListHead, Rs3dMuzzleLifetimeSlot);
                     F5_PTR_STORE(ppSlotListHead, Rs3dMuzzleLifetimeSlot, slot);
-                    slot->next = (u32)prev;
+                    slot->node.sibling_node = (s32)prev;
                 }
-                glow_pos_color_entry_append(((s32)((WorldCtx *)world_ptr)->glow_sub), slot->world_pos, (2.0f * math_ease_in_out_quad(slot->life_t)) + 0.05f, muzzle_slot_lifetime_ptr_value);
+                glow_pos_color_entry_append(((s32)((WorldCtx *)world_ptr)->glow_sub), &slot->node.mtx.rows[3], (2.0f * math_ease_in_out_quad(slot->life_t)) + 0.05f, muzzle_slot_lifetime_ptr_value);
             }
         }
     }

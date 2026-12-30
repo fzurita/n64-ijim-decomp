@@ -191,7 +191,7 @@ extern s32 audio_voice_volume_scale(s32);
 extern void options_menu_rows_build();
 extern void options_first_selectable_row_select();
 extern void options_volume_slider_render(HudCtx *pCamCtx, WorldCtx *pCamList, f32 alphaFloat, f32 elemYFloat, u8 scaleByte);
-extern OptionsBitEntry rs3d_lo_opt_entry_entries[];
+extern Rs3dOptionsToggleEntry rs3d_lo_opt_entry_entries[];
 extern u16 menu_state_table[];
 extern u8 g_audio_gain_volumes[];
 extern u8 g_mempak_cur_slot_idx;

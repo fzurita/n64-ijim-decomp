@@ -29,7 +29,7 @@ void actor_input_poll_tick(void) {
     sithWeapon_ProcessWeaponControls(actor);
     if (title_timeout_flag != 0) {
         if (sithCamera_bCutsceneCamActive == 0) {
-            if (sithCog_cutsceneSkipCountdown == -1 && (F5_PHYS0_PTR(ActorInputModeLatch, g_sithCog_pUiControlCog)->cutscene_skip_latch == 0 || F5_PHYS0_PTR(ActorInputModeLatch, g_sithCog_pUiControlCog)->mode_code_u8 != 0x1D)) {
+            if (sithCog_cutsceneSkipCountdown == -1 && (F5_PHYS0_PTR(SithCogMsgNode, g_sithCog_pUiControlCog)->active_state == 0 || F5_PHYS0_PTR(SithCogMsgNode, g_sithCog_pUiControlCog)->mode_code != 0x1D)) {
                 if (time_accum_f > actor_input_float_table[mode_cell_ptr] || g_attract_input_abort_flag != 0) {
                     arm_poll_timer(1.0f);
                 }

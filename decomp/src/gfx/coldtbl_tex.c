@@ -2135,7 +2135,7 @@ void coldtbl_instance_row_flush(u16 *coldSlotPtr) {
 /* --- member 9: obj_texture_instance_coldtbl_register --- */
 void obj_texture_instance_coldtbl_register(HobNode *obj) {
     u8 saved_state;
-    ColdTblFlaggedTexOwner *sub_b;
+    ColdTblSpriteRec *sub_b;
     ColdTblTexOwner *sub_a;
     s32 mode;
     u16 tex_idx;
@@ -2156,8 +2156,8 @@ void obj_texture_instance_coldtbl_register(HobNode *obj) {
         sub_a = F5_PTR(ColdTblTexOwner, obj->desc);
         tex_idx = sub_a->tex_idx;
     } else if (obj->flags & (F5_RNODE_FLAG_TEX_MODE_C_ALT | F5_RNODE_FLAG_TEX_MODE_C)) {
-        sub_b = F5_PTR(ColdTblFlaggedTexOwner, obj->desc);
-        tex_idx = sub_b->tex_idx;
+        sub_b = F5_PTR(ColdTblSpriteRec, obj->desc);
+        tex_idx = sub_b->mat_idx;
     }
     rec_idx = ((TexMatEntry *)texmat_table)[tex_idx].mat_id;
     {

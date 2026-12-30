@@ -61,7 +61,7 @@ void mesh_sector_cmd_sort_emit(CanvasCtx *pSectorParams, SectorGlowEntryRec *pSe
     s32 i;
     s32 j;
 
-    mesh = F5_PTR_LOAD((u32)F5_PTR(MeshDescMid, (F5_PTR_LOAD((u32)pSectorRecs->obj, HobModel))->root_node)->sub_pp, RenderNode);
+    mesh = F5_PTR_LOAD((u32)F5_PTR(Rs3dTransformTreeNode, (F5_PTR_LOAD((u32)pSectorRecs->obj, HobModel))->root_node)->sub_ptr, RenderNode);
     sub20 = mesh->owner;
     verts = mesh->verts;
 
@@ -92,7 +92,7 @@ void mesh_sector_cmd_sort_emit(CanvasCtx *pSectorParams, SectorGlowEntryRec *pSe
 
     for (i = 0; i < 8; i++) {
         RenderNode *rec = &pSectorRecs->recs[i];
-        c_memcpy(rec, F5_PTR_LOAD((u32)F5_PTR(MeshDescMid, (F5_PTR_LOAD((u32)pSectorRecs->obj, HobModel))->root_node)->sub_pp, RenderNode), 0x44);
+        c_memcpy(rec, F5_PTR_LOAD((u32)F5_PTR(Rs3dTransformTreeNode, (F5_PTR_LOAD((u32)pSectorRecs->obj, HobModel))->root_node)->sub_ptr, RenderNode), 0x44);
         rec->dl_cmd = F5_RNODE_CMD_SECTOR_GLOW;
         rec->owner = (u32)&batchCtx;
         rec->sector_recs_end = (u32)&pSectorRecs->recs[8];
@@ -130,7 +130,7 @@ void glow_pos_color_arc_segment_emit(F5_PTR_CELL(void) *ppLinkHead, SectorGlowEn
   s32 i;
   s32 first_idx;
   RenderNode *arr;
-  Rs3dGlowArcEmitRec *rec;
+  Rs3dInstNodeBlock *rec;
   read_authoritative_position(&pos);
   if (pos.z < (-0.5f))
   {
@@ -185,10 +185,10 @@ void glow_pos_color_arc_segment_emit(F5_PTR_CELL(void) *ppLinkHead, SectorGlowEn
     }
     while (i <= end);
   }
-  rec = F5_PTR(Rs3dGlowArcEmitRec, pArcCtx->obj);
-  rec->segment_emit = (u32)(F5_PTR_LOAD(ppLinkHead, void));
-  F5_PTR_STORE(ppLinkHead, void, &rec->segment_emit);
-  F5_PTR_STORE((u32)rec->seg_head, RenderNode, &pArcCtx->recs[first_idx]);
+  rec = F5_PTR(Rs3dInstNodeBlock, pArcCtx->obj);
+  rec->nodes[0].parent = (u32)(F5_PTR_LOAD(ppLinkHead, void));
+  F5_PTR_STORE(ppLinkHead, void, &rec->nodes[0].parent);
+  F5_PTR_STORE((u32)rec->nodes[0].sub_ptr, RenderNode, &pArcCtx->recs[first_idx]);
 }
 /* --- member 2: entry_record_construct --- */
 
@@ -213,7 +213,7 @@ SectorGlowEntryRec *entry_record_construct(s32 entryIdxArgCls, s32 meshSortCtxAr
         walk_hmt_member_records(stk_buf, 0, 0x3D0000, hmt_member_tex_rgb_expand_if_mode);
         obj = rs3d_name_hash_lookup(&g_sky_model_name);
         F5_PTR_STORE(&(rec->obj), F5_PTR_CELL(F5_PTR_CELL(HobModel)), obj);
-        (F5_PTR_LOAD((u32)((MeshDescMid *)(F5_PTR_LOAD(obj, HobModel))->root_node)->sub_pp, RenderNode))->flags |= 1;
+        (F5_PTR_LOAD((u32)((Rs3dTransformTreeNode *)(F5_PTR_LOAD(obj, HobModel))->root_node)->sub_ptr, RenderNode))->flags |= 1;
         mesh_sector_cmd_sort_emit(F5_PTR(void, meshSortCtxArg), rec);
     }
     if (row->flags & 2) {

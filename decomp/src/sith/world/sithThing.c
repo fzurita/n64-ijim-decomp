@@ -1557,7 +1557,7 @@ u32 sithModel_GetMeshIndex(SithThing *pThing, s32 mountTypeKey) {
     SithThingMeshHeader *hdr = F5_PTR_LOAD(&pThing->aux88U.aux88, SithThingMeshHeader);
     u32 count = *(u16 *)hdr & 0x3F;
     u32 i = 0;
-    SithMeshSubEntry *entry = (SithMeshSubEntry *)hdr->submesh_entries;
+    DlInstPartRec *entry = (DlInstPartRec *)hdr->submesh_entries;
     while (i < count) {
         u16 val = entry->mount_packed;
         if ((val & 0x1F) == mountTypeKey) {

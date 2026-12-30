@@ -922,19 +922,19 @@ void anim_entry_tick_flags_pushpull_climb_markers(RdPuppet *pCtx, s32 entryIdxWo
             if (val2 == 0) {
                 while (((e->pKFTrack != 0) & (i < cnt)) && !(e->curFrame < (f32)F5_PTR(KtrkEntry, e->pKFTrack)->marker_frames[i])) {
                     if (e->prevFrame < (f32)F5_PTR(KtrkEntry, e->pKFTrack)->marker_frames[i] || e->prevFrame == 0.0f) {
-                        F5_CALL_ANIM_CB(e->pfCallback, F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32), entryIdxWord, F5_PTR(KtrkEntry, e->pKFTrack)->marker_events[i]);
+                        F5_CALL_ANIM_CB(e->pfCallback, F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32), entryIdxWord, F5_PTR(KtrkEntry, e->pKFTrack)->events_u.marker_events[i]);
                     }
                     i++;
                 }
             } else if (val2 >= 2) {
                 while ((e->pKFTrack != 0) & (i < cnt)) {
-                    F5_CALL_ANIM_CB(e->pfCallback, F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32), entryIdxWord, F5_PTR(KtrkEntry, e->pKFTrack)->marker_events[i]);
+                    F5_CALL_ANIM_CB(e->pfCallback, F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32), entryIdxWord, F5_PTR(KtrkEntry, e->pKFTrack)->events_u.marker_events[i]);
                     i++;
                 }
             } else {
                 while ((e->pKFTrack != 0) & (i < cnt)) {
                     if (e->prevFrame < (f32)F5_PTR(KtrkEntry, e->pKFTrack)->marker_frames[i] || (f32)F5_PTR(KtrkEntry, e->pKFTrack)->marker_frames[i] <= e->curFrame) {
-                        F5_CALL_ANIM_CB(e->pfCallback, F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32), entryIdxWord, F5_PTR(KtrkEntry, e->pKFTrack)->marker_events[i]);
+                        F5_CALL_ANIM_CB(e->pfCallback, F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32), entryIdxWord, F5_PTR(KtrkEntry, e->pKFTrack)->events_u.marker_events[i]);
                     }
                     i++;
                 }
@@ -989,8 +989,8 @@ s32 rdPuppet_AddTrack(RdPuppet *puppet, KtrkEntry *keyframe, s32 low_pri, s32 hi
 /* --- member 4: paged_file_cache_load --- */
 
 
-void paged_file_cache_load(Rs3dPagedAnimCacheMgr *cache, Rs3dPagedAnimItem *item) {
-    s32 idx = item - F5_PTR(Rs3dPagedAnimItem, ((WorldCtx *)world_ptr)->puppet_tracks);
+void paged_file_cache_load(Rs3dPagedAnimCacheMgr *cache, KtrkEntry *item) {
+    s32 idx = item - F5_PTR(KtrkEntry, ((WorldCtx *)world_ptr)->puppet_tracks);
     u32 slot = cache->idx_to_slot[idx];
     s32 pages;
     s32 s;
@@ -1002,7 +1002,7 @@ void paged_file_cache_load(Rs3dPagedAnimCacheMgr *cache, Rs3dPagedAnimItem *item
         return;
     }
 
-    pages = (item->byte_count + 0xFF) >> 8;
+    pages = (item->events_u.paged.byte_count + 0xFF) >> 8;
     while (!free_extent_fits_any_test(cache->free_tbl, pages) || cache->slot_count == 0x40) {
         s32 i;
         for (i = F5_PTR(LruRing, cache->lru_ring)->count - 1; i >= 0; i--) {
@@ -1031,12 +1031,12 @@ void paged_file_cache_load(Rs3dPagedAnimCacheMgr *cache, Rs3dPagedAnimItem *item
     cache->slot_count++;
     ring_slot_stamp_set(cache->lru_ring, slot);
 
-    F5_PTR_STORE(&(item->hdr_ptr), F5_PTR_CELL(u32), heap_alloc(item->hdr_words << 2, 0));
-    rom_block_read_wait(cache->hdr_rom_handle, item->rom_off_words << 2, item->hdr_words << 2, (s32)F5_PTR(u32, item->hdr_ptr));
+    F5_PTR_STORE(&(item->hdr_ptr), F5_PTR_CELL(u32), heap_alloc(item->mode_code_u8 << 2, 0));
+    rom_block_read_wait(cache->hdr_rom_handle, item->rom_off_words << 2, item->mode_code_u8 << 2, (s32)F5_PTR(u32, item->hdr_ptr));
     {
         u32 off = *F5_PTR(u32, item->hdr_ptr) * 6;
         addr = cache->data_base + (s << 8);
-        rom_block_read_wait(cache->data_rom_handle, off, item->byte_count, addr);
+        rom_block_read_wait(cache->data_rom_handle, off, item->events_u.paged.byte_count, addr);
     }
     item->cache_addr = addr;
 }
@@ -1056,9 +1056,9 @@ void sub88_child_block_alloc_link(int owner_rec)
 
 /* --- member 6: anim_channel_block_free --- */
 
-void anim_channel_block_free(SithPuppetOwnerHdr *owner_ptr) {
+void anim_channel_block_free(Rs3dAuxZeroInitObj *owner_ptr) {
     s32 i;
-    RdPuppet *p = F5_PTR_LOAD(&owner_ptr->puppet, RdPuppet);
+    RdPuppet *p = F5_PTR_LOAD(&owner_ptr->anim_block, RdPuppet);
     if (p != 0) {
         for (i = 0; i < 4; i++) {
             RdPuppetTrack *tr = &p->aTracks[i];
@@ -1066,8 +1066,8 @@ void anim_channel_block_free(SithPuppetOwnerHdr *owner_ptr) {
                 anim_entry_tile_byte_decrement(((WorldCtx *)world_ptr)->paged_cache, tr->pKFTrack);
             }
         }
-        heap_free(owner_ptr->puppet);
-        owner_ptr->puppet = 0;
+        heap_free((u32)owner_ptr->anim_block);
+        owner_ptr->anim_block = 0;
     }
 }
 

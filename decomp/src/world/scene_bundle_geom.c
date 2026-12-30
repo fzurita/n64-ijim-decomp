@@ -46,7 +46,7 @@ extern f32 math_sin(f32);
 extern f32 math_scalar_util_1(f32, f32);
 extern void rot_matrix_angle_scaled_call(void *, f32);
 extern f32 time_accum_f;
-extern GfxMatrixListNode *hob_submesh_name_lookup(s32 arg0, char *arg1, F5_PTR_CELL(HobPivotInfo) *arg2);
+extern GfxMatrixListNode *hob_submesh_name_lookup(s32 arg0, char *arg1, F5_PTR_CELL(Rs3dTransformTreeNodeExt) *arg2);
 extern s32 string_compare_strlen_bound(const void *arg0, const void *arg1);
 extern s32 c_memcpy();
 
@@ -118,9 +118,9 @@ SceneBundle *scene_bundle_build(s32 pBundleNameStr, s32 gridArgWord, u16 totalWi
             RenderNode *node = &bundle->render_nodes[j][i];
             BundleMtxNode *mtx = &bundle->mtx_nodes[j][i];
             if (j == 0) {
-                hdr->items = bundle->quad_ptrs_a[i];
+                hdr->items = (F5Ptr32)(u32)bundle->quad_ptrs_a[i];
             } else {
-                hdr->items = bundle->quad_ptrs_b[i];
+                hdr->items = (F5Ptr32)(u32)bundle->quad_ptrs_b[i];
             }
             hdr->count = (bundle->grid_cols * bundle->grid_rows) / 9;
             node_pending_pair_clear(node);
@@ -898,7 +898,7 @@ s32 projection_zoom_interp_step(CanvasCtx *pCamObj, SceneBundleGradQuadObj *pObj
 void hob_submesh_caller_d(F5_PTR_CELL(GfxMatrixListNode) *ppSubNodeList, s32 lookupIdWord, u32 subModeWord) {
     char *names[11] = { "r_prop_n", "r_engine", "r_bg_win", "r_sm_win", "fuselage", "top_thin", "l_prop_n", "l_engine", "l_bg_win", "l_sm_win", "" };
     
-    HobPivotInfo *pSubObj;
+    Rs3dTransformTreeNodeExt *pSubObj;
     s32 i;
     GfxMatrixListNode *node;
     void *mat;
@@ -908,9 +908,9 @@ void hob_submesh_caller_d(F5_PTR_CELL(GfxMatrixListNode) *ppSubNodeList, s32 loo
         mat = &F5_PTR(u8, node->matrix_buf_or_pal_item_ptr)[4];
         matrix_identity_init(mat);
         if (string_compare_strlen_bound(names[i] + 2, "prop_n") == 0) {
-            vec3_add_inplace(mat, -pSubObj->pos.x, -pSubObj->pos.y, -pSubObj->pos.z);
+            vec3_add_inplace(mat, -pSubObj->pivot.x, -pSubObj->pivot.y, -pSubObj->pivot.z);
             rot_matrix_angle_scaled_call(mat, time_accum_f * 1190.0f);
-            vec3_add_inplace(mat, pSubObj->pos.x, pSubObj->pos.y, pSubObj->pos.z);
+            vec3_add_inplace(mat, pSubObj->pivot.x, pSubObj->pivot.y, pSubObj->pivot.z);
         }
         matrix_scale_mul(mat, 0.1f, 0.1f, 0.1f);
         switch (subModeWord) {

@@ -599,7 +599,7 @@ void sithActor_SetDifficulty(SithThing *actorObjPtr) {
 
 void sithActor_UpdateAimJoints(void *thingPtrWord)
 {
-  SithAnimTableJointHdr *ptr = F5_PTR(SithAnimTableJointHdr, ((SithThing *)thingPtrWord)->pAnimTable);
+  SithHeadAttachEntry *ptr = F5_PTR(SithHeadAttachEntry, ((SithThing *)thingPtrWord)->pAnimTable);
   u8 slot_pad;
   s32 ok = 1;
   (void)&slot_pad;

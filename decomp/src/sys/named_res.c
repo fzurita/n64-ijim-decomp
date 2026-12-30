@@ -359,7 +359,7 @@ void level_res_handles_load(u32 name_arg)
 
 
 void scene_descblk_construct(u8 omodKindByte) {
-    Rs3dOmodCtx *ctx;
+    WorldMeshMgr *ctx;
     WpInner *_res;
     WorldCtx *_w;
     u16 count;
@@ -372,16 +372,16 @@ void scene_descblk_construct(u8 omodKindByte) {
     _w = (WorldCtx *)world_ptr;
     count = _res->model_count;
     _w->mesh_mgr = (u32)ctx;
-    ctx->items = (u32)heap_alloc(count * 0x30, 0);
+    ctx->node_xforms = (u32)heap_alloc(count * 0x30, 0);
     for (i = 0; i < count; i++) {
-        SceneDescTransformRec *rec = (SceneDescTransformRec *)(F5_PTR(u8, ctx->blob) + F5_PTR(u16, ctx->indices)[i] + 0x22);
-        vec1[0] = (f32)rec->pos_x * F5_INV_FX8_F;
-        vec1[1] = (f32)rec->pos_y * F5_INV_FX8_F;
-        vec1[2] = (f32)rec->pos_z * F5_INV_FX8_F;
-        vec2[0] = (f32)rec->rot_x * 0.087890625f;
-        vec2[1] = (f32)rec->rot_y * 0.087890625f;
-        vec2[2] = (f32)rec->rot_z * 0.087890625f;
-        rs3d_forward_then_store_trio(&F5_PTR(F5Mtx3x4, ctx->items)[i], vec2, vec1);
+        DlInstPartRec *rec = (DlInstPartRec *)(F5_PTR(u8, ctx->base) + F5_PTR(u16, ctx->indices)[i] + 0x22);
+        vec1[0] = (f32)rec->pos.x * F5_INV_FX8_F;
+        vec1[1] = (f32)rec->pos.y * F5_INV_FX8_F;
+        vec1[2] = (f32)rec->pos.z * F5_INV_FX8_F;
+        vec2[0] = (f32)rec->rot.x * 0.087890625f;
+        vec2[1] = (f32)rec->rot.y * 0.087890625f;
+        vec2[2] = (f32)rec->rot.z * 0.087890625f;
+        rs3d_forward_then_store_trio(&F5_PTR(F5Mtx3x4, ctx->node_xforms)[i], vec2, vec1);
     }
 }
 /* --- member 3: level_thng_load --- */

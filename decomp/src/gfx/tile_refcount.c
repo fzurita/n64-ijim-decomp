@@ -56,7 +56,7 @@ u8 *tile_slot_acquire_refcount(s32 groupId, s32 blockIdx) {
     Rs3dTileCtx *ctx = F5_PTR(Rs3dTileCtx, ((WorldCtx *)world_ptr)->tile_ctx);
     s32 slot;
     u32 m;
-    Rs3dTileMeta *meta;
+    SithTileObj *meta;
     s32 sz;
     u8 *dst;
 
@@ -93,7 +93,7 @@ u8 *tile_slot_acquire_refcount(s32 groupId, s32 blockIdx) {
     } else {
         ring_slot_stamp_set(F5_PTR(LruRing, ctx->ring), (u8)slot);
     }
-    meta = (Rs3dTileMeta *)(F5_PTR(Rs3dTileCtx, ((WorldCtx *)world_ptr)->tile_ctx)->meta_base + F5_PTR(u16, ((Rs3dTileCtx *)((WorldCtx *)world_ptr)->tile_ctx)->group_offsets)[groupId]);
+    meta = (SithTileObj *)(F5_PTR(Rs3dTileCtx, ((WorldCtx *)world_ptr)->tile_ctx)->meta_base + F5_PTR(u16, ((Rs3dTileCtx *)((WorldCtx *)world_ptr)->tile_ctx)->group_offsets)[groupId]);
     tile_slot_list_insert(ctx, groupId, blockIdx, slot);
     ctx->refs[slot] = 1;
     dst = ctx->slots[slot];

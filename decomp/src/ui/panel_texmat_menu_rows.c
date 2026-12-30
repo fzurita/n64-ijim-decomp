@@ -550,7 +550,7 @@ void iq_shop_items_render(PanelCtxRec *pPanelObj, GfxMatrixListNode *pListPair, 
     s32 i;
 
     for (i = 0; i < pPanelObj->count; i++) {
-        PanelSpinSlotElem *elem = &pPanelObj->slots[i];
+        PanelSlotRec *elem = &pPanelObj->slots[i];
         PropInstHeader *inst;
         PanelSpinTransformNode *node;
         void *mat;
@@ -559,7 +559,7 @@ void iq_shop_items_render(PanelCtxRec *pPanelObj, GfxMatrixListNode *pListPair, 
         LayerRec *tobj;
 
         iq_shop_carousel_item_render(pPanelObj, pListPair, i, alphaFloat);
-        inst = F5_PTR(PropInstHeader, elem->inst_record_ptr_u32);
+        inst = F5_PTR(PropInstHeader, elem->alt_dl_inst);
         node = F5_PTR(PanelSpinTransformNode, inst->node84_or_entry84_array_ptr);
         mat = node->transform_mtx;
         tbl = &panel_texmat_menu_rows_wp_entry20_entries[pPanelObj->slots[i].entry_idx];
@@ -570,22 +570,22 @@ void iq_shop_items_render(PanelCtxRec *pPanelObj, GfxMatrixListNode *pListPair, 
         rs3d_forward_then_zero_trio(mat, &vecBuf1);
 
         scale2 = tbl->scale * 0.175f;
-        if (elem->item_kind_u8 == 7) {
+        if (elem->id == 7) {
             scale2 *= 0.8f;
         }
-        if (elem->item_kind_u8 >= 8) {
+        if (elem->id >= 8) {
             scale2 *= 0.9f;
         }
-        scale2 += math_sin(elem->spin_phase * F5_PI_F) * 0.15f;
+        scale2 += math_sin(elem->phase * F5_PI_F) * 0.15f;
         matrix_scale_mul(mat, scale2, scale2, scale2);
 
-        if (0.0f < elem->spin_phase) {
-            f32 v = elem->spin_phase + frame_dt * 1.2f;
-            elem->spin_phase = v;
+        if (0.0f < elem->phase) {
+            f32 v = elem->phase + frame_dt * 1.2f;
+            elem->phase = v;
             if (1.0f < v) {
-                elem->spin_phase = 0.0f;
+                elem->phase = 0.0f;
             }
-            rot_matrix_angle_scaled_call(mat, math_ease_in_out_quad(elem->spin_phase) * 360.0f);
+            rot_matrix_angle_scaled_call(mat, math_ease_in_out_quad(elem->phase) * 360.0f);
         }
 
         sincos_rotate_buffer_scaled(mat, 97.5f);
@@ -602,22 +602,22 @@ void iq_shop_items_render(PanelCtxRec *pPanelObj, GfxMatrixListNode *pListPair, 
             node->prev_ptr = (u32)(prev);
         }
 
-        sprintf(buf, "%ld", F5_PTR(void, elem->label_str_ptr_u32));
-        text_string_layout_build(buf, 0.0f, 0.0f, pPanelObj->font_b, F5_PTR(LayerRec, elem->text_obj_ptr_u32), 0x11);
-        obj_scaled_float_pair_store(F5_PTR(LayerRec, elem->text_obj_ptr_u32), (vecBuf0.x + 0.9f) * 0.555f, 0.015f);
-        text_object_canvas_pos_set(F5_PTR(LayerRec, elem->text_obj_ptr_u32), 0.8f, 0.7f);
+        sprintf(buf, "%ld", F5_PTR(void, elem->cur_val));
+        text_string_layout_build(buf, 0.0f, 0.0f, pPanelObj->font_b, F5_PTR(LayerRec, elem->label), 0x11);
+        obj_scaled_float_pair_store(F5_PTR(LayerRec, elem->label), (vecBuf0.x + 0.9f) * 0.555f, 0.015f);
+        text_object_canvas_pos_set(F5_PTR(LayerRec, elem->label), 0.8f, 0.7f);
 
-        if (F5_PTR(void, elem->label_str_ptr_u32) == F5_PTR(void, elem->alt_label_str_ptr_u32)) {
-            F5_PTR(LayerRec, elem->text_obj_ptr_u32)->r = (u32)(alphaFloat * 224.0f);
-            F5_PTR(LayerRec, elem->text_obj_ptr_u32)->g = (u32)(alphaFloat * 208.0f);
-            F5_PTR(LayerRec, elem->text_obj_ptr_u32)->b = (u32)(alphaFloat * 192.0f);
+        if (F5_PTR(void, elem->cur_val) == F5_PTR(void, elem->prev_val)) {
+            F5_PTR(LayerRec, elem->label)->r = (u32)(alphaFloat * 224.0f);
+            F5_PTR(LayerRec, elem->label)->g = (u32)(alphaFloat * 208.0f);
+            F5_PTR(LayerRec, elem->label)->b = (u32)(alphaFloat * 192.0f);
         } else {
-            F5_PTR(LayerRec, elem->text_obj_ptr_u32)->r = (u32)(alphaFloat * 96.0f);
-            F5_PTR(LayerRec, elem->text_obj_ptr_u32)->g = (u32)(alphaFloat * 208.0f);
-            F5_PTR(LayerRec, elem->text_obj_ptr_u32)->b = (u32)(alphaFloat * 64.0f);
+            F5_PTR(LayerRec, elem->label)->r = (u32)(alphaFloat * 96.0f);
+            F5_PTR(LayerRec, elem->label)->g = (u32)(alphaFloat * 208.0f);
+            F5_PTR(LayerRec, elem->label)->b = (u32)(alphaFloat * 64.0f);
         }
 
-        tobj = F5_PTR(LayerRec, elem->text_obj_ptr_u32);
+        tobj = F5_PTR(LayerRec, elem->label);
         F5_PTR_STORE(&tobj->next, LayerRec, ((LayerRec *)(F5_PTR_LOAD(&(pListPair->matrix_buf_or_pal_item_ptr), void))));
         F5_PTR_STORE(&(pListPair->matrix_buf_or_pal_item_ptr), void, tobj);
     }

@@ -18,12 +18,6 @@ typedef struct
 } ShadowCtx;
 typedef struct 
 {
-  u8 pad0[8];
-  F5Ptr32 prims;
-  s32 prim_count;
-} ShadowQuadMeshHdr;
-typedef struct 
-{
   s32 prim_flags;
   s32 layout;
   s32 mat_packed;
@@ -49,7 +43,7 @@ extern void mesh_poly_stream_emit();
 extern s32 tex_desc_load_register(const char *, s32, s32);
 extern void node_pending_pair_clear();
 extern void record_emit_driver();
-extern Rs3dGroupRec * group_rec_alloc_init();
+extern Rs3dShadowGroupRec * group_rec_alloc_init();
 
 extern u32 mesh_stream_buf_base;
 extern u8 g_shadow_joint_probe_indices[];
@@ -74,7 +68,7 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
   char buf[0x40];
   F5Vec3f verts[4];
   ShadowQuadDrawDesc primDesc;
-  ShadowQuadMeshHdr meshDesc;
+  MeshBatchPoolHdr meshDesc;
   ShadowCtx *ctx;
   s32 i;
   s32 off;
@@ -116,8 +110,8 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
       mem_zero_dcache(&meshDesc, 0x10);
   } while (0);
   mem_zero_dcache(&primDesc, 0x28);
-  meshDesc.prims = (F5Ptr32)(u32)&primDesc;
-  meshDesc.prim_count = 1;
+  meshDesc.items = (F5Ptr32)(u32)&primDesc;
+  meshDesc.count = 1;
   primDesc.prim_flags = 0xE;
   primDesc.layout = 0x0A0C9005;
   primDesc.mat_packed = F5_PACK_MAT_ONLY(tex_desc_load_register("shad_streak", 0, F5_TEX_FLAG_XLU_INTENSITY));
@@ -192,7 +186,7 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
 /* --- member 1: mesh_poly_stream_emit --- */
 
 
-void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dMeshPolyEmitArg *pMeshDesc, RenderNode *pEmitCtx) {
+void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, SithSectorRec *pMeshDesc, RenderNode *pEmitCtx) {
     Rs3dPolyBatchCtx local;
     u32 *out;
     u8 *p;
@@ -202,7 +196,7 @@ void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dMeshPolyEmitArg *pMeshDe
     u32 count;
 
     buf = (u32 *)mesh_stream_buf_base;
-    count = pMeshDesc->poly_count;
+    count = pMeshDesc->shadowIdx;
     ((union { u32 f20; u32 f20_h; } *)&pEmitCtx->owner)->f20_h = (u32)((u8 *)&local);
     local.reserved = 0;
     local.next = 0;
@@ -215,7 +209,7 @@ void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dMeshPolyEmitArg *pMeshDe
     }
 
     out = (u32 *)mesh_stream_buf_base;
-    p = &F5_PTR(u8, pMeshBase->mq)[pMeshDesc->idx_u16];
+    p = &F5_PTR(u8, pMeshBase->mq)[pMeshDesc->sshwOff];
     i = 0;
     if (local.count != 0) {
         WpRenderEntry *wp_entries = F5_PTR(WpRenderEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->render_entries);
@@ -263,14 +257,14 @@ void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dMeshPolyEmitArg *pMeshDe
 /* --- member 2: group_rec_alloc_init --- */
 
 
-Rs3dGroupRec *group_rec_alloc_init(s32 basePtrWord, s32 probeKeyWord, s32 modeFlagWord) {
+Rs3dShadowGroupRec *group_rec_alloc_init(s32 basePtrWord, s32 probeKeyWord, s32 modeFlagWord) {
     s32 n = (modeFlagWord & 3) ? 1 : 2;
     s32 sz = n * 0x84 + 0xC;
-    Rs3dGroupRec *rec = (Rs3dGroupRec *)heap_alloc(sz, 0);
+    Rs3dShadowGroupRec *rec = (Rs3dShadowGroupRec *)heap_alloc(sz, 0);
     s32 i;
     Rs3dDlInstNode *elems;
     mem_zero_dcache(rec, sz);
-    elems = (Rs3dDlInstNode *)rec->elems_base;
+    elems = rec->elems;
     for (i = 0; i < n; i++) {
         RenderNode *s = &elems[i].sub;
         u8 *p8 = (u8 *)&elems[i].render_node_ptr;
@@ -305,7 +299,7 @@ Rs3dGroupRec *group_rec_alloc_init(s32 basePtrWord, s32 probeKeyWord, s32 modeFl
 /* --- member 3: thing_shadow_quad_build --- */
 
 
-void thing_shadow_quad_build(SithThing *pThing, ThingShadowWrap *pShadowWrap, f32 shadowScaleFloat, u8 shadowModeByte) {
+void thing_shadow_quad_build(SithThing *pThing, Rs3dShadowGroupRec *pShadowWrap, f32 shadowScaleFloat, u8 shadowModeByte) {
     F5Vec3fPadded vecBuf0;
     F5Vec3fPadded vecBuf1;
     F5Vec3fPadded vecBuf2;
@@ -334,8 +328,8 @@ void thing_shadow_quad_build(SithThing *pThing, ThingShadowWrap *pShadowWrap, f3
     }
 
     }
-    p1 = F5_PTR(Rs3dDlInstNode, pShadowWrap->shadow_group_ptr);
-    m = F5_PTR(ShadowOrientMat, p1->dl_head)->m;
+    p1 = F5_PTR(Rs3dDlInstNode, pShadowWrap->entries);
+    m = F5_PTR(GridNodeMtxLink, p1->dl_head)->mtx.m;
     vecBuf2.x = pThing->orient.rvec.y;
     vecBuf2.y = pThing->orient.lvec.y;
     vecBuf2.z = pThing->orient.uvec.y;
@@ -383,8 +377,8 @@ void thing_shadow_quad_build(SithThing *pThing, ThingShadowWrap *pShadowWrap, f3
     m[5] = vD0.y;
     m[8] = vD0.z;
 
-    F5_PTR(Rs3dDlInstNode, pShadowWrap->shadow_group_ptr)->sub.color.a = (u8)(u32)((f32)pThing->alpha * 0.65f * valF * (f32)pThing->shadowAlpha * F5_INV_U8_F);
-    if (F5_PTR(Rs3dDlInstNode, pShadowWrap->shadow_group_ptr)->sub.color.a != 0) {
+    F5_PTR(Rs3dDlInstNode, pShadowWrap->entries)->sub.color.a = (u8)(u32)((f32)pThing->alpha * 0.65f * valF * (f32)pThing->shadowAlpha * F5_INV_U8_F);
+    if (F5_PTR(Rs3dDlInstNode, pShadowWrap->entries)->sub.color.a != 0) {
         Rs3dDlInstNode *old = F5_PTR_LOAD(F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dDlInstNode)), Rs3dDlInstNode);
         F5_PTR_STORE(F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dDlInstNode)), Rs3dDlInstNode, p1);
         p1->sibling_node = (s32)old;
@@ -562,7 +556,7 @@ done:
 void thing_shadow_update(SithThing *pThing, LightBlendOutRec *pShadowList) {
     f32 scores[16];
     F5Vec3fPadded pos;
-    Rs3dShadowLinkSub *node;
+    Rs3dShadowGroupRec *node;
     u8 flags;
 
     if (g_sys_bLowMemSkipFx != 0) {
@@ -571,8 +565,8 @@ void thing_shadow_update(SithThing *pThing, LightBlendOutRec *pShadowList) {
     if (pThing->alpha == 0 || pThing->shadowAlpha == 0) {
         return;
     }
-    node = F5_PTR(Rs3dShadowLinkSub, pThing->pShadowNodes);
-    flags = node->flags;
+    node = F5_PTR(Rs3dShadowGroupRec, pThing->pShadowNodes);
+    flags = node->mode_flags;
     if (flags & 3) {
         thing_shadow_quad_build(pThing, node, 1.0f, 0);
         return;
@@ -637,8 +631,8 @@ void obj_group_nodes_init(SithThing *obj) {
             break;
         case THING_SHADOW_JOINT_DUAL:
             obj->pShadowNodes = (s32)group_rec_alloc_init(((s32)((WorldCtx *)world_ptr)->group_rec_base), obj, 0xC);
-            if (F5_PTR(Rs3dNodeBlk, obj->pShadowNodes) != NULL) {
-                F5_PTR(Rs3dNodeBlk, obj->pShadowNodes)->next_blk = group_rec_alloc_init(((s32)((WorldCtx *)world_ptr)->group_rec_base), obj, 0xC);
+            if (F5_PTR(Rs3dShadowGroupRec, obj->pShadowNodes) != NULL) {
+                F5_PTR(Rs3dShadowGroupRec, obj->pShadowNodes)->next = group_rec_alloc_init(((s32)((WorldCtx *)world_ptr)->group_rec_base), obj, 0xC);
             }
             break;
         }

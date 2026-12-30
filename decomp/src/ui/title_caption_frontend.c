@@ -261,7 +261,7 @@ static inline void tile_worker_teardown(void);
 static inline s32 title_stream_key_rebind(s32 streamKey34ValueArg, s32 streamNamePtrArg);
 static inline s32 title_asset_matches(int asset_match_candidate);
 static inline s32 stage_pair_ctx_construct(s32 stageNameIdArg);
-static inline s32 timer_accum_predicate(TimerAccum *t, f32 dt);
+static inline s32 timer_accum_predicate(StagePairCtx *t, f32 dt);
 static inline void dl_container_pending_pump_flush(void);
 static inline void dl_container_present_kick_copy(void);
 static inline void title_artwork_intro_timers_reset(TitleAnimCtx *objConfigPtr);
@@ -2936,23 +2936,23 @@ static inline s32 title_asset_matches(int asset_match_candidate)
 /* --- member 35: timer_accum_predicate --- */
 
 
-static inline s32 timer_accum_predicate(TimerAccum *t, f32 dt) {
+static inline s32 timer_accum_predicate(StagePairCtx *t, f32 dt) {
     f32 rate;
     f32 accum;
     s32 ret;
 
     ret = 0;
-    if (t->done != 0) {
+    if (t->mode_code_u8 != 0) {
         return 0;
     }
     rate = t->rate;
-    accum = t->accum + (dt * rate);
-    t->accum = accum;
+    accum = t->sweep_arg_8 + (dt * rate);
+    t->sweep_arg_8 = accum;
     t->rate = rate + (dt * 3.15f);
     if (accum >= 1.0f) {
-        t->accum = 0.0f;
+        t->sweep_arg_8 = 0.0f;
         t->rate = 0.0f;
-        t->done = 1;
+        t->mode_code_u8 = 1;
         ret = 1;
     }
     return ret;

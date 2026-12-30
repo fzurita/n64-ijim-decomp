@@ -167,11 +167,11 @@ AtlasCtx *paged_res_ctx_construct(s32 consumerWordA, s32 consumerWordB, s32 size
     tex_atlas_level_textures_load(F5_PTR(void, consumerWordA), ctx, consumerWordB & 0xFF);
     ctx->ext_cnt = 1;
     ctx->extents[0] = (pages - 1) << 0xC;
-    if (!(*(u16 *)&((TrigraphCodePair *)mode_desc_tbl_pp)->packed_hi & 2) || (g_sith_mempakExpansionEnabled != 0)) {
+    if (!(((ModeTableEntry *)mode_desc_tbl_pp)->mode_flags & 2) || (g_sith_mempakExpansionEnabled != 0)) {
         F5_PTR_STORE(&ctx->upload_buf, u8, (u8 *)heap_alloc(0x8000, 0));
         for (i = 0; i < 0x10U; i++) {
             sprintf(path_buf, &g_backdrop_aqua_path_fmt, i);
-            texture_res_load_upload(&((u8 *)ctx->upload_buf)[i << 0xB], path_buf, F5_U16_LO8(&((TrigraphCodePair *)mode_desc_tbl_pp)->packed_hi) & 1);
+            texture_res_load_upload(&((u8 *)ctx->upload_buf)[i << 0xB], path_buf, F5_U16_LO8(&((ModeTableEntry *)mode_desc_tbl_pp)->mode_flags) & 1);
         }
     }
     return ctx;
@@ -318,7 +318,7 @@ void tex_atlas_level_textures_load(WpCtx *pConsumerCtx, AtlasCtx *pPagedCtx, u8 
 /* --- member 2: tex_atlas_refcount_update --- */
 
 
-void tex_atlas_refcount_update(Rs3dAtlasTexConsumerArg *pTexDesc, s32 releaseFlagWord)
+void tex_atlas_refcount_update(InstNode *pTexDesc, s32 releaseFlagWord)
 {
   s32 acquiredTexWord;
   AtlasCtx *ctx;
@@ -330,7 +330,7 @@ void tex_atlas_refcount_update(Rs3dAtlasTexConsumerArg *pTexDesc, s32 releaseFla
   u16 m;
 
   ctx = (AtlasCtx *)level_geo_block_pp;
-  idx = pTexDesc->inst_idx;
+  idx = pTexDesc->rec_idx;
   rec = &((InstRec *)inst_rec_tbl)[idx];
   if (releaseFlagWord == 0)
   {
@@ -363,7 +363,7 @@ void tex_atlas_refcount_update(Rs3dAtlasTexConsumerArg *pTexDesc, s32 releaseFla
       }
       return;
     }
-    if ((rec->anim_idx != 0xFF) && (pTexDesc->id_u16 == 1))
+    if ((rec->anim_idx != 0xFF) && (pTexDesc->pinned == 1))
     {
       m = ctx->anim_inst[rec->anim_idx];
       ((InstRec *)inst_rec_tbl)[m].refcnt++;
@@ -371,7 +371,7 @@ void tex_atlas_refcount_update(Rs3dAtlasTexConsumerArg *pTexDesc, s32 releaseFla
   }
   else if (releaseFlagWord == 1)
   {
-    pTexDesc->release_tag = 0x357;
+    pTexDesc->age = 0x357;
     slotIdx = rec->anim_idx;
     if ((slotIdx != 0xFF) && (rec->anim_frame == 0))
     {
@@ -1083,13 +1083,13 @@ void tex_atlas_reload_pump(AtlasCtx *pAtlasCtx) {
 /* --- member 12: anim_task_register --- */
 
 
-void anim_task_register(Rs3dTexAtlasAnimNode *animNodePtr, InstRec *taskHolderPtr, f32 delayFloat, s32 taskFlagsWord) {
+void anim_task_register(SithActiveAnimEntry *animNodePtr, InstRec *taskHolderPtr, f32 delayFloat, s32 taskFlagsWord) {
     u8 idx = taskHolderPtr->anim_idx;
     AtlasCtx *sub = F5_PTR(AtlasCtx, ((WorldCtx *)world_ptr)->atlas_ctx);
     u32 word_idx;
     osRecvMesg(F5_PTR(void, sub->mutex), 0, 1);
     if (delayFloat > 0.0f) {
-        Rs3dTexAtlasAnimNode *old = F5_PTR(Rs3dTexAtlasAnimNode, sub->anim_task[idx]);
+        SithActiveAnimEntry *old = F5_PTR(SithActiveAnimEntry, sub->anim_task[idx]);
         if (old != 0) {
             old->flags &= ~0x10000U;
             sithAnimate_FinishAnim(old);

@@ -1,6 +1,6 @@
 --- a/world/sector_frustum_dl.c
 +++ b/world/sector_frustum_dl.c
-@@ -273,6 +273,15 @@
+@@ -266,6 +266,15 @@
                  break;
              }
          }
@@ -16,7 +16,7 @@
          slots[i] = (u16)bit;
          mgr->mask_words[bit >> 5] |= 1 << (bit & 0x1F);
          mgr->free_cnt--;
-@@ -581,7 +590,7 @@
+@@ -574,7 +583,7 @@
    {
      s32 h = ((s16)canvas_display_mode_cfg_block.h + (u16)canvas_display_mode_cfg_block.flags_s16) + (u16)canvas_display_mode_cfg_block.h_extra_b;
      s32 num = (s16)cam->height * (s16)canvas_display_mode_cfg_block.w;

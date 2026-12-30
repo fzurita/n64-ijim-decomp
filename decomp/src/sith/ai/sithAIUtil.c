@@ -1506,7 +1506,7 @@ s32 sithAIUtil_CanSeeTarget(SithAIControlBlock *pLocal, SithThing *pTarget, f32 
         f32 distFactor;
         f32 clamp_t;
         f32 rgb;
-        RgbTailRecord *pAmbientLight;
+        SithSectorRec *pAmbientLight;
 
         if (!(pLocal->modeU.mode & SITHAI_MODE_ACTIVE)) {
             prob = 0.5f;
@@ -1524,9 +1524,9 @@ s32 sithAIUtil_CanSeeTarget(SithAIControlBlock *pLocal, SithThing *pTarget, f32 
 #ifdef PC_PORT
         /* On N64 a target outside any sector (pInSector == 0) reads RDRAM physical 0;
          * on x86-64 dereferencing NULL faults. */
-        rgb = (pAmbientLight != NULL) ? ((f32)(pAmbientLight->r + pAmbientLight->g + pAmbientLight->b) * 0.0013071893f) : 0.0f;
+        rgb = (pAmbientLight != NULL) ? ((f32)(pAmbientLight->tintRgb[0] + pAmbientLight->tintRgb[1] + pAmbientLight->tintRgb[2]) * 0.0013071893f) : 0.0f;
 #else
-        rgb = (f32)(pAmbientLight->r + pAmbientLight->g + pAmbientLight->b) * 0.0013071893f;
+        rgb = (f32)(pAmbientLight->tintRgb[0] + pAmbientLight->tintRgb[1] + pAmbientLight->tintRgb[2]) * 0.0013071893f;
 #endif
         flags = inner->flags2U.flags2;
         if (!(flags & 0x02000000) && rgb < 0.5f) {

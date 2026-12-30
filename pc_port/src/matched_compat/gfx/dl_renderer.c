@@ -151,9 +151,8 @@ extern F5_PTR_CELL(MeshPart) te4_cursor;
 extern F5_PTR_CELL(u8) xform_rec_array_base_pp;
 extern u32 g_dl_cur_rsp_mtx_ptr;
 extern u32 g_dl_parent_rsp_mtx_ptr;
-struct XformPart;
 struct Mtx4x3;
-extern void matrix_invert_scale_rsp_pack(struct XformPart *part, struct Mtx4x3 *parent_mtx, void *parent_rsp, struct Mtx4x3 *local_mtx, void *local_rsp);
+extern void matrix_invert_scale_rsp_pack(GridNodeMtxLink *part, struct Mtx4x3 *parent_mtx, void *parent_rsp, struct Mtx4x3 *local_mtx, void *local_rsp);
 extern void thng_build_dispatch();
 extern void mtx_inverse_3x3(void *, void *);
 extern void math_scalar_util_3(void *, void *, void *);
@@ -173,7 +172,7 @@ extern VpStruct g_dl_viewport;
 extern u32 bucket_ring_cursor;
 extern u32 packed_proj_mtx_handle_w;
 extern void perspective_matrix_build(void *mtx, f32 fovy, f32 aspect, f32 near_p, f32 far_p);
-extern void sprite_render_dispatch(SpriteListRec *ctx, u8 is_hi);
+extern void sprite_render_dispatch(CanvasCtx *ctx, u8 is_hi);
 extern ViStampPair g_vi_prev_timestamp;
 typedef struct DlStreamState {
     u32 ptr;
@@ -1181,7 +1180,7 @@ void dl_frame_consume(void) {
             state_a = 0;
             if (rec_idx < dl_seg_record_table[seg_idx].rec_end) {
                 do {
-                    if (!(F5_PTR(SegDesc, s_pc_dl_seg_records[rec_idx].desc)->render_flags & 0x10)) {
+                    if (!(F5_PTR(HobNode, s_pc_dl_seg_records[rec_idx].desc)->render_flags & 0x10)) {
                         dl_record_subwalk(rec_idx, &state_a, &state_b, &state_c);
                     }
                     bound = dl_seg_record_table[seg_idx].rec_end;
@@ -1196,7 +1195,7 @@ void dl_frame_consume(void) {
                     bucket_idx = rec_idx - 1;
                 if (node != 0) {
                     do {
-                    SegDesc *desc;
+                    HobNode *desc;
                     if (node->mtx_a != 0 && node->mtx_a != mtx_slot_cache_a_w) {
                         DL_CHECK_N(0);
                         {
@@ -1215,7 +1214,7 @@ void dl_frame_consume(void) {
                             p->words.dl_arg_word = mtx_slot_cache_b_w & 0xFFFFFF;
                         }
                     }
-                    desc = F5_PTR(SegDesc, node->desc);
+                    desc = F5_PTR(HobNode, node->desc);
                     if (desc->render_flags & 0x1000) {
                         if (state_a == 0) {
                             DL_CHECK_N(0);
@@ -1357,7 +1356,7 @@ clear_a:
             rec_idx = dl_seg_record_table[seg_idx].rec_start + 1;
             if (rec_idx < dl_seg_record_table[seg_idx].rec_end) {
                 do {
-                    if (F5_PTR(SegDesc, s_pc_dl_seg_records[rec_idx].desc)->render_flags & 0x10) {
+                    if (F5_PTR(HobNode, s_pc_dl_seg_records[rec_idx].desc)->render_flags & 0x10) {
                         dl_record_subwalk(rec_idx, &state_a, &state_b, &state_c);
                     }
                     rec_idx++;
@@ -1426,7 +1425,7 @@ clear_a:
 
 
 void dl_record_subwalk(s32 rec_idx, u8 *state_a, u8 *state_b, u8 *state_c) {
-    SegDesc *desc;
+    HobNode *desc;
 
     if (s_pc_dl_seg_records[rec_idx].mtx_a != 0 && mtx_slot_cache_a_w != s_pc_dl_seg_records[rec_idx].mtx_a) {
         DL_CHECK_N(0);
@@ -1448,7 +1447,7 @@ void dl_record_subwalk(s32 rec_idx, u8 *state_a, u8 *state_b, u8 *state_c) {
         }
     }
 
-    desc = F5_PTR(SegDesc, s_pc_dl_seg_records[rec_idx].desc);
+    desc = F5_PTR(HobNode, s_pc_dl_seg_records[rec_idx].desc);
     if ((desc->render_flags & 0x1000) && *state_a == 0) {
         DL_CHECK_N(0);
         {
@@ -1948,7 +1947,7 @@ static u32 pc_cam_cut_gen(u32 seg_idx, const f32 *v) {
     return e->gen;
 }
 
-void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void *parent_rsp, XformCtx *ctx) {
+void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void *parent_rsp, CanvasCtx *ctx) {
     u8 local_rsp[0x40];
     u8 local_mtx[0x40];
     f32 local_world[12];
@@ -1988,7 +1987,7 @@ void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void
             }
             F5_PTR_SET(te4_cursor, MeshPart, F5_PTR_LOAD(part_pp, MeshPart));
             while (F5_PTR_GET(te4_cursor, MeshPart) != 0) {
-                if (!(F5_PTR_GET(te4_cursor, MeshPart)->render_flags & 8) && !(F5_PTR_GET(te4_cursor, MeshPart)->flags & 0x100000) && (F5_PTR_GET(te4_cursor, MeshPart)->draw_enable != 0 || ctx->force_draw != 0)) {
+                if (!(F5_PTR_GET(te4_cursor, MeshPart)->render_flags & 8) && !(F5_PTR_GET(te4_cursor, MeshPart)->flags & 0x100000) && (F5_PTR_GET(te4_cursor, MeshPart)->draw_enable != 0 || ctx->light_list != 0)) {
                     u32 flags_c;
                     F5_BE_U32_HI16_AND_EQ(F5_PTR_GET(te4_cursor, MeshPart)->packed_xform, 0xF000U);
                     if (first != 0) {
@@ -2058,20 +2057,15 @@ void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void
 
 /* --- member 20: matrix_invert_scale_rsp_pack --- */
 
-typedef struct XformPart {
-    u32 pad_0;
-    f32 matrix[4][3];
-} XformPart;
-
 typedef struct Mtx4x3 {
     f32 matrix[4][3];
 } Mtx4x3;
 
 
-void matrix_invert_scale_rsp_pack(XformPart *part, Mtx4x3 *parent_mtx, void *parent_rsp, Mtx4x3 *local_mtx, void *local_rsp) {
+void matrix_invert_scale_rsp_pack(GridNodeMtxLink *part, Mtx4x3 *parent_mtx, void *parent_rsp, Mtx4x3 *local_mtx, void *local_rsp) {
     u8 tmp[0x40];
     Mtx4x4 scaled;
-    void *m = part->matrix;
+    void *m = part->mtx.matrix;
     s32 i;
     if (local_rsp != 0) {
         if (parent_rsp != 0) {
@@ -2157,20 +2151,6 @@ Gfx *dl_scissor_state_cmd_emit(Gfx *cur, f32 *rect) {
     return cur;
 }
 /* --- member 22: dl_segment_begin --- */
-typedef struct CanvasCtx {
-    /* 0x00 */ u32 head;
-    /* 0x04 */ s32 light_list;
-    /* 0x08 */ u32 layer_head;
-    /* 0x0c */ s32 layer_rec_ptr;
-    /* 0x10 */ u16 width;
-    /* 0x12 */ u16 height;
-    /* 0x14 */ s16 half_width;
-    /* 0x16 */ s16 half_height;
-    /* 0x18 */ f32 fov;
-    /* 0x1c */ f32 near_z;
-    /* 0x20 */ f32 far_z;
-    /* 0x24 */ u8 mtx[0x9C];
-} CanvasCtx;
 
 
 
@@ -2469,7 +2449,7 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
     F5_PTR_GET(dl_write_cursor_ptr, Gfx)->words.dl_cmd_word = G_ENDDL;
     F5_PTR_GET(dl_write_cursor_ptr, Gfx)->words.dl_arg_word = 0;
 
-    if (F5_PTR(void, pCamArg->head) != 0) {
+    if (F5_PTR(void, pCamArg->draw_list_head) != 0) {
         if (coldtbl_ptr.pos_scale_en != 0) {
             s32 i;
             mem_zero_dcache(mtx, 0x40);
@@ -2509,7 +2489,7 @@ void dl_segment_begin(CanvasCtx *pCamArg) {
             g_pc_world_stack[0][8] = 1.0f;
             g_pc_world_depth = 0;
             g_pc_seg_split_active = 1;
-            scene_node_meshpart_xform_walk(F5_PTR(void, pCamArg->head), pCamArg->mtx, 0, pCamArg);
+            scene_node_meshpart_xform_walk(F5_PTR(void, pCamArg->draw_list_head), pCamArg->mtx, 0, pCamArg);
             g_pc_seg_split_active = 0;
         }
     }
@@ -2547,7 +2527,7 @@ f32 vi_count_timing_ratio_delta(void) {
 /* --- member 24: cblift_guarded_assign_site --- */
 
 
-Gfx *cblift_guarded_assign_site(Gfx *cur, MeshDesc *desc, F5_PTR_CELL(Gfx) *wm, u8 mode) {
+Gfx *cblift_guarded_assign_site(Gfx *cur, HobNode *desc, F5_PTR_CELL(Gfx) *wm, u8 mode) {
     dl_cmd_state_block.slot_count = 0;
     dl_cmd_state_block.has_stamp_pair = 0;
     dl_cmd_state_block.mode_byte = mode;
@@ -2615,7 +2595,7 @@ Gfx *cblift_guarded_assign_site(Gfx *cur, MeshDesc *desc, F5_PTR_CELL(Gfx) *wm, 
 /* --- member 25: dl_matrix_cmd_pair_emit --- */
 
 
-void dl_matrix_cmd_pair_emit(MeshDesc *pMeshDesc) {
+void dl_matrix_cmd_pair_emit(HobNode *pMeshDesc) {
     s32 idx;
     s32 stride;
     u8 count;
@@ -2755,7 +2735,7 @@ static __inline__ s8 clamp_n8(s8 *p) {
     return 0x7F;
 }
 
-DlVertexEmitGfx *dl_tri_quad_vertex_slot_emit(DlVertexEmitGfx *pDlCursor, MeshSubDesc *pMat, u16 *pVertIdx, u16 *pNormIdx, void *pVertColorData, UvPair *pUvPairs, MeshDesc *pGeom, u32 *pMtxWords, u8 alphaFlagByte) {
+DlVertexEmitGfx *dl_tri_quad_vertex_slot_emit(DlVertexEmitGfx *pDlCursor, MeshSubDesc *pMat, u16 *pVertIdx, u16 *pNormIdx, void *pVertColorData, UvPair *pUvPairs, HobNode *pGeom, u32 *pMtxWords, u8 alphaFlagByte) {
     u8 vtx_slots[64];
     void *vtx_ptrs[16];
     u8 *norm_ptrs[16];
@@ -2859,7 +2839,7 @@ DlVertexEmitGfx *dl_tri_quad_vertex_slot_emit(DlVertexEmitGfx *pDlCursor, MeshSu
 
     if (dl_cmd_cursor_b_pp.stride_half == 0) {
         if (pGeom->flags & 1) {
-            s32 vbase = pGeom->verts;
+            s32 vbase = pGeom->moveword_arg;
             for (i = 0; i < n_verts; i++) {
                 Vec3f *src = F5_PTR(Vec3f, vbase + ((pVertIdx[i] & 0x7FFF) * 12));
                 s16 *dst = (s16 *) vtx_ptrs[i];
@@ -2868,12 +2848,12 @@ DlVertexEmitGfx *dl_tri_quad_vertex_slot_emit(DlVertexEmitGfx *pDlCursor, MeshSu
                 dst[2] = (s16) (s32) (src->z * 256.0f);
             }
         } else if (pGeom->flags & 0x80) {
-            s32 vbase = pGeom->verts;
+            s32 vbase = pGeom->moveword_arg;
             for (i = 0; i < n_verts; i++) {
                 c_memcpy(vtx_ptrs[i], F5_PTR(void, vbase + ((pVertIdx[i] & 0x7FFF) * 6)), 6);
             }
         } else {
-            s32 vbase = pGeom->verts;
+            s32 vbase = pGeom->moveword_arg;
             if (n_verts != 0) {
                 u16 *p2 = pVertIdx;
                 void **vp = vtx_ptrs;
@@ -3318,7 +3298,7 @@ typedef struct LightNode {
         } \
     }
 
-Gfx *dl_chunk_light_chain_emit(Gfx *cur, MeshDesc *desc) {
+Gfx *dl_chunk_light_chain_emit(Gfx *cur, HobNode *desc) {
     u8 is_lit = (desc->render_flags & 0x102) != 0;
     s32 span_base;
     s32 row_iter;
@@ -3803,7 +3783,7 @@ typedef struct StampLayerNode
   } u;
 } StampLayerNode;
 
-void sprite_layer_tile_dl_emit(LayerRec *pLayer, SpriteListRec *pSpriteCtx)
+void sprite_layer_tile_dl_emit(LayerRec *pLayer, CanvasCtx *pSpriteCtx)
 {
   u16 out_bytes;
   u32 prev_color_slot;
@@ -4012,8 +3992,8 @@ void sprite_layer_tile_dl_emit(LayerRec *pLayer, SpriteListRec *pSpriteCtx)
       p->words.dl_arg_word = 0xFFFFFFFFU;
     }
   }
-  base_x = (pLayer->pos_x + ((f32) pSpriteCtx->origin_x)) * 4.0f;
-  base_y = (pLayer->pos_y + ((f32) pSpriteCtx->origin_y)) * 4.0f;
+  base_x = (pLayer->pos_x + ((f32) pSpriteCtx->half_width)) * 4.0f;
+  base_y = (pLayer->pos_y + ((f32) pSpriteCtx->half_height)) * 4.0f;
   if (pLayer->flags & 0x10)
   {
     coords_ptr = F5_PTR(CoordPair, pLayer->coords);
@@ -4581,12 +4561,12 @@ void sprite_layer_tile_dl_emit(LayerRec *pLayer, SpriteListRec *pSpriteCtx)
 /* --- member 34: sprite_render_dispatch --- */
 
 
-void sprite_render_dispatch(SpriteListRec *ctx, u8 is_hi) {
+void sprite_render_dispatch(CanvasCtx *ctx, u8 is_hi) {
     LayerRec *node;
     if (is_hi != 0) {
-        node = ((LayerRec *)F5_PTR(void, ctx->list_hi));
+        node = ((LayerRec *)F5_PTR(void, ctx->layer_head));
     } else {
-        node = ((LayerRec *)F5_PTR(void, ctx->list_lo));
+        node = ((LayerRec *)F5_PTR(void, ctx->layer_rec_ptr));
     }
     if (node != 0) {
         if (is_hi != 0) {
@@ -5203,7 +5183,7 @@ void child_link_walk(HobNode *pChildObj, Gfx *linkValuePtr, void *pTransform_v, 
                     role = g_dl_parent_rsp_mtx_ptr;
                 }
                 entry->mtx_b = role;
-                entry->desc = (u32)F5_PTR(SegDesc, entryFieldCWord);
+                entry->desc = (u32)F5_PTR(HobNode, entryFieldCWord);
             }
         } else {
             return;
@@ -5228,7 +5208,7 @@ void child_link_walk(HobNode *pChildObj, Gfx *linkValuePtr, void *pTransform_v, 
             role = g_dl_parent_rsp_mtx_ptr;
         }
         entry->mtx_b = role;
-        entry->desc = (u32)F5_PTR(SegDesc, entryFieldCWord);
+        entry->desc = (u32)F5_PTR(HobNode, entryFieldCWord);
     } else {
         return;
     }
@@ -7492,9 +7472,9 @@ void coldtbl_f64_slots_zero_all(void) {
 /* --- member 76: seal_tail_consumer --- */
 
 
-Gfx *seal_tail_consumer(Gfx *dlEmitChanArg, MeshDesc *sealArgPtrArg) {
+Gfx *seal_tail_consumer(Gfx *dlEmitChanArg, HobNode *sealArgPtrArg) {
     if (F5_PTR(struct LightNode, sealArgPtrArg->light_list) != 0 || g_dl_segment_light_list != 0) {
-        F5Mtx3x4 *xform = &F5_PTR_LOAD(&xform_rec_array_base_pp, F5Mtx3x4)[sealArgPtrArg->xform_idx & 0xFFF];
+        F5Mtx3x4 *xform = &F5_PTR_LOAD(&xform_rec_array_base_pp, F5Mtx3x4)[sealArgPtrArg->u2c.slot.flags_hi & 0xFFF];
         F5Mtx3x4 *xform2;
         F5_PTR_CELL(void) *cur;
         if (sealArgPtrArg->render_flags & 0x102) {

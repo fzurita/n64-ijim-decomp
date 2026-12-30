@@ -31,7 +31,7 @@ Rs3dTrailAnimObj *waypoint_trail_alloc(u16 wp_id, f32 *pos_a, f32 *pos_b, f32 st
   Rs3dTrailAnimObj *trail;
   SithVec3Padded diff;
   Rs3dTrailAllocSub *trailAlloc;
-  Rs3dTrailHandleSub *trailHandle;
+  RenderNode *trailHandle;
   Rs3dTrailEmitterSub *sac;
   f32 scale_f;
   s32 i;
@@ -55,29 +55,29 @@ Rs3dTrailAnimObj *waypoint_trail_alloc(u16 wp_id, f32 *pos_a, f32 *pos_b, f32 st
   trail->length = vec3_length(&diff);
   trail->flicker_enable = flag_c;
   (*trailAlloc).node_ptr = (u32)((&trailAlloc->node_ptr) + 1);
-  trailHandle = (Rs3dTrailHandleSub *)((Rs3dTrailAllocSub *)trailAlloc)->handle_sub_buf;
+  trailHandle = (RenderNode *)((Rs3dTrailAllocSub *)trailAlloc)->handle_sub_buf;
   sac = (Rs3dTrailEmitterSub *)((Rs3dTrailAllocSub *)trailAlloc)->emitter_sub_buf;
   trailAlloc->handle_sub = (u32)trailHandle;
   trailAlloc->emitter_sub = (u32)sac;
   trailAlloc->prim_count = 1;
   trailAlloc->wp_id = wp_id;
-  trailHandle->flags = 0x120188;
-  trailHandle->prim_count = 1;
-  trailHandle->color_rgba[0] = 0xFF;
-  trailHandle->color_rgba[1] = 0xFF;
-  trailHandle->color_rgba[2] = 0xFF;
-  trailHandle->color_rgba[3] = 0xFF;
+  trailHandle->dl_cmd = 0x120188;
+  trailHandle->flags = 1;
+  trailHandle->color.r = 0xFF;
+  trailHandle->color.g = 0xFF;
+  trailHandle->color.b = 0xFF;
+  trailHandle->color.a = 0xFF;
   if (flag_c != 0)
   {
-    trailHandle->flags = 0x9120188;
+    trailHandle->dl_cmd = 0x9120188;
     scale_f = ((((f32) rand_next()) * 3.051e-05f) * 3.0f) + 1.0f;
   }
   else
   {
     scale_f = 1.0f;
   }
-  trailHandle->f24_u.f24_h = (u32)trailAlloc->f24_h;
-  trailHandle->f20_u.f20_h = (u32)trailAlloc->f20_h;
+  ((union { u32 u; u32 p; } *)&trailHandle->verts)->p = (u32)trailAlloc->f24_h;
+  ((union { u32 u; u32 p; } *)&trailHandle->owner)->p = (u32)trailAlloc->f20_h;
   sac->prim_type = 0x8E;
   sac->draw_flags = 0xA0C9005;
   sac->tex_id_packed = F5_PACK_MAT_ONLY(((WpRenderEntry *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->render_entries), void))[wp_id].tex_idx);
@@ -189,11 +189,11 @@ s32 target_pos_quad_node_build(SithThing *pTargetQuadObj) {
     out->v3_z = dist;
 
     {
-        RgbTailRecord *c = F5_PTR(RgbTailRecord, pTargetQuadObj->inSector.pInSector);
+        SithSectorRec *c = F5_PTR(SithSectorRec, pTargetQuadObj->inSector.pInSector);
         if (p20->mode_code_u8 == 0) {
-        r = (c->r + 0x1A) * 2;
-        g = (c->g + 0x1A) * 2;
-        b = (c->b + 0x1A) * 2;
+        r = (c->tintRgb[0] + 0x1A) * 2;
+        g = (c->tintRgb[1] + 0x1A) * 2;
+        b = (c->tintRgb[2] + 0x1A) * 2;
         if (r >= 0x100) {
             r = 0xFF;
         }
@@ -224,12 +224,12 @@ s32 target_pos_quad_node_build(SithThing *pTargetQuadObj) {
 }
 /* --- member 2: desc_block_ctx_release --- */
 
-void desc_block_ctx_release(SimpleQuadCtx *ctx)
+void desc_block_ctx_release(Rs3dTrailAnimObj *ctx)
 {
   if (ctx != NULL) {
-    desc_chunk_list_append(ctx->block_ptr + 0x40);
-    heap_free(ctx->block_ptr);
-    ctx->block_ptr = 0;
+    desc_chunk_list_append(ctx->sub18_ptr + 0x40);
+    heap_free(ctx->sub18_ptr);
+    ctx->sub18_ptr = 0;
     heap_free(ctx);
   }
 }

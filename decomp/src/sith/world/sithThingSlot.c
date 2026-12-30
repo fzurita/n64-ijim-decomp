@@ -97,8 +97,8 @@ void sithRender_Draw(s32 worldArg) {
     if (*((s32 *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->particle_pool), void))) != 0) {
         particle_pool_tick(((s32 *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->particle_pool), void))), F5_PTR_GET(g_sithRender_pActiveCameraCtx, ScaleCtx));
     }
-    if (((Rs3dMuzzleQuadHolder *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->muzzle_obj), void)))->active_mask != 0) {
-        muzzle_slot_lifetime_tick(((Rs3dMuzzleQuadHolder *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->muzzle_obj), void))), F5_PTR_GET(g_sithRender_pActiveCameraCtx, ScaleCtx));
+    if (((Rs3dMuzzleDiscHolder *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->muzzle_obj), void)))->active_mask != 0) {
+        muzzle_slot_lifetime_tick(((Rs3dMuzzleDiscHolder *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->muzzle_obj), void))), F5_PTR_GET(g_sithRender_pActiveCameraCtx, ScaleCtx));
     }
     proximity_particle_emit_slot_sweep(((SithWorldRenderSlotObj *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->glow_sub), void))));
     selectedSector = select_sector_resolution(worldArg, F5_PTR_GET(g_sithRender_pActiveCameraCtx, ScaleCtx), motion_cull_ctx_pp);
