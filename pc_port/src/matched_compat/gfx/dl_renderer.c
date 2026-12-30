@@ -7494,11 +7494,11 @@ void coldtbl_f64_slots_zero_all(void) {
 
 Gfx *seal_tail_consumer(Gfx *dlEmitChanArg, MeshDesc *sealArgPtrArg) {
     if (F5_PTR(struct LightNode, sealArgPtrArg->light_list) != 0 || g_dl_segment_light_list != 0) {
-        XformRec *xform = &F5_PTR_LOAD(&xform_rec_array_base_pp, XformRec)[sealArgPtrArg->xform_idx & 0xFFF];
-        XformRec *xform2;
+        F5Mtx3x4 *xform = &F5_PTR_LOAD(&xform_rec_array_base_pp, F5Mtx3x4)[sealArgPtrArg->xform_idx & 0xFFF];
+        F5Mtx3x4 *xform2;
         F5_PTR_CELL(void) *cur;
         if (sealArgPtrArg->render_flags & 0x102) {
-            xform2 = &F5_PTR_LOAD(&xform_rec_array_base_pp, XformRec)[sealArgPtrArg->xform_idx2];
+            xform2 = &F5_PTR_LOAD(&xform_rec_array_base_pp, F5Mtx3x4)[sealArgPtrArg->xform_idx2];
         } else {
             xform2 = 0;
         }

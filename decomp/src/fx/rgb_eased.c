@@ -46,7 +46,7 @@ void rgb_tex_quad_sum_sample(s32 *out, u8 *tex, s32 stride, f32 x, f32 y) {
     (dst)[(idx)++] = ((out)[1] < 0x100) ? (out)[1] : 0xFF; \
     (dst)[(idx)++] = ((out)[2] < 0x100) ? (out)[2] : 0xFF;
 
-void tex_rgb_expand_copy(Rs3dTex *t) {
+void tex_rgb_expand_copy(TexDesc *t) {
     s32 out[16];
     u8 *src_copy;
     u8 *dst;
@@ -63,13 +63,13 @@ void tex_rgb_expand_copy(Rs3dTex *t) {
     s32 x_out;
     s32 y_out;
 
-    w = t->width;
-    h = t->height;
+    w = (s16)t->tile_w;
+    h = (s16)t->tile_h;
     if (w >= 3 || h >= 3) {
-        if ((t->flags_u32 & 7) == 3) {
+        if (((u32)t->flags & 7) == 3) {
             sz = w * h * 3;
-            hw = t->width >> 1;
-            hh = t->height >> 1;
+            hw = (s16)t->tile_w >> 1;
+            hh = (s16)t->tile_h >> 1;
             dst = F5_PTR(u8, t->pixels);
             src_copy = heap_alloc(sz, 0);
             c_memcpy(src_copy, dst, sz);
@@ -125,8 +125,8 @@ void tex_rgb_expand_copy(Rs3dTex *t) {
             dst[idx++] = out[1];
             dst[idx] = out[2];
             heap_free(src_copy);
-            t->width = hw;
-            t->height = hh;
+            t->tile_w = hw;
+            t->tile_h = hh;
         }
     }
 }

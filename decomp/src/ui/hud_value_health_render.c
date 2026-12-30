@@ -20,7 +20,7 @@ extern void instance_notify_ctx_ptr_store();
 extern void mem_zero_dcache();
 extern void mem_fill_byte_fast();
 extern s32 sprintf(char *, const char *, ...);
-extern void tex_atlas_level_textures_load(Rs3dPagedResConsumerArg *pConsumerCtx, Rs3dPagedCtx *pPagedCtx, u8 archiveIdxByte);
+extern void tex_atlas_level_textures_load(Rs3dPagedResConsumerArg *pConsumerCtx, AtlasCtx *pPagedCtx, u8 archiveIdxByte);
 extern void tex_atlas_refcount_update();
 extern s32 texture_res_load_upload(s32 texDestHandleArg, s32 resNamePtrArg, u8 uploadFlagArg);
 extern s32 drive_ring_active_slot;
@@ -180,7 +180,7 @@ AtlasCtx *paged_res_ctx_construct(s32 consumerWordA, s32 consumerWordB, s32 size
 /* --- member 1: tex_atlas_level_textures_load --- */
 
 
-void tex_atlas_level_textures_load(Rs3dPagedResConsumerArg *pConsumerCtx, Rs3dPagedCtx *pPagedCtx, u8 archiveIdxByte) {
+void tex_atlas_level_textures_load(Rs3dPagedResConsumerArg *pConsumerCtx, AtlasCtx *pPagedCtx, u8 archiveIdxByte) {
     u8 anim_frame;
     char path[0x40];
     TexDesc desc;
@@ -200,7 +200,7 @@ void tex_atlas_level_textures_load(Rs3dPagedResConsumerArg *pConsumerCtx, Rs3dPa
 
     anim_rem = 0;
     anim_frame = 0xFF;
-    buf = &pPagedCtx->buf;
+    buf = &pPagedCtx->read_buf;
     for (i = 0; i < (F5_PTR_LOAD(&pConsumerCtx->hdr, Rs3dResHdr))->tex_count; i++) {
         u16 row_id = F5_PTR(u16, pPagedCtx->id_list)[i];
         u32 w0;
@@ -272,14 +272,14 @@ void tex_atlas_level_textures_load(Rs3dPagedResConsumerArg *pConsumerCtx, Rs3dPa
         sprintf(hdr.name, "w%03ld", i);
         relay_id = tex_desc_relay(&hdr, &desc);
         F5_PTR(Rs3dTexEntry, pConsumerCtx->entries)[i].tex_id = relay_id;
-        mat_id = ((Rs3dTexMatRow *)texmat_table)[relay_id].mat_id;
+        mat_id = ((TexMatEntry *)texmat_table)[relay_id].mat_id;
 
         if (w0 & 0xF8000000) {
             anim_rem = (w0 >> 27) + 1;
             anim_idx = pPagedCtx->anim_count++;
-            pPagedCtx->anim_mat[anim_idx] = mat_id;
-            pPagedCtx->anim_len[anim_idx] = anim_rem;
-            pPagedCtx->anim_base[anim_idx] = pPagedCtx->anim_frame_total;
+            pPagedCtx->anim_inst[anim_idx] = mat_id;
+            pPagedCtx->max_frames[anim_idx] = anim_rem;
+            pPagedCtx->frame_tex_base[anim_idx] = pPagedCtx->anim_frame_total;
             anim_frame = 0;
             pPagedCtx->anim_frame_total += anim_rem;
         }
@@ -303,13 +303,13 @@ void tex_atlas_level_textures_load(Rs3dPagedResConsumerArg *pConsumerCtx, Rs3dPa
         }
 
         if (specFlags != 0) {
-            pPagedCtx->spec_mat[pPagedCtx->spec_count++] = mat_id;
+            pPagedCtx->spec_mat_indices[pPagedCtx->spec_count++] = mat_id;
         }
 
         if (w1_hi & 0x100) {
             s32 flags = ((s32)inst->flags);
             s32 off = ((flags & 7) == 0) ? ((flags < 0) ? 0x48 : 0x38) : 8;
-            inst->inst_word = *(u16 *)&((u8 *)&pPagedCtx->buf.tex_hdr_word0_u32)[off + 2];
+            inst->inst_word = *(u16 *)&((u8 *)&pPagedCtx->read_buf.tex_hdr_word0_u32)[off + 2];
         } else {
             inst->inst_word = 0;
         }
@@ -1151,7 +1151,7 @@ void atlas_free_timer_tick(AtlasCtx *ctx) {
 InstRec *tex_inst_rec_ptr_by_entry_get(u32 entry_index)
 {
   u16 tex_idx = F5_PTR(WpRenderEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->render_entries)[entry_index & 0xffff].tex_idx;
-  u16 inst_idx = ((Rs3dTexMatEntry *)texmat_table)[tex_idx].inst_idx;
+  u16 inst_idx = ((TexMatEntry *)texmat_table)[tex_idx].mat_id;
   return &((InstRec *)inst_rec_tbl)[inst_idx];
 }
 
@@ -1159,7 +1159,7 @@ InstRec *tex_inst_rec_ptr_by_entry_get(u32 entry_index)
 
 
 u8 wp_entry_tex_frame_count_get(u16 idx) {
-    InstRec *rec = &((InstRec *)inst_rec_tbl)[((Rs3dTexMatEntry *)texmat_table)[F5_PTR(WpRenderEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->render_entries)[idx].tex_idx].inst_idx];
+    InstRec *rec = &((InstRec *)inst_rec_tbl)[((TexMatEntry *)texmat_table)[F5_PTR(WpRenderEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->render_entries)[idx].tex_idx].mat_id];
     return (rec->anim_idx == 0xFF) ? 1 : ((AtlasCtx *)((WorldCtx *)world_ptr)->atlas_ctx)->max_frames[rec->anim_idx];
 }
 
@@ -1589,7 +1589,7 @@ void hud_value_text_render(InGameHudCtx *pHudCtx, InGameHudCtx *pNodeList, s32 a
             char buf[64];
             s32 raw = sithInventory_GetInventory(id);
             s32 val;
-            Rs3dStrNode *node;
+            LayerRec *node;
             if (raw >= 0) {
                 val = raw;
                 if (val >= 100) {
@@ -1599,16 +1599,16 @@ void hud_value_text_render(InGameHudCtx *pHudCtx, InGameHudCtx *pNodeList, s32 a
                 val = 0;
             }
             sprintf(buf, "%ld", val);
-            text_string_layout_build(buf, x, y, pHudCtx->glyph_ctx, F5_PTR(Rs3dStrNode, pHudCtx->str_node), 1);
-            node = F5_PTR(Rs3dStrNode, pHudCtx->str_node);
+            text_string_layout_build(buf, x, y, pHudCtx->glyph_ctx, F5_PTR(LayerRec, pHudCtx->str_node), 1);
+            node = F5_PTR(LayerRec, pHudCtx->str_node);
             node->a = alpha;
             if (alpha & 0xFF) {
                 s32 c = (s32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
-                Rs3dStrNode *prev;
+                LayerRec *prev;
                 node->r = c;
                 node->g = c;
                 node->b = c;
-                prev = F5_PTR(Rs3dStrNode, pNodeList->hud_slots_view.slot_words[1]);
+                prev = F5_PTR(LayerRec, pNodeList->hud_slots_view.slot_words[1]);
                 pNodeList->hud_slots_view.slot_words[1] = node;
                 node->next = prev;
             }
@@ -2251,7 +2251,7 @@ void pickup_count_text_render(InGameHudCtx *pPickupCtx, InGameHudCtx *pNodeList)
                         pPickupCtx->text_t = 0.0f;
                         pPickupCtx->pickup_state = 1;
                         sprintf(buf, "%ld", total_treasure_points_calc());
-                        text_string_layout_build(buf, 0.0f, 0.0f, pPickupCtx->glyph_ctx, F5_PTR(Rs3dPickupCountNode, pPickupCtx->pickup_node), 1);
+                        text_string_layout_build(buf, 0.0f, 0.0f, pPickupCtx->glyph_ctx, F5_PTR(LayerRec, pPickupCtx->pickup_node), 1);
                     }
                 }
                 break;
@@ -2275,7 +2275,7 @@ void pickup_count_text_render(InGameHudCtx *pPickupCtx, InGameHudCtx *pNodeList)
                     } else {
                         a = 0xFF;
                     }
-                    node = F5_PTR(Rs3dPickupCountNode, pPickupCtx->pickup_node);
+                    node = F5_PTR(LayerRec, pPickupCtx->pickup_node);
                     node->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.268f;
                     node->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * (0.723f - pPickupCtx->text_t * 0.04f);
                     node->r = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);

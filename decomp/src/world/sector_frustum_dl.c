@@ -66,7 +66,7 @@ extern s32 sector_queue_slot_remove(s32);
 extern s32 sector_queue_slot_alloc(void);
 extern void sector_portal_chain_build(WpCtx *, u16, s32, s32);
 extern void sithCog_SectorSendMessageEx(SithSectorRec *, s32, s32, s32, s32, s32, s32);
-extern Rs3dDisplayCfg canvas_display_mode_cfg_block;
+extern ModeGfxCfg canvas_display_mode_cfg_block;
 extern Rs3dSectorResModeEntry rs3d_lo_table_row_table[];
 extern s32 g_sector_portal_queue[];
 extern f32 sector_resolution_float_table[];
@@ -425,12 +425,12 @@ void tile_slot_release_notify(WpCtx *ctx, u32 slot_idx) {
     u32 entry_idx = *slot_ptr;
 
     if (entry_idx != 0xFFFF) {
-        u32 chained = F5_PTR(Rs3dTileReleaseEntry, ctx->entry_slabs[0])[entry_idx].chained_idx;
+        u32 chained = F5_PTR(RenderNode, ctx->entry_slabs[0])[entry_idx].inst_sub;
         u32 *masks;
 
-        desc_chunk_list_append(&F5_PTR(Rs3dTileReleaseEntry, ctx->entry_slabs[0])[entry_idx]);
+        desc_chunk_list_append(&F5_PTR(RenderNode, ctx->entry_slabs[0])[entry_idx]);
         if (chained != 0xFFFF) {
-            desc_chunk_list_append(&F5_PTR(Rs3dTileReleaseEntry, ctx->entry_slabs[0])[chained]);
+            desc_chunk_list_append(&F5_PTR(RenderNode, ctx->entry_slabs[0])[chained]);
         }
         {
             u32 idx = (u16)entry_idx;
@@ -536,8 +536,8 @@ void *select_sector_resolution(WpCtx *ctx, CanvasCtx *cam, F5Vec3f *camPos)
   g_cam_proj_cot_half_fov = cam->fov * 0.008726646f;
   g_cam_proj_cot_half_fov = __cosf(g_cam_proj_cot_half_fov) / math_sin(g_cam_proj_cot_half_fov);
   {
-    s32 h = (canvas_display_mode_cfg_block.screenH + canvas_display_mode_cfg_block.padTop) + canvas_display_mode_cfg_block.padBot;
-    s32 num = (s16)cam->height * canvas_display_mode_cfg_block.screenW;
+    s32 h = ((s16)canvas_display_mode_cfg_block.h + (u16)canvas_display_mode_cfg_block.flags_s16) + (u16)canvas_display_mode_cfg_block.h_extra_b;
+    s32 num = (s16)cam->height * (s16)canvas_display_mode_cfg_block.w;
     g_cam_proj_aspect_scale = ((f32) num) / ((((f32) (s16)cam->width) * 1.3333334f) * ((f32) h));
   }
   curSlot = 0x40;
@@ -1044,10 +1044,10 @@ void world_view_params_init(CanvasCtx *viewObjPtr) {
     WpCtx *wp;
 
     mem_zero_dcache(viewObjPtr, 0x84);
-    viewObjPtr->width = canvas_display_mode_cfg_block.screenW;
-    viewObjPtr->height = canvas_display_mode_cfg_block.screenH;
-    viewObjPtr->half_width = (s16)canvas_display_mode_cfg_block.screenW >> 1;
-    viewObjPtr->half_height = (s16)canvas_display_mode_cfg_block.screenH >> 1;
+    viewObjPtr->width = (s16)canvas_display_mode_cfg_block.w;
+    viewObjPtr->height = (s16)canvas_display_mode_cfg_block.h;
+    viewObjPtr->half_width = (s16)canvas_display_mode_cfg_block.w >> 1;
+    viewObjPtr->half_height = (s16)canvas_display_mode_cfg_block.h >> 1;
     viewObjPtr->fov = coldtbl_ratio_scale_f32(45.0f);
     wp = F5_PTR(WpCtx, wp_ctx_ptr);
     v = 120.0f / F5_PTR(WpInner, wp->wp08ca0_or_res_count_ptr)->fov_scale;

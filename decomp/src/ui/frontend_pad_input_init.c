@@ -67,7 +67,7 @@ void pad_button_states_reset(void)
 s32 pad_is_connected(u32 index)
 
 {
-  return ((struct Rs3dPadProbeStatusRec *)((index & 0xff) * 6 + (s32)&pad_slot_hardware_records))->status == 1;
+  return ((Rs3dPadHwSlot *)((index & 0xff) * 6 + (s32)&pad_slot_hardware_records))->status == 1;
 }
 
 /* --- member 3: input_held_buttons --- */
@@ -144,8 +144,8 @@ f32 pad_stick_y_get(u8 byte_arg)
 u32 pad_buttons_with_stick_read(u8 padSlotIdx) {
     u32 btns = 0;
 
-    if (((Rs3dPadBtnSlot *)(&pad_slot_hardware_records))[padSlotIdx].mode_code_u8 == 1) {
-        btns = ((Rs3dPadBtnSlot *)(&pad_slot_hardware_records))[padSlotIdx].pad_held_buttons_getter_tbl_word;
+    if (((Rs3dPadHwSlot *)(&pad_slot_hardware_records))[padSlotIdx].status == 1) {
+        btns = ((Rs3dPadHwSlot *)(&pad_slot_hardware_records))[padSlotIdx].buttons;
     }
     if (pad_analog_x_raw_float(padSlotIdx) < -0.45f) {
         btns |= F5_PAD_STICK_LEFT;
@@ -181,7 +181,7 @@ f32 pad_analog_x_raw_float(u8 padSlotIndexByte) {
     if ((g_no_controller_flag != 0) || (title_timeout_flag != 0)) {
         return 0.0f;
     }
-    return (f32) (s32) ((Rs3dPadAnalogXSlot *)&pad_slot_hardware_records)[padSlotIndexByte].analog_x_raw_s8 * 0.0078125f;
+    return (f32) (s32) ((Rs3dPadHwSlot *)&pad_slot_hardware_records)[padSlotIndexByte].stick_x * 0.0078125f;
 }
 /* --- member 11: pad_analog_y_raw_float --- */
 /* @rodata_f32 0x3c000000=kPadAnalogY_Inv128Scale */
@@ -191,5 +191,5 @@ f32 pad_analog_y_raw_float(u8 padSlotIndexByte) {
     if ((g_no_controller_flag != 0) || (title_timeout_flag != 0)) {
         return 0.0f;
     }
-    return (f32) (s32) ((Rs3dPadAnalogYSlot *)&pad_slot_hardware_records)[padSlotIndexByte].analog_y_raw_s8 * 0.0078125f;
+    return (f32) (s32) ((Rs3dPadHwSlot *)&pad_slot_hardware_records)[padSlotIndexByte].stick_y * 0.0078125f;
 }

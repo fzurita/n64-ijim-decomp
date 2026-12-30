@@ -268,8 +268,25 @@ typedef struct PadRamp {
     /* 0x08 */ u32 off_table;
 } PadRamp; /* sizeof == 0x0C */
 
+/* F5OsPfs (0x68 B): libultra OSPfs layout embedded at PadRecord+0x00 for osMotorInit/Start/Stop */
+typedef struct F5OsPfs {
+    /* 0x00 */ s32 status;
+    /* 0x04 */ u32 queue;
+    /* 0x08 */ s32 channel;
+    /* 0x0C */ u8 id[32];
+    /* 0x2C */ u8 label[32];
+    /* 0x4C */ s32 version;
+    /* 0x50 */ s32 dir_size;
+    /* 0x54 */ s32 inode_table;
+    /* 0x58 */ s32 minode_table;
+    /* 0x5C */ s32 dir_table;
+    /* 0x60 */ s32 inode_start_page;
+    /* 0x64 */ u8 banks;
+    /* 0x65 */ u8 activebank;
+} F5OsPfs; /* sizeof == 0x68 */
+
 typedef struct PadRecord {
-    /* 0x00 */ u8 pad_0[0x68];
+    /* 0x00 */ F5OsPfs pfs;
     /* 0x68 */ u8 pad_ready;
     /* 0x69 */ u8 probe_tried;
     /* 0x6A */ u8 motor_on;
@@ -532,7 +549,7 @@ typedef struct StreamDmaDesc {
 
 /* DL command builder global state at dl_cmd_state_block (0x218 B) */
 typedef struct DlCmdState {
-    /* 0x000 */ u8 pad_0[0x100];
+    /* 0x000 */ u8 col_buf[0x100];
     /* 0x100 */ u8 attr_buf[0x100];
     /* 0x200 */ u32 dl_start;
     /* 0x204 */ u32 self_ptr;

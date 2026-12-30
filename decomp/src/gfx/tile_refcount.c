@@ -31,22 +31,22 @@ extern int drive_ring_post_close();
 
 void *cgso_asset_ctx_construct(void) {
     char path_buf[64];
-    Rs3dCgsoAssetCtx *ctx;
+    Rs3dTileCtx *ctx;
     s32 len;
 
     ctx = heap_alloc(0x1538, 0);
     mem_zero_dcache((s32)ctx, 0x1538);
-    ctx->suballoc_handle = suballoc_handle_create(0x20);
-    mem_fill_byte_fast(ctx->slot_table_a, 0xFF, 0x40);
-    mem_fill_byte_fast(ctx->tile_slots_buf, 0xFF, 0x900);
-    mem_fill_byte_fast(ctx->slot_table_b, 0xFF, 0x20);
-    mem_fill_byte_fast(ctx->slot_table_c, 0xFF, 0x20);
+    ctx->ring = (u32)suballoc_handle_create(0x20);
+    mem_fill_byte_fast(ctx->slot_groups, 0xFF, 0x40);
+    mem_fill_byte_fast(ctx->heads, 0xFF, 0x900);
+    mem_fill_byte_fast(ctx->slot_keys, 0xFF, 0x20);
+    mem_fill_byte_fast(ctx->next, 0xFF, 0x20);
     sprintf(path_buf, &g_level_cgso_path_fmt, mode_cell_ptr);
-    ctx->cgso_res = (u32)res_load_by_name(path_buf);
+    ctx->group_offsets = (u32)res_load_by_name(path_buf);
     len = get_string_length(path_buf);
     path_buf[len - 1] = 'c';
-    ctx->cgsc_res = (u32)res_load_by_name(path_buf);
-    ctx->cogs_drive_handle = drive_ring_post_open(0, drive_ring_active_slot, &g_level_cogs_res_name, 0);
+    ctx->meta_base = (u32)res_load_by_name(path_buf);
+    ctx->rom_handle = drive_ring_post_open(0, drive_ring_active_slot, &g_level_cogs_res_name, 0);
     return ctx;
 }
 /* --- member 1: tile_slot_acquire_refcount --- */

@@ -118,7 +118,7 @@ s32 sithCogFunctionThing_IsModePlaying(s32 unusedArg0, s32 cellIndex, SithThing 
     s16 idx = F5_PTR(EvSlotRes, world_row_u16_scaled_address(actorPtr->pAnimTable, F5_PTR(SithPuppetSubSlot, actorPtr->pSubE0)->majorMode, cellIndex))->anim_track_idx;
     if (idx != (-1))
     {
-      SithPuppetTrackTarget *target = &F5_PTR(SithPuppetTrackTarget, ((WorldCtx *)world_ptr)->puppet_tracks)[idx];
+      KtrkEntry *target = &F5_PTR(KtrkEntry, ((WorldCtx *)world_ptr)->puppet_tracks)[idx];
       s32 trackIdx;
       for (trackIdx = 0; trackIdx < 4; trackIdx++)
       {
@@ -1619,9 +1619,9 @@ void sithCogFunctionThing_Rotate(s32 unusedArg0, f32 speedScale, u32 axisIndex, 
         if ((axisAmount != 0.0f) & (speedScale != 0.0f)) {
             u8 *insertRecPtr = F5_PTR(u8, ((SithThing *)actorPtr)->aux88U.aux88p);
             if (insertRecPtr != NULL) {
-                insertPos.x = (f32)((SithThingAuxPosS16 *)insertRecPtr)->insert_pos_x * F5_INV_FX8_F;
-                insertPos.y = (f32)((SithThingAuxPosS16 *)insertRecPtr)->insert_pos_y * F5_INV_FX8_F;
-                insertPos.z = (f32)((SithThingAuxPosS16 *)insertRecPtr)->insert_pos_z * F5_INV_FX8_F;
+                insertPos.x = (f32)((SithThingMeshHeader *)insertRecPtr)->insert_x_q8 * F5_INV_FX8_F;
+                insertPos.y = (f32)((SithThingMeshHeader *)insertRecPtr)->vec_y_flags_view.f8_h * F5_INV_FX8_F;
+                insertPos.z = (f32)((SithThingMeshHeader *)insertRecPtr)->insert_z_q8 * F5_INV_FX8_F;
             } else {
                 insertPos.z = 0.0f;
                 insertPos.y = 0.0f;
@@ -1818,15 +1818,15 @@ void sithCogFunctionThing_SetHealth(s32 unusedArg0, f32 floatValue108, void *act
 f32 *sithCogFunctionThing_SetThingInsertOffset(s32 unusedArg0, f32 *floatVecPtr, SithThing *thingPtrArg) {
     if (thingPtrArg != 0 && (thingPtrArg->aux90U.aux90 & 7) == 1) {
         f32 x, y, z;
-        global_vec3_scratch[0] = (f32)F5_PTR(SithThingAuxPosS16, thingPtrArg->aux88U.aux88p)->insert_pos_x * F5_INV_FX8_F;
-        global_vec3_scratch[1] = (f32)F5_PTR(SithThingAuxPosS16, thingPtrArg->aux88U.aux88p)->insert_pos_y * F5_INV_FX8_F;
-        global_vec3_scratch[2] = (f32)F5_PTR(SithThingAuxPosS16, thingPtrArg->aux88U.aux88p)->insert_pos_z * F5_INV_FX8_F;
+        global_vec3_scratch[0] = (f32)F5_PTR(SithThingMeshHeader, thingPtrArg->aux88U.aux88p)->insert_x_q8 * F5_INV_FX8_F;
+        global_vec3_scratch[1] = (f32)F5_PTR(SithThingMeshHeader, thingPtrArg->aux88U.aux88p)->vec_y_flags_view.f8_h * F5_INV_FX8_F;
+        global_vec3_scratch[2] = (f32)F5_PTR(SithThingMeshHeader, thingPtrArg->aux88U.aux88p)->insert_z_q8 * F5_INV_FX8_F;
         x = floatVecPtr[0] * 256.0f;
         y = floatVecPtr[1] * 256.0f;
         z = floatVecPtr[2] * 256.0f;
-        F5_PTR(SithThingAuxPosS16, thingPtrArg->aux88U.aux88p)->insert_pos_x = (s16)x;
-        F5_PTR(SithThingAuxPosS16, thingPtrArg->aux88U.aux88p)->insert_pos_y = (s16)y;
-        F5_PTR(SithThingAuxPosS16, thingPtrArg->aux88U.aux88p)->insert_pos_z = (s16)z;
+        F5_PTR(SithThingMeshHeader, thingPtrArg->aux88U.aux88p)->insert_x_q8 = (s16)x;
+        F5_PTR(SithThingMeshHeader, thingPtrArg->aux88U.aux88p)->vec_y_flags_view.f8_h = (s16)y;
+        F5_PTR(SithThingMeshHeader, thingPtrArg->aux88U.aux88p)->insert_z_q8 = (s16)z;
         return global_vec3_scratch;
     }
     return &def_plane_org_x;

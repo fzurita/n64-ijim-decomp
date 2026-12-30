@@ -36,14 +36,14 @@ Rs3dMuzzleDiscHolder *weapon_muzzle_disc_build(void) {
     s32 i;
     f32 angle;
     Rs3dMuzzleDiscHolder *obj;
-    Rs3dMuzzleDiscTail *tail;
+    RenderNode *tail;
 
     obj = heap_alloc(0x278U, 0U);
     mem_zero_dcache((s32)obj, 0x278);
     mem_zero_dcache((s32)&ctx, 0x10);
     tail = &obj->tail;
-    tail->flags = 0x09130009;
-    tail->desc = (u32)(&ctx);
+    tail->dl_cmd = 0x09130009;
+    tail->owner = (u32)(&ctx);
     tail->verts = (u32)verts;
     ctx.prims = (u32)prims;
     ctx.count = 0xA;

@@ -50,7 +50,7 @@ ParticlePoolBlock *particle_pool_construct(void) {
     pool->tex_blood = tex_desc_load_register(&g_fx_texname_blood, 0, 0);
     tex_id = tex_desc_load_register(&g_fx_texname_blood_green, 0, 0);
     init_flags = 0x320200;
-    draw_sub_ptr = pool->slots[0].draw_sub;
+    draw_sub_ptr = (u8 *)&pool->slots[0].render_sub;
     node_slot_ptr = &pool->slots[0].node_ptr;
     hob_ptr = pool->slots[0].hob_pad_00;
     pool->tex_blood_green = tex_id;
@@ -71,17 +71,17 @@ ParticlePoolBlock *particle_pool_construct(void) {
 /* --- member 1: particle_slot_spawn --- */
 
 
-static __inline__ Rs3dParticlePoolSlotView *alloc_slot(Rs3dPoolHdr *pool_hdr) {
+static __inline__ ParticlePoolSlot *alloc_slot(ParticlePoolBlock *pool_hdr) {
     s32 slot_idx;
     u32 fill_val = g_particle_dir_vecs_buf;
-    Rs3dParticlePoolSlotView *slot;
+    ParticlePoolSlot *slot;
     for (slot_idx = 0; slot_idx < 8; slot_idx++) {
         if ((pool_hdr->mask & (1 << slot_idx)) == 0) {
             break;
         }
     }
     if (slot_idx >= 8) {
-        return (Rs3dParticlePoolSlotView *)0;
+        return (ParticlePoolSlot *)0;
     }
     slot = &pool_hdr->slots[slot_idx];
     slot->flags = 0;
@@ -105,9 +105,9 @@ static __inline__ Rs3dParticlePoolSlotView *alloc_slot(Rs3dPoolHdr *pool_hdr) {
 }
 
 void particle_slot_spawn(SithThing *src_ctx, SithThing *obj_ctx, f32 scale_in) {
-    Rs3dParticlePoolSlotView *slot = alloc_slot(F5_PTR(Rs3dPoolHdr, ((WorldCtx *)world_ptr)->particle_pool));
+    ParticlePoolSlot *slot = alloc_slot(F5_PTR(ParticlePoolBlock, ((WorldCtx *)world_ptr)->particle_pool));
 
-    if (slot != (Rs3dParticlePoolSlotView *)0) {
+    if (slot != (ParticlePoolSlot *)0) {
         ParticleSub *sub;
         f32 scale_f;
         if (scale_in < 50.0f) {
@@ -125,9 +125,9 @@ void particle_slot_spawn(SithThing *src_ctx, SithThing *obj_ctx, f32 scale_in) {
         sub->quad_h = 0.02f;
         sub->quad_w = 0.02f;
         if (src_ctx->flags2U.flags2_s < 0) {
-            sub->particle_pool_word = ((Rs3dPoolHdr *)((WorldCtx *)world_ptr)->particle_pool)->blood_green_tex_id;
+            sub->particle_pool_word = ((ParticlePoolBlock *)((WorldCtx *)world_ptr)->particle_pool)->tex_blood_green;
         } else {
-            sub->particle_pool_word = ((Rs3dPoolHdr *)((WorldCtx *)world_ptr)->particle_pool)->blood_tex_id;
+            sub->particle_pool_word = ((ParticlePoolBlock *)((WorldCtx *)world_ptr)->particle_pool)->tex_blood;
         }
         {
             f32 scale;
@@ -155,8 +155,8 @@ void particle_slot_spawn(SithThing *src_ctx, SithThing *obj_ctx, f32 scale_in) {
 
 
 void particle_slot_claim(SithThing *pParticleTemplate) {
-    Rs3dPoolHdr *mgr = F5_PTR(Rs3dPoolHdr, ((WorldCtx *)world_ptr)->particle_pool);
-    Rs3dParticlePoolSlotView *slot;
+    ParticlePoolBlock *mgr = F5_PTR(ParticlePoolBlock, ((WorldCtx *)world_ptr)->particle_pool);
+    ParticlePoolSlot *slot;
     s32 i;
     void *buf = ((u32)g_particle_dir_vecs_buf);
 
@@ -168,7 +168,7 @@ void particle_slot_claim(SithThing *pParticleTemplate) {
     if (i >= 8) {
         slot = 0;
     } else {
-        Rs3dParticlePoolSlotView *s = &mgr->slots[i];
+        ParticlePoolSlot *s = &mgr->slots[i];
         s->flags = 0;
         if (buf == 0) {
             s->buf = (u32)heap_alloc(0x100, 0);
@@ -185,11 +185,11 @@ void particle_slot_claim(SithThing *pParticleTemplate) {
     }
     if (slot != 0) {
         ParticleSub *sub = &slot->render_sub;
-        Rs3dPoolHdr *mgr2 = F5_PTR(Rs3dPoolHdr, ((WorldCtx *)world_ptr)->particle_pool);
+        ParticlePoolBlock *mgr2 = F5_PTR(ParticlePoolBlock, ((WorldCtx *)world_ptr)->particle_pool);
         f32 scale;
         sub->frame_desc_ptr = (u32)(&particle_slot_claim_ptr_value);
         sub->keyframe_ramp_ptr = (u32)(&g_particle_debris_uv_keyframes);
-        sub->particle_pool_word = mgr2->debris_tex_id;
+        sub->particle_pool_word = mgr2->tex_debris;
         sub->quad_h = 0.02f;
         sub->quad_w = 0.02f;
         sub->cols = 4;
@@ -214,14 +214,14 @@ void particle_slot_claim(SithThing *pParticleTemplate) {
 /* --- member 3: particle_pool_tick --- */
 
 
-void particle_pool_tick(Rs3dPoolHdr *particlePoolPtr, u32 *liveHeadSlotPtr) {
+void particle_pool_tick(ParticlePoolBlock *particlePoolPtr, u32 *liveHeadSlotPtr) {
     s32 i;
     f32 t;
     s32 (*fn)(void *, void *);
 
     for (i = 0; i < 8; i++) {
         if (*(u32 *)&particlePoolPtr->mask & (1 << i)) {
-            Rs3dParticlePoolSlotView *e = &particlePoolPtr->slots[i];
+            ParticlePoolSlot *e = &particlePoolPtr->slots[i];
             t = e->prog - (frame_dt * e->decay_rate);
             e->prog = t;
             if (t < 0.0f) {
@@ -247,7 +247,7 @@ void particle_pool_tick(Rs3dPoolHdr *particlePoolPtr, u32 *liveHeadSlotPtr) {
 /* --- member 4: particle_slot_expire_release --- */
 
 
-void particle_slot_expire_release(Rs3dPoolHdr *tbl, Rs3dParticlePoolSlotView *entry) {
+void particle_slot_expire_release(ParticlePoolBlock *tbl, ParticlePoolSlot *entry) {
     tbl->mask &= ~(1 << (entry - tbl->slots));
     if (entry->flags & 1) {
         heap_free(F5_PTR(void, entry->buf));

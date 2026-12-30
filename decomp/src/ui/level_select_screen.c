@@ -85,8 +85,8 @@ void level_select_screen_run(void)
   f32 fadeClamped;
   f32 rumbleTimer;
   f32 animTimer;
-  TextObj *titleObj;
-  TextObj *bgObj;
+  LayerRec *titleObj;
+  LayerRec *bgObj;
   maxLevel = g_engine_game_state.max_level;
   if (((g_engine_game_state.opt_flags.w >> 6) & 1) & (maxLevel < 0xF))
   {
@@ -108,10 +108,10 @@ void level_select_screen_run(void)
   glyph_advance_deltas_apply(fonts[0], &glyph_advance_deltas);
   titleObj = text_object_alloc_init(0x20, 1, -0x10, 0x14);
   text_string_layout_build(str_table_get(0x53), 0.5f, -0.27f, fonts[0], titleObj, 1);
-  bgObj = ((PageRecord *)text_page_record_assemble(&g_level_sel_bg_res_name, 5, 0x40, 0x40, 0, 0))->obj;
+  bgObj = ((TextPageObj *)text_page_record_assemble(&g_level_sel_bg_res_name, 5, 0x40, 0x40, 0, 0))->layer;
   bgObj->flags |= 2;
-  bgObj->x = -256.0f;
-  bgObj->y = -224.0f;
+  bgObj->pos_x = -256.0f;
+  bgObj->pos_y = -224.0f;
   level_grid_icons_init(&grid, fonts[1], maxLevel);
   level_select_detail_panel_init(&menu, fonts[1], maxLevel);
   level_select_score_panel_build(&menu, fonts[1]);
@@ -245,7 +245,7 @@ void level_select_screen_run(void)
     dc0_retry_wait();
     ring_cursor_zeroer();
     canvas.draw_list_head = 0;
-    F5_PTR_STORE(&canvas.layer_rec_ptr, TextObj, (void *) 0);
+    F5_PTR_STORE(&canvas.layer_rec_ptr, LayerRec, (void *) 0);
     canvas.layer_head = (u32)(void *) 0;
     level_grid_text_update(&canvas, &grid, animTimer, maxLevel, fadeClamped);
     level_grid_icons_update(&canvas, &grid, maxLevel, fadeClamped);
@@ -253,9 +253,9 @@ void level_select_screen_run(void)
     bgObj->g = (u8) ((u32) (fadeClamped * 93.0f));
     bgObj->b = (u8) ((u32) (fadeClamped * 64.0f));
     {
-      TextObj *_prev = (F5_PTR_LOAD(&canvas.layer_rec_ptr, TextObj));
-      F5_PTR_STORE(&canvas.layer_rec_ptr, TextObj, bgObj);
-      F5_PTR_STORE(&(bgObj->next), struct TextObj, _prev);
+      LayerRec *_prev = (F5_PTR_LOAD(&canvas.layer_rec_ptr, LayerRec));
+      F5_PTR_STORE(&canvas.layer_rec_ptr, LayerRec, bgObj);
+      F5_PTR_STORE(&(bgObj->next), struct LayerRec, _prev);
     }
     ;
     titleObj->r = (u8) ((u32) (((f32) tween_target_red_b.r) * fadeClamped));
@@ -263,14 +263,14 @@ void level_select_screen_run(void)
     titleObj->b = (u8) ((u32) (((f32) tween_target_red_b.b) * fadeClamped));
     titleObj->a = 0xFF;
     {
-      TextObj *_prev = (F5_PTR_LOAD(&canvas.layer_head, TextObj));
+      LayerRec *_prev = (F5_PTR_LOAD(&canvas.layer_head, LayerRec));
       canvas.layer_head = (u32)titleObj;
-      F5_PTR_STORE(&(titleObj->next), struct TextObj, _prev);
+      F5_PTR_STORE(&(titleObj->next), struct LayerRec, _prev);
     }
     ;
     {
-      TextObj *p0;
-      TextObj *p;
+      LayerRec *p0;
+      LayerRec *p;
       p0 = &menu.panel_obj_u.objC4;
       p0->r = (u8) ((u32) (fadeClamped * 255.0f));
       p0->g = (u8) ((u32) (fadeClamped * 252.0f));
@@ -281,9 +281,9 @@ void level_select_screen_run(void)
       p0->color2_b = (u8) ((u32) (fadeClamped * 168.0f));
       p0->color2_a = 0x60;
       {
-        TextObj *_prev = (F5_PTR_LOAD(&canvas.layer_head, TextObj));
+        LayerRec *_prev = (F5_PTR_LOAD(&canvas.layer_head, LayerRec));
         canvas.layer_head = (u32)p0;
-        F5_PTR_STORE(&(p0->next), struct TextObj, _prev);
+        F5_PTR_STORE(&(p0->next), struct LayerRec, _prev);
       }
       ;
       p = F5_PTR_LOAD(&menu.head_layout.layout_p, void);
@@ -292,9 +292,9 @@ void level_select_screen_run(void)
       p->b = (u8) ((u32) (fadeClamped * 192.0f));
       p->a = 0xFF;
       {
-        TextObj *_prev = (F5_PTR_LOAD(&canvas.layer_head, TextObj));
+        LayerRec *_prev = (F5_PTR_LOAD(&canvas.layer_head, LayerRec));
         canvas.layer_head = (u32)p;
-        F5_PTR_STORE(&(p->next), struct TextObj, _prev);
+        F5_PTR_STORE(&(p->next), struct LayerRec, _prev);
       }
       ;
       p = F5_PTR_LOAD(&menu.score_layout.layout_p, void);
@@ -303,9 +303,9 @@ void level_select_screen_run(void)
       p->b = (u8) ((u32) (fadeClamped * 192.0f));
       p->a = 0xFF;
       {
-        TextObj *_prev = (F5_PTR_LOAD(&canvas.layer_head, TextObj));
+        LayerRec *_prev = (F5_PTR_LOAD(&canvas.layer_head, LayerRec));
         canvas.layer_head = (u32)p;
-        F5_PTR_STORE(&(p->next), struct TextObj, _prev);
+        F5_PTR_STORE(&(p->next), struct LayerRec, _prev);
       }
       ;
       p = &menu.grade_layer.obj154;
@@ -314,9 +314,9 @@ void level_select_screen_run(void)
       p->b = (u8) ((u32) (fadeClamped * 192.0f));
       p->a = 0xD0;
       {
-        TextObj *_prev = (F5_PTR_LOAD(&canvas.layer_head, TextObj));
+        LayerRec *_prev = (F5_PTR_LOAD(&canvas.layer_head, LayerRec));
         canvas.layer_head = (u32)p;
-        F5_PTR_STORE(&(p->next), struct TextObj, _prev);
+        F5_PTR_STORE(&(p->next), struct LayerRec, _prev);
       }
       ;
       p = &menu.grade_layer2.obj190;
@@ -325,21 +325,21 @@ void level_select_screen_run(void)
       p->b = (u8) ((u32) (fadeClamped * 255.0f));
       p->a = 0xE0;
       {
-        TextObj *_prev = (F5_PTR_LOAD(&canvas.layer_head, TextObj));
+        LayerRec *_prev = (F5_PTR_LOAD(&canvas.layer_head, LayerRec));
         canvas.layer_head = (u32)p;
-        F5_PTR_STORE(&(p->next), struct TextObj, _prev);
+        F5_PTR_STORE(&(p->next), struct LayerRec, _prev);
       }
       ;
     }
     dl_segment_begin(&canvas);
     frame_counter_reset();
-    F5_PTR_STORE(&canvas.layer_rec_ptr, TextObj, (void *) 0);
+    F5_PTR_STORE(&canvas.layer_rec_ptr, LayerRec, (void *) 0);
     canvas.layer_head = (u32)(void *) 0;
     for (i = 0; i <= maxLevel; i++)
     {
       if (grid.items[i].alpha > 0.0f)
       {
-        TextObj *obj = F5_PTR(TextObj, F5_PTR(PageRecord, grid.items[i].page_record_or_text_page_obj_ptr)->obj);
+        LayerRec *obj = F5_PTR(LayerRec, F5_PTR(TextPageObj, grid.items[i].page_record_or_text_page_obj_ptr)->layer);
         obj->next = canvas.layer_head;
         canvas.layer_head = (u32)obj;
       }
@@ -597,8 +597,8 @@ void level_select_score_panel_build(LevelSelectPanelCtx *pScorePanel, s32 glyphC
     text_string_layout_build(buf, 0.455f, 1.365f, glyphCtxWord, pScorePanel->score_layout.layout, 0x12);
     obj_scaled_float_pair_store(pScorePanel->score_layout.layout, 0.455f, 1.365f);
 
-    (F5_PTR_LOAD(&pScorePanel->score_layout.layout, Layout))->scale_y = 1.3f;
-    (F5_PTR_LOAD(&pScorePanel->score_layout.layout, Layout))->scale_x = 1.3f;
+    (F5_PTR_LOAD(&pScorePanel->score_layout.layout, LayerRec))->scale_y = 1.3f;
+    (F5_PTR_LOAD(&pScorePanel->score_layout.layout, LayerRec))->scale_x = 1.3f;
 
     pScorePanel->tex_iq_gr = tex_desc_load_register("iq_gr", 0, 0);
     pScorePanel->tex_iq_g1 = tex_desc_load_register("iq_g1", 0, 0);

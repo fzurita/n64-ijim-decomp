@@ -18,8 +18,8 @@
          mgr->free_cnt--;
 @@ -581,7 +590,7 @@
    {
-     s32 h = (canvas_display_mode_cfg_block.screenH + canvas_display_mode_cfg_block.padTop) + canvas_display_mode_cfg_block.padBot;
-     s32 num = (s16)cam->height * canvas_display_mode_cfg_block.screenW;
+     s32 h = ((s16)canvas_display_mode_cfg_block.h + (u16)canvas_display_mode_cfg_block.flags_s16) + (u16)canvas_display_mode_cfg_block.h_extra_b;
+     s32 num = (s16)cam->height * (s16)canvas_display_mode_cfg_block.w;
 -    g_cam_proj_aspect_scale = ((f32) num) / ((((f32) (s16)cam->width) * 1.3333334f) * ((f32) h));
 +    g_cam_proj_aspect_scale = ((f32) num) / ((((f32) (s16)cam->width) * 1.3333334f * pc_widescreen_aspect_scale()) * ((f32) h));
    }
@@ -109,12 +109,12 @@
    s->h = 1;
 @@ -1606,6 +1606,11 @@
              sprintf(buf, "%ld", val);
-             text_string_layout_build(buf, x, y, pHudCtx->glyph_ctx, F5_PTR(Rs3dStrNode, pHudCtx->str_node), 1);
-             node = F5_PTR(Rs3dStrNode, pHudCtx->str_node);
+             text_string_layout_build(buf, x, y, pHudCtx->glyph_ctx, F5_PTR(LayerRec, pHudCtx->str_node), 1);
+             node = F5_PTR(LayerRec, pHudCtx->str_node);
 +            if (scene_mode_progress_latch == 0) {
-+                ((LayerRec *)node)->flags |= 0x80000000U;
++                node->flags |= 0x80000000U;
 +            } else {
-+                ((LayerRec *)node)->flags &= ~0x80000000U;
++                node->flags &= ~0x80000000U;
 +            }
              node->a = alpha;
              if (alpha & 0xFF) {
@@ -167,7 +167,7 @@
 @@ -2281,6 +2286,7 @@
                          a = 0xFF;
                      }
-                     node = F5_PTR(Rs3dPickupCountNode, pPickupCtx->pickup_node);
+                     node = F5_PTR(LayerRec, pPickupCtx->pickup_node);
 +                    node->flags |= 0x40000000U;
                      node->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.268f;
                      node->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * (0.723f - pPickupCtx->text_t * 0.04f);

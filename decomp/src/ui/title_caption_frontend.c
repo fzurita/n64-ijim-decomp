@@ -130,7 +130,7 @@ extern void title_save_slots_labels_update();
 extern u32 title_menu_state_step();
 extern void title_save_slots_carousel_render();
 extern TitleAnimCtx * title_logo_artwork_create();
-extern void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList, u8 modeFlagByte, f32 alphaFloat, TitleMenuCfgScratch *pEffectCfg);
+extern void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasCtx *pElemList, u8 modeFlagByte, f32 alphaFloat, TitleMenuCfgScratch *pEffectCfg);
 extern void title_caption_pools_init();
 extern void link_thresh_status_sweep(s32 arg0, s32 arg1, void *arg2, f32 arg3, s32 arg4, s32 arg5);
 extern void * dispatch_caption_records(u16, s32, u16, f32, f32);
@@ -360,9 +360,9 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
         }
         {
             s32 m4 = menu_ctx->id;
-            sf.canvas_state.sweep_out_word = NULL;
-            sf.canvas_state.heap_free_bytes = 0;
-            sf.canvas_state.caption_rec_ptr = 0;
+            sf.canvas_state.draw_list_head = NULL;
+            sf.canvas_state.layer_rec_ptr = 0;
+            sf.canvas_state.layer_head = 0;
             if (m4 == 0) {
                 idle_t += frame_dt;
                 if (idle_t >= 34.7653f) {
@@ -969,16 +969,16 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
         ring_cursor_zeroer();
         ((StagePairCtx *)dl_container_mirror_ptr)->thresh_flag = 0;
         link_thresh_status_sweep(((StagePairCtx *)dl_container_mirror_ptr)->sweep_arg_0, ((StagePairCtx *)dl_container_mirror_ptr)->stream_key_src_4, &((StagePairCtx *)dl_container_mirror_ptr)->sweep_out_word, ((StagePairCtx *)dl_container_mirror_ptr)->sweep_arg_8, (s32)(dt_accum_val_f * 255.0f), g_title_thresh_profile_idx);
-        ((StagePairCtx *)dl_container_mirror_ptr)->sweep_out_word = (s32)sf.canvas_state.sweep_out_word;
-        sf.canvas_state.sweep_out_word = &((StagePairCtx *)dl_container_mirror_ptr)->sweep_out_word;
+        ((StagePairCtx *)dl_container_mirror_ptr)->sweep_out_word = (s32)sf.canvas_state.draw_list_head;
+        sf.canvas_state.draw_list_head = &((StagePairCtx *)dl_container_mirror_ptr)->sweep_out_word;
         if (main_state == 3) {
             title_save_slots_carousel_render(font_ctx, menu_ctx, &sf.canvas_state, ((StagePairCtx *)dl_container_mirror_ptr)->identity_mtx);
         } else {
-            matrix_identity_init(sf.mat84);
+            matrix_identity_init(sf.canvas_state.mtx);
             matrix_identity_init(((StagePairCtx *)dl_container_mirror_ptr)->identity_mtx);
         }
         no_controller_overlay_prepend(&sf.canvas_state, title_progress_echo_f);
-        sf.canvas_state.heap_free_bytes = zero_arg_heap_free_leaker(layer_pool_handle, -1);
+        sf.canvas_state.layer_rec_ptr = zero_arg_heap_free_leaker(layer_pool_handle, -1);
         dl_segment_begin(&sf.canvas_state);
         dl_frame_seal();
         frame_post_seal_gc(0xFF);
@@ -1847,7 +1847,7 @@ void title_tile_streamer(void)
           {
             for (x = 0; x < F5_PTR(TileSubMap, msg->sub_map_ptr)->w; x++)
             {
-              idx = ((TexMat *)texmat_table)[F5_PTR(u16, F5_PTR(TileSubMap, msg->sub_map_ptr)->tiles)[x + (y * F5_PTR(TileSubMap, msg->sub_map_ptr)->w)]].idx;
+              idx = ((TexMatEntry *)texmat_table)[F5_PTR(u16, F5_PTR(TileSubMap, msg->sub_map_ptr)->tiles)[x + (y * F5_PTR(TileSubMap, msg->sub_map_ptr)->w)]].mat_id;
               off = idx * 0x28;
               rec = &((InstRec *)inst_rec_tbl)[idx];
               jpeg_decode_tile(sub_ctx, rec->tex_off, 1);
@@ -1862,7 +1862,7 @@ void title_tile_streamer(void)
     }
     if (ctx != 0)
     {
-      idx = ((TexMat *)texmat_table)[(u16)map->tex_ids_a[x + (y * map->grid_cols)]].idx;
+      idx = ((TexMatEntry *)texmat_table)[(u16)map->tex_ids_a[x + (y * map->grid_cols)]].mat_id;
       off = idx * 0x28;
       rec = &((InstRec *)inst_rec_tbl)[idx];
       jpeg_decode_tile(ctx, rec->tex_off, 1);
@@ -2629,7 +2629,7 @@ TitleAnimCtx *title_logo_artwork_create(void) {
 /* --- member 18: title_artwork_intro_anim_step --- */
 
 
-void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList, u8 modeFlagByte, f32 alphaFloat, TitleMenuCfgScratch *pEffectCfg)
+void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasCtx *pElemList, u8 modeFlagByte, f32 alphaFloat, TitleMenuCfgScratch *pEffectCfg)
 {
   CaptionRec *p17;
   CaptionRec *pCurElem;
@@ -2682,7 +2682,7 @@ void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList,
   {
     (*(u8 *)&pChan4->slot_ready[0]) = 1;
   }
-  p17 = F5_PTR(CaptionRec, ((Holder *)pChan4->ptrs[0])->caption_rec);
+  p17 = F5_PTR(CaptionRec, ((TextPageObj *)pChan4->ptrs[0])->layer);
   p17->count = (u16) ((u32) (pChan4->anim_t * 18.0f));
   p17->a = (u8) ((u32) (alphaFloat * 255.0f));
   if (modeFlagByte != 0)
@@ -2690,8 +2690,8 @@ void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList,
     if ((p17->count != 0) & (0.0f < alphaFloat))
     {
       CaptionRec *prev;
-      prev = F5_PTR(CaptionRec, pElemList->caption_rec_ptr);
-      F5_PTR_STORE(&pElemList->caption_rec_ptr, CaptionRec, p17);
+      prev = F5_PTR(CaptionRec, pElemList->layer_head);
+      F5_PTR_STORE(&pElemList->layer_head, CaptionRec, p17);
       p17->next = (u32)prev;
       c_memcpy(((CaptionRec *)&pChan4->shadow_cap_next), p17, 0x3C);
       pChan4->p_chan4_byte = 0;
@@ -2700,9 +2700,9 @@ void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList,
       pChan4->cap_a = (((s32) p17->a) * 90) / 255;
       pChan4->p_chan4_flt -= 5.0f;
       pChan4->cap_y += 5.0f;
-      pCurElem = F5_PTR(CaptionRec, pElemList->caption_rec_ptr);
+      pCurElem = F5_PTR(CaptionRec, pElemList->layer_head);
       prev = pCurElem;
-      F5_PTR_STORE(&pElemList->caption_rec_ptr, CaptionRec, ((CaptionRec *)&pChan4->shadow_cap_next));
+      F5_PTR_STORE(&pElemList->layer_head, CaptionRec, ((CaptionRec *)&pChan4->shadow_cap_next));
       pChan4->shadow_cap_next = prev;
     }
   }
@@ -2728,19 +2728,19 @@ void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList,
     captionRec->b = v;
     captionRec->g = v;
     captionRec->a = (u8) ((u32) (valF * 255.0f));
-    prev = F5_PTR(CaptionRec, pElemList->caption_rec_ptr);
-    F5_PTR_STORE(&pElemList->caption_rec_ptr, CaptionRec, captionRec);
+    prev = F5_PTR(CaptionRec, pElemList->layer_head);
+    F5_PTR_STORE(&pElemList->layer_head, CaptionRec, captionRec);
     captionRec->next = (u32)prev;
   }
-  p17 = F5_PTR(CaptionRec, ((Holder *)pChan4->dir_or_holder.holder)->caption_rec);
+  p17 = F5_PTR(CaptionRec, ((TextPageObj *)pChan4->dir_or_holder.holder)->layer);
   p17->a = (u8) ((u32) (alphaFloat * 255.0f));
   if (0.0f < pChan4->exit_t)
   {
     p17->x = ((1.0f - math_ease_in_out_quad((pChan4->exit_t * 0.5f) + 0.5f)) * 300.0f) + 40.0f;
     if ((modeFlagByte != 0) & (0.0f < alphaFloat))
     {
-      CaptionRec *prev = F5_PTR(CaptionRec, pElemList->caption_rec_ptr);
-      F5_PTR_STORE(&pElemList->caption_rec_ptr, CaptionRec, p17);
+      CaptionRec *prev = F5_PTR(CaptionRec, pElemList->layer_head);
+      F5_PTR_STORE(&pElemList->layer_head, CaptionRec, p17);
       p17->next = (u32)prev;
     }
   }

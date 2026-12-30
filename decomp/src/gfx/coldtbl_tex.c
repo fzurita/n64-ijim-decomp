@@ -2133,12 +2133,6 @@ void coldtbl_instance_row_flush(u16 *coldSlotPtr) {
 }
 
 /* --- member 9: obj_texture_instance_coldtbl_register --- */
-typedef struct TexMatSlot {
-    /* 0x00 */ u16 flags;
-    /* 0x02 */ u16 inst_idx;
-} TexMatSlot;
-
-
 void obj_texture_instance_coldtbl_register(HobNode *obj) {
     u8 saved_state;
     ColdTblFlaggedTexOwner *sub_b;
@@ -2165,7 +2159,7 @@ void obj_texture_instance_coldtbl_register(HobNode *obj) {
         sub_b = F5_PTR(ColdTblFlaggedTexOwner, obj->desc);
         tex_idx = sub_b->tex_idx;
     }
-    rec_idx = ((TexMatSlot *)texmat_table)[tex_idx].inst_idx;
+    rec_idx = ((TexMatEntry *)texmat_table)[tex_idx].mat_id;
     {
         InstRec *tbl = (InstRec *)inst_rec_tbl;
         InstRec *rec = &tbl[rec_idx];
@@ -2564,12 +2558,6 @@ void coldtbl_init(u16 n_recs, u16 n_pals, u32 n_nodes) {
 
 /* --- member 12: alloc_texture_records --- */
 
-typedef struct TexMatEntry {
-    u16 f_0;
-    u16 mat_id;
-} TexMatEntry;
-
-
 static __inline__ u16 alloc_pal(u32 paletteWord, u32 texFormatWord, u8 *pPaletteBuf) {
     if (!(paletteWord & 0xF0000000U)) {
         return (u16)paletteWord;
@@ -2767,7 +2755,7 @@ void texmat_inst_palette_fill_from_format(u16 texmatIdx, s32 srcPixels, s32 pixe
 
     texmatEntryPtr = ((texmatIdx & 0xFFFF) * 4) + texmat_table;
     if ((*(u16 *)(texmatEntryPtr)) & 1) {
-        instRecPtr = inst_rec_tbl + ((((TexMatSlot *)texmatEntryPtr)->inst_idx) * 0x28);
+        instRecPtr = inst_rec_tbl + ((((TexMatEntry *)texmatEntryPtr)->mat_id) * 0x28);
         palId = (((InstRec *)instRecPtr)->pal_id);
         if (palId != 0xFFFF) {
             texture_rec_fill_from_format(((u16 *)((u32 *)palette_table)[palId]), (*(s32 *)(instRecPtr)), F5_PTR(u8, srcPixels), (s32) (s16) pixelCount, 0);
@@ -2779,7 +2767,7 @@ void texmat_inst_palette_fill_from_format(u16 texmatIdx, s32 srcPixels, s32 pixe
 
 void texmat_link_consumer_a(u32 rec_key, u32 stored_val)
 {
-  u16 inst_idx = ((TexMatSlot *)texmat_table)[rec_key & 0xffff].inst_idx;
+  u16 inst_idx = ((TexMatEntry *)texmat_table)[rec_key & 0xffff].mat_id;
   ((InstRec *)inst_rec_tbl)[inst_idx].tex_off = stored_val;
   return;
 }
@@ -2794,7 +2782,7 @@ u32 texmat_link_consumer_b(u32 texmatIndexWord) {
 
     texmatRecPtr = (void *)(((texmatIndexWord & 0xFFFF) * 4) + texmat_table);
     if ((*(u16 *)texmatRecPtr) & 1) {
-        instRecPtr = (void *)(inst_rec_tbl + ((((TexMatSlot *)texmatRecPtr)->inst_idx) * 0x28));
+        instRecPtr = (void *)(inst_rec_tbl + ((((TexMatEntry *)texmatRecPtr)->mat_id) * 0x28));
         paletteIndexWord = ((InstRec *)instRecPtr)->pal_id;
         if (paletteIndexWord != 0xFFFF) {
             return ((u32 *)palette_table)[paletteIndexWord];
@@ -2871,16 +2859,16 @@ void coldtbl_instance_flush_and_clear_obj_flag(HobNode *objRec)
 }
 
 /* --- member 24: tex_record_alloc_gate --- */
-void tex_record_alloc_gate(s32 texmatIndex, TexMatSlot *texRecordOut, TexDesc *texDesc) {
-    TexMatSlot *texmatEntry;
+void tex_record_alloc_gate(s32 texmatIndex, TexMatEntry *texRecordOut, TexDesc *texDesc) {
+    TexMatEntry *texmatEntry;
 
     if (texDesc != NULL) {
-        texRecordOut->inst_idx = alloc_texture_records(texDesc, texDesc->palette, texDesc->tile_w, texDesc->tile_h, texDesc->flags, (s32)(u8)texDesc->mip_count, (s32)texDesc->fmt, &texDesc->color, texDesc->name_ptr);
+        texRecordOut->mat_id = alloc_texture_records(texDesc, texDesc->palette, texDesc->tile_w, texDesc->tile_h, texDesc->flags, (s32)(u8)texDesc->mip_count, (s32)texDesc->fmt, &texDesc->color, texDesc->name_ptr);
         texRecordOut->flags |= 1;
     }
-    texmatEntry = (TexMatSlot *)((u32)(texmatIndex * (s32)sizeof(TexMatSlot)) + (u32)texmat_table);
+    texmatEntry = (TexMatEntry *)((u32)(texmatIndex * (s32)sizeof(TexMatEntry)) + (u32)texmat_table);
     texmatEntry->flags = (u16)(texRecordOut->flags | 2);
-    texmatEntry->inst_idx = texRecordOut->inst_idx;
+    texmatEntry->mat_id = texRecordOut->mat_id;
 }
 
 /* --- member 25: palette_entry_alloc_and_fill --- */

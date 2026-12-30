@@ -25,12 +25,6 @@ typedef struct Waypoint {
 
 /* Actor90598: first seen 0x41090598 */
 
-/* SithPuppetTrackTarget: first seen 0x41090d40 */
-typedef struct SithPuppetTrackTarget {
-
-  u8 pad0[0x38];
-} SithPuppetTrackTarget;
-
 /* Actor91970: first seen 0x41091970 */
 
 /* SithThingPathFrameEntry: first seen 0x410929dc */
@@ -62,23 +56,11 @@ typedef struct SithCogWaitRecord {
 
 /* Arg0_410ab45c: first seen 0x410ab45c */
 
-/* LevelSelectScoreLayout: first seen 0x410a6d9c */
-typedef Layout LevelSelectScoreLayout;
-
 /* Arg1: first seen 0x410922b8 */
 
 /* Node: first seen 0x410abddc */
 
 /* Arg3_f45c: first seen 0x4108f45c */
-
-/* SithThingAuxPosS16: first seen 0x410936b0 */
-typedef struct SithThingAuxPosS16 {
-
-    u8 pad0[6];
-    s16 insert_pos_x;
-    s16 insert_pos_y;
-    s16 insert_pos_z;
-} SithThingAuxPosS16;
 
 /* Arg936B0: first seen 0x410936b0 */
 
@@ -154,12 +136,6 @@ typedef struct BundleQuad {
 } BundleQuad;
 
 /* Block40: first seen 0x410a1860 */
-
-/* F5Mtx3x4: first seen 0x410aacbc */
-typedef struct F5Mtx3x4 {
-
-    u32 w[12];
-} F5Mtx3x4;
 
 /* BundleMtxNode: first seen 0x410aa2a0 */
 typedef struct BundleMtxNode {
@@ -468,13 +444,6 @@ typedef struct GearSlot {
     s32 pad4;
 } GearSlot;
 
-/* MeshFlags: first seen 0x410a3d58 */
-typedef struct MeshFlags {
-
-    u8 pad0[0x8];
-    u32 mesh_flags_word;
-} MeshFlags;
-
 /* GfxItem: first seen 0x410a3d58 */
 typedef struct GfxItem {
 
@@ -627,8 +596,7 @@ typedef struct SithAttachTransformFrame {
 typedef struct TitleArtworkMenuFrame {
 
         char buf2[0x40];
-        CanvasState canvas_state;
-        u8 mat84[0x9C];
+        CanvasCtx canvas_state;
         F5ColorRGBA col120;
         u8 pad_124[0x3C];
         char buf1[0x40];
@@ -703,7 +671,7 @@ typedef struct LevelSelectPanelCtx {
     u8 tex_idx_map[17][0xA];
     union {
         CaptionRec obj_rec_c4;
-        TextObj objC4;
+        LayerRec objC4;
     } panel_obj_u;
     u16 tiles[10];
     CaptionPair coords[10];
@@ -726,11 +694,11 @@ typedef struct LevelSelectPanelCtx {
     u8 pad_150[0x4];
     union {
         LayerRec layer_rec;
-        TextObj obj154;
+        LayerRec obj154;
     } grade_layer;
     union {
         LayerRec layer_rec;
-        TextObj obj190;
+        LayerRec obj190;
     } grade_layer2;
     u8 pad1CC[0x34];
 } LevelSelectPanelCtx;
@@ -763,14 +731,6 @@ typedef struct MenuRowDesc {
     s16 str_a;
     s16 str_b;
 } MenuRowDesc;
-
-
-/* MeshAttr: first seen 0x410a25ac */
-typedef struct MeshAttr {
-
-    u8 pad00[8];
-    s32 flags;
-} MeshAttr;
 
 /* MeshHdr: first seen 0x4108b720 */
 
@@ -1346,34 +1306,6 @@ typedef struct TextPageBuildCtx {
 /* TexDesc_ac1c0: first seen 0x410ac1c0 */
 
 /* TexSub: first seen 0x410a20e4 */
-
-/* TexItem: first seen 0x410a20e4 */
-typedef struct TexItem {
-
-    u8 pad0[0xC];
-    u32 layer;
-} TexItem;
-
-/* TexMat: first seen 0x4109dec4 */
-typedef struct TexMat {
-
-  u16 pad0;
-  u16 idx;
-} TexMat;
-
-/* TexMatEntry: first seen 0x410a7028 */
-typedef struct TexMatEntry {
-
-    u16 flags;
-    u16 mat_id;
-} TexMatEntry;
-
-/* BgTileTexMatEntry: first seen 0x410aa00c */
-typedef struct BgTileTexMatEntry {
-
-    u16 flags;
-    u16 inst_idx;
-} BgTileTexMatEntry;
 
 /* TexNameBuf: first seen 0x410aa2a0 */
 

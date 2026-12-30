@@ -221,7 +221,7 @@ void *rs3d_name_hash_lookup(u8 *pNameStr) {
     u8 *p;
     s32 i;
     s32 idx;
-    Rs3dHashLookupModelHdr *ctx;
+    HobModel *ctx;
     Rs3dHobEntryTableSub *sub14;
     F5_PTR_CELL(Part) *p18;
     Rs3dInstHdr *inst;
@@ -237,7 +237,7 @@ void *rs3d_name_hash_lookup(u8 *pNameStr) {
     idx = g_rs3d_hmt_hash_buckets[i % 25];
     if (idx != 0xFFFF) {
         do {
-            u8 *name = F5_PTR(Rs3dHashLookupModelHdr, rs3d_hmt_member_entries[idx].ctx)->name;
+            u8 *name = F5_PTR(HobModel, rs3d_hmt_member_entries[idx].ctx)->name;
             i = 0;
             while (i < 16 && pNameStr[i] != 0 && pNameStr[i] == name[i]) {
                 i++;
@@ -251,16 +251,16 @@ void *rs3d_name_hash_lookup(u8 *pNameStr) {
         if (idx != 0xFFFF) {
             u32 sizeA;
             u32 sizeB;
-            Rs3dHashLookupModelHdr *hdr = F5_PTR(Rs3dHashLookupModelHdr, rs3d_hmt_member_entries[idx].ctx);
-            sub14 = F5_PTR(Rs3dHobEntryTableSub, hdr->entry_table_ptr);
-            p18 = (F5_PTR_CELL(Part) *)(u32)hdr->parts + 1;
+            HobModel *hdr = F5_PTR(HobModel, rs3d_hmt_member_entries[idx].ctx);
+            sub14 = F5_PTR(Rs3dHobEntryTableSub, hdr->joint_table);
+            p18 = (F5_PTR_CELL(Part) *)(u32)hdr->part_lists + 1;
 
             sizeA = sub14->countA * sizeof(Rs3dTransformTreeNode);
             sizeB = sub14->countB * sizeof(Rs3dHashLookupSub) + sizeof(Rs3dInstHdr);
             inst = (Rs3dInstHdr *)heap_alloc(sizeA + sizeB, 0);
 
-            ctx = F5_PTR(Rs3dHashLookupModelHdr, rs3d_hmt_member_entries[idx].ctx);
-            ctx->refcount++;
+            ctx = F5_PTR(HobModel, rs3d_hmt_member_entries[idx].ctx);
+            ctx->is_loaded++;
             inst->state = 0;
             inst->sub_state_a = 0;
             inst->sub_state_b = 0;
@@ -428,8 +428,8 @@ void cell_chain_sweep_dispatch(F5_PTR_CELL(ParticleSlot) *ctxPtrSlotArg) {
         for (i = 0; i < 0x19; i++) {
             u16 idx = g_rs3d_hmt_hash_buckets[i];
             while (idx != 0xFFFF) {
-                if (!(F5_PTR(Rs3dWalkCtx, rs3d_hmt_member_entries[idx].ctx)->flags_u16 & 1)) {
-                    node_list_flags_walk(F5_PTR(Rs3dWalkCtx, rs3d_hmt_member_entries[idx].ctx));
+                if (!(F5_PTR(HobModel, rs3d_hmt_member_entries[idx].ctx)->flags_u16 & 1)) {
+                    node_list_flags_walk(F5_PTR(HobModel, rs3d_hmt_member_entries[idx].ctx));
                 }
                 idx = rs3d_hmt_member_entries[idx].next;
             }

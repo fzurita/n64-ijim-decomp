@@ -21,7 +21,7 @@ extern FadeColor g_attract_fade_master;
 extern s32 eeprom_level_is_unlocked(u32 arg0);
 extern void frontend_canvas_init(s32 arg0, CanvasCtx *arg1);
 extern void *fade_record_create(u16 arg0);
-extern TexItem *texture_loader_main(const char *arg0, s32 arg1, s32 arg2, u8 arg3);
+extern TextPageObj *texture_loader_main(const char *arg0, s32 arg1, s32 arg2, u8 arg3);
 extern void record_dl_handoff(void *arg0, LayerRec *arg1, u8 arg2);
 extern SceneBundleGradQuadObj *scene_bundle_grad_quad_create(s32 arg0);
 extern void audio_seq_preload(void *arg0, s32 arg1);
@@ -47,7 +47,7 @@ extern void scene_teardown_sync(CanvasCtx *arg0);
 extern void eeprom_max_level_unlock_save(u32 arg0);
 void run_attract_hud_loop(void)
 {
-  TexItem *items[16];
+  TextPageObj *items[16];
   CanvasCtx desc;
   s32 fade_out;
   s32 cue_81_sent;
@@ -91,7 +91,7 @@ void run_attract_hud_loop(void)
   }
 
   medal_obj = scene_bundle_grad_quad_create(0);
-  shadow_rec = ((TexItem *)texture_loader_main("medal_sh", 0x40, 0x40, 1U))->layer;
+  shadow_rec = ((TextPageObj *)texture_loader_main("medal_sh", 0x40, 0x40, 1U))->layer;
   phase = 0;
   fade_out = 0;
   cue_81_sent = 0;

@@ -188,9 +188,9 @@ void tile_blend_op_dispatch(GridNode *node, char *src_a, char *src_b, s32 mode_f
     ctx_b = jpeg_open(src_b, &cfg, (u8 *)&info_buf);
     for (row = 0; row < node->rows; row++) {
         for (col = 0; col < node->cols; col++) {
-            BgTileTexMatEntry *tm = (BgTileTexMatEntry *)texmat_table;
+            TexMatEntry *tm = (TexMatEntry *)texmat_table;
             idx = F5_PTR(u16, node->tile_ids)[col + row * node->cols];
-            inst = &((InstRec *)inst_rec_tbl)[tm[idx].inst_idx];
+            inst = &((InstRec *)inst_rec_tbl)[tm[idx].mat_id];
             jpeg_decode_tile(ctx_a, ((u8 *)inst->tex_off), 1U);
             jpeg_decode_tile(ctx_b, ((u8 *)inst->tex_off) + 0x800, 1U);
         }

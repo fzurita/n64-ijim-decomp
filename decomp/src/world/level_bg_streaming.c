@@ -407,7 +407,7 @@ void level_load_bg_streamer(void) {
         sprintf(path, g_concept_backdrop_path_fmt, *req);
         ctx = jpeg_open(path, &cfg, (u8 *)&info_buf);
         for (i = 0; i < (u32)count; i++) {
-            u32 off = ((BgTileTexMatEntry *)texmat_table)[F5_PTR(u16, F5_PTR(CaptionLayer, ((TextPageObj *)caption_page_rec_w)->layer)->tile_ids)[i]].inst_idx * sizeof(InstRec);
+            u32 off = ((TexMatEntry *)texmat_table)[F5_PTR(u16, F5_PTR(LayerRec, ((TextPageObj *)caption_page_rec_w)->layer)->tile_table)[i]].mat_id * sizeof(InstRec);
             u32 data = (*(InstRec *)&((u8 *)inst_rec_tbl)[off]).tex_off;
             jpeg_decode_tile(ctx, data, 1U);
         }

@@ -359,7 +359,7 @@ static inline void factor5_preload_worker(void) {
 /* --- member 1: attract_nintendo_logo_render --- */
 
 
-void attract_nintendo_logo_render(CaptionCtx *pTexList, TexItem *pTexItemSrc, F5_PTR_CELL(TexItem) *ppTexItemTable) {
+void attract_nintendo_logo_render(CaptionCtx *pTexList, TextPageObj *pTexItemSrc, F5_PTR_CELL(TextPageObj) *ppTexItemTable) {
     if (time_accum_f < 3.5f) {
         f32 brightnessScale;
         f32 c;
@@ -381,7 +381,7 @@ void attract_nintendo_logo_render(CaptionCtx *pTexList, TexItem *pTexItemSrc, F5
         }
         brightnessScale = math_ease_in_out_quad(c);
 
-        layer3 = F5_PTR(SithLogoOrientBasis, F5_PTR_IDX_LOAD(ppTexItemTable, (g_attract_present_iter_counter >> 1) % 5, TexItem)->layer);
+        layer3 = F5_PTR(SithLogoOrientBasis, F5_PTR_IDX_LOAD(ppTexItemTable, (g_attract_present_iter_counter >> 1) % 5, TextPageObj)->layer);
         layer2 = F5_PTR(SithLogoOrientBasis, pTexItemSrc->layer);
 
         layer3->scale_x = 0.48999998f;
@@ -457,7 +457,7 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
     void *mat;
     HobSubmeshNode *node;
     void *tmp_ptr;
-    MeshAttr *attr;
+    RenderNode *attr;
     f32 ease;
     f32 u;
     s32 i;
@@ -543,7 +543,7 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
             entry = hob_submesh_name_lookup(nameTableWord, F5_PTR(const char, names.a[i]), (F5_PTR_CELL(HobPivotInfo) *)tmp_ptr);
             mat = (void *)(F5_PTR_LOAD(&entry->mat, MatWrapU))->g.m;
             node = F5_PTR_LOAD(F5_PTR_LOAD(&(F5_PTR_LOAD(&entry->desc, MeshSubDesc))->nodes, F5_PTR_CELL(HobSubmeshNode)), HobSubmeshNode);
-            attr = F5_PTR(MeshAttr, node->attr);
+            attr = F5_PTR(RenderNode, node->attr);
 
             node->mat_ptr = (u32)(&hob_submesh_caller_a_ptr_value);
             cast_walk_rec_init_triple(mat, -(F5_PTR_GET(piv, HobPivotInfo))->pos.x, -(F5_PTR_GET(piv, HobPivotInfo))->pos.y, -(F5_PTR_GET(piv, HobPivotInfo))->pos.z);
@@ -552,7 +552,7 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
                 rot_matrix_angle_scaled_call(mat, osc_ch1_pos_bdc * 15.0f);
                 break;
             case F5_GEAR_PART_REF:
-                attr->flags |= 0x60000;
+                attr->dl_cmd |= 0x60000;
                 rot_matrix_angle_scaled_call(mat, osc_ch1_pos_bdc * -18.0f);
                 (F5_PTR_LOAD(&entry->desc, MeshSubDesc))->slot4 = (u32)(F5_PTR(GearObj, pGearSlots[0].obj)->data14);
                 break;
@@ -626,7 +626,7 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
     {
         HobSubmeshNode *n2;
         attr = (F5_PTR_LOAD(F5_PTR_LOAD(&(F5_PTR_LOAD(&entry->desc, MeshSubDesc))->nodes, F5_PTR_CELL(HobSubmeshNode)), HobSubmeshNode))->attr;
-        attr->flags |= 8;
+        attr->dl_cmd |= 8;
         tmp_ptr = F5_PTR_LOAD(F5_PTR_LOAD(&(F5_PTR_LOAD(&entry->desc, MeshSubDesc))->nodes, F5_PTR_CELL(HobSubmeshNode)), HobSubmeshNode);
         n2 = (HobSubmeshNode *)tmp_ptr;
         n2->mat_ptr = (u32)(&hob_submesh_caller_a_ptr_value);
@@ -721,7 +721,7 @@ void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 m
     HobSubmeshEntry *entry = hob_submesh_name_lookup(modelHandle, F5_PTR(const char, names.a[i]), &piv);
     void *mat;
     HobSubmeshNode *node;
-    sDrawRef *attr;
+    RenderNode *attr;
     F5_PTR_CELL(HobSubmeshNode) *np;
     MatWrapU *mw;
     f32 alpha;
@@ -739,12 +739,12 @@ void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 m
     while (0);
     if (F5_PTR(MatWrapU, entry->mat) || mw->g.m)
     {
-      attr = F5_PTR(MeshAttr, node->attr);
+      attr = F5_PTR(RenderNode, node->attr);
       node->mat_ptr = (u32)(&hob_submesh_caller_b_ptr_value);
     }
     else
     {
-      attr = F5_PTR(MeshAttr, node->attr);
+      attr = F5_PTR(RenderNode, node->attr);
       node->mat_ptr = (u32)(&hob_submesh_caller_b_ptr_value);
     }
 
@@ -787,7 +787,7 @@ void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 m
       case F5_LETTER_PART_C:
 
       case F5_LETTER_PART_T:
-        (*(s32 *)&attr->flags) |= 8;
+        (*(s32 *)&attr->dl_cmd) |= 8;
         break;
 
       case F5_LETTER_PART_O:
@@ -795,7 +795,7 @@ void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 m
         f32 t;
         rot_matrix_angle_scaled_call(mat, (-g_attract_osc_ch2_pos) * 5.0f);
         t = (g_attract_osc_ch2_rate - 150.0f) / 105.0f;
-        (*(s32 *)&attr->flags) |= 8;
+        (*(s32 *)&attr->dl_cmd) |= 8;
         t = (t < 0.0f) ? (0.0f) : (t);
         node->flags |= 0x400;
         node->alpha2 = (u8) ((u32) (math_ease_in_out_quad(t) * 255.0f));
@@ -812,7 +812,7 @@ void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 m
         }
         matrix_scale_mul(mat, sc, sc, sc);
         rot_matrix_angle_scaled_call(mat, (-g_attract_osc_ch2_pos) * 5.0f);
-        (*(s32 *)&attr->flags) |= 0x120008;
+        (*(s32 *)&attr->dl_cmd) |= 0x120008;
         node->a = 0;
         if (g_attract_osc_ch2_rate >= 127.5f)
         {
@@ -905,7 +905,7 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
         s32 tmpVal;
         AttractLetterSubNode *letterNode;
         GfxItem *gfxItem;
-        MeshFlags *meshFlags;
+        RenderNode *meshFlags;
         void *slotPtr;
         f32 alpha;
 
@@ -926,8 +926,8 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
         gfxItem = (F5_PTR_LOAD(&F5_PTR(WpRenderEntry, letterNode->wp_entry_ptr)->tex_idx, GfxSlot))->item_ptr;
         slotPtr = &F5_PTR(u8, letterNode->pos_bytes_ptr)[4];
         gfxItem->item_flags |= 0x1;
-        meshFlags = F5_PTR(MeshFlags, gfxItem->mesh_flags_ptr);
-        meshFlags->mesh_flags_word |= (!tmpVal) ? 0x30000008 : 0x8;
+        meshFlags = F5_PTR(RenderNode, gfxItem->mesh_flags_ptr);
+        meshFlags->dl_cmd |= (!tmpVal) ? 0x30000008 : 0x8;
 
         cast_walk_rec_init_triple(slotPtr, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.x, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.y, -(F5_PTR_GET(pSubPosOut, HobPivotInfo))->pos.z);
         sincos_rotate_buffer_scaled(slotPtr, 90.0f);
@@ -968,8 +968,8 @@ s32 attract_lucasarts_letters_update(F5_PTR_CELL(AttractLetterSubNode) *ppSubNod
             gfxItem->color_g = (u8)g_attract_logo_fade_master;
             gfxItem->color_b = (u8)g_attract_logo_fade_master;
             gfxItem->color_a = (u8)(u32)((1.0f - enterT * 0.5f) * 255.0f);
-            meshFlags = F5_PTR(MeshFlags, gfxItem->mesh_flags_ptr);
-            meshFlags->mesh_flags_word |= 0x8;
+            meshFlags = F5_PTR(RenderNode, gfxItem->mesh_flags_ptr);
+            meshFlags->dl_cmd |= 0x8;
         }
 
         if (1.0f <= enterT) {

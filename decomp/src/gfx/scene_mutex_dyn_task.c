@@ -48,7 +48,7 @@ extern s32 g_level_pnts_path_fmt;
 extern s32 g_level_gsrf_path_fmt;
 extern s32 g_mesh_stream_task_name;
 extern void engine_task_start();
-extern struct Rs3dTaskFlagS16View engine_task_completion_block;
+extern struct DynTaskKickoffMsg engine_task_completion_block;
 extern void heap_free();
 extern void drive_ring_post_close();
 extern void engine_task_destroy();

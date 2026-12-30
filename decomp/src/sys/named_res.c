@@ -137,7 +137,7 @@ extern s32 g_level_ktrk_path_fmt;
 extern s32 g_level_kmap_path_fmt;
 extern void *omod_ctx_construct(WpCtx *, s32);
 extern void *heap_alloc(u32, u16);
-extern f32 rs3d_forward_then_store_trio(ResForwardDesc *, f32 *, f32 *);
+extern f32 rs3d_forward_then_store_trio(F5Mtx3x4 *, f32 *, f32 *);
 extern char g_level_thng_path_fmt;
 extern char g_level_path_res_fmt;
 extern char g_level_kthg_path_fmt;
@@ -381,7 +381,7 @@ void scene_descblk_construct(u8 omodKindByte) {
         vec2[0] = (f32)rec->rot_x * 0.087890625f;
         vec2[1] = (f32)rec->rot_y * 0.087890625f;
         vec2[2] = (f32)rec->rot_z * 0.087890625f;
-        rs3d_forward_then_store_trio(&F5_PTR(ResForwardDesc, ctx->items)[i], vec2, vec1);
+        rs3d_forward_then_store_trio(&F5_PTR(F5Mtx3x4, ctx->items)[i], vec2, vec1);
     }
 }
 /* --- member 3: level_thng_load --- */

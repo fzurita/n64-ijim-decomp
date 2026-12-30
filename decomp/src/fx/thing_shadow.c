@@ -344,7 +344,7 @@ void thing_shadow_quad_build(SithThing *pThing, ThingShadowWrap *pShadowWrap, f3
 
     dot = (vD0.x * (pThing->pos.x - vecBuf0.x) + vD0.y * (pThing->pos.y - vecBuf0.y) + vD0.z * (pThing->pos.z - vecBuf0.z)) / vD0.z;
     {
-        f32 sc2 = (f32)F5_PTR(Rs3dThingShadowScale, pThing->aux88U.aux88p)->shadow_scale_q12 * F5_INV_FX12_F * 10.0f;
+        f32 sc2 = (f32)F5_PTR(SithThingMeshHeader, pThing->aux88U.aux88p)->shadow_scale_q12 * F5_INV_FX12_F * 10.0f;
         f32 scale = sc2 * shadowScaleFloat;
     m[9] = pThing->pos.x;
     m[10] = pThing->pos.y;
@@ -559,7 +559,7 @@ done:
 /* --- member 6: thing_shadow_update --- */
 
 
-void thing_shadow_update(SithThing *pThing, Rs3dThingShadowUpdateArg *pShadowList) {
+void thing_shadow_update(SithThing *pThing, LightBlendOutRec *pShadowList) {
     f32 scores[16];
     F5Vec3fPadded pos;
     Rs3dShadowLinkSub *node;
@@ -578,16 +578,16 @@ void thing_shadow_update(SithThing *pThing, Rs3dThingShadowUpdateArg *pShadowLis
         return;
     }
     if (flags & 8) {
-        Rs3dThingShadowElem *arr50 = pShadowList->lights;
-        s32 count = pShadowList->count190;
+        LightXformRec *arr50 = &pShadowList->dir_light;
+        s32 count = (u8)pShadowList->light_count;
         s32 j;
         for (j = 0; j < count; j++) {
-            scores[j] = (arr50[j].color_r + arr50[j].color_g + arr50[j].color_b) * ((count == 1) ? 0.35f : 0.55f);
+            scores[j] = (arr50[j].col[0] + arr50[j].col[1] + arr50[j].col[2]) * ((count == 1) ? 0.35f : 0.55f);
         }
         while (node != 0 && count > 0) {
             s32 best_idx = 0;
             f32 best_val = 0.0f;
-            for (j = 0; j < pShadowList->count190; j++) {
+            for (j = 0; j < (u8)pShadowList->light_count; j++) {
                 f32 v = scores[j];
                 if (best_val <= v) {
                     best_idx = j;
@@ -597,7 +597,7 @@ void thing_shadow_update(SithThing *pThing, Rs3dThingShadowUpdateArg *pShadowLis
             if (!(best_val > 0.0f)) {
                 break;
             }
-            walk_shadow_pair_build(pThing, node, &arr50[best_idx].pos8, scores[best_idx]);
+            walk_shadow_pair_build(pThing, node, &arr50[best_idx].pos, scores[best_idx]);
             node = node->next;
             count--;
             scores[best_idx] = -1.0f;
@@ -621,7 +621,7 @@ void thing_shadow_update(SithThing *pThing, Rs3dThingShadowUpdateArg *pShadowLis
 
 void obj_group_nodes_init(SithThing *obj) {
     if ((obj->aux90U.aux90 & 7) == 1) {
-        u16 w = F5_PTR(Rs3dShadowObjAxisSub, obj->aux88U.aux88p)->axis_w;
+        u16 w = F5_PTR(SithThingMeshHeader, obj->aux88U.aux88p)->masked_id_or_flag_word;
         switch ((u32)(w & 0x3000) >> 12) {
         case THING_SHADOW_BLOB:
             {

@@ -47,13 +47,13 @@ extern void tex_rgb_expand_copy();
 extern u8 g_sith_mempakExpansionEnabled;
 extern u32 mode_desc_tbl_pp;
 
-void mesh_sector_cmd_sort_emit(Rs3dCamRangeParams *pSectorParams, SectorGlowEntryRec *pSectorRecs) {
+void mesh_sector_cmd_sort_emit(CanvasCtx *pSectorParams, SectorGlowEntryRec *pSectorRecs) {
     u16 *bins[16];
     u16 counts[32];
     s16 mid[32];
     Rs3dScratch batchCtx;
     void *buf;
-    Rs3dMesh *mesh;
+    RenderNode *mesh;
     MeshBatchPoolHdr *sub20;
     Rs3dVert *verts;
     Rs3dGlowBatchCmd *cmd;
@@ -61,8 +61,8 @@ void mesh_sector_cmd_sort_emit(Rs3dCamRangeParams *pSectorParams, SectorGlowEntr
     s32 i;
     s32 j;
 
-    mesh = F5_PTR_LOAD((u32)F5_PTR(MeshDescMid, (F5_PTR_LOAD((u32)pSectorRecs->obj, Rs3dHashEntry))->c_memcpy_u32)->sub_pp, MeshDescSub);
-    sub20 = mesh->batch_pool;
+    mesh = F5_PTR_LOAD((u32)F5_PTR(MeshDescMid, (F5_PTR_LOAD((u32)pSectorRecs->obj, Rs3dHashEntry))->c_memcpy_u32)->sub_pp, RenderNode);
+    sub20 = mesh->owner;
     verts = mesh->verts;
 
     for (i = 0; i < 8; i++) {
@@ -92,7 +92,7 @@ void mesh_sector_cmd_sort_emit(Rs3dCamRangeParams *pSectorParams, SectorGlowEntr
 
     for (i = 0; i < 8; i++) {
         RenderNode *rec = &pSectorRecs->recs[i];
-        c_memcpy(rec, F5_PTR_LOAD((u32)F5_PTR(MeshDescMid, (F5_PTR_LOAD((u32)pSectorRecs->obj, Rs3dHashEntry))->c_memcpy_u32)->sub_pp, MeshDescSub), 0x44);
+        c_memcpy(rec, F5_PTR_LOAD((u32)F5_PTR(MeshDescMid, (F5_PTR_LOAD((u32)pSectorRecs->obj, Rs3dHashEntry))->c_memcpy_u32)->sub_pp, RenderNode), 0x44);
         rec->dl_cmd = F5_RNODE_CMD_SECTOR_GLOW;
         rec->owner = (u32)&batchCtx;
         rec->sector_recs_end = (u32)&pSectorRecs->recs[8];
@@ -104,8 +104,8 @@ void mesh_sector_cmd_sort_emit(Rs3dCamRangeParams *pSectorParams, SectorGlowEntr
             cmd->flags &= ~0x20;
             cmd = (Rs3dGlowBatchCmd *)&((u8 *)cmd)[(cmd->hdr_word & 0x3F000000) >> 22];
         }
-        g_dl_cam_near_z = pSectorParams->cam_near_z;
-        g_dl_cam_far_z = pSectorParams->cam_far_z;
+        g_dl_cam_near_z = pSectorParams->near_z;
+        g_dl_cam_far_z = pSectorParams->far_z;
         g_dl_persp_z_coef = 1.0015f;
         g_dl_persp_z_bias = -30.0225f;
         node_pending_pair_clear(rec);
@@ -213,7 +213,7 @@ SectorGlowEntryRec *entry_record_construct(s32 entryIdxArgCls, s32 meshSortCtxAr
         walk_hmt_member_records(stk_buf, 0, 0x3D0000, hmt_member_tex_rgb_expand_if_mode);
         obj = rs3d_name_hash_lookup(&g_sky_model_name);
         F5_PTR_STORE(&(rec->obj), F5_PTR_CELL(F5_PTR_CELL(MeshDescRoot)), obj);
-        (F5_PTR_LOAD((u32)((MeshDescMid *)(F5_PTR_LOAD(obj, Rs3dHashEntry))->c_memcpy_u32)->sub_pp, MeshDescSub))->flags |= 1;
+        (F5_PTR_LOAD((u32)((MeshDescMid *)(F5_PTR_LOAD(obj, Rs3dHashEntry))->c_memcpy_u32)->sub_pp, RenderNode))->flags |= 1;
         mesh_sector_cmd_sort_emit(F5_PTR(void, meshSortCtxArg), rec);
     }
     if (row->flags & 2) {

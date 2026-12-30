@@ -1176,20 +1176,20 @@ void puppet_slot_key_reset(RdPuppet *puppetObjPtrWord, s32 slotIndexValue) {
 /* --- member 12: paged_file_cache_construct --- */
 
 
-Rs3dPagedCacheObj *paged_file_cache_construct(s32 cachePageCountArg) {
+Rs3dPagedAnimCacheMgr *paged_file_cache_construct(s32 cachePageCountArg) {
     u32 sz = (cachePageCountArg << 8) + 0x470;
-    Rs3dPagedCacheObj *obj = (Rs3dPagedCacheObj *)heap_alloc(sz, 0);
+    Rs3dPagedAnimCacheMgr *obj = (Rs3dPagedAnimCacheMgr *)heap_alloc(sz, 0);
     u32 i;
 
     mem_zero_dcache(obj, sz);
-    obj->ctrl_block = ctrl_block_alloc_init(0x10, cachePageCountArg, -1);
+    obj->free_tbl = ctrl_block_alloc_init(0x10, cachePageCountArg, -1);
     for (i = 0; i < 0x300; i++) {
         obj->idx_to_slot[i] = 0xFF;
     }
     for (i = 0; i < 0x40; i++) {
         obj->slot_to_idx[i] = 0xFFFF;
     }
-    obj->suballoc_handle = suballoc_handle_create(0x40);
+    obj->lru_ring = suballoc_handle_create(0x40);
     obj->data_base = (u32)(obj + 1);
     obj->data_rom_handle = drive_ring_post_open(NULL, drive_ring_active_slot, &g_level_keys_res_name, 0);
     obj->hdr_rom_handle = drive_ring_post_open(NULL, drive_ring_active_slot, &g_level_koff_res_name, 0);
@@ -1197,7 +1197,7 @@ Rs3dPagedCacheObj *paged_file_cache_construct(s32 cachePageCountArg) {
 }
 /* --- member 13: record_drive_ring_close_pair --- */
 
-void record_drive_ring_close_pair(Rs3dPagedCacheObj *cache)
+void record_drive_ring_close_pair(Rs3dPagedAnimCacheMgr *cache)
 {
   drive_ring_post_close(cache->data_rom_handle);
   drive_ring_post_close(cache->hdr_rom_handle);
@@ -1205,10 +1205,10 @@ void record_drive_ring_close_pair(Rs3dPagedCacheObj *cache)
 
 /* --- member 14: anim_entry_tile_byte_decrement --- */
 
-void anim_entry_tile_byte_decrement(Rs3dPagedCacheObj *cache, s32 track_ptr)
+void anim_entry_tile_byte_decrement(Rs3dPagedAnimCacheMgr *cache, s32 track_ptr)
 {
   s32 track_idx = ((track_ptr - (s32)((WorldCtx *)world_ptr)->puppet_tracks) * (-0x49249249)) >> 3;
-  cache->refs[cache->idx_to_slot[track_idx]]--;
+  cache->refcnt[cache->idx_to_slot[track_idx]]--;
 }
 
 /* --- member 15: world_row_u16_scaled_address --- */

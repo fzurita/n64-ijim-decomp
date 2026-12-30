@@ -159,7 +159,7 @@ void *scene_record_pool_build(s32 poolKindWord)
         (dst) = _c; \
     }
 
-void camera_motion_probe_ring_build(Rs3dMotionCtx *ctx, F5_PTR_CELL(void) *splice_anchor_pp) {
+void camera_motion_probe_ring_build(Rs3dScenePool *ctx, F5_PTR_CELL(void) *splice_anchor_pp) {
     F5Vec3sPadded delta;
     F5Vec3sPadded next;
     SithVec3Padded vec;
@@ -209,16 +209,16 @@ void camera_motion_probe_ring_build(Rs3dMotionCtx *ctx, F5_PTR_CELL(void) *splic
     matrix_scale_init(d340, 0.08f, 0.08f, 0.08f);
     vec3_add_inplace(d340, (f32)next.x * F5_INV_FX8_F, (f32)next.y * F5_INV_FX8_F, (f32)next.z * F5_INV_FX8_F);
 
-    ctx->alpha_b[0] = ctx->alpha_b[1] = ctx->alpha_b[2] = (u8)(u32)(F5_PTR_LOAD(&wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
+    ctx->color_r = ctx->color_g = ctx->color_b = (u8)(u32)(F5_PTR_LOAD(&wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
 
     ctx->count = 0;
     ctx->dt = frame_dt;
     i = 0;
 
-    if (ctx->n_probes > 0) {
+    if (ctx->box_count > 0) {
         do {
             s32 off = i * 0xC;
-            if (is_world_sphere_in_view_frustum(ctx->probes + off, ctx->radii[i]) != 0) {
+            if (is_world_sphere_in_view_frustum((u8 *)ctx->centers + off, ctx->radii[i]) != 0) {
                 u8 *wp = F5_PTR(u8, off + *(s32 *)(F5_PTR_LOAD((&wp_ctx_ptr), u8)));
                 Vec3s *p0 = (Vec3s *)(wp + 0x12E);
                 Vec3s *p1 = (Vec3s *)(wp + 0x134);
@@ -269,7 +269,7 @@ void camera_motion_probe_ring_build(Rs3dMotionCtx *ctx, F5_PTR_CELL(void) *splic
                 }
             }
             i++;
-        } while (i < ctx->n_probes);
+        } while (i < ctx->box_count);
     }
 
     old_next = F5_PTR_LOAD(splice_anchor_pp, void);
@@ -380,7 +380,7 @@ void *jitter_fx_geom_build(void) {
 /* --- member 3: fx_position_tint_update --- */
 
 
-void fx_position_tint_update(Rs3dFxCtx *ctx, F5_PTR_CELL(struct FxNode) *head) {
+void fx_position_tint_update(StarfieldGeomBlock *ctx, F5_PTR_CELL(void) *head) {
     f32 pos[16];
     f32 vec[16];
     f32 mtx[16];
@@ -394,12 +394,12 @@ void fx_position_tint_update(Rs3dFxCtx *ctx, F5_PTR_CELL(struct FxNode) *head) {
     ctx->b = c;
     ctx->g = c;
     ctx->r = c;
-    ctx->timer -= frame_dt;
-    if (ctx->timer < 2.0f) {
-        f32 half = ctx->timer * 0.5f;
+    ctx->max_dist -= frame_dt;
+    if (ctx->max_dist < 2.0f) {
+        f32 half = ctx->max_dist * 0.5f;
         if (half <= 0.0f) {
             half = 0.0f;
-            ctx->timer = (f32)rand_next() * 3.051e-05f * 10.0f + 7.5f;
+            ctx->max_dist = (f32)rand_next() * 3.051e-05f * 10.0f + 7.5f;
             ctx->angle = (f32)rand_next() * 3.051e-05f * 360.0f;
         }
         vec[1] = 1.5f;
@@ -407,17 +407,17 @@ void fx_position_tint_update(Rs3dFxCtx *ctx, F5_PTR_CELL(struct FxNode) *head) {
         vec[2] = half * 3.0f + 0.2f;
         rot_matrix_angle_fill(mtx, ctx->angle);
         math_scalar_util_4(mtx, vec, vec);
-        ctx->size_param = 0;
-        ctx->fade_param = 0;
-        ctx->x = (s32)(vec[0] * 256.0f);
-        ctx->y = (s32)(vec[1] * 256.0f);
-        ctx->z = (s32)(vec[2] * 256.0f);
+        ctx->pts[0].size_idx = 0;
+        ctx->pts[0].shade_idx = 0;
+        ctx->pts[0].x_q8 = (s32)(vec[0] * 256.0f);
+        ctx->pts[0].y_q8 = (s32)(vec[1] * 256.0f);
+        ctx->pts[0].z_q8 = (s32)(vec[2] * 256.0f);
     }
-    cast_walk_rec_init_triple(ctx->node.rec, (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->x, (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->y, (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->z);
+    cast_walk_rec_init_triple(ctx->transform_mat, (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->x, (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->y, (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->z);
     {
-        struct FxNode *old = F5_PTR_LOAD(head, struct FxNode);
-        F5_PTR_STORE(head, struct FxNode, &ctx->node);
-        ctx->node.next = (u32)old;
+        void *old = F5_PTR_LOAD(head, void);
+        F5_PTR_STORE(head, void, &ctx->next);
+        ctx->next = (u32)old;
     }
 }
 

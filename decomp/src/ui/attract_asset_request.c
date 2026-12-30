@@ -265,7 +265,7 @@ void eeprom_settings_sync_save(void) {
     if (v != (pad->word_unpack_u8 | (pad->count_u8 << 8)) || g_engine_game_state.opt_flags.w != pad->flags_u8) {
         pad->count_u8 = v >> 8;
         pad->word_unpack_u8 = v;
-        ((Rs3dPadCtl *)padctl_ptr)->flags_u8 = ((struct Rs3dPadStatePollBytes *)&g_engine_game_state)->fld_7 & 0x3F;
+        ((Rs3dPadCtl *)padctl_ptr)->flags_u8 = g_engine_game_state.opt_flags.bytes.lo & 0x3F;
         ((Rs3dPadCtl *)padctl_ptr)->padctl_ptr_byte = 0x37;
         if (attract_movie_task_handle == 0) {
             if (pak_workbuf_write_gated_dispatch(1, 0, 0, (s32)buf, (s32)padctl_ptr, 0xF0) & 0xFF) {
@@ -513,7 +513,7 @@ void save_slot_erase(u8 padSlotIndexValue) {
 /* --- member 21: save_slot_unlocked_level_calc --- */
 
 
-u8 save_slot_unlocked_level_calc(SaveSlotUnlockMask *ctx)
+u8 save_slot_unlocked_level_calc(Rs3dPadEnt *ctx)
 {
   u32 total = 0;
   u32 i;
@@ -523,7 +523,7 @@ u8 save_slot_unlocked_level_calc(SaveSlotUnlockMask *ctx)
     u32 bit;
     for (bit = i * 10; bit < (i * 10) + 10; bit++)
     {
-      if ((ctx->bitmap[bit >> 3] >> (bit & 7)) & 1)
+      if ((ctx->pak_bitmap[bit >> 3] >> (bit & 7)) & 1)
       {
         if (i == 0x10)
         {

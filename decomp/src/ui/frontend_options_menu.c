@@ -434,7 +434,7 @@ u8 *vi_frame_grayscale_dither_pack(HudCtx *pTileInfo, u8 *dst) {
 /* --- member 2: inv_menu_open --- */
 
 
-void inv_menu_open(HudCtx *ctx, Rs3dCamRangeParams *swap, s32 mode_sel) {
+void inv_menu_open(HudCtx *ctx, CanvasCtx *swap, s32 mode_sel) {
     char buf[0x40];
     u32 raw;
     s32 seed;
@@ -474,10 +474,10 @@ void inv_menu_open(HudCtx *ctx, Rs3dCamRangeParams *swap, s32 mode_sel) {
     ctx->quit_selected = 0;
     ctx->load_selected = 0;
     ctx->save_and_resume = 0;
-    ctx->saved_near_z = swap->cam_near_z;
-    ctx->saved_far_z = swap->cam_far_z;
-    swap->cam_near_z = 0.09765625f;
-    swap->cam_far_z = 0.390625f;
+    ctx->saved_near_z = swap->near_z;
+    ctx->saved_far_z = swap->far_z;
+    swap->near_z = 0.09765625f;
+    swap->far_z = 0.390625f;
     if (g_engine_game_state.alt_mode_flag == 0) {
         attract_state_word_set_a(4);
     }
@@ -2118,7 +2118,7 @@ int vi_grayscale_buf_size_calc(void)
 
 /* --- member 18: inv_menu_close --- */
 
-void inv_menu_close(HudCtx *pSceneCtx, Rs3dCamRangeParams *pBootCtx) {
+void inv_menu_close(HudCtx *pSceneCtx, CanvasCtx *pBootCtx) {
     osRecvMesg(F5_PTR(void, F5_PTR(DynTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->mutex), 0, 1);
     present_barrier_and_frame_record_drain();
     if (g_sith_mempakExpansionEnabled == 0) {
@@ -2137,8 +2137,8 @@ void inv_menu_close(HudCtx *pSceneCtx, Rs3dCamRangeParams *pBootCtx) {
         break;
     }
     osSendMesg(F5_PTR(void, F5_PTR(DynTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->mutex), 0, 0);
-    pBootCtx->cam_near_z = pSceneCtx->saved_near_z;
-    pBootCtx->cam_far_z = pSceneCtx->saved_far_z;
+    pBootCtx->near_z = pSceneCtx->saved_near_z;
+    pBootCtx->far_z = pSceneCtx->saved_far_z;
     sithSoundMixer_FlushPendingFades(0.3f);
     sithSoundMixer_FadeVolume(pSceneCtx->snd_chan_handle, 0.0f, 3.0f);
     pad_record_flags_clear_by_channel(0);

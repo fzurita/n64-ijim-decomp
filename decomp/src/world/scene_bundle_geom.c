@@ -238,7 +238,7 @@ void record_grid_emit_dispatch(SceneBundle *node, u32 src_a, u32 src_b, u8 do_b)
       u8 *tbl;
       cell = (u16)node->tex_ids_a[col + (row * node->grid_cols)];
       basis = (u32) texmat_table;
-      basis = ((BgTileTexMatEntry *) basis)[cell].inst_idx;
+      basis = ((TexMatEntry *) basis)[cell].mat_id;
       off = (basis << 2) + basis;
       off <<= 3;
       tbl = (u8 *) inst_rec_tbl;
@@ -264,7 +264,7 @@ void record_grid_emit_dispatch(SceneBundle *node, u32 src_a, u32 src_b, u8 do_b)
       u8 *tbl;
       cell = (u16)node->tex_ids_b[col + (row * node->grid_cols)];
       basis = (u32) texmat_table;
-      basis = ((BgTileTexMatEntry *) basis)[cell].inst_idx;
+      basis = ((TexMatEntry *) basis)[cell].mat_id;
       off = (basis << 2) + basis;
       off <<= 3;
       tbl = (u8 *) inst_rec_tbl;

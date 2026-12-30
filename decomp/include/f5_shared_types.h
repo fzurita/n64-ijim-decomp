@@ -19,6 +19,21 @@ typedef struct EngineGameState {
     /* 0x04 */ union {
         u32 w;
         u32 flags[1];
+        struct {
+#if defined(__mips__) || defined(_MIPS_SZPTR)
+            /* Big-endian N64 stores the low byte of opt_flags.w at +3;
+             * little-endian x86-64 hosts store it at +0. */
+            u8 b0;
+            u8 b1;
+            u8 b2;
+            u8 lo;
+#else
+            u8 lo;
+            u8 b1;
+            u8 b2;
+            u8 b0;
+#endif
+        } bytes;
     } opt_flags;
     /* 0x08 */ u8 gain_b[3];
     /* 0x0B */ u8 alt_mode_flag;
@@ -215,6 +230,17 @@ typedef struct F5Vec3f {
     /* 0x04 */ f32 y;
     /* 0x08 */ f32 z;
 } F5Vec3f; /* sizeof == 0xc */
+
+/* F5Mtx3x4 (0x30 B): 3x4 float matrix (12 words) shared across main/overlay */
+typedef struct F5Mtx3x4 {
+    /* 0x00 */ u32 w[12];
+} F5Mtx3x4; /* sizeof == 0x30 */
+
+/* TexMatEntry (0x4 B): texmat_table entry mapping a texture slot to an InstRec index */
+typedef struct TexMatEntry {
+    /* 0x00 */ u16 flags;
+    /* 0x02 */ u16 mat_id;
+} TexMatEntry; /* sizeof == 0x4 */
 
 /* LightXformRec (0x50 B): canonical RSP light record shared across main/overlay */
 typedef struct LightXformRec {
