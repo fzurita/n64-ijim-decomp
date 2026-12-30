@@ -269,7 +269,7 @@ void audio_seq_async_play_post(s32 block_key_u16_p1, s32 block_flag_u8_p2, u32 b
 /* --- member 8: audio_seq_play --- */
 
 
-void audio_seq_play(AudioSeqTableCtx *ctx, s32 key, s32 ch) {
+void audio_seq_play(AudioMusicCtx *ctx, s32 key, s32 ch) {
     s32 found = -1;
     s32 i;
     u32 res;
@@ -280,7 +280,7 @@ void audio_seq_play(AudioSeqTableCtx *ctx, s32 key, s32 ch) {
             break;
         }
     }
-    res = sndSeqPlayEx((u16)found, (u16)key, F5_PTR(void, ctx->void_array[key]), 0, 0);
+    res = sndSeqPlayEx((u16)found, (u16)key, F5_PTR(void, ctx->seq_data[key]), 0, 0);
     ctx->seq_handles[key] = res;
     sndSeqVolume((u8)ch, 0xF, res, 0);
 }
@@ -293,22 +293,22 @@ void audio_seq_stop(AudioMusicCtx *ctx, s32 slotIndex) {
 /* --- member 10: audio_seq_fade_volume --- */
 
 
-void audio_seq_fade_volume(Rs3dChanCtx *ctx, s32 idx, s32 ch, f32 sec) {
+void audio_seq_fade_volume(AudioMusicCtx *ctx, s32 idx, s32 ch, f32 sec) {
     u8 ch_byte = (u8)ch;
     u16 ms = (u16)(u32)(sec * 1000.0f);
-    sndSeqVolume(ch_byte, ms, ctx->entries[idx], ch == 0);
+    sndSeqVolume(ch_byte, ms, ctx->seq_handles[idx], ch == 0);
 }
 
 /* --- member 11: audio_seq_group_push --- */
 
-void audio_seq_group_push(AudioSeqGroupCtx *ctx, s32 key) {
+void audio_seq_group_push(AudioMusicCtx *ctx, s32 key) {
     s32 found;
     s32 i;
 
-    osRecvMesg(F5_PTR(void, ctx->msgq), 0, 1);
-    ctx->keys[ctx->f4_a0_idx] = key;
-    ctx->active[ctx->f4_a0_idx] = 1;
-    ctx->f4_a0_idx++;
+    osRecvMesg(F5_PTR(void, ctx->mutex), 0, 1);
+    ctx->seq_group_keys[ctx->seq_group_count] = key;
+    ctx->seq_group_active[ctx->seq_group_count] = 1;
+    ctx->seq_group_count++;
     found = -1;
     for (i = 0; i < 0x8B; i++) {
         if (g_audio_seq_group_map[i].key == key) {
@@ -318,42 +318,42 @@ void audio_seq_group_push(AudioSeqGroupCtx *ctx, s32 key) {
     }
 #ifdef PC_PORT
     /* Pass 64-bit pointer args via F5_PTR to match sndPushGroup prototype on x86-64. */
-    sndPushGroup(F5_PTR(void, ctx->table_walker_s32_b), (u16)found, F5_PTR(void, ctx->table_walker_s32_d), F5_PTR(void, ctx->table_walker_s32_c), F5_PTR(void, ctx->table_walker_s32_a));
+    sndPushGroup(F5_PTR(void, ctx->sound_proj), (u16)found, F5_PTR(void, ctx->rom_handle_a), F5_PTR(void, ctx->sound_sdir), F5_PTR(void, ctx->sound_pool));
 #else
-    sndPushGroup(ctx->table_walker_s32_b, (u16)found, ctx->table_walker_s32_d, F5_PTR(void, ctx->table_walker_s32_c), F5_PTR(void, ctx->table_walker_s32_a));
+    sndPushGroup(ctx->sound_proj, (u16)found, ctx->rom_handle_a, F5_PTR(void, ctx->sound_sdir), F5_PTR(void, ctx->sound_pool));
 #endif
-    osSendMesg(F5_PTR(void, ctx->msgq), 0, 0);
+    osSendMesg(F5_PTR(void, ctx->mutex), 0, 0);
 }
 /* --- member 12: audio_seq_group_pop --- */
 
 
-void audio_seq_group_pop(Rs3dCtxKeySlotTable *ctx, s32 key) {
+void audio_seq_group_pop(AudioMusicCtx *ctx, s32 key) {
     s32 top_idx;
 
-    osRecvMesg(F5_PTR(void, ctx->msgq), 0, 1);
-    top_idx = ctx->count - 1;
-    if (ctx->keys[top_idx] == key) {
+    osRecvMesg(F5_PTR(void, ctx->mutex), 0, 1);
+    top_idx = ctx->seq_group_count - 1;
+    if (ctx->seq_group_keys[top_idx] == key) {
         sndPopGroup();
-        ctx->active[top_idx] = 0;
-        ctx->keys[top_idx] = 0xFF;
-        ctx->count--;
-        while (ctx->count != 0) {
-            top_idx = ctx->count - 1;
-            if (ctx->active[top_idx] != 0) {
+        ctx->seq_group_active[top_idx] = 0;
+        ctx->seq_group_keys[top_idx] = 0xFF;
+        ctx->seq_group_count--;
+        while (ctx->seq_group_count != 0) {
+            top_idx = ctx->seq_group_count - 1;
+            if (ctx->seq_group_active[top_idx] != 0) {
                 break;
             }
             sndPopGroup();
-            ctx->keys[top_idx] = 0xFF;
-            ctx->count--;
+            ctx->seq_group_keys[top_idx] = 0xFF;
+            ctx->seq_group_count--;
         }
     } else {
         s32 i;
-        for (i = 0; i < ctx->count; i++) {
-            if (ctx->keys[i] == key) {
-                ctx->active[i] = 0;
+        for (i = 0; i < ctx->seq_group_count; i++) {
+            if (ctx->seq_group_keys[i] == key) {
+                ctx->seq_group_active[i] = 0;
                 break;
             }
         }
     }
-    osSendMesg(F5_PTR(void, ctx->msgq), 0, 0);
+    osSendMesg(F5_PTR(void, ctx->mutex), 0, 0);
 }

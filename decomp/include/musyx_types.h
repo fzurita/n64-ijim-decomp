@@ -1051,15 +1051,31 @@ typedef struct STREAM_BLK_N64 {
   F5Ptr32 buf;
 } STREAM_BLK_N64;
 
+typedef struct GsmLarParamDst {
+  s16 larp_0, larp_1, larp_2, larp_3, larp_4, larp_5, larp_6, larp_7;
+} GsmLarParamDst;
+
 typedef struct STREAM_SLOT_N64 {
   u8 decode_buf[0x166];
   u16 frame_stride;
-  u8 pad_168[0x28];
+  GsmLarParamDst gsm_lar_entries[2];
+  s16 gsm_lar_idx;
+  s16 frame_bits_a;
+  s16 frame_bits_b;
+  u16 pad_18e;
   s32 gate_val_190;
   s32 gate_val_194;
   F5Ptr32 stream_buf_ptr;
   u32 stream_buf_len;
-  u8 gsm_ring_buf[0x1000];
+  union {
+    u8 bytes[0x1000];
+    u32 words[1024];
+    struct {
+      u8 dst_buf[4];
+      u32 stream_pos_packed;
+      u32 stream_len_packed;
+    } hdr;
+  } gsm_ring_u;
   u16 total_frames;
   u16 frame_cursor;
   u32 decoded_samples;

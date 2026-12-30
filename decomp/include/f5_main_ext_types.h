@@ -22,7 +22,6 @@ struct ColdTblSpriteObj;
 struct SpriteDesc;
 struct TexChan;
 struct TexRelayArg;
-struct ArenaNode;
 struct XformRec;
 struct ColdTblTexOwner;
 struct ColdTblFlaggedTexOwner;
@@ -135,12 +134,6 @@ typedef struct TexRelayArg {
   TexChan ch;
   u8 pad10[0x30];
 } TexRelayArg;
-
-typedef struct ArenaNode {
-  u32 next;
-  u32 prev;
-  u8 pad[0x100];
-} ArenaNode;
 
 typedef struct XformRec {
     u8 pad_0[0x30];

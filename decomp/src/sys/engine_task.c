@@ -43,7 +43,7 @@ EngineTaskRec *engine_task_alloc(u16 msgCountU16, s32 stackSizeBytes, u8 priorit
     t->next = 0;
     t->entry = (F5Ptr32)(u32)entryFuncPtr;
     t->msg_cap = n_msgs;
-    t->msgs = (F5Ptr32)(u32)((EngineTaskAllocImage *)t)->msgs_data;
+    t->msgs = (F5Ptr32)(u32)((u8 *)t + 0x1F8);
     t->stack_top = (F5Ptr32)(u32)&((u8 *)t)[total_sz];
     sent = (u32 *)&((u8 *)F5_PTR(void, t->msgs))[msg_bytes];
     t->sentinel = (F5Ptr32)(u32)sent;

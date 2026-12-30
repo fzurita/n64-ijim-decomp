@@ -1213,19 +1213,19 @@ void atlas_run_record_slot_insert(AtlasCtx *ctx, s32 id_a, s32 id_b) {
 /* --- member 20: free_extent_first_fit_alloc --- */
 
 
-s32 free_extent_first_fit_alloc(Rs3dPoolObj *free_pool, u32 need_words) {
+s32 free_extent_first_fit_alloc(AtlasCtx *free_pool, u32 need_words) {
     s32 scan_idx;
-    for (scan_idx = 0; scan_idx < free_pool->count; scan_idx++) {
-        u32 extent_word = free_pool->entries[scan_idx];
+    for (scan_idx = 0; scan_idx < free_pool->ext_cnt; scan_idx++) {
+        u32 extent_word = free_pool->extents[scan_idx];
         u32 extent_len = (extent_word >> 12) + 1;
         if (extent_len >= need_words) {
             s32 rem_words = extent_len - need_words;
             s32 extent_off = extent_word & 0xFFF;
             if (rem_words > 0) {
-                free_pool->entries[scan_idx] = (extent_off + need_words) | ((rem_words - 1) << 12);
+                free_pool->extents[scan_idx] = (extent_off + need_words) | ((rem_words - 1) << 12);
             } else {
-                free_pool->count--;
-                free_pool->entries[scan_idx] = free_pool->entries[free_pool->count];
+                free_pool->ext_cnt--;
+                free_pool->extents[scan_idx] = free_pool->extents[free_pool->ext_cnt];
             }
             return extent_off;
         }
@@ -2592,15 +2592,15 @@ void hud_bars_vertical_layout_set(InGameHudCtx *hud, s32 mode_sel)
 /* --- member 52: stage_caption_overlay_setup --- */
 
 
-void stage_caption_overlay_setup(Rs3dStageCaptionOverlayArg *captionStagePtr) {
+void stage_caption_overlay_setup(InGameHudCtx *captionStagePtr) {
     s32 fontHandle;
     s32 textObjHandle;
 
     fontHandle = font_loader(&g_hud_stage_caption_font_name, 0x18U, 0);
-    captionStagePtr->font_handle = fontHandle;
+    captionStagePtr->intro_card_active = fontHandle;
     glyph_advance_deltas_apply(fontHandle, (s32) &glyph_advance_deltas);
     textObjHandle = text_object_alloc_init(0x80, 1U, -4, 4);
-    captionStagePtr->text_obj_handle = textObjHandle;
+    captionStagePtr->intro_card_rec = (u32)textObjHandle;
     text_object_canvas_pos_set(((u32)textObjHandle), 0.46f, 0.62f);
-    text_string_layout_build(str_table_get(0x9D), 0.5f, 1.01f, F5_PTR(void, captionStagePtr->font_handle), F5_PTR(void, captionStagePtr->text_obj_handle), 1);
+    text_string_layout_build(str_table_get(0x9D), 0.5f, 1.01f, F5_PTR(void, captionStagePtr->intro_card_active), F5_PTR(void, captionStagePtr->intro_card_rec), 1);
 }

@@ -272,21 +272,21 @@ Rs3dGroupRec *group_rec_alloc_init(s32 basePtrWord, s32 probeKeyWord, s32 modeFl
     mem_zero_dcache(rec, sz);
     elems = (Rs3dGroupMeshEntry *)rec->elems_base;
     for (i = 0; i < n; i++) {
-        Rs3dGroupAllocSub *s = ((Rs3dGroupAllocSub *)&elems[i].render_sub_buf[0]);
+        RenderNode *s = &elems[i].render_node;
         u8 *p8 = (u8 *)&elems[i].node_head;
         elems[i].node_list_ptr = (u32)p8;
         elems[i].node_head = (u32)s;
         s->dl_cmd = 4;
-        s->flags_s32 = 1;
+        s->flags = 1;
         if (modeFlagWord & 1) {
-            s->base_ptr_word = basePtrWord + 0x4C;
+            s->inst_sub = basePtrWord + 0x4C;
         } else if (modeFlagWord & 2) {
-            s->base_ptr_word = basePtrWord + 0x90;
+            s->inst_sub = basePtrWord + 0x90;
         } else {
-            s->base_ptr_word = basePtrWord + 8;
+            s->inst_sub = basePtrWord + 8;
         }
         if (*F5_PTR(u8, ((WorldCtx *)world_ptr)->color_ramp) != 0) {
-            s->flags_s32 |= 0x10;
+            s->flags |= 0x10;
         }
     }
     rec->entries = (u32)elems;
@@ -484,7 +484,7 @@ void walk_shadow_pair_build(SithThing *pThing, s32 *pRecTableBase, Rs3dShadowSrc
                         shadowFadeFloat = fadeRange * 2.22f;
                         tintByteFloat = ((1.0f - shadowFadeFloat) * 0.65f * (f32) (s32) pThing->alpha * clampedBlend * (f32) (s32) pThing->shadowAlpha) / 255.0f;
                         pShadowRec = F5_PTR(void, footIdx * 0x84 + *pRecTableBase);
-                        ((Rs3dGroupMeshEntry *)pShadowRec)->render_sub_buf[0x17] = (u8) (u32) tintByteFloat;
+                        ((Rs3dGroupMeshEntry *)pShadowRec)->render_node.color.a = (u8) (u32) tintByteFloat;
                         pShadowOutRec->proj_pos_x = (f32) (nodeMatrixVec.x - (shadowFadeFloat * deltaDirVec.x * 0.03f));
                         pShadowOutRec->proj_pos_y = (f32) (nodeMatrixVec.y - (shadowFadeFloat * deltaDirVec.y * 0.03f));
                         if ((F5_PTR(u8, footIdx * 0x84 + *pRecTableBase)[0x57]) != 0) {
@@ -619,9 +619,9 @@ void thing_shadow_update(SithThing *pThing, Rs3dThingShadowUpdateArg *pShadowLis
 /* --- member 7: obj_group_nodes_init --- */
 
 
-void obj_group_nodes_init(Rs3dShadowThingObj *obj) {
-    if ((obj->render_flags & 7) == 1) {
-        u16 w = F5_PTR(Rs3dShadowObjAxisSub, obj->aux_sub)->axis_w;
+void obj_group_nodes_init(SithThing *obj) {
+    if ((obj->aux90U.aux90 & 7) == 1) {
+        u16 w = F5_PTR(Rs3dShadowObjAxisSub, obj->aux88U.aux88p)->axis_w;
         switch ((u32)(w & 0x3000) >> 12) {
         case THING_SHADOW_BLOB:
             {
@@ -629,16 +629,16 @@ void obj_group_nodes_init(Rs3dShadowThingObj *obj) {
             if (w & 0x8000) {
                 flg = 2;
             }
-            obj->shadow_node = (u32)group_rec_alloc_init(((s32)((WorldCtx *)world_ptr)->group_rec_base), NULL, flg);
+            obj->pShadowNodes = (s32)group_rec_alloc_init(((s32)((WorldCtx *)world_ptr)->group_rec_base), NULL, flg);
             break;
         }
         case THING_SHADOW_JOINT_SINGLE:
-            obj->shadow_node = (u32)group_rec_alloc_init(((s32)((WorldCtx *)world_ptr)->group_rec_base), obj, 4);
+            obj->pShadowNodes = (s32)group_rec_alloc_init(((s32)((WorldCtx *)world_ptr)->group_rec_base), obj, 4);
             break;
         case THING_SHADOW_JOINT_DUAL:
-            obj->shadow_node = (u32)group_rec_alloc_init(((s32)((WorldCtx *)world_ptr)->group_rec_base), obj, 0xC);
-            if (F5_PTR(Rs3dNodeBlk, obj->shadow_node) != NULL) {
-                F5_PTR(Rs3dNodeBlk, obj->shadow_node)->next_blk = group_rec_alloc_init(((s32)((WorldCtx *)world_ptr)->group_rec_base), obj, 0xC);
+            obj->pShadowNodes = (s32)group_rec_alloc_init(((s32)((WorldCtx *)world_ptr)->group_rec_base), obj, 0xC);
+            if (F5_PTR(Rs3dNodeBlk, obj->pShadowNodes) != NULL) {
+                F5_PTR(Rs3dNodeBlk, obj->pShadowNodes)->next_blk = group_rec_alloc_init(((s32)((WorldCtx *)world_ptr)->group_rec_base), obj, 0xC);
             }
             break;
         }

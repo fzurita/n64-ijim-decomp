@@ -129,13 +129,13 @@ extern s32 matrix_scale_init(void *dst, f32 a, f32 b, f32 c);
 extern int input_held_buttons();
 extern s32 input_pressed_buttons();
 extern void inv_ring_instances_release();
-extern void inv_ring_item_render(Rs3dCamSceneStepCtx *ctx, F5_PTR_CELL(Rs3dMatrixNodeObj) *head, s32 row, s32 col, f32 alpha_scale);
+extern void inv_ring_item_render(HudCtx *ctx, F5_PTR_CELL(Rs3dMatrixNodeObj) *head, s32 row, s32 col, f32 alpha_scale);
 extern void inv_menu_item_label_render();
 extern void inv_quick_slot_fly_anim_step();
 extern s32 options_menu_state_tick_and_render();
 extern void options_menu_close_and_save();
 extern s32 mgr_instance_release();
-extern void dl_instance_set_tint(Rs3dCamSceneMgrInst *inst, s8 *tint);
+extern void dl_instance_set_tint(Rs3dDlInst *inst, s8 *tint);
 extern void dl_instance_set_alpha();
 extern void group_entry_nodes_val_set_all();
 extern u8 hud_action_mode_set();
@@ -190,7 +190,7 @@ extern void audio_master_volumes_apply(void);
 extern s32 audio_voice_volume_scale(s32);
 extern void options_menu_rows_build();
 extern void options_first_selectable_row_select();
-extern void options_volume_slider_render(Rs3dCamScaledLinkCtx *pCamCtx, WorldCtx *pCamList, f32 alphaFloat, f32 elemYFloat, u8 scaleByte);
+extern void options_volume_slider_render(HudCtx *pCamCtx, WorldCtx *pCamList, f32 alphaFloat, f32 elemYFloat, u8 scaleByte);
 extern OptionsBitEntry rs3d_lo_opt_entry_entries[];
 extern u16 menu_state_table[];
 extern u8 g_audio_gain_volumes[];
@@ -224,7 +224,7 @@ HudCtx *inv_menu_ctx_create(void) {
     u16 rem;
     s32 saved_rewind;
     LayerRec *spr;
-    Rs3dLightRec *l;
+    LightXformRec *l;
     HudCtx *ctx;
 
     ctx = heap_alloc(0xADC, 0);
@@ -322,37 +322,37 @@ HudCtx *inv_menu_ctx_create(void) {
         }
         switch (i) {
             case INV_LIGHT_KEY:
-                l->active = 1;
+                l->type = 1;
                 l->dir.x = -0.8f;
                 l->dir.y = -0.8f;
                 l->dir.z = -1.0f;
-                l->color.x = 0.9f;
-                l->color.y = 0.9f;
-                l->color.z = 0.9f;
+                l->col[0] = 0.9f;
+                l->col[1] = 0.9f;
+                l->col[2] = 0.9f;
                 vec3_normalize(&l->dir);
                 break;
             case INV_LIGHT_RIM:
-                l->active = 1;
+                l->type = 1;
                 l->dir.x = 0.8f;
                 l->dir.y = 0.8f;
                 l->dir.z = 0.0f;
-                l->color.x = 0.3f;
-                l->color.y = 0.22500001f;
-                l->color.z = 0.120000005f;
+                l->col[0] = 0.3f;
+                l->col[1] = 0.22500001f;
+                l->col[2] = 0.120000005f;
                 vec3_normalize(&l->dir);
                 break;
         }
     }
 
     l = &ctx->lights[2];
-    l->active = 1;
+    l->type = 1;
     l->dir.x = 0.0f;
     l->dir.y = -1.0f;
     l->dir.z = -1.0f;
     vec3_normalize(&l->dir);
-    l->color.x = 1.0f;
-    l->color.y = 1.0f;
-    l->color.z = 1.0f;
+    l->col[0] = 1.0f;
+    l->col[1] = 1.0f;
+    l->col[2] = 1.0f;
 
     sprintf(path, "level/l%02ld/invm", mode_cell_ptr);
     ctx->msg_slots = res_load_by_name(path);
@@ -525,7 +525,7 @@ void inv_ring_rows_build(HudCtx *ctx) {
     ctx->alpha_scale_flt = 0.0f;
     ctx->health_scale_flt = 0.0f;
     ctx->preview_inst = 0;
-    ctx->preview_alpha = 0;
+    ctx->preview_alpha = 0.0f;
     ctx->saved_action_id = 0xFF;
     ctx->fly_anim_t = -1.0f;
     if ((*(F5_PTR_LOAD(&(F5_PTR_LOAD(F5_PTR_LOAD((&cur_actor_ptr), F5_PTR_CELL(SithThing)), SithThing))->inSector.pInSector, u16)) & 2) != 0 && inv_ring_item_is_available(ctx, 6) != 0) {
@@ -560,7 +560,7 @@ void inv_ring_rows_build(HudCtx *ctx) {
 /* --- member 4: inv_menu_process --- */
 
 
-s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamCtx)
+s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, HudCtx *pCamCtx)
 {
     static const TintRgbS8 g_options_menu_dim_tint = { 0x10, 0x10, 0x10 };
   u8 match_out;
@@ -578,17 +578,17 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
   matrix_scale_init(pDrawNode->store_3fields_u8, 0.1f, 0.1f, 0.1f);
   pDrawNode->fov = 2.0f;
   {
-    f32 t = pCamCtx->bg_fade_t + (frame_dt * 1.5f);
-    pDrawNode->p_cam_ctx = (u32)pCamCtx->cam_ctx_buf;
-    pCamCtx->bg_fade_t = t;
+    f32 t = pCamCtx->open_t + (frame_dt * 1.5f);
+    pDrawNode->p_cam_ctx = (u32)&pCamCtx->lights[0];
+    pCamCtx->open_t = t;
     if (t > 1.0f)
     {
-      pCamCtx->bg_fade_t = 1.0f;
+      pCamCtx->open_t = 1.0f;
     }
   }
   {
-    f32 t = pCamCtx->bg_fade_t;
-    LayerRec *sub = &pCamCtx->bg_quad_sub;
+    f32 t = pCamCtx->open_t;
+    LayerRec *sub = &pCamCtx->spr;
     s32 a = (u32) ((t * t) * 255.0f);
     LayerRec *old_head;
     sub->a = (u8) a;
@@ -603,7 +603,7 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
     old_head = (F5_PTR_LOAD(&(pDrawNode->scene_sub_head), F5_PTR_CELL(LayerRec)));
     F5_PTR_STORE(&(pDrawNode->scene_sub_head), F5_PTR_CELL(LayerRec), sub);
     sub->next = (u32)old_head;
-    if ((F5_PTR_LOAD(&(pCamCtx->press_slot_ptr), F5_PTR_CELL(Rs3dCamPressStateSlot))) == 0)
+    if (F5_PTR_LOAD(&(pCamCtx->menu_mode), void) == 0)
     {
       if (pCamCtx->snd_chan_handle == (-1))
       {
@@ -621,9 +621,9 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
     if (options_menu_state_tick_and_render(pCamCtx, pDrawNode) == (-2))
     {
       options_menu_close_and_save(pCamCtx);
-      if (pCamCtx->flags_u32 & F5_BE_BYTES32(0xFFFFFF))
+      if ((*(u32 *)&pCamCtx->exit_confirm_lock) & F5_BE_BYTES32(0xFFFFFF))
       {
-        if ((*((u8 *) (&pCamCtx->flags_u32))) == 0)
+        if (pCamCtx->exit_confirm_lock == 0)
         {
           inv_ring_instances_release(pCamCtx);
         }
@@ -631,16 +631,16 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
       }
       sithSoundMixer_PlaySound(0x16C, 0, 0, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 0);
     }
-    if ((*((u8 *) (&pCamCtx->flags_u32))) != 0)
+    if (pCamCtx->exit_confirm_lock != 0)
     {
       return -1;
     }
   }
-  chan = pCamCtx->chan_idx;
-  slot_id = pCamCtx->ids[chan][0];
-  if ((pCamCtx->ring_scroll_vel[chan] == 0.0f) && (slot_id != pCamCtx->prev_action_slot_id))
+  chan = pCamCtx->hud_msgcode_string_array_idx;
+  slot_id = pCamCtx->item_ids[chan][0];
+  if ((pCamCtx->row_scroll_offsets[chan] == 0.0f) && (slot_id != pCamCtx->prev_slot_id))
   {
-    s16 kind = F5_PTR(InvRingItemRec, pCamCtx->instance_release)[slot_id].kind;
+    s16 kind = F5_PTR(InvRingItemRec, pCamCtx->msg_slots)[slot_id].kind;
     if ((chan == 3) | (slot_id == 0x27))
     {
       kind = -1;
@@ -652,22 +652,22 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
         kind = -1;
       }
     }
-    pCamCtx->mode_code_u8 = hud_action_mode_set(((f32 *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->sprite_tex), void))), kind & (-(chan != 3)), slot_id);
-    pCamCtx->prev_action_slot_id = (s16) slot_id;
+    pCamCtx->action_mode = hud_action_mode_set(((f32 *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->sprite_tex), void))), kind & (-(chan != 3)), slot_id);
+    pCamCtx->prev_slot_id = (s16) slot_id;
   }
-  switch (pCamCtx->id_u32)
+  switch (pCamCtx->menu_state)
   {
     case INV_RING_STATE_OPEN_ROWS:
       if (sub68->count == 0)
     {
       if (sub68->busy == 0)
       {
-        f32 t = pCamCtx->menu_fade_t + (frame_dt * 4.5f);
-        pCamCtx->menu_fade_t = t;
+        f32 t = pCamCtx->health_scale_flt + (frame_dt * 4.5f);
+        pCamCtx->health_scale_flt = t;
         if (t > 1.0f)
         {
-          pCamCtx->menu_fade_t = 1.0f;
-          pCamCtx->id_u32 = 0;
+          pCamCtx->health_scale_flt = 1.0f;
+          pCamCtx->menu_state = 0;
           sithSoundMixer_PlaySound(0x16C, 0, 0, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 0);
           break;
         }
@@ -677,11 +677,11 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
 
     case INV_RING_STATE_CLOSE_ROWS:
     {
-      f32 t = pCamCtx->menu_fade_t - (frame_dt * 3.5f);
-      pCamCtx->menu_fade_t = t;
+      f32 t = pCamCtx->health_scale_flt - (frame_dt * 3.5f);
+      pCamCtx->health_scale_flt = t;
       if (t < 0.0f)
       {
-        pCamCtx->menu_fade_t = 0.0f;
+        pCamCtx->health_scale_flt = 0.0f;
         inv_ring_instances_release(pCamCtx);
         return -2;
       }
@@ -693,12 +693,12 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
     {
       if (sub68->busy == 0)
       {
-        f32 t = pCamCtx->ring_open_t + (frame_dt * 3.5f);
-        pCamCtx->ring_open_t = t;
+        f32 t = pCamCtx->alpha_scale_flt + (frame_dt * 3.5f);
+        pCamCtx->alpha_scale_flt = t;
         if (t > 1.0f)
         {
-          pCamCtx->ring_open_t = 1.0f;
-          pCamCtx->id_u32 = 1;
+          pCamCtx->alpha_scale_flt = 1.0f;
+          pCamCtx->menu_state = 1;
         }
       }
     }
@@ -709,11 +709,11 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
     {
       if ((sub68->count == 0) && (sub68->busy == 0))
       {
-        if (pCamCtx->scale_quantize_u8 == 0)
+        if (pCamCtx->scale_quantize_state == 0)
         {
           if (input_held_buttons(0) & F5_PAD_STICK_UP)
           {
-            if (pCamCtx->counts[chan] == 1)
+            if (pCamCtx->row_counts[chan] == 1)
             {
               if (input_pressed_buttons(0) & F5_PAD_STICK_UP)
               {
@@ -721,20 +721,20 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
               }
               break;
             }
-            if (pCamCtx->ring_scroll_vel[chan] == 0.0f)
+            if (pCamCtx->row_scroll_offsets[chan] == 0.0f)
             {
-              pCamCtx->ring_scroll_vel[chan] = -3.5f;
+              pCamCtx->row_scroll_offsets[chan] = -3.5f;
             }
-            pCamCtx->ring_scroll_vel[chan] -= frame_dt * 15.0f;
-            if (pCamCtx->ring_scroll_vel[chan] < (-8.5f))
+            pCamCtx->row_scroll_offsets[chan] -= frame_dt * 15.0f;
+            if (pCamCtx->row_scroll_offsets[chan] < (-8.5f))
             {
-              pCamCtx->ring_scroll_vel[chan] = -8.5f;
+              pCamCtx->row_scroll_offsets[chan] = -8.5f;
             }
           }
           else
             if (input_held_buttons(0) & F5_PAD_STICK_DOWN)
           {
-            if (pCamCtx->counts[chan] == 1)
+            if (pCamCtx->row_counts[chan] == 1)
             {
               if (input_pressed_buttons(0) & F5_PAD_STICK_DOWN)
               {
@@ -742,19 +742,19 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
               }
               break;
             }
-            if (pCamCtx->ring_scroll_vel[chan] == 0.0f)
+            if (pCamCtx->row_scroll_offsets[chan] == 0.0f)
             {
-              pCamCtx->ring_scroll_vel[chan] = 3.5f;
+              pCamCtx->row_scroll_offsets[chan] = 3.5f;
             }
-            pCamCtx->ring_scroll_vel[chan] += frame_dt * 15.0f;
-            if (pCamCtx->ring_scroll_vel[chan] > 8.5f)
+            pCamCtx->row_scroll_offsets[chan] += frame_dt * 15.0f;
+            if (pCamCtx->row_scroll_offsets[chan] > 8.5f)
             {
-              pCamCtx->ring_scroll_vel[chan] = 8.5f;
+              pCamCtx->row_scroll_offsets[chan] = 8.5f;
             }
           }
           else
           {
-            f32 v = pCamCtx->ring_scroll_vel[chan];
+            f32 v = pCamCtx->row_scroll_offsets[chan];
             f32 dir;
             if (v != 0.0f)
             {
@@ -770,24 +770,24 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
             }
             if (dir != 0.0f)
             {
-              if (fabsf(pCamCtx->ring_scroll_vel[chan]) > 3.5f)
+              if (fabsf(pCamCtx->row_scroll_offsets[chan]) > 3.5f)
               {
-                pCamCtx->ring_scroll_vel[chan] -= ((frame_dt * dir) * fabsf(pCamCtx->ring_scroll_vel[chan])) * 5.0f;
+                pCamCtx->row_scroll_offsets[chan] -= ((frame_dt * dir) * fabsf(pCamCtx->row_scroll_offsets[chan])) * 5.0f;
               }
               else
               {
-                pCamCtx->ring_scroll_vel[chan] = dir * 3.5f;
+                pCamCtx->row_scroll_offsets[chan] = dir * 3.5f;
               }
             }
           }
-          pCamCtx->ring_scroll_pos[chan] += pCamCtx->ring_scroll_vel[chan] * frame_dt;
+          pCamCtx->ring_scroll_pos[chan] += pCamCtx->row_scroll_offsets[chan] * frame_dt;
           if (pCamCtx->ring_scroll_pos[chan] >= 1.0f)
           {
             inv_ring_row_rotate(pCamCtx, -1);
             sithSoundMixer_PlaySound(0x16D, 0, 0, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 0);
-            if ((!(input_held_buttons(0) & (F5_PAD_STICK_UP | F5_PAD_STICK_DOWN))) && (fabsf(pCamCtx->ring_scroll_vel[chan]) <= 4.5f))
+            if ((!(input_held_buttons(0) & (F5_PAD_STICK_UP | F5_PAD_STICK_DOWN))) && (fabsf(pCamCtx->row_scroll_offsets[chan]) <= 4.5f))
             {
-              pCamCtx->ring_scroll_pos[chan] = (pCamCtx->ring_scroll_vel[chan] = 0.0f);
+              pCamCtx->ring_scroll_pos[chan] = (pCamCtx->row_scroll_offsets[chan] = 0.0f);
             }
             else
             {
@@ -797,9 +797,9 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
           else
             if (pCamCtx->ring_scroll_pos[chan] < 0.0f)
           {
-            if ((!(input_held_buttons(0) & (F5_PAD_STICK_UP | F5_PAD_STICK_DOWN))) && (fabsf(pCamCtx->ring_scroll_vel[chan]) <= 4.5f))
+            if ((!(input_held_buttons(0) & (F5_PAD_STICK_UP | F5_PAD_STICK_DOWN))) && (fabsf(pCamCtx->row_scroll_offsets[chan]) <= 4.5f))
             {
-              pCamCtx->ring_scroll_pos[chan] = (pCamCtx->ring_scroll_vel[chan] = 0.0f);
+              pCamCtx->ring_scroll_pos[chan] = (pCamCtx->row_scroll_offsets[chan] = 0.0f);
             }
             else
             {
@@ -808,55 +808,55 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
               pCamCtx->ring_scroll_pos[chan] += 1.0f;
             }
           }
-          if (pCamCtx->ring_scroll_vel[chan] != 0.0f)
+          if (pCamCtx->row_scroll_offsets[chan] != 0.0f)
           {
             if (pCamCtx->preview_alpha != 0.0f)
             {
               pCamCtx->preview_alpha = 0.0f;
             }
           }
-          if (pCamCtx->ring_scroll_vel[chan] == 0.0f)
+          if (pCamCtx->row_scroll_offsets[chan] == 0.0f)
           {
-            if (((F5_PTR_LOAD(&(pCamCtx->press_slot_ptr), F5_PTR_CELL(Rs3dCamPressStateSlot))) == 0) && (input_pressed_buttons(0) & (START_BUTTON | L_TRIG)))
+            if ((F5_PTR_LOAD(&(pCamCtx->menu_mode), void) == 0) && (input_pressed_buttons(0) & (START_BUTTON | L_TRIG)))
             {
-              pCamCtx->scale_quantize_u8 = 1;
+              pCamCtx->scale_quantize_state = 1;
               goto enter_case2;
             }
-            if ((input_pressed_buttons(0) & (A_BUTTON | B_BUTTON)) && (pCamCtx->mode_code_u8 == 2))
+            if ((input_pressed_buttons(0) & (A_BUTTON | B_BUTTON)) && (pCamCtx->action_mode == 2))
             {
               if (slot_id != 0x27)
               {
-                pCamCtx->pending_equip_slot_id = slot_id;
-                pCamCtx->scale_quantize_u8 = 1;
-                pCamCtx->key_bind_timer = 0.0001f;
+                pCamCtx->pending_slot = slot_id;
+                pCamCtx->scale_quantize_state = 1;
+                pCamCtx->slot_timer = 0.0001f;
                 goto enter_case2;
               }
             }
-            if ((input_pressed_buttons(0) & (A_BUTTON | B_BUTTON)) && (pCamCtx->mode_code_u8 == 3))
+            if ((input_pressed_buttons(0) & (A_BUTTON | B_BUTTON)) && (pCamCtx->action_mode == 3))
             {
               switch (slot_id)
               {
                 case JONESHUD_MENU_OPTIONS:
                   options_mode_init(pCamCtx, 1);
-                  *((u8 *) (&pCamCtx->flags_u32)) = 0;
+                  pCamCtx->exit_confirm_lock = 0;
                   break;
 
                 case JONESHUD_MENU_GAME_STATS:
                   options_mode_init(pCamCtx, 3);
-                  *((u8 *) (&pCamCtx->flags_u32)) = 0;
+                  pCamCtx->exit_confirm_lock = 0;
                   break;
 
                 case JONESHUD_MENU_SAVE_GAME:
                   options_mode_init(pCamCtx, 2);
-                  *((u8 *) (&pCamCtx->flags_u32)) = 0;
-                  pCamCtx->pending_menu_action = 0xC;
+                  pCamCtx->exit_confirm_lock = 0;
+                  pCamCtx->pending_row = 0xC;
                   break;
 
               }
 
               break;
             }
-            if ((input_pressed_buttons(0) & (D_CBUTTONS | L_CBUTTONS | R_CBUTTONS)) && (pCamCtx->mode_code_u8 == 1))
+            if ((input_pressed_buttons(0) & (D_CBUTTONS | L_CBUTTONS | R_CBUTTONS)) && (pCamCtx->action_mode == 1))
             {
               s32 mode;
               s16 kind;
@@ -873,18 +873,18 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
               {
                 mode = 4;
               }
-              kind = F5_PTR(InvRingItemRec, pCamCtx->instance_release)[slot_id].kind;
-              pCamCtx->active_item_slot_id = slot_id;
+              kind = F5_PTR(InvRingItemRec, pCamCtx->msg_slots)[slot_id].kind;
+              pCamCtx->saved_action_id = slot_id;
               if (hud_quick_slot_assign(((f32 *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->sprite_tex), void))), mode, kind, &match_out, 0) != 0)
               {
                 sithSoundMixer_PlaySound(0xED, 0, 0, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 0);
               }
               if (match_out != 0)
               {
-                Rs3dCamSceneMgrInst *inst = dl_instance_create(0, ((WorldMeshMgr *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->mesh_mgr), void))), (u16) F5_PTR(InvRingItemRec, pCamCtx->instance_release)[slot_id].id);
+                Rs3dDlInst *inst = dl_instance_create(0, ((WorldMeshMgr *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->mesh_mgr), void))), (u16) F5_PTR(InvRingItemRec, pCamCtx->msg_slots)[slot_id].id);
                 pCamCtx->fly_anim_inst = (u32)inst;
                 dl_instance_set_alpha(inst, 0xFF);
-                group_entry_nodes_val_set_all(F5_PTR(Rs3dCamSceneMgrInst, pCamCtx->fly_anim_inst), pCamCtx->val_all_u8);
+                group_entry_nodes_val_set_all(F5_PTR(Rs3dDlInst, pCamCtx->fly_anim_inst), &pCamCtx->lights[2]);
                 pCamCtx->fly_anim_t = 0.0f;
                 pCamCtx->fly_quick_slot = mode;
                 pCamCtx->fly_item_kind = kind;
@@ -896,7 +896,7 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
               }
               if (g_game_options_flags & 1)
               {
-                pCamCtx->scale_quantize_u8 = 1;
+                pCamCtx->scale_quantize_state = 1;
               }
               break;
             }
@@ -923,10 +923,10 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
         else
         {
           enter_case2:
-          pCamCtx->id_u32 = 2;
+          pCamCtx->menu_state = 2;
 
           hud_action_mode_set(((f32 *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->sprite_tex), void))), -1, -1);
-          sithSoundMixer_PlaySound((pCamCtx->scale_quantize_u8 != 0) ? (0x16C) : (0x16B), 0, 0, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 0);
+          sithSoundMixer_PlaySound((pCamCtx->scale_quantize_state != 0) ? (0x16C) : (0x16B), 0, 0, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 0);
           break;
         }
       }
@@ -935,42 +935,42 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
 
     case INV_RING_STATE_COLLAPSE_COL:
     {
-      f32 t = pCamCtx->ring_open_t - (frame_dt * 4.5f);
-      pCamCtx->ring_open_t = t;
+      f32 t = pCamCtx->alpha_scale_flt - (frame_dt * 4.5f);
+      pCamCtx->alpha_scale_flt = t;
       if (t < 0.0f)
       {
-        Rs3dCamSceneMgrInst *inst = F5_PTR(Rs3dCamSceneMgrInst, pCamCtx->preview_inst_ptr);
-        pCamCtx->ring_open_t = 0.0f;
+        Rs3dDlInst *inst = F5_PTR(Rs3dDlInst, pCamCtx->preview_inst);
+        pCamCtx->alpha_scale_flt = 0.0f;
         if (inst != NULL)
         {
           mgr_instance_release(((WorldMeshMgr *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->mesh_mgr), void))), inst);
-          pCamCtx->preview_inst_ptr = (u32)(void *) 0;
+          pCamCtx->preview_inst = (s32)(void *) 0;
         }
         {
           s32 k;
-          for (k = 1; k < ((s32) pCamCtx->counts[chan]); k++)
+          for (k = 1; k < ((s32) pCamCtx->row_counts[chan]); k++)
           {
-            mgr_instance_release(((WorldMeshMgr *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->mesh_mgr), void))), (Rs3dCamSceneMgrInst *) F5_PTR(InvModelSlotHandle, pCamCtx->slots[chan].handles[k]));
-            pCamCtx->slots[chan].handles[k] = (u32)(void *) 0;
+            mgr_instance_release(((WorldMeshMgr *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->mesh_mgr), void))), (Rs3dDlInst *) F5_PTR(InvModelSlotHandle, pCamCtx->item_dl_insts[chan][k]));
+            pCamCtx->item_dl_insts[chan][k] = (s32)(void *) 0;
           }
 
         }
         sithSoundMixer_PlaySound(0x16C, 0, 0, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 0);
-        if (pCamCtx->scale_quantize_u8 != 0)
+        if (pCamCtx->scale_quantize_state != 0)
         {
-          pCamCtx->id_u32 = 4;
+          pCamCtx->menu_state = 4;
         }
         else
         {
-          chan = (pCamCtx->chan_idx + pCamCtx->dir) & 3;
-          pCamCtx->chan_idx = (s8) chan;
-          slot_id = pCamCtx->ids[chan][0];
-          for (i = 1; i < ((s32) pCamCtx->counts[chan]); i++)
+          chan = (pCamCtx->hud_msgcode_string_array_idx + pCamCtx->dir) & 3;
+          pCamCtx->hud_msgcode_string_array_idx = (s8) chan;
+          slot_id = pCamCtx->item_ids[chan][0];
+          for (i = 1; i < ((s32) pCamCtx->row_counts[chan]); i++)
           {
-            pCamCtx->slots[chan].handles[i] = (u32)(InvModelSlotHandle *) dl_instance_create(0, ((WorldMeshMgr *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->mesh_mgr), void))), (u16) F5_PTR(InvRingItemRec, pCamCtx->instance_release)[pCamCtx->ids[chan][i]].id);
+            pCamCtx->item_dl_insts[chan][i] = (s32)(InvModelSlotHandle *) dl_instance_create(0, ((WorldMeshMgr *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->mesh_mgr), void))), (u16) F5_PTR(InvRingItemRec, pCamCtx->msg_slots)[pCamCtx->item_ids[chan][i]].id);
           }
 
-          pCamCtx->id_u32 = 0;
+          pCamCtx->menu_state = 0;
         }
       }
     }
@@ -980,37 +980,37 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
 
   for (i = 0; i < 4; i++)
   {
-    for (j = 0; j < ((s32) pCamCtx->counts[i]); j++)
+    for (j = 0; j < ((s32) pCamCtx->row_counts[i]); j++)
     {
       if ((i == chan) && (j == 0))
       {
-        if (pCamCtx->speeds[i][j] < 300.0f)
+        if (pCamCtx->item_spin_speeds[i][j] < 300.0f)
         {
-          pCamCtx->speeds[i][j] += frame_dt * 3500.0f;
-          if (pCamCtx->speeds[i][j] > 300.0f)
+          pCamCtx->item_spin_speeds[i][j] += frame_dt * 3500.0f;
+          if (pCamCtx->item_spin_speeds[i][j] > 300.0f)
           {
-            pCamCtx->speeds[i][j] = 300.0f;
+            pCamCtx->item_spin_speeds[i][j] = 300.0f;
           }
         }
       }
       else
-        if (pCamCtx->speeds[i][j] > 30.0f)
+        if (pCamCtx->item_spin_speeds[i][j] > 30.0f)
       {
-        pCamCtx->speeds[i][j] -= frame_dt * 250.0f;
-        if (pCamCtx->speeds[i][j] < 30.0f)
+        pCamCtx->item_spin_speeds[i][j] -= frame_dt * 250.0f;
+        if (pCamCtx->item_spin_speeds[i][j] < 30.0f)
         {
-          pCamCtx->speeds[i][j] = 30.0f;
+          pCamCtx->item_spin_speeds[i][j] = 30.0f;
         }
       }
-      pCamCtx->angles[i][j] += pCamCtx->speeds[i][j] * frame_dt;
+      pCamCtx->item_rot_angles[i][j] += pCamCtx->item_spin_speeds[i][j] * frame_dt;
     }
 
   }
 
   i = 0;
-  if (pCamCtx->id_u32 == 1)
+  if (pCamCtx->menu_state == 1)
   {
-    if ((pCamCtx->ring_scroll_vel[chan] == 0.0f) && (pCamCtx->preview_alpha < 1.0f))
+    if ((pCamCtx->row_scroll_offsets[chan] == 0.0f) && (pCamCtx->preview_alpha < 1.0f))
     {
       pCamCtx->preview_alpha += 2.0f * frame_dt;
     }
@@ -1018,33 +1018,33 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
     {
       pCamCtx->preview_alpha = 1.0f;
     }
-    if (slot_id != pCamCtx->prev_preview_slot_id)
+    if (slot_id != pCamCtx->preview_slot_id)
     {
       struct {
           TintRgbS8 rgb;
           u8 pad[0x3D];
       } tint_buf;
-      Rs3dCamSceneMgrInst *old = F5_PTR(Rs3dCamSceneMgrInst, pCamCtx->preview_inst_ptr);
+      Rs3dDlInst *old = F5_PTR(Rs3dDlInst, pCamCtx->preview_inst);
       WorldMeshMgr *mgr;
       tint_buf.rgb = g_options_menu_dim_tint;
       if (old != NULL)
       {
         mgr_instance_release(((WorldMeshMgr *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->mesh_mgr), void))), old);
       }
-      id = F5_PTR(InvRingItemRec, pCamCtx->instance_release)[slot_id].id;
+      id = F5_PTR(InvRingItemRec, pCamCtx->msg_slots)[slot_id].id;
       mgr = ((WorldMeshMgr *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->mesh_mgr), void)));
-      pCamCtx->prev_preview_slot_id = (s16) slot_id;
-      pCamCtx->preview_inst_ptr = (u32)dl_instance_create(0, mgr, (u16) id);
-      dl_instance_set_tint(F5_PTR(Rs3dCamSceneMgrInst, pCamCtx->preview_inst_ptr), ((s8 *)&tint_buf.rgb));
+      pCamCtx->preview_slot_id = (s16) slot_id;
+      pCamCtx->preview_inst = (s32)dl_instance_create(0, mgr, (u16) id);
+      dl_instance_set_tint(F5_PTR(Rs3dDlInst, pCamCtx->preview_inst), ((s8 *)&tint_buf.rgb));
       pCamCtx->preview_alpha = 0.0f;
     }
     {
-      Rs3dCamSceneDrawNode *inst = (Rs3dCamSceneDrawNode *) F5_PTR(Rs3dInstLinkNode, F5_PTR(Rs3dCamSceneMgrInst, pCamCtx->preview_inst_ptr)->node);
+      Rs3dCamSceneDrawNode *inst = (Rs3dCamSceneDrawNode *) F5_PTR(Rs3dInstLinkNode, F5_PTR(Rs3dDlInst, pCamCtx->preview_inst)->nodes);
       u8 *dst = &F5_PTR(u8, inst->u8_array)[4];
       Rs3dCamSceneDrawNode *prev;
-      c_memcpy(dst, &((u8 *) F5_PTR(void, F5_PTR(InvModelSlotHandle, pCamCtx->slots[chan].handles[0])->c_memcpy_u32))[0x10], 0x30);
+      c_memcpy(dst, &((u8 *) F5_PTR(void, F5_PTR(InvModelSlotHandle, pCamCtx->item_dl_insts[chan][0])->c_memcpy_u32))[0x10], 0x30);
       vec3_add_inplace(dst, -0.0004500000213738531f, 0.0004500000213738531f, 0.009999999776482582f);
-      dl_instance_set_alpha(F5_PTR(Rs3dCamSceneMgrInst, pCamCtx->preview_inst_ptr), (s32) ((pCamCtx->preview_alpha * 204.0f) * (*((f32 *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->sprite_tex), void))))));
+      dl_instance_set_alpha(F5_PTR(Rs3dDlInst, pCamCtx->preview_inst), (s32) ((pCamCtx->preview_alpha * 204.0f) * (*((f32 *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->sprite_tex), void))))));
       prev = F5_PTR(struct Rs3dCamSceneDrawNode, pDrawNode->next);
       pDrawNode->next = (u32)inst;
       inst->next = (u32)prev;
@@ -1063,20 +1063,20 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
     s32 cnt = 1;
     if (i == chan)
     {
-      cnt = pCamCtx->counts[i];
+      cnt = pCamCtx->row_counts[i];
     }
     if (max_n < cnt)
     {
       cnt = max_n;
     }
-    if (pCamCtx->id_u32 == 4)
+    if (pCamCtx->menu_state == 4)
     {
       cnt = 1;
     }
     for (j = 0; j < cnt; j++)
     {
       f32 valF = (i == chan) ? (pCamCtx->ring_scroll_pos[i]) : (0.0f);
-      id = F5_PTR(InvModelSlotHandle, pCamCtx->slots[i].handles[j])->instance_create;
+      id = F5_PTR(InvModelSlotHandle, pCamCtx->item_dl_insts[i][j])->instance_create;
       if ((sub68->bits_a[id >> 5] & (1 << (id & 0x1F))) != 0)
       {
         inv_ring_item_render(pCamCtx, pDrawNode, i, j, valF);
@@ -1093,33 +1093,31 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
 /* --- member 5: inv_ring_instances_release --- */
 
 
-void inv_ring_instances_release(Rs3dCamSceneStepCtx *ctx) {
+void inv_ring_instances_release(HudCtx *ctx) {
     s32 mgr = F5_PTR(void, ((WorldCtx *)world_ptr)->mesh_mgr);
     s32 i;
-    Rs3dCamLanePtrs *slot;
 
-    if (ctx->preview_inst_ptr != 0) {
-        mgr_instance_release(mgr, ctx->preview_inst_ptr);
-        ctx->preview_inst_ptr = 0;
+    if (ctx->preview_inst != 0) {
+        mgr_instance_release(mgr, ctx->preview_inst);
+        ctx->preview_inst = 0;
     }
-    slot = ctx->slots;
     for (i = 0; i < 4; i++) {
-        mgr_instance_release(mgr, slot[i].handles[0]);
-        slot[i].handles[0] = 0;
+        mgr_instance_release(mgr, ctx->item_dl_insts[i][0]);
+        ctx->item_dl_insts[i][0] = 0;
     }
-    if (ctx->slots[ctx->chan_idx].handles[1] != 0) {
-        for (i = 1; i < ctx->counts[ctx->chan_idx]; i++) {
-            mgr_instance_release(mgr, ctx->slots[ctx->chan_idx].handles[i]);
-            ctx->slots[ctx->chan_idx].handles[i] = 0;
+    if (ctx->item_dl_insts[ctx->hud_msgcode_string_array_idx][1] != 0) {
+        for (i = 1; i < ctx->row_counts[ctx->hud_msgcode_string_array_idx]; i++) {
+            mgr_instance_release(mgr, ctx->item_dl_insts[ctx->hud_msgcode_string_array_idx][i]);
+            ctx->item_dl_insts[ctx->hud_msgcode_string_array_idx][i] = 0;
         }
     }
 }
 /* --- member 6: inv_ring_row_rotate --- */
 
 
-void inv_ring_row_rotate(Rs3dCamSceneStepCtx *ctx, s32 direction) {
-    s32 chan = ctx->chan_idx;
-    u32 count = ctx->counts[chan];
+void inv_ring_row_rotate(HudCtx *ctx, s32 direction) {
+    s32 chan = ctx->hud_msgcode_string_array_idx;
+    u32 count = ctx->row_counts[chan];
     s32 save_w;
     s16 save_h;
     f32 save_f1;
@@ -1127,41 +1125,41 @@ void inv_ring_row_rotate(Rs3dCamSceneStepCtx *ctx, s32 direction) {
     s32 i;
 
     if (direction < 0) {
-        save_w = ctx->slots[chan].handles[count - 1];
-        save_h = ctx->ids[chan][count - 1];
-        save_f1 = ctx->speeds[chan][count - 1];
-        save_f2 = ctx->angles[chan][count - 1];
+        save_w = ctx->item_dl_insts[chan][count - 1];
+        save_h = ctx->item_ids[chan][count - 1];
+        save_f1 = ctx->item_spin_speeds[chan][count - 1];
+        save_f2 = ctx->item_rot_angles[chan][count - 1];
         for (i = count - 2; i >= 0; i--) {
-            ctx->slots[chan].handles[i + 1] = ctx->slots[chan].handles[i];
-            ctx->ids[chan][i + 1] = ctx->ids[chan][i];
-            ctx->speeds[chan][i + 1] = ctx->speeds[chan][i];
-            ctx->angles[chan][i + 1] = ctx->angles[chan][i];
+            ctx->item_dl_insts[chan][i + 1] = ctx->item_dl_insts[chan][i];
+            ctx->item_ids[chan][i + 1] = ctx->item_ids[chan][i];
+            ctx->item_spin_speeds[chan][i + 1] = ctx->item_spin_speeds[chan][i];
+            ctx->item_rot_angles[chan][i + 1] = ctx->item_rot_angles[chan][i];
         }
-        ctx->slots[chan].handles[0] = save_w;
-        ctx->ids[chan][0] = save_h;
-        ctx->speeds[chan][0] = save_f1;
-        ctx->angles[chan][0] = save_f2;
+        ctx->item_dl_insts[chan][0] = save_w;
+        ctx->item_ids[chan][0] = save_h;
+        ctx->item_spin_speeds[chan][0] = save_f1;
+        ctx->item_rot_angles[chan][0] = save_f2;
     } else {
-        save_w = ctx->slots[chan].handles[0];
-        save_h = ctx->ids[chan][0];
-        save_f1 = ctx->speeds[chan][0];
-        save_f2 = ctx->angles[chan][0];
+        save_w = ctx->item_dl_insts[chan][0];
+        save_h = ctx->item_ids[chan][0];
+        save_f1 = ctx->item_spin_speeds[chan][0];
+        save_f2 = ctx->item_rot_angles[chan][0];
         for (i = 0; i < (s32)count - 1; i++) {
-            ctx->slots[chan].handles[i] = ctx->slots[chan].handles[i + 1];
-            ctx->ids[chan][i] = ctx->ids[chan][i + 1];
-            ctx->speeds[chan][i] = ctx->speeds[chan][i + 1];
-            ctx->angles[chan][i] = ctx->angles[chan][i + 1];
+            ctx->item_dl_insts[chan][i] = ctx->item_dl_insts[chan][i + 1];
+            ctx->item_ids[chan][i] = ctx->item_ids[chan][i + 1];
+            ctx->item_spin_speeds[chan][i] = ctx->item_spin_speeds[chan][i + 1];
+            ctx->item_rot_angles[chan][i] = ctx->item_rot_angles[chan][i + 1];
         }
-        ctx->slots[chan].handles[count - 1] = save_w;
-        ctx->ids[chan][count - 1] = save_h;
-        ctx->speeds[chan][count - 1] = save_f1;
-        ctx->angles[chan][count - 1] = save_f2;
+        ctx->item_dl_insts[chan][count - 1] = save_w;
+        ctx->item_ids[chan][count - 1] = save_h;
+        ctx->item_spin_speeds[chan][count - 1] = save_f1;
+        ctx->item_rot_angles[chan][count - 1] = save_f2;
     }
 }
 /* --- member 7: inv_ring_item_render --- */
 
 
-void inv_ring_item_render(Rs3dCamSceneStepCtx *ctx, F5_PTR_CELL(Rs3dMatrixNodeObj) *head, s32 row, s32 col, f32 alpha_scale)
+void inv_ring_item_render(HudCtx *ctx, F5_PTR_CELL(Rs3dMatrixNodeObj) *head, s32 row, s32 col, f32 alpha_scale)
 {
   f32 delta[16];
   f32 pos[16];
@@ -1173,46 +1171,46 @@ void inv_ring_item_render(Rs3dCamSceneStepCtx *ctx, F5_PTR_CELL(Rs3dMatrixNodeOb
   F5_PTR_CELL(Rs3dMatrixNodeObj) *pDlInstance;
   f32 s;
   f32 e2;
-  if (((u32) (ctx->id_u32 - 3)) < 2)
+  if (((u32) (ctx->menu_state - 3)) < 2)
   {
-    alpha = (col == 0) ? (ctx->menu_fade_t) : (0.0f);
+    alpha = (col == 0) ? (ctx->health_scale_flt) : (0.0f);
   }
   else
-    if ((ctx->id_u32 == 0) || (ctx->id_u32 == 2))
+    if ((ctx->menu_state == 0) || (ctx->menu_state == 2))
   {
-    alpha = (col != 0) ? (ctx->ring_open_t) : (1.0f);
+    alpha = (col != 0) ? (ctx->alpha_scale_flt) : (1.0f);
   }
   else
   {
     alpha = 1.0f;
   }
-  if ((row != 3) && (sithInventory_IsInventoryAvailable(F5_PTR(Rs3dSplitscreenCellId, ctx->instance_release)[ctx->ids[row][col]].cmd_id) == 0))
+  if ((row != 3) && (sithInventory_IsInventoryAvailable(F5_PTR(Rs3dSplitscreenCellId, ctx->msg_slots)[ctx->item_ids[row][col]].cmd_id) == 0))
   {
     alpha *= 0.5f;
   }
-  dl_inst = (F5_PTR_CELL(Rs3dMatrixNodeObj) *)(u32)ctx->slots[row].handles[col];
+  dl_inst = (F5_PTR_CELL(Rs3dMatrixNodeObj) *)(u32)ctx->item_dl_insts[row][col];
   node = F5_PTR_LOAD(dl_inst, Rs3dMatrixNodeObj);
   mtx = node->mtx;
-  tbl = &panel_texmat_menu_rows_wp_entry20_entries[ctx->ids[row][col]];
+  tbl = &panel_texmat_menu_rows_wp_entry20_entries[ctx->item_ids[row][col]];
   pos[0] = (f32) ((s16)tbl->buf_x);
   pos[1] = (f32) ((s16)tbl->buf_y);
   pos[2] = (f32) ((s16)tbl->tex_idx);
   rs3d_forward_then_zero_trio(mtx, pos);
-  s = (math_ease_in_out_quad((ctx->speeds[row][col] - 30.0f) / 370.0f) * 0.4f) + 1.0f;
+  s = (math_ease_in_out_quad((ctx->item_spin_speeds[row][col] - 30.0f) / 370.0f) * 0.4f) + 1.0f;
   s *= (tbl->scale * 0.01f) * 0.9f;
   matrix_scale_mul(mtx, s, s, s);
   sincos_rotate_buffer_scaled(mtx, 90.0f);
-  rot_matrix_angle_neg_call(mtx, ctx->angles[row][col]);
-  s = (((f32) col) + alpha_scale) * math_ease_in_out_quad(ctx->ring_open_t);
-  e2 = ((f32) row) * math_ease_in_out_quad(ctx->menu_fade_t);
+  rot_matrix_angle_neg_call(mtx, ctx->item_rot_angles[row][col]);
+  s = (((f32) col) + alpha_scale) * math_ease_in_out_quad(ctx->alpha_scale_flt);
+  e2 = ((f32) row) * math_ease_in_out_quad(ctx->health_scale_flt);
   delta[0] = e2;
   delta[0] = (delta[0] * 0.0088f) - 0.0104f;
   delta[1] = (s * (-0.006f)) + 0.0085f;
   delta[2] = 1.0f;
   pDlInstance = dl_inst;
-  if (((row == ctx->chan_idx) & (col == 0)) && (ctx->ring_scroll_vel[ctx->chan_idx] == 0.0f))
+  if (((row == ctx->hud_msgcode_string_array_idx) & (col == 0)) && (ctx->row_scroll_offsets[ctx->hud_msgcode_string_array_idx] == 0.0f))
   {
-    group_entry_nodes_val_set_all(pDlInstance, ctx->val_all_u8);
+    group_entry_nodes_val_set_all(pDlInstance, &ctx->lights[2]);
     delta[2] -= 0.01f;
   }
   else
@@ -1222,7 +1220,7 @@ void inv_ring_item_render(Rs3dCamSceneStepCtx *ctx, F5_PTR_CELL(Rs3dMatrixNodeOb
   vec3_add_inplace(mtx, delta[0], delta[1], delta[2]);
   {
     s32 last_col = (row != 3) ? 3 : 2;
-    if ((col == last_col) || (col == (ctx->counts[ctx->chan_idx] - 1)))
+    if ((col == last_col) || (col == (ctx->row_counts[ctx->hud_msgcode_string_array_idx] - 1)))
     {
       if (alpha_scale > 0.0f)
       {
@@ -1419,32 +1417,32 @@ void hud_quick_slots_input_update(SithThing *actor) {
 /* --- member 11: inv_quick_slot_fly_anim_step --- */
 
 void inv_quick_slot_fly_anim_step(u8 *raw_arg0, F5_PTR_CELL(GfxMatrixListNode) *head_ptr) {
-    Rs3dCamDissolveCtx *pCamShotState = (Rs3dCamDissolveCtx *)raw_arg0;
+    HudCtx *pCamShotState = (HudCtx *)raw_arg0;
     GfxMatrixListNode *inst;
     u8 *src;
-    Rs3dQuadPosView *dst;
+    Rs3dMtx4x3 *dst;
     SithVec3Padded vecBuf0;
     SithVec3Padded vecBuf1;
     f32 eased;
     s32 idx;
 
-    if (pCamShotState->dissolve_t == -1.0f) {
+    if (pCamShotState->fly_anim_t == -1.0f) {
         return;
     }
-    pCamShotState->dissolve_t += frame_dt * 2.0f;
-    if (pCamShotState->dissolve_t > 1.0f) {
-        mgr_instance_release(((WorldCtx *)world_ptr)->mesh_mgr, F5_PTR(Rs3dCamDissolveMgrInst, pCamShotState->rs3d_lo_mgr_inst_camera_shot_dissolve_lerp_s));
-        pCamShotState->dissolve_t = -1.0f;
+    pCamShotState->fly_anim_t += frame_dt * 2.0f;
+    if (pCamShotState->fly_anim_t > 1.0f) {
+        mgr_instance_release(((WorldCtx *)world_ptr)->mesh_mgr, F5_PTR(Rs3dDlInst, pCamShotState->fly_anim_inst));
+        pCamShotState->fly_anim_t = -1.0f;
         return;
     }
 
-    inst = F5_PTR(GfxMatrixListNode, F5_PTR(Rs3dCamDissolveMgrInst, pCamShotState->rs3d_lo_mgr_inst_camera_shot_dissolve_lerp_s)->node);
-    idx = ((HudCtx *)raw_arg0)->hud_msgcode_string_array_idx;
-    src = &((u8 *)(F5_PTR_LOAD((u32)pCamShotState->slots[idx].ptr, void)))[0x10];
-    dst = (Rs3dQuadPosView *)&F5_PTR(u8, inst->matrix_buf_or_pal_item_ptr)[4];
+    inst = F5_PTR(GfxMatrixListNode, F5_PTR(Rs3dDlInst, pCamShotState->fly_anim_inst)->nodes);
+    idx = pCamShotState->hud_msgcode_string_array_idx;
+    src = &((u8 *)(F5_PTR_LOAD((u32)pCamShotState->item_dl_insts[idx][0], void)))[0x10];
+    dst = (Rs3dMtx4x3 *)&F5_PTR(u8, inst->matrix_buf_or_pal_item_ptr)[4];
     c_memcpy(dst, src, 0x30);
 
-    switch (pCamShotState->mode) {
+    switch (pCamShotState->fly_quick_slot) {
     case HUD_SLOT_C_LEFT:
         vecBuf1.x = 0.012688f;
         vecBuf1.y = -0.014581f;
@@ -1462,32 +1460,32 @@ void inv_quick_slot_fly_anim_step(u8 *raw_arg0, F5_PTR_CELL(GfxMatrixListNode) *
         break;
     }
 
-    eased = math_ease_in_out_quad(pCamShotState->dissolve_t);
+    eased = math_ease_in_out_quad(pCamShotState->fly_anim_t);
     vec3_weighted_lerp(&vecBuf0, src + 0x24, &vecBuf1, eased);
     {
         f32 cutoff = 0.7f;
         if (eased > cutoff) {
-            if ((pCamShotState->slot_committed == 0) & (eased > 0.935f)) {
-                hud_quick_slot_assign(((WorldCtx *)world_ptr)->sprite_tex, pCamShotState->mode, pCamShotState->match_scan_u32, 0, 1);
-                pCamShotState->slot_committed = 1;
+            if ((pCamShotState->fly_anim_assigned == 0) & (eased > 0.935f)) {
+                hud_quick_slot_assign(((WorldCtx *)world_ptr)->sprite_tex, pCamShotState->fly_quick_slot, pCamShotState->fly_item_kind, 0, 1);
+                pCamShotState->fly_anim_assigned = 1;
             }
-            dl_instance_set_alpha(F5_PTR(Rs3dCamDissolveMgrInst, pCamShotState->rs3d_lo_mgr_inst_camera_shot_dissolve_lerp_s), (s32)(math_ease_in_out_quad(1.0f - (eased - cutoff) * 3.33f) * 255.0f));
+            dl_instance_set_alpha(F5_PTR(Rs3dDlInst, pCamShotState->fly_anim_inst), (s32)(math_ease_in_out_quad(1.0f - (eased - cutoff) * 3.33f) * 255.0f));
         }
     }
 
-    rot_matrix_angle_neg_call(dst, -pCamShotState->slots2[((HudCtx *)raw_arg0)->hud_msgcode_string_array_idx].val);
-    eased = pCamShotState->dissolve_t;
+    rot_matrix_angle_neg_call(dst, -pCamShotState->item_rot_angles[pCamShotState->hud_msgcode_string_array_idx][0]);
+    eased = pCamShotState->fly_anim_t;
     if (eased > 0.5f) {
         eased = 1.0f - (eased - 0.5f) * 0.95f;
         matrix_scale_mul(dst, eased, eased, eased);
     }
     {
         GfxMatrixListNode *prev = F5_PTR_LOAD(head_ptr, GfxMatrixListNode);
-        dst->v_x = vecBuf0.x;
-        dst->v_y = vecBuf0.y;
+        dst->rows[3].x = vecBuf0.x;
+        dst->rows[3].y = vecBuf0.y;
         F5_PTR_STORE(head_ptr, GfxMatrixListNode, inst);
         inst->next = (u32)prev;
-        dst->v_z = 0.99f;
+        dst->rows[3].z = 0.99f;
     }
 }
 /* --- member 12: inv_treasures_panel_build --- */
@@ -2285,62 +2283,62 @@ out:
 /* --- member 25: options_first_selectable_row_select --- */
 
 
-void options_first_selectable_row_select(OptionsRowSelectCtx *optionsCtxPtr) {
-    optionsCtxPtr->idx = 0;
-    while (optionsCtxPtr->arr[optionsCtxPtr->idx] < 2) {
-        optionsCtxPtr->idx++;
+void options_first_selectable_row_select(HudCtx *optionsCtxPtr) {
+    optionsCtxPtr->cur_row = 0;
+    while ((u8)optionsCtxPtr->row_ids[optionsCtxPtr->cur_row] < 2) {
+        optionsCtxPtr->cur_row++;
     }
 }
 
 /* --- member 26: options_volume_slider_render --- */
 
 
-void options_volume_slider_render(Rs3dCamScaledLinkCtx *pCamCtx, WorldCtx *pCamList, f32 alphaFloat, f32 elemYFloat, u8 scaleByte) {
+void options_volume_slider_render(HudCtx *pCamCtx, WorldCtx *pCamList, f32 alphaFloat, f32 elemYFloat, u8 scaleByte) {
     if (alphaFloat > 0.0f) {
-        Rs3dCamHud *hud = F5_PTR(Rs3dCamHud, pCamCtx->hud);
-        Rs3dCamElem *e1 = &hud->elem1;
-        Rs3dCamElem *e0 = &hud->elem0;
+        Rs3dSliderCtx *hud = F5_PTR(Rs3dSliderCtx, pCamCtx->caption_ctx);
+        LayerRec *e1 = &hud->track_layer;
+        LayerRec *e0 = &hud->bar_layer;
         u32 a;
-        Rs3dCamElem *prev;
-        Rs3dCamElem *e3;
-        Rs3dCamElem *e2;
+        LayerRec *prev;
+        LayerRec *e3;
+        LayerRec *e2;
         u8 alpha2;
-        Rs3dCamElem *camElem;
-        Rs3dCamElem *camElem2;
+        LayerRec *camElem;
+        LayerRec *camElem2;
         f32 y2;
 
-        e1->scale = (((((f32)scaleByte / 127.0f) * 0.9f) * (f32)((s16)canvas_display_mode_cfg_block.w)) / 416.0f);
+        e1->scale_x = (((((f32)scaleByte / 127.0f) * 0.9f) * (f32)((s16)canvas_display_mode_cfg_block.w)) / 416.0f);
         a = (u32)(alphaFloat * 255.0f);
-        e0->alpha = a;
-        e1->alpha = a;
-        prev = F5_PTR(Rs3dCamElem, pCamList->head_base);
-        e0->y = elemYFloat;
-        e1->y = elemYFloat;
-        F5_PTR_STORE(&pCamList->head_base, Rs3dCamElem, e0);
+        e0->a = a;
+        e1->a = a;
+        prev = F5_PTR(LayerRec, pCamList->head_base);
+        e0->pos_y = elemYFloat;
+        e1->pos_y = elemYFloat;
+        F5_PTR_STORE(&pCamList->head_base, LayerRec, e0);
         e0->next = (u32)prev;
-        if (e1->scale > 0.001f) {
+        if (e1->scale_x > 0.001f) {
             e1->next = (u32)e0;
-            F5_PTR_STORE(&pCamList->head_base, Rs3dCamElem, e1);
+            F5_PTR_STORE(&pCamList->head_base, LayerRec, e1);
         }
-        e3 = F5_PTR(Rs3dCamElem, hud->elem3);
-        alpha2 = e1->alpha;
-        e2 = F5_PTR(Rs3dCamElem, hud->elem2);
-        e3->alpha = alpha2;
-        e2->alpha = alpha2;
-        e2->x = ((f32)((s16)canvas_display_mode_cfg_block.w) * -76.0f) / 400.0f;
-        e3->x = ((f32)((s16)canvas_display_mode_cfg_block.w) * 82.0f) / 400.0f;
+        e3 = F5_PTR(LayerRec, hud->max_label_node);
+        alpha2 = e1->a;
+        e2 = F5_PTR(LayerRec, hud->off_label_node);
+        e3->a = alpha2;
+        e2->a = alpha2;
+        e2->pos_x = ((f32)((s16)canvas_display_mode_cfg_block.w) * -76.0f) / 400.0f;
+        e3->pos_x = ((f32)((s16)canvas_display_mode_cfg_block.w) * 82.0f) / 400.0f;
         y2 = elemYFloat + (((f32)((s16)canvas_display_mode_cfg_block.h) * 17.0f) / 448.0f);
         {
-            Rs3dCamElem *prev2;
-            camElem = F5_PTR(Rs3dCamElem, hud->elem2);
-            prev2 = F5_PTR(Rs3dCamElem, pCamList->head_base);
-            camElem2 = F5_PTR(Rs3dCamElem, hud->elem3);
+            LayerRec *prev2;
+            camElem = F5_PTR(LayerRec, hud->off_label_node);
+            prev2 = F5_PTR(LayerRec, pCamList->head_base);
+            camElem2 = F5_PTR(LayerRec, hud->max_label_node);
             camElem->next = (u32)prev2;
             camElem2->next = (u32)camElem;
-            F5_PTR_STORE(&pCamList->head_base, Rs3dCamElem, camElem2);
+            F5_PTR_STORE(&pCamList->head_base, LayerRec, camElem2);
         }
-        e3->y = y2;
-        e2->y = y2;
+        e3->pos_y = y2;
+        e2->pos_y = y2;
     }
 }
 

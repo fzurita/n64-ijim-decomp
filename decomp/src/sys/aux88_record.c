@@ -158,9 +158,9 @@ s32 frustum_rect_visibility_test(f32 *world_pos, f32 radius, f32 x_min, f32 x_ma
 
 void aux88_entry_bit_set_clear_word(Rs3dFrustumVisTestObj *aux88ObjPtrWord, u32 idx) {
     if (idx < (*F5_PTR(u16, aux88ObjPtrWord->u16_ptr) & 0x3F)) {
-        F5_PTR_CELL(Rs3dAuxBitSlot) *f1c = (F5_PTR_CELL(Rs3dAuxBitSlot) *)(u32)aux88ObjPtrWord->attach_slots;
+        F5_PTR_CELL(Rs3dGroupMeshEntry) *f1c = (F5_PTR_CELL(Rs3dGroupMeshEntry) *)(u32)aux88ObjPtrWord->attach_slots;
         aux88ObjPtrWord->bits[idx >> 5] |= 1 << (idx & 0x1F);
-        (F5_PTR_LOAD(f1c, Rs3dAuxBitSlot))[idx].parent_node = 0;
+        (F5_PTR_LOAD(f1c, Rs3dGroupMeshEntry))[idx].parent_node = 0;
     }
 }
 /* --- member 8: aux88_attach_table_lazy_alloc --- */

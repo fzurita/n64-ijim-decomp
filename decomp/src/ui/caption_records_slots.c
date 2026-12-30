@@ -28,7 +28,7 @@ extern s32 glyph_advance_deltas;
 extern void record_dl_handoff();
 extern void particle_phase_init();
 extern s32 rand_next(void);
-extern void particle_slot_lifetime_interpolate_tick(s32 unusedArg0Word, ParticleInterpDesc *pParticleSrc, s32 unusedArg2Word, ParticleInterpSlot *pParticleSlot, u8 interpScaleWord);
+extern void particle_slot_lifetime_interpolate_tick(s32 unusedArg0Word, ParticleDesc *pParticleSrc, s32 unusedArg2Word, UiParticleStateSlot *pParticleSlot, u8 interpScaleWord);
 extern f32 frame_dt;
 extern void matrix_identity_init(void *);
 extern s32 sprintf(char *, const char *, ...);
@@ -408,39 +408,39 @@ void caption_ctx_table_reset(void)
 void mint_handle_table_entries(s32 field18Word, u16 captionCtxIdx, u16 entryCountU16, u16 slotCountU16)
 {
   s32 pairBytesWord;
-  CaptionCtxInit *captionCtxAlias;
-  CaptionCtxInit *ctx = F5_PTR(CaptionCtxInit, g_caption_ctx_table[captionCtxIdx]);
+  CaptionCtx *captionCtxAlias;
+  CaptionCtx *ctx = F5_PTR(CaptionCtx, g_caption_ctx_table[captionCtxIdx]);
   u32 i;
   s32 rec_bytes;
   s32 pair_bytes;
-  ctx->font_desc_ptr_u32 = (u32)(font_loader(F5_PTR(void, ctx->font_path_ptr_u32), ctx->font_kind_u8, 0));
-  font_desc_constructor(F5_PTR(void, ctx->font_desc_ptr_u32), ctx->desc_arg_a_s8, ctx->desc_arg_b_s8);
+  ctx->font_obj_or_cap_entry_ptr = (u32)(font_loader(F5_PTR(void, ctx->font_path), ctx->line_h, 0));
+  font_desc_constructor(F5_PTR(void, ctx->font_obj_or_cap_entry_ptr), ctx->font_desc_arg_a, ctx->font_desc_arg_b);
   if (captionCtxIdx == 4)
   {
-    glyph_advance_deltas_apply(F5_PTR(void, ctx->font_desc_ptr_u32), (s32) (&glyph_advance_deltas));
+    glyph_advance_deltas_apply(F5_PTR(void, ctx->font_obj_or_cap_entry_ptr), (s32) (&glyph_advance_deltas));
   }
   rec_bytes = entryCountU16 * 0x3C;
-  ctx->caption_recs_ptr_u32 = (u32)(heap_alloc(rec_bytes, 0));
+  ctx->recs = (u32)(heap_alloc(rec_bytes, 0));
   pair_bytes = entryCountU16 * 4;
-  ctx->pair_table_ptr_u32 = (u32)(heap_alloc(pair_bytes, 0));
+  ctx->anchors = (u32)(heap_alloc(pair_bytes, 0));
   captionCtxAlias = ctx;
   pairBytesWord = pair_bytes;
-  mem_zero_dcache(F5_PTR(CaptionRec, ctx->caption_recs_ptr_u32), rec_bytes);
+  mem_zero_dcache(F5_PTR(CaptionRec, ctx->recs), rec_bytes);
   for (i = 0; i < entryCountU16; i++)
   {
-    (F5_PTR_LOAD(&ctx->caption_recs_ptr_u32, CaptionRec))[i].count = 0;
-    (F5_PTR_LOAD(&ctx->caption_recs_ptr_u32, CaptionRec))[i].h = 1;
-    (F5_PTR_LOAD(&ctx->caption_recs_ptr_u32, CaptionRec))[i].sy = 1.0f;
-    (F5_PTR_LOAD(&ctx->caption_recs_ptr_u32, CaptionRec))[i].sx = 1.0f;
-    (F5_PTR_LOAD(&ctx->caption_recs_ptr_u32, CaptionRec))[i].flags = 0x13;
+    (F5_PTR_LOAD(&ctx->recs, CaptionRec))[i].count = 0;
+    (F5_PTR_LOAD(&ctx->recs, CaptionRec))[i].h = 1;
+    (F5_PTR_LOAD(&ctx->recs, CaptionRec))[i].sy = 1.0f;
+    (F5_PTR_LOAD(&ctx->recs, CaptionRec))[i].sx = 1.0f;
+    (F5_PTR_LOAD(&ctx->recs, CaptionRec))[i].flags = 0x13;
   }
 
-  ctx->entry_count_u8 = (u8) entryCountU16;
-  ctx->reserved_word_u32 = 0;
-  ctx->ctx_word_s32 = field18Word;
-  ctx->slot_count_u16 = slotCountU16;
-  ctx->slot_pair_table_ptr_u32 = (u32)(heap_alloc(slotCountU16 * pairBytesWord, 0));
-  captionCtxAlias->handle_table_buf = (u32)(heap_alloc((slotCountU16 * 2) * entryCountU16, 0));
+  ctx->desc_bank_entry_ptr_byte = (u8) entryCountU16;
+  ctx->slot_mask = 0;
+  ctx->layer_hdr = field18Word;
+  ctx->slot_cap = slotCountU16;
+  ctx->pool_u.coords_pool = (u32)(heap_alloc(slotCountU16 * pairBytesWord, 0));
+  captionCtxAlias->tile_pool = (u32)(heap_alloc((slotCountU16 * 2) * entryCountU16, 0));
 }
 /* --- member 7: caption_bank_enqueue_layers --- */
 
@@ -573,7 +573,7 @@ s16 caption_glyph_width_advance_scaled(s32 captionCtxIndexWord, s32 captionEntry
 
 
 void width_fold_helper_caller(ParticleSys *sys, u8 tick_flag) {
-    UiParticleSlot *tails[16];
+    UiParticleStateSlot *tails[16];
     ParticleEmitter *e;
     s32 i;
 
@@ -602,7 +602,7 @@ void width_fold_helper_caller(ParticleSys *sys, u8 tick_flag) {
     }
 
     for (i = 0; i < 300; i++) {
-        UiParticleSlot *slot = &sys->slots[i];
+        UiParticleStateSlot *slot = &sys->slots[i];
         e = F5_PTR(ParticleEmitter, slot->emitter);
         if (e != NULL) {
             particle_slot_lifetime_interpolate_tick(sys, &sys->descs[e->desc_idx], e, slot, tick_flag);
@@ -611,23 +611,23 @@ void width_fold_helper_caller(ParticleSys *sys, u8 tick_flag) {
 
     for (i = 0; i < 12; i++) {
         ParticleEmitter *em = &sys->emitters[i];
-        em->particle_list_head = NULL;
+        em->render_node.owner = NULL;
         tails[i] = NULL;
     }
 
     for (i = 0; i < 300; i++) {
-        UiParticleSlot *slot = &sys->slots[i];
+        UiParticleStateSlot *slot = &sys->slots[i];
         e = F5_PTR(ParticleEmitter, slot->emitter);
         if (e != NULL) {
             s32 idx = e - sys->emitters;
             if (tails[idx] == NULL) {
                 tails[idx] = slot;
-                e->particle_list_head = (u32)slot;
+                e->render_node.owner = (u32)slot;
             } else {
-                F5_PTR_STORE(&tails[idx]->next, UiParticleSlot, slot);
+                F5_PTR_STORE(&tails[idx]->next, UiParticleStateSlot, slot);
                 tails[idx] = slot;
             }
-            F5_PTR_STORE(&slot->next, UiParticleSlot, NULL);
+            F5_PTR_STORE(&slot->next, UiParticleStateSlot, NULL);
         }
     }
 
@@ -646,12 +646,12 @@ void width_fold_helper_caller(ParticleSys *sys, u8 tick_flag) {
 /* @rodata_f32 0x38000000=kRodata_particle_phase_init_3p05176eneg_05_f32 0x3f800000=kParticlePhaseInit_UnityScale 0x38800000=kRodata_particle_phase_init_6p10352eneg_05_f32 */
 
 
-void particle_phase_init(UiParticlePhaseSys *pParticleSys, UiParticlePhaseDesc *pParticleDesc, s32 initModeWord) {
+void particle_phase_init(ParticleSys *pParticleSys, ParticleDesc *pParticleDesc, s32 initModeWord) {
     s32 i;
-    ParticleSlot *slot = 0;
+    UiParticleStateSlot *slot = 0;
     s32 idx;
 
-    for (i = 0; i < pParticleSys->count; i++) {
+    for (i = 0; i < pParticleSys->max_slots; i++) {
         slot = &pParticleSys->slots[i];
         if (((s32)slot->emitter) == 0) {
             break;
@@ -662,63 +662,63 @@ void particle_phase_init(UiParticlePhaseSys *pParticleSys, UiParticlePhaseDesc *
     }
 
     slot->emitter = initModeWord;
-    slot->slot_flt = 0.0f;
-    slot->particle_desc = pParticleDesc->lifetime_base + (f32)rand_next() * 3.0517578e-05f * pParticleDesc->lifetime_range;
+    slot->age_t = 0.0f;
+    slot->lifetime_t = pParticleDesc->lifetime_base + (f32)rand_next() * 3.0517578e-05f * pParticleDesc->lifetime_range;
 
     idx = pParticleDesc->tex_idx_base;
     if (pParticleDesc->desc_flags & 2) {
-        idx += rand_next() % (s32)pParticleDesc->idx_modulus;
+        idx += rand_next() % (s32)pParticleDesc->tex_count_f;
     }
-    slot->slot_word = idx;
-    slot->anim_timer = 0;
-    slot->flags_u16 = 0x200;
-    slot->flags_u16 |= ((u16)(pParticleDesc->desc_flags & 0x80) ? 0x300 : 0);
-    slot->flags_u16 |= (pParticleDesc->desc_flags & 0x10) ? 1 : 0;
+    slot->vec_idx_base = idx;
+    *(u32 *)&slot->spin_angle = 0;
+    slot->slot_flags = 0x200;
+    slot->slot_flags |= ((u16)(pParticleDesc->desc_flags & 0x80) ? 0x300 : 0);
+    slot->slot_flags |= (pParticleDesc->desc_flags & 0x10) ? 1 : 0;
     if (!(pParticleDesc->desc_flags & 0x20)) {
         slot->scale_y = 1.0f;
-        slot->flags_u.scale_x = 1.0f;
+        slot->scale_x = 1.0f;
     }
-    slot->pos_x256 = (s16)(pParticleDesc->base_pos_x + (f32)(rand_next() - 0x4000) * 6.1035156e-05f * pParticleDesc->rand_range_x);
-    slot->pos_y256 = (s16)(pParticleDesc->base_pos_y + (f32)(rand_next() - 0x4000) * 6.1035156e-05f * pParticleDesc->rand_range_y);
-    (*(s16 *)&slot->pos_z256) = (s16)(pParticleDesc->base_pos_z + (f32)(rand_next() - 0x4000) * 6.1035156e-05f * pParticleDesc->rand_range_z);
+    slot->pos_x256 = (s16)(pParticleDesc->base_pos_x + (f32)(rand_next() - 0x4000) * 6.1035156e-05f * pParticleDesc->pos_range_x);
+    slot->pos_y256 = (s16)(pParticleDesc->base_pos_y + (f32)(rand_next() - 0x4000) * 6.1035156e-05f * pParticleDesc->pos_range_y);
+    slot->pos_z256 = (s16)(pParticleDesc->base_pos_z + (f32)(rand_next() - 0x4000) * 6.1035156e-05f * pParticleDesc->pos_range_z);
     slot->vel_x = pParticleDesc->vel_base_x + (f32)(rand_next() - 0x4000) * 6.1035156e-05f * pParticleDesc->vel_range_x;
     slot->vel_y = pParticleDesc->vel_base_y + (f32)(rand_next() - 0x4000) * 6.1035156e-05f * pParticleDesc->vel_range_y;
-    slot->particle_desc_f3_c = pParticleDesc->vel_base_z + (f32)(rand_next() - 0x4000) * 6.1035156e-05f * pParticleDesc->vel_range_z;
+    slot->vel_z = pParticleDesc->vel_base_z + (f32)(rand_next() - 0x4000) * 6.1035156e-05f * pParticleDesc->vel_range_z;
     slot->vel_dt_scale = pParticleDesc->vel_scale_base + (f32)rand_next() * 3.0517578e-05f * pParticleDesc->vel_scale_range;
-    slot->p_particle_desc_flt = (f32)rand_next() * 3.0517578e-05f * pParticleDesc->spin_rand_range;
+    slot->interp_base = (f32)rand_next() * 3.0517578e-05f * pParticleDesc->spin_rand_range;
 }
 /* --- member 17: particle_slot_lifetime_interpolate_tick --- */
 /* @rodata_f32 0x4f000000=kRodata_particle_slot_lifetime_interpolate_tick_two31_f32_b,kParticleLifetimeTick_UintToFloatBiasA,kRodata_particle_slot_lifetime_interpolate_tick_two31_f32,kParticleLifetimeTick_UintToFloatBiasB,kRodata_particle_slot_lifetime_interpolate_tick_two31_f32_c,kRodata_particle_slot_lifetime_interpolate_tick_two31_f32_e,kRodata_particle_slot_lifetime_interpolate_tick_two31_f32_f,kRodata_particle_slot_lifetime_interpolate_tick_two31_f32_d 0x3f800000=kRodata_particle_slot_lifetime_interpolate_tick_one_f32_b,kRodata_particle_slot_lifetime_interpolate_tick_one_f32,kRodata_particle_slot_lifetime_interpolate_tick_one_f32_c,kRodata_particle_slot_lifetime_interpolate_tick_one_f32_d,kRodata_particle_slot_lifetime_interpolate_tick_one_f32_e,kRodata_particle_slot_lifetime_interpolate_tick_one_f32_f 0x3b800000=kRodata_particle_slot_lifetime_interpolate_tick_0p00390625_f32 0x38000000=kRodata_particle_slot_lifetime_interpolate_tick_3p05176eneg_05_f32 0x43800000=kRodata_particle_slot_lifetime_interpolate_tick_256_f32 */
 
 
-void particle_slot_lifetime_interpolate_tick(s32 unusedArg0Word, ParticleInterpDesc *pParticleSrc, s32 unusedArg2Word, ParticleInterpSlot *pParticleSlot, u8 interpScaleWord) {
+void particle_slot_lifetime_interpolate_tick(s32 unusedArg0Word, ParticleDesc *pParticleSrc, s32 unusedArg2Word, UiParticleStateSlot *pParticleSlot, u8 interpScaleWord) {
     F5Vec3fPadded vecBuf0;
     F5Vec3fPadded vecBuf1;
     f32 t;
 
     pParticleSlot->age_t += frame_dt;
     if (pParticleSlot->lifetime_t < pParticleSlot->age_t) {
-        pParticleSlot->expired_flag = 0;
+        pParticleSlot->emitter = 0;
         return;
     }
 
     t = pParticleSlot->age_t / pParticleSlot->lifetime_t;
 
     if (pParticleSrc->desc_flags & 1) {
-        f32 v = (f32)(u16)(u32)(t * pParticleSrc->span_total);
+        f32 v = (f32)(u16)(u32)(t * pParticleSrc->tex_count_f);
         u16 off;
         u16 base;
-        if (pParticleSrc->span_total <= v) {
-            off = (u32)(pParticleSrc->span_total - 1.0f);
+        if (pParticleSrc->tex_count_f <= v) {
+            off = (u32)(pParticleSrc->tex_count_f - 1.0f);
         } else {
             off = (u32)v;
         }
-        base = pParticleSrc->vec_idx_base;
+        base = pParticleSrc->tex_idx_base;
         pParticleSlot->vec_idx_base = base + off;
     }
 
     if (pParticleSrc->desc_flags & 4) {
-        f32 denom = (f32)(pParticleSrc->entry_count - 1);
+        f32 denom = (f32)(pParticleSrc->color_count - 1);
         if (1.0f <= denom) {
             s32 idx = (s32)(t * denom);
             f32 frac;
@@ -726,8 +726,8 @@ void particle_slot_lifetime_interpolate_tick(s32 unusedArg0Word, ParticleInterpD
             u8 *base;
             u8 *p0;
             u8 *p1;
-            if (idx >= pParticleSrc->entry_count - 1) {
-                idx = pParticleSrc->entry_count - 2;
+            if (idx >= pParticleSrc->color_count - 1) {
+                idx = pParticleSrc->color_count - 2;
             }
             frac = (t - (f32)idx * (1.0f / denom)) * denom;
             inv = 1.0f - frac;
@@ -762,17 +762,17 @@ void particle_slot_lifetime_interpolate_tick(s32 unusedArg0Word, ParticleInterpD
     }
 
     if (pParticleSrc->desc_flags & 0x10) {
-        pParticleSlot->spin_angle = (pParticleSrc->range_hi - pParticleSrc->range_lo) * t + pParticleSrc->range_lo + pParticleSlot->spin_base;
+        pParticleSlot->spin_angle = (pParticleSrc->range_hi - pParticleSrc->range_lo) * t + pParticleSrc->range_lo + pParticleSlot->interp_base;
     }
 
     if (pParticleSrc->desc_flags & 0x20) {
         f32 scale = (pParticleSrc->scale_hi - pParticleSrc->scale_lo) * t + pParticleSrc->scale_lo;
         pParticleSlot->scale_y = scale;
         pParticleSlot->scale_x = scale;
-        if (F5_PTR(F5Vec3f, pParticleSrc->vec_table_ptr) != 0) {
-            s32 idx = pParticleSlot->vec_idx_base - pParticleSrc->vec_idx_base;
-            pParticleSlot->scale_x = scale * F5_PTR(F5Vec3f, pParticleSrc->vec_table_ptr)[idx].x;
-            pParticleSlot->scale_y = scale * F5_PTR(F5Vec3f, pParticleSrc->vec_table_ptr)[idx].y;
+        if (F5_PTR(F5Vec3f, pParticleSrc->size_table_ptr) != 0) {
+            s32 idx = pParticleSlot->vec_idx_base - pParticleSrc->tex_idx_base;
+            pParticleSlot->scale_x = scale * F5_PTR(F5Vec3f, pParticleSrc->size_table_ptr)[idx].x;
+            pParticleSlot->scale_y = scale * F5_PTR(F5Vec3f, pParticleSrc->size_table_ptr)[idx].y;
         }
     }
 
@@ -786,8 +786,8 @@ void particle_slot_lifetime_interpolate_tick(s32 unusedArg0Word, ParticleInterpD
         vecBuf0.y = (f32)pParticleSlot->pos_y256 * F5_INV_FX8_F + vecBuf1.y;
         vecBuf0.z = (f32)pParticleSlot->pos_z256 * F5_INV_FX8_F + vecBuf1.z;
 
-        if ((pParticleSrc->desc_flags & 0x200) && (pParticleSrc->pos_y_floor < vecBuf0.y)) {
-            vecBuf0.y = pParticleSrc->pos_y_floor;
+        if ((pParticleSrc->desc_flags & 0x200) && (pParticleSrc->floor_y < vecBuf0.y)) {
+            vecBuf0.y = pParticleSrc->floor_y;
             pParticleSlot->vel_y = -pParticleSlot->vel_y * pParticleSrc->bounce_factor + ((f32)rand_next() * 3.0517578125e-05f) * pParticleSrc->kick_scale;
         }
 
@@ -795,9 +795,9 @@ void particle_slot_lifetime_interpolate_tick(s32 unusedArg0Word, ParticleInterpD
         pParticleSlot->pos_y256 = (s32)(vecBuf0.y * 256.0f);
         pParticleSlot->pos_z256 = (s32)(vecBuf0.z * 256.0f);
 
-        vecBuf1.x = pParticleSrc->src_vel_x * frame_dt;
-        vecBuf1.y = pParticleSrc->src_vel_y * frame_dt;
-        vecBuf1.z = pParticleSrc->src_vel_z * frame_dt;
+        vecBuf1.x = pParticleSrc->accel_x * frame_dt;
+        vecBuf1.y = pParticleSrc->accel_y * frame_dt;
+        vecBuf1.z = pParticleSrc->accel_z * frame_dt;
 
         pParticleSlot->vel_x += vecBuf1.x;
         pParticleSlot->vel_y += vecBuf1.y;
@@ -810,57 +810,57 @@ void particle_slot_lifetime_interpolate_tick(s32 unusedArg0Word, ParticleInterpD
 
 void *particle_table_zero_init(s32 init_arg)
 {
-  u8 *blk_base;
+  ParticleSys *sys;
   s32 loop_ctr;
-  ParticleSlotInitRec *slots;
-  ParticleEmitterInitRec *objs;
-  blk_base = (u8 *) heap_alloc(0x652c, 0);
-  mem_zero_dcache(blk_base, 0x652c);
-  ((UiParticlePhaseSys *)blk_base)->count = init_arg;
-  slots = (ParticleSlotInitRec *) (blk_base + 0xc18);
+  UiParticleStateSlot *slots;
+  ParticleEmitter *objs;
+  sys = (ParticleSys *) heap_alloc(0x652c, 0);
+  mem_zero_dcache(sys, 0x652c);
+  sys->max_slots = init_arg;
+  slots = sys->slots;
   for (loop_ctr = 0; loop_ctr < 300; loop_ctr++)
   {
-    slots[loop_ctr].flags = 0x201;
+    slots[loop_ctr].slot_flags = 0x201;
     slots[loop_ctr].color_r = 0xff;
     slots[loop_ctr].color_g = 0xff;
     slots[loop_ctr].color_b = 0xff;
     slots[loop_ctr].color_a = 0xff;
   }
-  objs = (ParticleEmitterInitRec *) (blk_base + 0x4c8);
+  objs = sys->emitters;
   for (loop_ctr = 0; loop_ctr < 12; loop_ctr++)
   {
-    objs[loop_ctr].serial_id = -1;
+    objs[loop_ctr].sound_handle = -1;
     objs[loop_ctr].self_link_ptr = &objs[loop_ctr].sub_node_ptr;
-    objs[loop_ctr].sub_node_ptr = objs[loop_ctr].hob_node_buf;
-    matrix_identity_init(objs[loop_ctr].identity_mtx_ptr);
+    objs[loop_ctr].sub_node_ptr = &objs[loop_ctr].render_node;
+    matrix_identity_init(objs[loop_ctr].identity_mtx);
   }
-  ((ParticleSys *)blk_base)->sys_size_bytes = 0x1fc74;
-  return blk_base;
+  sys->next_serial_no = 0x1fc74;
+  return sys;
 }
 
 /* --- member 19: part_entry_append_load_textures --- */
 
 
-s32 part_entry_append_load_textures(ParticleTexTableCtx *partCtx, ParticleTexEntry *srcPartEntry) {
+s32 part_entry_append_load_textures(ParticleSys *partCtx, ParticleDesc *srcPartEntry) {
     char stk_buf[64];
     s32 idx;
     s32 i;
-    ParticleTexEntry *entry;
+    ParticleDesc *entry;
 
-    idx = partCtx->count;
-    partCtx->count = idx + 1;
-    partCtx->entries[idx] = *srcPartEntry;
-    entry = &partCtx->entries[idx];
-    for (i = 0; (f32)i < entry->entry_count_f; i++) {
+    idx = partCtx->desc_count;
+    partCtx->desc_count = idx + 1;
+    partCtx->descs[idx] = *srcPartEntry;
+    entry = &partCtx->descs[idx];
+    for (i = 0; (f32)i < entry->tex_count_f; i++) {
         s16 ret;
         if (i == 0) {
-            sprintf(stk_buf, g_part_tex_single_name_fmt, entry->entry_name_id);
+            sprintf(stk_buf, g_part_tex_single_name_fmt, entry->name_ptr);
         } else {
-            sprintf(stk_buf, g_part_tex_indexed_name_fmt, entry->entry_name_id, i);
+            sprintf(stk_buf, g_part_tex_indexed_name_fmt, entry->name_ptr, i);
         }
-        ret = tex_desc_load_register(stk_buf, 0, entry->use_flag_c != 0 ? F5_TEX_FLAG_XLU_INTENSITY : 0);
+        ret = tex_desc_load_register(stk_buf, 0, entry->use_xlu_flag != 0 ? F5_TEX_FLAG_XLU_INTENSITY : 0);
         if (i == 0) {
-            entry->tex_id_first = ret;
+            entry->tex_idx_base = ret;
         }
     }
     return idx;
@@ -869,19 +869,19 @@ s32 part_entry_append_load_textures(ParticleTexTableCtx *partCtx, ParticleTexEnt
 /* --- member 20: twelve_slot_table_slot_alloc --- */
 
 
-s32 twelve_slot_table_slot_alloc(FxTableCtx *tableCtxPtr, s32 subIdxArg, f32 slotFloatArg, F5_PTR_CELL(void) *outAllocPtrPtr) {
+s32 twelve_slot_table_slot_alloc(ParticleSys *tableCtxPtr, s32 subIdxArg, f32 slotFloatArg, F5_PTR_CELL(void) *outAllocPtrPtr) {
     s32 slotIdx;
     u8 *inUsePtr;
     RenderNode *subBlock;
-    FxTableSlot *allocSlotPtr;
-    ModeGfxCfg *sub;
+    ParticleEmitter *allocSlotPtr;
+    ParticleDesc *sub;
     s32 prevSerialVal;
     s32 nextSerialVal;
     s32 val;
 
     slotIdx = 0;
-    if (tableCtxPtr->slots[0].in_use_flag != 0) {
-        inUsePtr = (u8 *)&tableCtxPtr->slots[0].in_use_flag;
+    if (tableCtxPtr->emitters[0].active != 0) {
+        inUsePtr = (u8 *)&tableCtxPtr->emitters[0].active;
         do {
             slotIdx += 1;
             inUsePtr += 0x9C;
@@ -893,23 +893,23 @@ s32 twelve_slot_table_slot_alloc(FxTableCtx *tableCtxPtr, s32 subIdxArg, f32 slo
     if (slotIdx == 0xC) {
         return -1;
     }
-    allocSlotPtr = &tableCtxPtr->slots[slotIdx];
-    allocSlotPtr->sub_idx = subIdxArg;
-    allocSlotPtr->in_use_flag = 1;
-    allocSlotPtr->clear_flag_1 = 0;
-    allocSlotPtr->float_arg_8 = slotFloatArg;
-    allocSlotPtr->float_arg_4 = slotFloatArg;
-    allocSlotPtr->serial_no = tableCtxPtr->next_serial_no;
-    allocSlotPtr->zero_word_c = 0;
-    allocSlotPtr->out_ptr_slot = (u32)(outAllocPtrPtr);
+    allocSlotPtr = &tableCtxPtr->emitters[slotIdx];
+    allocSlotPtr->desc_idx = subIdxArg;
+    allocSlotPtr->active = 1;
+    allocSlotPtr->stopped = 0;
+    allocSlotPtr->duration = slotFloatArg;
+    allocSlotPtr->timer_a = slotFloatArg;
+    allocSlotPtr->sound_handle = tableCtxPtr->next_serial_no;
+    *(s32 *)&allocSlotPtr->timer_b = 0;
+    allocSlotPtr->cb_ptr = (u32)(outAllocPtrPtr);
     if (outAllocPtrPtr != NULL) {
-        F5_PTR_STORE(outAllocPtrPtr, void, allocSlotPtr->mtx_buf);
+        F5_PTR_STORE(outAllocPtrPtr, void, allocSlotPtr->mtx_hdr);
     }
-    subBlock = (RenderNode *)allocSlotPtr->sub_block_ptr;
-    sub = &tableCtxPtr->subs[subIdxArg];
+    subBlock = &allocSlotPtr->render_node;
+    sub = &tableCtxPtr->descs[subIdxArg];
     mem_zero_dcache(subBlock, sizeof(RenderNode));
     node_pending_pair_clear(subBlock);
-    val = sub->snd_freq;
+    val = sub->hob_flags;
     subBlock->owner = 0;
     subBlock->dl_cmd = val | 0x40000000;
     prevSerialVal = tableCtxPtr->next_serial_no;
@@ -918,7 +918,7 @@ s32 twelve_slot_table_slot_alloc(FxTableCtx *tableCtxPtr, s32 subIdxArg, f32 slo
     if (nextSerialVal == -1) {
         tableCtxPtr->next_serial_no = prevSerialVal + 2;
     }
-    return allocSlotPtr->serial_no;
+    return allocSlotPtr->sound_handle;
 }
 /* --- member 21: twelve_slot_table_find_by_id --- */
 

@@ -119,21 +119,21 @@ s32 instance_tint_blend_update(SithThing *pInstanceObj, Rs3dTintBlendInstEntry *
 /* --- member 1: get_node_world_matrix_via_link_chain_to_dst --- */
 
 
-void get_node_world_matrix_via_link_chain_to_dst(Rs3dLinkChainMatrixCtx *ctx, s32 vtx_idx, Rs3dMtx4x3 *dst)
+void get_node_world_matrix_via_link_chain_to_dst(SithThing *ctx, s32 vtx_idx, Rs3dMtx4x3 *dst)
 {
-  Rs3dLinkChainFlagsSub *sub = &ctx->link_sub;
+  u8 *sub = (u8 *)&ctx->aux88U;
   Rs3dMtx4x3 *chain[32];
   s32 count;
   s32 n_rem;
   s32 i;
   u8 *links_base;
   u8 *tbl;
-  if ((sub->flags_u8 & 7) != 1)
+  if ((sub[8] & 7) != 1)
   {
     goto fallback;
   }
-  links_base = F5_PTR_LOAD((&ctx->link_sub), u8);
-  if ((F5_PTR_CELL(Rs3dBoneTransformNode) *)(u32)sub->id_u32 == 0)
+  links_base = F5_PTR(u8, ctx->aux88U.aux88p);
+  if ((F5_PTR_CELL(Rs3dBoneTransformNode) *)(u32)(*(u32 *)(sub + 0x1C)) == 0)
   {
     fallback:
     matrix_scale_init(dst, ctx->pos.x, ctx->pos.y, ctx->pos.z);
@@ -146,7 +146,7 @@ void get_node_world_matrix_via_link_chain_to_dst(Rs3dLinkChainMatrixCtx *ctx, s3
     do
     {
       Rs3dWorldLinkIdxPair *lk = (Rs3dWorldLinkIdxPair *) (tbl + (vtx_idx * 0x16));
-      chain[count] = &(F5_PTR_LOAD((u32)sub->id_u32, Rs3dBoneTransformNode))[vtx_idx].mtx;
+      chain[count] = &(F5_PTR_LOAD((u32)(*(u32 *)(sub + 0x1C)), Rs3dBoneTransformNode))[vtx_idx].mtx;
       vtx_idx = (lk->to_dst >> 11) * 2;
       vtx_idx += (lk->vtx_idx_word >> 6) & 1;
       count++;
@@ -179,7 +179,7 @@ void get_node_world_matrix_via_link_chain_to_dst(Rs3dLinkChainMatrixCtx *ctx, s3
 /* --- member 2: dual_color_add_clamp --- */
 
 
-void dual_color_add_clamp(Rs3dTintBlendInstEntry *instEntry, u8 *dualSrcColBytes, Rs3dNodeMatrixTintArg *tintColRecPtr, u8 *dstColBytes) {
+void dual_color_add_clamp(Rs3dTintBlendInstEntry *instEntry, u8 *dualSrcColBytes, SithThing *tintColRecPtr, u8 *dstColBytes) {
     s32 r, g, b;
 
     if ((instEntry->flags_u8 & 7) != 1 || dualSrcColBytes == NULL) {
@@ -202,9 +202,9 @@ void dual_color_add_clamp(Rs3dTintBlendInstEntry *instEntry, u8 *dualSrcColBytes
         if (b > 0xFF) {
             b = 0xFF;
         }
-        if (tintColRecPtr != NULL && (tintColRecPtr->flags & 1)) {
-            u8 *c = tintColRecPtr->col;
-            r += tintColRecPtr->col[0];
+        if (tintColRecPtr != NULL && (tintColRecPtr->flagsU.flags & 1)) {
+            u8 *c = &tintColRecPtr->diff_x;
+            r += tintColRecPtr->diff_x;
             g += c[1];
             b += c[2];
             if (r > 0xFF) {

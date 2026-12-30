@@ -35,7 +35,7 @@ extern void heap_free(void *ptr);
 extern u8 drive_ring_post_read(void *async_reply, s32 fd, s32 offset, s32 size, void *buf);
 extern void scene_mutex_lock(void);
 extern void scene_mutex_unlock(void);
-extern void dl_face_packet_emit(Rs3dDlFaceEmitCtx *pFaceCtx, u32 **ppDlOutWord, u32 faceFlagsWord, s32 *pFaceCountWord, u8 *pOutFlagType4Byte, u8 *pOutFlagHiByte, s32 vertSlotIdxWord);
+extern void dl_face_packet_emit(WpCtx *pFaceCtx, u32 **ppDlOutWord, u32 faceFlagsWord, s32 *pFaceCountWord, u8 *pOutFlagType4Byte, u8 *pOutFlagHiByte, s32 vertSlotIdxWord);
 extern void wpctx_mask_bit_clear_count_inc(WpCtx *ctx, u16 idx);
 extern u8 g_gfx_lowres_mode_flag;
 extern u32 g_mesh_face_idx_cursor;
@@ -162,22 +162,6 @@ typedef struct {
     u32 prim_count;
 } SubInfo;
 
-typedef struct {
-    u32 pad_00;
-    u32 next_slot;
-    u32 flags;
-    u32 render_flags;
-    u32 pad10[4];
-    union {
-        struct {
-            F5Ptr32 mesh_chunk;
-            F5Ptr32 verts;
-            u32 pad28[7];
-        } s;
-        F5Ptr32 raw[9];
-    } u;
-} Node;
-
 s32 mesh_entry_vertex_load(WpCtx *mgr, u16 idx) {
     s32 counts[16];
     u32 slots[16];
@@ -189,7 +173,7 @@ s32 mesh_entry_vertex_load(WpCtx *mgr, u16 idx) {
 #else
     SubInfo info[4];
 #endif
-    Node *nodes[16];
+    RenderNode *nodes[16];
     u8 flag0;
     u8 flag1;
     SithSectorRec *entry;
@@ -259,16 +243,16 @@ s32 mesh_entry_vertex_load(WpCtx *mgr, u16 idx) {
     slab2 = slab;
     g_mesh_face_idx_cursor = 0;
     for (i = 0; i < 2; i++) {
-        nodes[i] = &F5_PTR(Node, mgr->entry_slabs[slab2])[slots[i]];
-        nodes[i]->u.s.verts = (F5Ptr32)(u32)(F5_PTR(u8, mgr->verts) + (entry->idxRelocBase * 6));
-        nodes[i]->u.s.mesh_chunk = (F5Ptr32)(u32)&info[i];
-        nodes[i]->flags = (i == 0) ? 0x41088 : 0x1088;
-        nodes[i]->render_flags = 0x1005;
+        nodes[i] = &F5_PTR(RenderNode, mgr->entry_slabs[slab2])[slots[i]];
+        ((union { u32 v; u8 b; } *)&nodes[i]->verts)->v = (u32)(F5_PTR(u8, mgr->verts) + (entry->idxRelocBase * 6));
+        ((union { u32 v; u8 b; } *)&nodes[i]->owner)->v = (u32)&info[i];
+        nodes[i]->dl_cmd = (i == 0) ? 0x41088 : 0x1088;
+        nodes[i]->flags = 0x1005;
         if (g_gfx_lowres_mode_flag != 0) {
-            nodes[i]->flags |= 0x30000000;
+            nodes[i]->dl_cmd |= 0x30000000;
         }
         if (g_engine_game_state.alt_mode_flag == 0) {
-            nodes[i]->flags |= 0x100;
+            nodes[i]->dl_cmd |= 0x100;
         }
     }
 
@@ -291,10 +275,10 @@ s32 mesh_entry_vertex_load(WpCtx *mgr, u16 idx) {
             info[i].prim_count = counts[i];
             if (flag0 != 0) {
                 entry->flags |= 0x800;
-                nodes[i]->render_flags |= 0x200;
+                nodes[i]->flags |= 0x200;
             }
             if (flag1 != 0) {
-                nodes[i]->render_flags |= 0x400;
+                nodes[i]->flags |= 0x400;
             }
             scene_mutex_lock();
             node_pending_pair_clear(nodes[i]);
@@ -310,21 +294,21 @@ s32 mesh_entry_vertex_load(WpCtx *mgr, u16 idx) {
         u32 has1 = (counts[1] != 0);
         u32 no0 = !has0;
         u32 no1 = !has1;
-        Node *n;
+        RenderNode *n;
         if (no0 & no1) {
             mgr->slots[idx] = 0xFFFF;
         } else if (has0 & no1) {
             mgr->slots[idx] = slots[0];
-            n = &F5_PTR(Node, mgr->entry_slabs[slab])[slots[0]];
-            n->next_slot = 0xFFFF;
+            n = &F5_PTR(RenderNode, mgr->entry_slabs[slab])[slots[0]];
+            n->inst_sub = 0xFFFF;
         } else if (no0 & has1) {
             mgr->slots[idx] = slots[1];
-            n = &F5_PTR(Node, mgr->entry_slabs[slab])[slots[1]];
-            n->next_slot = 0xFFFF;
+            n = &F5_PTR(RenderNode, mgr->entry_slabs[slab])[slots[1]];
+            n->inst_sub = 0xFFFF;
         } else {
             mgr->slots[idx] = slots[0];
-            n = &F5_PTR(Node, mgr->entry_slabs[slab])[slots[0]];
-            n->next_slot = slots[1];
+            n = &F5_PTR(RenderNode, mgr->entry_slabs[slab])[slots[0]];
+            n->inst_sub = slots[1];
         }
     }
     heap_free((void *)g_mesh_vtx_color_uv_buf);
@@ -338,8 +322,8 @@ s32 mesh_entry_vertex_load(WpCtx *mgr, u16 idx) {
 /* --- member 2: dl_face_packet_emit --- */
 
 
-void dl_face_packet_emit(Rs3dDlFaceEmitCtx *pFaceCtx, u32 **ppDlOutWord, u32 faceFlagsWord, s32 *pFaceCountWord, u8 *pOutFlagType4Byte, u8 *pOutFlagHiByte, s32 vertSlotIdxWord) {
-    s32 *ptr = F5_PTR(s32, pFaceCtx->vtx_slot_table) + (vertSlotIdxWord * 2);
+void dl_face_packet_emit(WpCtx *pFaceCtx, u32 **ppDlOutWord, u32 faceFlagsWord, s32 *pFaceCountWord, u8 *pOutFlagType4Byte, u8 *pOutFlagHiByte, s32 vertSlotIdxWord) {
+    s32 *ptr = F5_PTR(s32, pFaceCtx->surfaces) + (vertSlotIdxWord * 2);
     u32 count = (faceFlagsWord >> 13) & 0x3F;
     s32 idx;
     s32 flag;
@@ -512,7 +496,7 @@ void *select_sector_resolution(WpCtx *ctx, CanvasCtx *cam, F5Vec3f *camPos)
   FrustumRectF *skyBox;
   F5Ptr32 *headPtr;
   F5ColorRGBA *pPortalTintColor;
-  Rs3dCamOut *camOut;
+  SectorGlowEntryRec *camOut;
   DynTaskCtx *visBuf;
   F5ColorRGBA *pOutA;
   F5ColorRGBA *pOutB;
@@ -568,7 +552,7 @@ void *select_sector_resolution(WpCtx *ctx, CanvasCtx *cam, F5Vec3f *camPos)
   curY0 = -1.0f;
   curX1 = curY1;
   curSec = startSec;
-  camOut = F5_PTR(Rs3dCamOut, ((WorldCtx *)world_ptr)->sub74_ctx);
+  camOut = F5_PTR(SectorGlowEntryRec, ((WorldCtx *)world_ptr)->sub74_ctx);
   skyBox = &camOut->skyBox;
   skyBox->yMin = 2.0f;
   camOut->skyBox.xMin = 2.0f;
@@ -927,7 +911,7 @@ void *select_sector_resolution(WpCtx *ctx, CanvasCtx *cam, F5Vec3f *camPos)
   }
   while (1);
   (F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->max_depth = maxDepth;
-  camOut->hasSky = (s8) hasSky;
+  camOut->glow_active = (u8) hasSky;
   if (hasSky != 0)
   {
     Rs3dSectorResModeEntry *me = rs3d_lo_table_row_table;

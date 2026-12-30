@@ -520,8 +520,8 @@ void record_table64_insert(void *new_rec_ptr)
 /* @rodata_f32 0x437f0000=kSimpleQuadNode_Color255Scale 0x3dcccccd=kSimpleQuadNode_SizeScale */
 
 
-s32 simple_quad_node_build(Rs3dParticlePageTableObj *quadObjPtr) {
-    SithActorCombatState *actorState = &quadObjPtr->sub;
+s32 simple_quad_node_build(SithThing *quadObjPtr) {
+    SithActorCombatState *actorState = (SithActorCombatState *)&quadObjPtr->flags2U.flags2;
     Rs3dParticleQuadNodeSub *particleQuadNodeSub = (F5_PTR_LOAD(&actorState->owner_eye_pos_flt, Rs3dParticleQuadNodeSub));
     f32 *m = particleQuadNodeSub->mtx;
     s32 *link = &particleQuadNodeSub->next;
@@ -547,7 +547,7 @@ s32 simple_quad_node_build(Rs3dParticlePageTableObj *quadObjPtr) {
         m[10] = z;
         m[9] = z;
     }
-    vec3_add_inplace(m, quadObjPtr->pos[0], quadObjPtr->pos[1], quadObjPtr->pos[2]);
+    vec3_add_inplace(m, quadObjPtr->pos.x, quadObjPtr->pos.y, quadObjPtr->pos.z);
     head = F5_PTR_GET(g_sithRender_pActiveCameraCtx, s32);
     old = *head;
     *head = (s32)link;

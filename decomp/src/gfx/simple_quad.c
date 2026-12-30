@@ -110,13 +110,13 @@ Rs3dTrailAnimObj *waypoint_trail_alloc(u16 wp_id, f32 *pos_a, f32 *pos_b, f32 st
 /* @rodata_f32 0x3e000000=kTargetPosQuad_HalfScaleEighth 0x45000000=kRodata_target_pos_quad_node_build_2048_f32 0x43800000=kRodata_target_pos_quad_node_build_256_f32 0x3f800000=kTargetPosQuad_UnityScale */
 
 
-s32 target_pos_quad_node_build(Rs3dTrailTargetQuadArg *pTargetQuadObj) {
+s32 target_pos_quad_node_build(SithThing *pTargetQuadObj) {
     SithVec3Padded vecBuf0;
     SithVec3Padded vecBuf1;
     SithVec3Padded vecBuf2;
-    Rs3dTargetQuadBuildSub *p20 = F5_PTR(Rs3dTargetQuadBuildSub, pTargetQuadObj->quad_mode_sub.build_sub_ptr);
-    Rs3dTargetQuadModeSub *p22 = &pTargetQuadObj->quad_mode_sub;
-    Rs3dQuadPosView *p19 = &pTargetQuadObj->start_pos;
+    Rs3dTargetQuadBuildSub *p20 = F5_PTR(Rs3dTargetQuadBuildSub, pTargetQuadObj->aux88U.aux88p);
+    u8 *p22 = (u8 *)&pTargetQuadObj->aux88U;
+    SithThingOrient *p19 = &pTargetQuadObj->orient;
     Rs3dTrailQuadOutNode *out;
     s32 a4;
     s32 val;
@@ -127,20 +127,20 @@ s32 target_pos_quad_node_build(Rs3dTrailTargetQuadArg *pTargetQuadObj) {
     F5_PTR_CELL(Rs3dTrailQuadOutNode) *head;
 
     out = F5_PTR(Rs3dTrailQuadOutNode, p20->out_node_ptr);
-    if (p22->mode_code_u8 == 0) {
+    if (p22[0x17] == 0) {
         return 0;
     }
-    vecBuf0.x = F5_PTR(F5Vec3f, p20->v_x)->x - p19->v_x;
-    vecBuf0.y = F5_PTR(F5Vec3f, p20->v_x)->y - p19->v_y;
-    vecBuf0.z = F5_PTR(F5Vec3f, p20->v_x)->z - p19->v_z;
+    vecBuf0.x = F5_PTR(F5Vec3f, p20->v_x)->x - p19->dvec.x;
+    vecBuf0.y = F5_PTR(F5Vec3f, p20->v_x)->y - p19->dvec.y;
+    vecBuf0.z = F5_PTR(F5Vec3f, p20->v_x)->z - p19->dvec.z;
     p20->length = vec3_normalize(&vecBuf0);
     if (p20->length <= 0.0f) {
         return 0;
     }
 
-    vecBuf2.x = p19->v_x - F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->x;
-    vecBuf2.y = p19->v_y - F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->y;
-    vecBuf2.z = p19->v_z - F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->z;
+    vecBuf2.x = p19->dvec.x - F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->x;
+    vecBuf2.y = p19->dvec.y - F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->y;
+    vecBuf2.z = p19->dvec.z - F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->z;
     vec3_normalize(&vecBuf2);
     math_scalar_util_6(&vecBuf1, &vecBuf0, &vecBuf2);
     vec3_normalize(&vecBuf1);
@@ -161,9 +161,9 @@ s32 target_pos_quad_node_build(Rs3dTrailTargetQuadArg *pTargetQuadObj) {
         m[2] = vecBuf0.x;
         m[5] = vecBuf0.y;
         m[8] = vecBuf0.z;
-        m[9] = p19->v_x;
-        m[10] = p19->v_y;
-        m[11] = p19->v_z;
+        m[9] = p19->dvec.x;
+        m[10] = p19->dvec.y;
+        m[11] = p19->dvec.z;
     }
 
     a4 = (s32)(p20->width_a * 2048.0f);
@@ -189,7 +189,7 @@ s32 target_pos_quad_node_build(Rs3dTrailTargetQuadArg *pTargetQuadObj) {
     out->v3_z = dist;
 
     {
-        RgbTailRecord *c = F5_PTR(RgbTailRecord, pTargetQuadObj->rgb_tail_rec8_ptr);
+        RgbTailRecord *c = F5_PTR(RgbTailRecord, pTargetQuadObj->inSector.pInSector);
         if (p20->mode_code_u8 == 0) {
         r = (c->r + 0x1A) * 2;
         g = (c->g + 0x1A) * 2;
@@ -212,7 +212,7 @@ s32 target_pos_quad_node_build(Rs3dTrailTargetQuadArg *pTargetQuadObj) {
     out->r = r;
     out->g = g;
     out->b = b;
-    out->a = p22->mode_code_u8;
+    out->a = p22[0x17];
 
     {
         F5_PTR_CELL(Rs3dTrailQuadOutNode) *head = F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dTrailQuadOutNode));

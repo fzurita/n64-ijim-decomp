@@ -18,8 +18,8 @@ extern void matrix_scale_mul(void *, f32, f32, f32);
 extern void rot_matrix_angle_fill(void *, f32);
 extern void math_scalar_util_3(void *, void *, void *);
 extern void math_scalar_util_4(void *, void *, void *);
-extern void get_node_world_matrix_via_link_chain_to_dst(Rs3dMuzzleDiscBuildArg *, s32, void *);
-extern s32 sithModel_GetMeshIndex(Rs3dMuzzleDiscBuildArg *, s32);
+extern void get_node_world_matrix_via_link_chain_to_dst(SithThing *, s32, void *);
+extern s32 sithModel_GetMeshIndex(SithThing *, s32);
 extern s32 sithModel_FindMeshEntryByKey(s32, s32);
 extern u32 world_ptr;
 extern Rs3dMuzzleQuadPlaceCfg rs3d_lo_tbl20_ae4_table[];
@@ -97,24 +97,24 @@ Rs3dMuzzleDiscHolder *weapon_muzzle_disc_build(void) {
 /* --- member 1: weapon_muzzle_quad_place --- */
 
 
-void weapon_muzzle_quad_place(Rs3dMuzzleDiscBuildArg *pThing) {
+void weapon_muzzle_quad_place(SithThing *pThing) {
     F5Vec3fPadded muzzleOffsetVec;
     F5Vec3fPadded muzzleMat;
     u8 *ptr = F5_PTR(u8, ((WorldCtx *)world_ptr)->muzzle_obj);
     if (g_sys_bLowMemSkipFx == 0) {
         if (((Rs3dMuzzleQuadHolder *)ptr)->active_mask != 0xF) {
-            Rs3dMuzzleQuadPlaceCfg *muzzleQuadPlaceCfg = &rs3d_lo_tbl20_ae4_table[pThing->weapon_muzzle_quad_place_tbl_idx];
+            Rs3dMuzzleQuadPlaceCfg *muzzleQuadPlaceCfg = &rs3d_lo_tbl20_ae4_table[pThing->curWeaponID];
             if (muzzleQuadPlaceCfg->to_dst > 0.0f) {
                 s32 idx = 0;
-                Rs3dMuzzleQuadSlot *muzzleQuadSlot;
+                Rs3dMuzzleLifetimeSlot *muzzleQuadSlot;
                 void *ptr2;
                 f32 s;
                 for (idx = 0; idx < 4 && (*(u32 *)&((Rs3dMuzzleQuadHolder *)ptr)->active_mask & (1 << idx)); idx++) {
                 }
-                muzzleQuadSlot = (Rs3dMuzzleQuadSlot *)(ptr + idx * 0x8C);
+                muzzleQuadSlot = (Rs3dMuzzleLifetimeSlot *)(ptr + idx * 0x8C);
                 ((Rs3dMuzzleQuadHolder *)ptr)->active_mask |= (1 << idx);
-                ptr2 = ((Rs3dMuzzleQuadSlot *)muzzleQuadSlot)->quad_sub_buf;
-                get_node_world_matrix_via_link_chain_to_dst(pThing, sithModel_FindMeshEntryByKey(pThing->to_dst_s32, sithModel_GetMeshIndex(pThing, 8)), ptr2);
+                ptr2 = muzzleQuadSlot->quad_sub_buf;
+                get_node_world_matrix_via_link_chain_to_dst(pThing, sithModel_FindMeshEntryByKey(pThing->aux88U.aux88, sithModel_GetMeshIndex(pThing, 8)), ptr2);
                 muzzleOffsetVec.x = muzzleQuadPlaceCfg->muzzle_offset_vec_x * 0.1f;
                 muzzleOffsetVec.y = muzzleQuadPlaceCfg->muzzle_offset_vec_y * 0.1f;
                 muzzleOffsetVec.z = muzzleQuadPlaceCfg->muzzle_offset_vec_z * 0.1f;
@@ -123,10 +123,10 @@ void weapon_muzzle_quad_place(Rs3dMuzzleDiscBuildArg *pThing) {
                 s = muzzleQuadPlaceCfg->scale * 0.008f;
                 matrix_scale_mul(&muzzleMat, s, s, s);
                 math_scalar_util_3(&muzzleMat, ptr2, ptr2);
-                muzzleQuadSlot->muzzle_offset_vec_x = muzzleOffsetVec.x;
-                muzzleQuadSlot->muzzle_offset_vec_y = muzzleOffsetVec.y;
-                muzzleQuadSlot->muzzle_offset_vec_z = muzzleOffsetVec.z;
-                muzzleQuadSlot->lifetime = 1.0f;
+                muzzleQuadSlot->world_pos[0] = muzzleOffsetVec.x;
+                muzzleQuadSlot->world_pos[1] = muzzleOffsetVec.y;
+                muzzleQuadSlot->world_pos[2] = muzzleOffsetVec.z;
+                muzzleQuadSlot->life_t = 1.0f;
                 muzzleQuadSlot->decay_rate = 1.0f / muzzleQuadPlaceCfg->to_dst;
                 muzzleQuadSlot->color_r = muzzleQuadPlaceCfg->color_r;
                 muzzleQuadSlot->color_g = muzzleQuadPlaceCfg->color_g;

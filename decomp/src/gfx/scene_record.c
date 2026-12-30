@@ -424,24 +424,24 @@ void fx_position_tint_update(Rs3dFxCtx *ctx, F5_PTR_CELL(struct FxNode) *head) {
 /* --- member 4: mode_b_a_rgb_tint_store --- */
 
 
-void mode_b_a_rgb_tint_store(Rs3dTintCtx *ctx, F5_PTR_CELL(Rs3dTintSub) *head) {
+void mode_b_a_rgb_tint_store(Rs3dTintCtx *ctx, F5_PTR_CELL(Rs3dTexQuadInstObj) *head) {
     if (mode_cell_ptr == 0xB) {
         s32 v = (s32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
-        F5_PTR(Rs3dTintSub, ctx->sub)->r = v;
-        F5_PTR(Rs3dTintSub, ctx->sub)->g = v;
-        F5_PTR(Rs3dTintSub, ctx->sub)->b = v;
+        F5_PTR(Rs3dTexQuadInstObj, ctx->sub)->tail.col[0] = v;
+        F5_PTR(Rs3dTexQuadInstObj, ctx->sub)->tail.col[1] = v;
+        F5_PTR(Rs3dTexQuadInstObj, ctx->sub)->tail.col[2] = v;
     } else if (mode_cell_ptr == 0xA) {
-        F5_PTR(Rs3dTintSub, ctx->sub)->r = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
-        F5_PTR(Rs3dTintSub, ctx->sub)->g = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 230.0f);
-        F5_PTR(Rs3dTintSub, ctx->sub)->b = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 180.0f);
+        F5_PTR(Rs3dTexQuadInstObj, ctx->sub)->tail.col[0] = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
+        F5_PTR(Rs3dTexQuadInstObj, ctx->sub)->tail.col[1] = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 230.0f);
+        F5_PTR(Rs3dTexQuadInstObj, ctx->sub)->tail.col[2] = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 180.0f);
     }
-    F5_PTR(Rs3dTintSub, ctx->sub)->x = (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->x + ctx->x;
-    F5_PTR(Rs3dTintSub, ctx->sub)->y = (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->y + ctx->y;
-    F5_PTR(Rs3dTintSub, ctx->sub)->z = (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->z + ctx->z;
+    F5_PTR(Rs3dTexQuadInstObj, ctx->sub)->pos[0] = (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->x + ctx->x;
+    F5_PTR(Rs3dTexQuadInstObj, ctx->sub)->pos[1] = (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->y + ctx->y;
+    F5_PTR(Rs3dTexQuadInstObj, ctx->sub)->pos[2] = (F5_PTR_LOAD((&motion_cull_ctx_pp), F5Vec3f))->z + ctx->z;
     {
-        Rs3dTintSub *sub = F5_PTR(Rs3dTintSub, ctx->sub);
-        Rs3dTintSub *old = F5_PTR_LOAD(head, Rs3dTintSub);
-        F5_PTR_STORE(head, Rs3dTintSub, sub);
+        Rs3dTexQuadInstObj *sub = F5_PTR(Rs3dTexQuadInstObj, ctx->sub);
+        Rs3dTexQuadInstObj *old = F5_PTR_LOAD(head, Rs3dTexQuadInstObj);
+        F5_PTR_STORE(head, Rs3dTexQuadInstObj, sub);
         sub->next = (u32)old;
     }
 }
@@ -450,17 +450,9 @@ void mode_b_a_rgb_tint_store(Rs3dTintCtx *ctx, F5_PTR_CELL(Rs3dTintSub) *head) {
 /* @rodata_f32 0x3f000000=kRodata_pickup_desc_construct_half_f32 0x3f266666=kRodata_pickup_desc_construct_0p65_f32 0x3f800000=kRodata_pickup_desc_construct_one_f32 0x40800000=kRodata_pickup_desc_construct_4_f32 0x41300000=kPickupDescConstruct_KindScale 0xbf800000=kRodata_pickup_desc_construct_neg_one_f32_b,kRodata_pickup_desc_construct_neg_one_f32 */
 
 
-typedef struct PickupQuadInst {
-    u8 pad_00[0x4C];
-    s32 flags;
-    u8 pad_50[0x34];
-    f32 scale_x;
-    f32 scale_y;
-} PickupQuadInst;
-
 s32 pickup_desc_construct(s32 pickupKindArg) {
     PickupDescBlock *pickupDesc;
-    PickupQuadInst *texQuadInst;
+    Rs3dTexQuadInstObj *texQuadInst;
     s32 tableKey;
 
     if ((u32) (pickupKindArg - 0xA) >= 2U) {
@@ -473,21 +465,21 @@ s32 pickup_desc_construct(s32 pickupKindArg) {
     if (pickupKindArg == 0xB) {
         tableKey = 0x51;
     }
-    texQuadInst = (PickupQuadInst *)texture_quad_instance_construct(((WorldCtx *)world_ptr)->rec1c_base + (sprite_rec_find_by_key(tableKey) * 0x1C));
+    texQuadInst = (Rs3dTexQuadInstObj *)texture_quad_instance_construct(((WorldCtx *)world_ptr)->rec1c_base + (sprite_rec_find_by_key(tableKey) * 0x1C));
     pickupDesc->quad_inst = (u32)texQuadInst;
     if (pickupKindArg == 0xB) {
-        texQuadInst->scale_y = 11.0f;
-        texQuadInst->scale_x = 11.0f;
+        texQuadInst->tail.scale_y = 11.0f;
+        texQuadInst->tail.scale_x = 11.0f;
         pickupDesc->offset.x = 0.0f;
         pickupDesc->offset.y = -1.0f;
         pickupDesc->offset.z = 0.5f;
     } else {
-        texQuadInst->scale_y = 4.0f;
-        texQuadInst->scale_x = 4.0f;
+        texQuadInst->tail.scale_y = 4.0f;
+        texQuadInst->tail.scale_x = 4.0f;
         pickupDesc->offset.x = 1.0f;
         pickupDesc->offset.y = -1.0f;
         pickupDesc->offset.z = 0.65f;
     }
-    F5_PTR(PickupQuadInst, pickupDesc->quad_inst)->flags |= 0x2000;
+    F5_PTR(Rs3dTexQuadInstObj, pickupDesc->quad_inst)->node.flags |= 0x2000;
     return (s32)pickupDesc;
 }

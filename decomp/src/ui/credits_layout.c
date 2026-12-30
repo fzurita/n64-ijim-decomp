@@ -27,7 +27,7 @@ extern void render_state_operand_b_select_from_table(s32 arg0);
 extern u32 *fade_record_create(u16);
 extern TextPageObj *texture_loader_main(const char *name, s32 tile_w, s32 tile_h, u8 flag_hi);
 extern void record_dl_handoff(void *arg0, LayerRec *arg1, u8 arg2);
-extern FadeWork * credits_ctx_alloc_init();
+extern CaptionStepObj * credits_ctx_alloc_init();
 extern void audio_seq_preload(void *, s32);
 extern void audio_seq_play(void *, s32, s32);
 extern void dc0_retry_wait(void);
@@ -62,7 +62,7 @@ extern F5ColorRGBA tween_target_red_b;
 extern s32 fade_layer_work_ptr_value;
 extern s32 layout_credits_captions();
 extern void credits_scroll_buffers_alloc();
-extern s32 credits_scroll_lines_update(CreditsScrollCtx *pSpriteCtx, f32 frameDeltaFloat);
+extern s32 credits_scroll_lines_update(CaptionStepObj *pSpriteCtx, f32 frameDeltaFloat);
 extern void read_desc_caption_records(s32 arg0, s32 arg1, s32 arg2);
 extern f32 caption_record_scale_centered(u16, u16, f32);
 extern void * dispatch_caption_records(u16, s32, u16, f32, f32);
@@ -151,8 +151,8 @@ void credits_screen_run(u8 allowInputSkipFlag) {
 /* --- member 1: credits_ctx_alloc_init --- */
 
 
-FadeWork *credits_ctx_alloc_init(void) {
-    FadeWork *work;
+CaptionStepObj *credits_ctx_alloc_init(void) {
+    CaptionStepObj *work;
     u32 layerIdx;
 
     work = heap_alloc(0x60U, 0U);
@@ -164,11 +164,11 @@ FadeWork *credits_ctx_alloc_init(void) {
         ((LayerRec *)F5_PTR(ARR_N64, g_caption_ctx_table[3])->loopPoint)[layerIdx].g = tween_target_red_b.g;
         ((LayerRec *)F5_PTR(ARR_N64, g_caption_ctx_table[3])->loopPoint)[layerIdx].b = tween_target_red_b.b;
     }
-    work->fade_cell_b_s32 = fade_layer_work_ptr_value;
-    work->fade_cell_a_s32 = fade_layer_work_ptr_value;
-    work->fade_flag_b_s8 = 0;
-    work->fade_flag_a_s8 = 0;
-    work->fade_flag_c_s8 = 0;
+    work->text_base_ptr = fade_layer_work_ptr_value;
+    work->text_cursor_ptr = fade_layer_work_ptr_value;
+    work->alloc_pending_flag = 0;
+    work->step_state = 0;
+    work->done_flag = 0;
     return work;
 }
 /* --- member 2: credits_state_step --- */
@@ -246,7 +246,7 @@ void credits_state_step(CaptionStepObj *pCaptionObj, f32 fadeScaleFloat, f32 del
 /* --- member 3: layout_credits_captions --- */
 
 
-s32 layout_credits_captions(CreditsCtx *ctx) {
+s32 layout_credits_captions(CaptionStepObj *ctx) {
     u8 buf[128];
     s32 scale_idx = 0;
     ScaleTbl scales = { { 0.75f, 0.5f, 0.4f } };
@@ -271,7 +271,7 @@ s32 layout_credits_captions(CreditsCtx *ctx) {
             c = *(u8 *)(ctx->text_cursor_ptr++);
             if (c == 0) {
                 ctx->text_cursor_ptr = (u32)F5_PTR(u8, ctx->text_base_ptr);
-                ctx->line_pause_t = 5.0f;
+                ctx->step_timer = 5.0f;
                 break;
             }
             if (c == '#') {
@@ -374,7 +374,7 @@ s32 layout_credits_captions(CreditsCtx *ctx) {
                     col = 0;
                     break;
                 case 'q':
-                    ctx->quit_flag = 1;
+                    ctx->done_flag = 1;
                     break;
                 case 'c':
                     caption_metrics_configure(2, 0x280, 0);
@@ -385,10 +385,10 @@ s32 layout_credits_captions(CreditsCtx *ctx) {
                     u8 *p = F5_PTR(u8, ctx->text_cursor_ptr);
                     p++;
                     ctx->text_cursor_ptr = (u32)(p);
-                    ctx->cfg_digit = *p - '0';
+                    ctx->alloc_pending_flag = *p - '0';
                     p++;
                     ctx->text_cursor_ptr = (u32)(p);
-                    if ((u8)ctx->cfg_digit == 1) {
+                    if (ctx->alloc_pending_flag == 1) {
                         return 0;
                     }
                     break;
@@ -407,7 +407,7 @@ s32 layout_credits_captions(CreditsCtx *ctx) {
                         val = (val * 10) + c;
                     } while (1);
                     ctx->text_cursor_ptr = (u32)(F5_PTR(u8, ctx->text_cursor_ptr) - 1);
-                    ctx->line_pause_t = (f32)val;
+                    ctx->step_timer = (f32)val;
                     done = 1;
                     prev_scale = scale_idx;
                     goto emit_line;
@@ -458,7 +458,7 @@ s32 layout_credits_captions(CreditsCtx *ctx) {
 /* --- member 4: credits_scroll_lines_update --- */
 
 
-s32 credits_scroll_lines_update(CreditsScrollCtx *pSpriteCtx, f32 frameDeltaFloat) {
+s32 credits_scroll_lines_update(CaptionStepObj *pSpriteCtx, f32 frameDeltaFloat) {
     u8 *lineBufPtrArr[16];
     u16 lineLenArr[32];
     f32 lineYArr[16];
@@ -476,13 +476,13 @@ s32 credits_scroll_lines_update(CreditsScrollCtx *pSpriteCtx, f32 frameDeltaFloa
     u8 i;
     CaptionRec *entry;
 
-    lineBufPtrArr[0] = F5_PTR(u8, pSpriteCtx->line_buf_0);
-    lineBufPtrArr[1] = F5_PTR(u8, pSpriteCtx->line_buf_1);
+    lineBufPtrArr[0] = F5_PTR(u8, pSpriteCtx->bufs_u.s.line_buf_0);
+    lineBufPtrArr[1] = F5_PTR(u8, pSpriteCtx->bufs_u.s.line_buf_1);
     for (i = 2; i < 16; i++) {
-        lineBufPtrArr[i] = F5_PTR(u8, pSpriteCtx->line_bufs[i - 2]);
+        lineBufPtrArr[i] = F5_PTR(u8, pSpriteCtx->bufs_u.s.line_bufs[i - 2]);
     }
     for (i = 0; i < 16; i++) {
-        layer_record_dispatch(((u32)g_credits_fade_layer_ctx), &F5_PTR(rdFace, F5_PTR(CtxInner, g_caption_ctx_table[3])->face_list_ptr_u32)[i], 0);
+        layer_record_dispatch(((u32)g_credits_fade_layer_ctx), &F5_PTR(rdFace, F5_PTR(CaptionCtx, g_caption_ctx_table[3])->recs)[i], 0);
         *lineBufPtrArr[i] = 0;
         lineLenArr[i] = 0;
     }
@@ -490,7 +490,7 @@ s32 credits_scroll_lines_update(CreditsScrollCtx *pSpriteCtx, f32 frameDeltaFloa
     col = 0;
     bits = 2;
     idx = 2;
-    p = F5_PTR(u8, pSpriteCtx->text_buf_ptr);
+    p = F5_PTR(u8, pSpriteCtx->text_cursor_ptr);
     on_screen = 0;
     first = 0;
     stop = 0;
@@ -498,7 +498,7 @@ s32 credits_scroll_lines_update(CreditsScrollCtx *pSpriteCtx, f32 frameDeltaFloa
 
     while ((c = *p++) != 0) {
         if (c == '~') {
-            pSpriteCtx->done_flag = 0;
+            pSpriteCtx->alloc_pending_flag = 0;
             return 1;
         } else if (c == '\t') {
             col = 1;
@@ -515,7 +515,7 @@ s32 credits_scroll_lines_update(CreditsScrollCtx *pSpriteCtx, f32 frameDeltaFloa
                     lineBufPtrArr[i][lineLenArr[i]] = 0;
                 }
             }
-            cur_y += (f32)(F5_PTR(CtxInner, g_caption_ctx_table[3])->y_offset_u8 + F5_PTR(CreditsLineMetricsSub, F5_PTR(CtxInner, g_caption_ctx_table[3])->sub_ctx_ptr_u32)->line_height_pad) * 0.5f;
+            cur_y += (f32)(F5_PTR(CaptionCtx, g_caption_ctx_table[3])->line_h + F5_PTR(CreditsLineMetricsSub, F5_PTR(CaptionCtx, g_caption_ctx_table[3])->font_obj_or_cap_entry_ptr)->line_height_pad) * 0.5f;
             col = 0;
             if (-170.0f <= cur_y && cur_y <= 170.0f) {
                 on_screen = 1;
@@ -539,22 +539,22 @@ s32 credits_scroll_lines_update(CreditsScrollCtx *pSpriteCtx, f32 frameDeltaFloa
     }
 
     caption_metrics_configure(0x10, 0, 0);
-    dispatch_caption_records(3, F5_PTR(u8, pSpriteCtx->line_buf_0), 0, -7.0f, valF);
-    entry = &F5_PTR(rdFace, F5_PTR(CtxInner, g_caption_ctx_table[3])->face_list_ptr_u32)[0];
+    dispatch_caption_records(3, F5_PTR(u8, pSpriteCtx->bufs_u.s.line_buf_0), 0, -7.0f, valF);
+    entry = &F5_PTR(rdFace, F5_PTR(CaptionCtx, g_caption_ctx_table[3])->recs)[0];
     entry->sy = 0.5f;
     entry->sx = 0.5f;
     caption_metrics_configure(1, 0, 0);
-    dispatch_caption_records(3, F5_PTR(u8, pSpriteCtx->line_buf_1), 1, 7.0f, valF);
-    entry = &F5_PTR(rdFace, F5_PTR(CtxInner, g_caption_ctx_table[3])->face_list_ptr_u32)[1];
+    dispatch_caption_records(3, F5_PTR(u8, pSpriteCtx->bufs_u.s.line_buf_1), 1, 7.0f, valF);
+    entry = &F5_PTR(rdFace, F5_PTR(CaptionCtx, g_caption_ctx_table[3])->recs)[1];
     entry->sy = 0.5f;
     entry->sx = 0.5f;
     caption_metrics_configure(2, 0x280, 0);
     for (i = 2; i < idx; i++) {
-        dispatch_caption_records(3, F5_PTR(u8, pSpriteCtx->line_bufs[i - 2]), i, -320.0f, lineYArr[i]);
+        dispatch_caption_records(3, F5_PTR(u8, pSpriteCtx->bufs_u.s.line_bufs[i - 2]), i, -320.0f, lineYArr[i]);
         caption_record_scale_centered(3, i, 0.6f);
     }
     pSpriteCtx->scroll_pos += frameDeltaFloat * pSpriteCtx->scroll_speed * 1.007813f;
-    pSpriteCtx->chan_mask_bits = (1 << bits) - 1;
+    pSpriteCtx->chan_ready_mask = (1 << bits) - 1;
     return 0;
 }
 /* --- member 5: credits_scroll_buffers_alloc --- */
@@ -565,7 +565,7 @@ void credits_scroll_buffers_alloc(void *captionCtxPtr) {
     s32 chanIdx;
 
     chanIdx = 0;
-    chanBufPtr = ((CaptionStepObj *)captionCtxPtr)->channel_bufs;
+    chanBufPtr = ((CaptionStepObj *)captionCtxPtr)->bufs_u.channel_bufs;
     do {
         if (chanIdx >= 2) {
             *chanBufPtr = heap_alloc(0x80, 0);
@@ -573,8 +573,8 @@ void credits_scroll_buffers_alloc(void *captionCtxPtr) {
         chanIdx += 1;
         chanBufPtr += 1;
     } while (chanIdx < 0x10);
-    (((CaptionStepObj *)captionCtxPtr)->channel_bufs[0]) = (s32) heap_alloc(0x1000, 0);
-    (((CaptionStepObj *)captionCtxPtr)->channel_bufs[1]) = (s32) heap_alloc(0x1000, 0);
-    (((CaptionStepObj *)captionCtxPtr)->scroll_pos) = 0;
+    (((CaptionStepObj *)captionCtxPtr)->bufs_u.channel_bufs[0]) = (s32) heap_alloc(0x1000, 0);
+    (((CaptionStepObj *)captionCtxPtr)->bufs_u.channel_bufs[1]) = (s32) heap_alloc(0x1000, 0);
+    (*(s32 *)&((CaptionStepObj *)captionCtxPtr)->scroll_pos) = 0;
     (((CaptionStepObj *)captionCtxPtr)->scroll_speed) = (f32) (14.8999996f);
 }

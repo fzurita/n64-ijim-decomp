@@ -9,7 +9,7 @@ extern void bzero(u8 *, s32);
 extern s32 osCreateMesgQueue();
 
 extern s32 osRecvMesg(void *, void *, s32);
-extern void gsm_frame_bits_decode(AudStreamU *, u8 *);
+extern void gsm_frame_bits_decode(STREAM_SLOT_N64 *, u8 *);
 
 void audio_stream_slot_init(STREAM_SLOT_N64 *st,int gate_val_194,void *store_val_198,
                  u32 store_val_19c,int gate_val_190)
@@ -46,70 +46,70 @@ void audio_stream_slot_init(STREAM_SLOT_N64 *st,int gate_val_194,void *store_val
 /* --- member 1: audio_stream_decode_pump --- */
 
 
-void audio_stream_decode_pump(AudStreamU *pAudStream) {
-    s32 cnt = pAudStream->a.pump_frame_count_u8;
-    if (pAudStream->a.msg_pending_u8 != 0) {
-        if (osRecvMesg(pAudStream->a.mesg_queue_id_u8, 0, 0) >= 0) {
-            if (pAudStream->a.recv_pos_u32 == 0) {
-                pAudStream->a.bits_total_u32 = 0x60;
-                pAudStream->a.stream_frames_hi_u16 = F5_BE32(pAudStream->a.stream_pos_packed_u32) >> 16;
-                pAudStream->a.stream_bytes_lo_u16 = F5_BE32(pAudStream->a.stream_pos_packed_u32);
-                pAudStream->a.bytes_left_u32 = F5_BE32(pAudStream->a.stream_len_packed_u32) & 0x00FFFFFFU;
+void audio_stream_decode_pump(STREAM_SLOT_N64 *pAudStream) {
+    s32 cnt = pAudStream->decode_mode;
+    if (pAudStream->decode_paused != 0) {
+        if (osRecvMesg(pAudStream->decode_mq, 0, 0) >= 0) {
+            if (pAudStream->decode_error_flag == 0) {
+                pAudStream->decode_stream_pos = 0x60;
+                pAudStream->total_frames = F5_BE32(pAudStream->gsm_ring_u.hdr.stream_pos_packed) >> 16;
+                pAudStream->frame_cursor = F5_BE32(pAudStream->gsm_ring_u.hdr.stream_pos_packed);
+                pAudStream->decoded_samples = F5_BE32(pAudStream->gsm_ring_u.hdr.stream_len_packed) & 0x00FFFFFFU;
             }
-            pAudStream->a.recv_pos_u32 += 0x400;
-            if (pAudStream->a.bytes_left_u32 > 0x100U) {
-                pAudStream->a.bytes_left_u32 -= 0x100;
+            pAudStream->decode_error_flag += 0x400;
+            if (pAudStream->decoded_samples > 0x100U) {
+                pAudStream->decoded_samples -= 0x100;
             } else {
-                pAudStream->a.bytes_left_u32 = 0;
+                pAudStream->decoded_samples = 0;
             }
-            pAudStream->a.msg_pending_u8 = 0;
+            pAudStream->decode_paused = 0;
         }
     }
-    if (pAudStream->a.msg_pending_u8 == 0) {
-        if (pAudStream->a.stream_state_u8 == 1 || pAudStream->a.stream_state_u8 == 2 || pAudStream->a.stream_state_u8 == 3) {
-            if (pAudStream->a.recv_pos_u32 - pAudStream->a.decoded_bytes_u32 <= 0xC00U) {
+    if (pAudStream->decode_paused == 0) {
+        if (pAudStream->decode_state == 1 || pAudStream->decode_state == 2 || pAudStream->decode_state == 3) {
+            if (pAudStream->decode_error_flag - pAudStream->decode_eof_flag <= 0xC00U) {
                 s32 n;
-                if (pAudStream->a.recv_pos_u32 == 0) {
+                if (pAudStream->decode_error_flag == 0) {
                     n = 0x400;
-                } else if (pAudStream->a.bytes_left_u32 <= 0x100U) {
-                    n = pAudStream->a.bytes_left_u32 * 4;
+                } else if (pAudStream->decoded_samples <= 0x100U) {
+                    n = pAudStream->decoded_samples * 4;
                 } else {
                     n = 0x400;
                 }
                 if (n > 0) {
-                    pAudStream->a.msg_pending_u8 = 1;
-                    F5_CALL_DECODE_SUBMIT(pAudStream->a.decode_submit_fn, pAudStream->a.src_buf_ptr_s32 + pAudStream->a.recv_pos_u32, (u32)pAudStream->a.dst_buf_ptr_u8 + (pAudStream->a.recv_pos_u32 & 0xFF8), n, pAudStream->a.mesg_queue_id_u8);
+                    pAudStream->decode_paused = 1;
+                    F5_CALL_DECODE_SUBMIT(pAudStream->gate_val_190, pAudStream->gate_val_194 + pAudStream->decode_error_flag, (u32)pAudStream->gsm_ring_u.hdr.dst_buf + (pAudStream->decode_error_flag & 0xFF8), n, pAudStream->decode_mq);
                 }
             }
         }
     }
-    while (pAudStream->a.write_pos_u32 - pAudStream->a.decode_base_pos_u32 < pAudStream->a.buf_size_u32 - 0xA0) {
-        if (pAudStream->a.stream_state_u8 != 1 && pAudStream->a.stream_frames_hi_u16 == 0) {
+    while ((u32)(pAudStream->decode_write_pos - pAudStream->decode_read_pos) < pAudStream->stream_buf_len - 0xA0) {
+        if (pAudStream->decode_state != 1 && pAudStream->total_frames == 0) {
             break;
         }
-        if ((pAudStream->a.recv_pos_u32 == 0 || pAudStream->a.bytes_left_u32 != 0) && (pAudStream->a.recv_pos_u32 - pAudStream->a.decoded_bytes_u32 < 0x25U)) {
+        if ((pAudStream->decode_error_flag == 0 || pAudStream->decoded_samples != 0) && (pAudStream->decode_error_flag - pAudStream->decode_eof_flag < 0x25U)) {
             break;
         }
         if (cnt <= 0) {
             break;
         }
-        gsm_frame_bits_decode(pAudStream, pAudStream->a.frame_buf_ptr_u32 + ((pAudStream->a.write_pos_u32 % pAudStream->a.buf_size_u32) >> 2) * 8);
-        pAudStream->a.decoded_bytes_u32 = (pAudStream->a.bits_total_u32 >> 3) & ~3;
-        pAudStream->a.write_pos_u32 += 0xA0;
-        if (--pAudStream->a.stream_frames_hi_u16 == 0) {
-            pAudStream->a.reload_size_u32 = pAudStream->a.buf_size_u32;
+        gsm_frame_bits_decode(pAudStream, pAudStream->stream_buf_ptr + (((u32)pAudStream->decode_write_pos % pAudStream->stream_buf_len) >> 2) * 8);
+        pAudStream->decode_eof_flag = (pAudStream->decode_stream_pos >> 3) & ~3;
+        pAudStream->decode_write_pos += 0xA0;
+        if (--pAudStream->total_frames == 0) {
+            pAudStream->decode_remaining = pAudStream->stream_buf_len;
         }
         cnt--;
     }
-    if ((pAudStream->a.stream_state_u8 == 3 || pAudStream->a.stream_state_u8 == 4) && (pAudStream->a.stream_frames_hi_u16 == 0)) {
-        while (pAudStream->a.write_pos_u32 - pAudStream->a.decode_base_pos_u32 < pAudStream->a.buf_size_u32 - 0xA0 && cnt > 0) {
-            bzero(pAudStream->a.frame_buf_ptr_u32 + ((pAudStream->a.write_pos_u32 % pAudStream->a.buf_size_u32) >> 2) * 8, 0x140);
-            pAudStream->a.write_pos_u32 += 0xA0;
+    if ((pAudStream->decode_state == 3 || pAudStream->decode_state == 4) && (pAudStream->total_frames == 0)) {
+        while ((u32)(pAudStream->decode_write_pos - pAudStream->decode_read_pos) < pAudStream->stream_buf_len - 0xA0 && cnt > 0) {
+            bzero(pAudStream->stream_buf_ptr + (((u32)pAudStream->decode_write_pos % pAudStream->stream_buf_len) >> 2) * 8, 0x140);
+            pAudStream->decode_write_pos += 0xA0;
             cnt--;
         }
     }
-    if (pAudStream->a.stream_state_u8 == 1 && pAudStream->a.write_pos_u32 - pAudStream->a.decode_base_pos_u32 >= pAudStream->a.buf_size_u32 - 0x140) {
-        pAudStream->a.stream_state_u8 = 2;
+    if (pAudStream->decode_state == 1 && (u32)(pAudStream->decode_write_pos - pAudStream->decode_read_pos) >= pAudStream->stream_buf_len - 0x140) {
+        pAudStream->decode_state = 2;
     }
 }
 /* --- member 2: consume_stream_counter_clamped_by_remaining --- */

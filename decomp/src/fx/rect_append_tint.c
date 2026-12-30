@@ -44,16 +44,16 @@ void screen_tint_flash_render(Rs3dScreenTintFlashObj *pScreenTintObj) {
         dl_append_rect_arg_a_set(1);
         dl_append_rect_arg_b_set(1);
         if (pScreenTintObj->entry_count != 0) {
-            Rs3dScreenTintEntry *p = pScreenTintObj->entries;
+            RectCmd *p = pScreenTintObj->entries;
             if (pScreenTintObj->entry_count == 0x10) {
                 pScreenTintObj->entry_count = 1;
                 ndc_rect_to_pixels(p, -1.0f, -1.0f, 1.0f, 1.0f);
-                p->countdown = 3;
+                p->flags = 3;
             }
             {
                 s32 idx = pScreenTintObj->entry_count - 1;
-                Rs3dScreenTintEntry *e = &((Rs3dScreenTintEntry *)pScreenTintObj)[idx];
-                ((Rs3dScreenTintFlashObj *)e)->entries[0].countdown |= 0x80;
+                RectCmd *e = &((RectCmd *)pScreenTintObj)[idx];
+                ((Rs3dScreenTintFlashObj *)e)->entries[0].flags |= 0x80;
             }
             dl_ushort_table_ptr_set(p);
             dl_clear_pass_enable_set(1);
@@ -78,28 +78,28 @@ u32 screen_tint_state_alloc(void)
 /* --- member 2: plain_rect_entry_append --- */
 
 
-void plain_rect_entry_append(Rs3dRectTintSlotTable *ctx, f32 a, f32 b, f32 c, f32 d) {
-    s32 idx = ctx->count;
+void plain_rect_entry_append(Rs3dScreenTintFlashObj *ctx, f32 a, f32 b, f32 c, f32 d) {
+    s32 idx = ctx->entry_count;
     if ((u16)idx != 0x10) {
-        CapLayerSlot *e;
-        ctx->count = idx + 1;
+        RectCmd *e;
+        ctx->entry_count = idx + 1;
         e = &ctx->entries[(u16)idx];
         ndc_rect_to_pixels(e, a, b, c, d);
-        e->rgba[3] = 1;
+        e->flags = 1;
     }
 }
 
 /* --- member 3: colored_rect_entry_append --- */
 
 
-void colored_rect_entry_append(ColoredRectBatchCtx *ctx, f32 ndcX0, f32 ndcY0, f32 ndcX1, f32 ndcY1, u8 *rgb) {
-    Rs3dColoredRectEntry *e;
-    if (ctx->count == 0x10) {
+void colored_rect_entry_append(Rs3dScreenTintFlashObj *ctx, f32 ndcX0, f32 ndcY0, f32 ndcX1, f32 ndcY1, u8 *rgb) {
+    RectCmd *e;
+    if (ctx->entry_count == 0x10) {
         return;
     }
-    e = &ctx->entries[ctx->count++];
+    e = &ctx->entries[ctx->entry_count++];
     ndc_rect_to_pixels(e, ndcX0, ndcY0, ndcX1, ndcY1);
-    e->tag = 7;
+    e->flags = 7;
     e->r = (u32)(rgb[0] * F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale);
     e->g = (u32)(rgb[1] * F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale);
     e->b = (u32)(rgb[2] * F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale);
@@ -110,8 +110,9 @@ void colored_rect_entry_append(ColoredRectBatchCtx *ctx, f32 ndcX0, f32 ndcY0, f
 
 
 void ndc_rect_to_pixels(void *outRectS16Ptr, f32 ndcX0Float, f32 ndcY0Float, f32 ndcX1Float, f32 ndcY1Float) {
-    ((struct Rs3dRectS16X0View *)(outRectS16Ptr))->x0 = (s16) (s32) ((ndcX0Float + 1.0f) * (f32) (s32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->w * 0.5f);
-    ((struct Rs3dRectS16Y0View *)(outRectS16Ptr))->y0 = (s16) (s32) ((ndcY0Float + 1.0f) * (f32) (s32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->h * 0.5f);
-    ((struct Rs3dRectS16X1View *)(outRectS16Ptr))->x1 = (s16) (s32) ((ndcX1Float + 1.0f) * (f32) (s32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->w * 0.5f);
-    ((struct Rs3dRectS16Y1View *)(outRectS16Ptr))->y1 = (s16) (s32) ((ndcY1Float + 1.0f) * (f32) (s32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->h * 0.5f);
+    RectCmd *r = (RectCmd *)outRectS16Ptr;
+    r->x0 = (s16) (s32) ((ndcX0Float + 1.0f) * (f32) (s32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->w * 0.5f);
+    r->y0 = (s16) (s32) ((ndcY0Float + 1.0f) * (f32) (s32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->h * 0.5f);
+    r->x1 = (s16) (s32) ((ndcX1Float + 1.0f) * (f32) (s32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->w * 0.5f);
+    r->y1 = (s16) (s32) ((ndcY1Float + 1.0f) * (f32) (s32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->h * 0.5f);
 }

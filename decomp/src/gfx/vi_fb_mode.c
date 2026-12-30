@@ -60,18 +60,7 @@ extern void vi_mutex_acquire();
 extern void sync_release_pair_post_b();
 extern void osViSwapBuffer();
 extern EngineMsgPacket g_vi_gfx_task_msg;
-typedef struct ViLatchCfg {
-    u32 type;
-    u32 flags;
-    u32 ucode_boot;
-    u32 ucode_boot_size;
-    u32 ucode;
-    u32 ucode_size;
-    u32 ucode_data;
-    u32 pad_1c[5];
-    u32 data_ptr;
-} ViLatchCfg;
-extern ViLatchCfg vi_latch_cfg_entries;
+extern OSTask_t vi_latch_cfg_entries;
 typedef struct {
     u32 ctrl;
     u32 width;
@@ -824,12 +813,12 @@ void vi_mutex_static_init(void) {
 
 
 void msg_delivery_launch_poll_cycle(void) {
-    osSpTaskLoad((TaskDesc *)g_rsp_active_gfx_task_ptr);
+    osSpTaskLoad((OSTask_t *)g_rsp_active_gfx_task_ptr);
     while (__osSpDeviceBusy() != 0) {
     }
-    while (__osSpRawStartDma(1, SP_DMEM_START, ((TaskDesc *)g_rsp_active_gfx_task_ptr)->dma_dram_addr_u32, ((TaskDesc *)g_rsp_active_gfx_task_ptr)->dma_xfer_len_u32) == -1) {
+    while (__osSpRawStartDma(1, SP_DMEM_START, ((OSTask_t *)g_rsp_active_gfx_task_ptr)->ucode_data, ((OSTask_t *)g_rsp_active_gfx_task_ptr)->ucode_data_size) == -1) {
     }
-    osSpTaskStartGo((TaskDesc *)g_rsp_active_gfx_task_ptr);
+    osSpTaskStartGo((OSTask_t *)g_rsp_active_gfx_task_ptr);
 }
 /* --- member 23: rs3d_overlay_park_dispatch_daemon --- */
 

@@ -96,16 +96,16 @@ void sithAI_Process(void) {
 
 
 void sithAI_ProcessAIState(SithAIControlBlock *pLocalAiCtrl) {
-    SithThing *sub = F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner);
+    SithThing *sub = F5_PTR(SithThing, pLocalAiCtrl->pOwner);
     switch (sub->aiState) {
     case SITHAI_STATECHANGE_ARMEDMODE:
         if (sithPuppet_IsAnyModeOnTrack(sub, SITHPUPPETSUBMODE_STAND2WALK, SITHPUPPETSUBMODE_WALK2ATTACK) != 0) {
             return;
         }
-        sithPuppet_RemoveAllTracks(F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner));
-        write_puppet_state_mode_byte_and_frame_short_from_value(F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner), F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner)->from_value_s16);
-        F5_PTR(u8, F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner)->puppet_sub)[3] = 0;
-        F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner)->ai_msg_flag = 0;
+        sithPuppet_RemoveAllTracks(F5_PTR(SithThing, pLocalAiCtrl->pOwner));
+        write_puppet_state_mode_byte_and_frame_short_from_value(F5_PTR(SithThing, pLocalAiCtrl->pOwner), F5_PTR(SithThing, pLocalAiCtrl->pOwner)->aiArmedModeState);
+        F5_PTR(u8, F5_PTR(SithThing, pLocalAiCtrl->pOwner)->pSubE0)[3] = 0;
+        F5_PTR(SithThing, pLocalAiCtrl->pOwner)->moveStatusU.moveStatus = 0;
         sithAIMove_UpdateAIMove(pLocalAiCtrl);
         break;
     case SITHAI_STATECHANGE_SPECIALMOVE:
@@ -117,9 +117,9 @@ void sithAI_ProcessAIState(SithAIControlBlock *pLocalAiCtrl) {
     default:
         return;
     }
-    sithCog_ThingSendMessageEx(F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner), 0, SITHCOG_MSG_STATECHANGE, F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner)->message_ex_s8, F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner)->from_value_s16, 0, 0);
-    F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner)->message_ex_s8 = -1;
-    F5_PTR(Rs3dAiMessageSub, pLocalAiCtrl->pOwner)->from_value_s16 = -1;
+    sithCog_ThingSendMessageEx(F5_PTR(SithThing, pLocalAiCtrl->pOwner), 0, SITHCOG_MSG_STATECHANGE, F5_PTR(SithThing, pLocalAiCtrl->pOwner)->aiState, F5_PTR(SithThing, pLocalAiCtrl->pOwner)->aiArmedModeState, 0, 0);
+    F5_PTR(SithThing, pLocalAiCtrl->pOwner)->aiState = -1;
+    F5_PTR(SithThing, pLocalAiCtrl->pOwner)->aiArmedModeState = -1;
 }
 /* --- member 2: sithAI_InstinctUpdate --- */
 /* @rodata_f32 0x447a0000=kRodata_sithAI_InstinctUpdate_1000_f32 0x459c4000=kRodata_sithAI_InstinctUpdate_5000_f32 0x4f000000=kSithAI_InstinctUpdate_UintToFloatBias,kRodata_sithAI_InstinctUpdate_two31_f32 */

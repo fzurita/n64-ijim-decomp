@@ -74,7 +74,7 @@ extern s32 sithCogFunctionThing_PlayKeyEx(s32 followerRec, u8 linkFlag, s32 trac
 extern void sithPathMove_Finish();
 extern s32 sithPuppet_PlayKey(void *pPuppet, void *pTrack, s32 lowPriority, s32 highPriority, s32 keyFlags, void *pfCallback);
 extern f32 slot_scale_stage_cell;
-extern s32 sithPuppet_PlayForceMoveMode(OwnerRec *arg0, s32 arg1, s32 arg2, f32 arg3);
+extern s32 sithPuppet_PlayForceMoveMode(SithThing *arg0, s32 arg1, s32 arg2, f32 arg3);
 extern void sithPhysics_ResetThingMovement();
 extern s32 sithPuppet_RemoveAllTracks();
 extern s32 sithThing_RemoveSwapEntry();
@@ -1533,12 +1533,12 @@ s32 sithCogFunctionThing_PlayKeyEx(s32 followerRec, u8 linkFlag, s32 trackArg2, 
 /* --- member 89: sithCogFunctionThing_PlayMode --- */
 
 
-s32 sithCogFunctionThing_PlayMode(FollowerRec *follower_rec, u8 follow_flag, s32 cell_key, OwnerRec *owner_rec_p) {
+s32 sithCogFunctionThing_PlayMode(FollowerRec *follower_rec, u8 follow_flag, s32 cell_key, SithThing *owner_rec_p) {
     GlyphDesc *cell_rec;
     s32 spawn_res;
 
     if (owner_rec_p != 0) {
-        cell_rec = world_row_u16_scaled_address(F5_PTR(void, owner_rec_p->row_base_ptr), F5_PTR(SithPuppetSubSlot, owner_rec_p->puppet_sub)->majorMode, cell_key);
+        cell_rec = world_row_u16_scaled_address(F5_PTR(void, owner_rec_p->pAnimTable), F5_PTR(SithPuppetSubSlot, owner_rec_p->pSubE0)->majorMode, cell_key);
         if ((cell_rec->width & 0x10) != 0) {
             spawn_res = sithPuppet_PlayForceMoveMode(owner_rec_p, cell_key, 0, 0.0f);
         } else {
@@ -1549,7 +1549,7 @@ s32 sithCogFunctionThing_PlayMode(FollowerRec *follower_rec, u8 follow_flag, s32
             s32 slotByteOffset = spawn_res * (s32)sizeof(RdPuppetTrack);
             u8 *slotBase;
             follower_rec->slot_kind_5 = 5;
-            slotBase = (u8 *)F5_PTR(RdPuppet, owner_rec_p->slots);
+            slotBase = (u8 *)F5_PTR(RdPuppet, owner_rec_p->puppetEntriesU.pool7850_array);
             F5_PTR_STORE(&follower_rec->slot_cell_ptr, void, &slotBase[slotByteOffset + 4]);
             follower_rec->track_data_ptr = ((RdPuppet *)(slotBase + slotByteOffset))->aTracks[0].pKFTrack;
         }

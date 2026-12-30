@@ -41,7 +41,7 @@ extern void record_dl_handoff(s32, LayerRec *, u8);
 extern F5_RET_ABI(u8, s32) keyed_entry_byte_lookup(s32, LayerRec *);
 extern void layer_record_dispatch(s32, LayerRec *, s32);
 
-void text_page_record_formatter(TextPageObj *obj, TexDescReq *req, s32 pageNumWord) {
+void text_page_record_formatter(TextPageObj *obj, TextPageBuildCtx *req, s32 pageNumWord) {
     char path[64];
     JpegOpenCfg cfg;
     u32 info_buf;
@@ -62,10 +62,10 @@ void text_page_record_formatter(TextPageObj *obj, TexDescReq *req, s32 pageNumWo
     }
     sprintf(path, g_text_backdrop_path_fmt, pageNumWord);
     res = jpeg_open(path, &cfg, (u8 *)&info_buf);
-    F5_PTR_STORE(&req->jpeg_info_ptr, void, res);
+    F5_PTR_STORE(&req->tex_desc.jpeg_ctx, void, res);
     if (F5_PTR(TextPageDim, obj->dim)->w == 0) {
         F5_PTR(TextPageDim, obj->dim)->w = (cfg.mode & 0x20) ? obj->dim_w : res->w;
-        F5_PTR(TextPageDim, obj->dim)->h = (cfg.mode & 0x20) ? obj->dim_h : F5_PTR(JpegInfo, req->jpeg_info_ptr)->h;
+        F5_PTR(TextPageDim, obj->dim)->h = (cfg.mode & 0x20) ? obj->dim_h : F5_PTR(JpegInfo, req->tex_desc.jpeg_ctx)->h;
         switch (((u32)F5_PTR(TextPageDim, obj->dim)->flags)) {
         case F5_TEX_FMT_RGBA16:
             obj->bpp = 4;
@@ -101,14 +101,14 @@ void text_page_record_formatter(TextPageObj *obj, TexDescReq *req, s32 pageNumWo
         layer->scale_y = 1.0f;
         layer->scale_x = 1.0f;
     }
-    __builtin_memcpy(&req->tag, &g_text_page_tag_prefix, 6);
-    ((u8 *)&req->tag.tag_word0)[1] = obj->page_id + 0x41;
-    req->tile_w = obj->tile_w;
-    req->tile_h = obj->tile_h;
-    req->mips = 1;
-    F5_PTR_STORE(&req->name_ptr, void, &req->tag);
-    req->flags = ((u32)F5_PTR(TextPageDim, obj->dim)->flags);
-    F5_PTR_STORE(&req->pixel_buf_ptr, void, heap_alloc((s32)(obj->tile_w * obj->tile_h * obj->bpp) >> 1, 0U));
+    __builtin_memcpy(&req->name_u.tag, &g_text_page_tag_prefix, 6);
+    ((u8 *)&req->name_u.tag.tag_word0)[1] = obj->page_id + 0x41;
+    req->tex_desc.tile_w = obj->tile_w;
+    req->tex_desc.tile_h = obj->tile_h;
+    req->tex_desc.mip_count = 1;
+    F5_PTR_STORE(&req->tex_desc.name_ptr, void, &req->name_u.tag);
+    req->tex_desc.flags = ((u32)F5_PTR(TextPageDim, obj->dim)->flags);
+    F5_PTR_STORE(&req->tex_desc.pixels, void, heap_alloc((s32)(obj->tile_w * obj->tile_h * obj->bpp) >> 1, 0U));
 }
 /* --- member 1: texture_loader_main --- */
 /* @rodata_f32 0x3f800000=kRodata_texture_loader_main_one_f32 */
@@ -303,39 +303,27 @@ TextPageObj *text_page_record_assemble(s32 formatterCtxArg, s32 allocCtxArg, s16
 }
 
 /* --- member 6: build_text_page_tile_entries --- */
-typedef struct TextPageStoreOwner {
-    u8 pad0[0x14];
-    F5Ptr32 table;
-} TextPageStoreOwner;
-typedef struct TextPageTileRec {
-    s32 idx;
-    u8 header_bytes[6];
-    char name[0xE];
-    u32 tile_buf;
-    u8 pad1c[0x34];
-    u32 jpeg_ctx;
-} TextPageTileRec;
 
 void build_text_page_tile_entries(void *owner_v, void *rec_v, u16 count) {
-    TextPageStoreOwner *owner = (TextPageStoreOwner *)owner_v;
-    TextPageTileRec *rec = (TextPageTileRec *)rec_v;
+    TextPageObj *owner = (TextPageObj *)owner_v;
+    TextPageBuildCtx *rec = (TextPageBuildCtx *)rec_v;
     u32 i;
     for (i = 0; i < count; i++) {
         u16 val;
-        fmt_snprintf(rec->name, g_text_tile_index_fmt, rec->idx);
-        jpeg_decode_tile(rec->jpeg_ctx, rec->tile_buf, 0);
-        val = tex_desc_relay(&rec->header_bytes, &rec->tile_buf);
-        F5_PTR(u16, owner->table)[rec->idx] = val;
+        fmt_snprintf(rec->name_u.name + 2, g_text_tile_index_fmt, rec->idx);
+        jpeg_decode_tile(rec->tex_desc.jpeg_ctx, rec->tex_desc.pixels, 0);
+        val = tex_desc_relay(&rec->name_flags, &rec->tex_desc);
+        F5_PTR(u16, owner->tile_table)[rec->idx] = val;
         rec->idx++;
     }
 }
 
 /* --- member 7: destroy_text_page_tracking_ctx_cells --- */
 
-void destroy_text_page_tracking_ctx_cells(TextPageTrackCtx *ctx)
+void destroy_text_page_tracking_ctx_cells(TextPageBuildCtx *ctx)
 {
-  heap_free(ctx->work_buf);
-  jpeg_destroy_context(ctx->jpeg_ctx);
+  heap_free(ctx->tex_desc.pixels);
+  jpeg_destroy_context(ctx->tex_desc.jpeg_ctx);
 }
 
 /* --- member 8: alloc_text_page_record --- */

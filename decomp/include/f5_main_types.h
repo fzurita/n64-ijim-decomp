@@ -408,8 +408,8 @@ typedef union Gfx {
 typedef struct DisplayListChunk {
     /* 0x00 */ F5Ptr32 next; /* HANDLE of struct DisplayListChunk* next */
     /* 0x04 */ F5Ptr32 prev; /* HANDLE of struct DisplayListChunk* prev */
-    /* 0x08 */ Gfx cmds[31];
-} DisplayListChunk; /* sizeof == 0x100 */
+    /* 0x08 */ Gfx cmds[32];
+} DisplayListChunk; /* sizeof == 0x108 */
 
 typedef struct SegDesc {
     /* 0x00 */ u8 pad_0[8];
@@ -610,14 +610,6 @@ typedef struct EngineTaskSentinelPair {
     /* 0x04 */ u32 magic1;
 } EngineTaskSentinelPair;
 
-/* EngineTaskAllocImage: allocation image of engine_task_alloc —
- * header, pad to 0x1F8, then the msg buffer (count derived). */
-typedef struct EngineTaskAllocImage {
-    /* 0x00 */ EngineTaskRec rec;
-    /* 0x4C */ u8 pad_4c[0x1AC];
-    /* 0x1F8 */ u32 msgs_data[1];
-} EngineTaskAllocImage;
-
 /* CtrlBlockHdr (0x18 B): header of ctrl_block_alloc_init allocations
  * (entry array follows at +0x18; ctrl_block_store_init writes fields). */
 typedef struct CtrlBlockHdr {
@@ -682,26 +674,27 @@ typedef struct SyncMsgBox {
     /* 0x18 */ u32 val;
 } SyncMsgBox; /* sizeof == 0x1C */
 
-/* LightXformRec (0x50 B): light transform record used by xform_rec_vec3_transform */
-typedef struct LightXformRec {
-    /* 0x00 */ u32 pad_00;
-    /* 0x04 */ u8 type;
-    /* 0x08 */ f32 pos[3];
-    /* 0x14 */ f32 dir[3];
-    /* 0x20 */ u8 pad_20[0x0C];
-    /* 0x2C */ f32 radius;
-    /* 0x30 */ u32 pad_30;
-    /* 0x34 */ f32 xformed_vec[3];
-    /* 0x40 */ f32 xformed_alt[3];
-    /* 0x4C */ f32 radius_sq;
-} LightXformRec; /* sizeof == 0x50 */
+/* LightXformRec: promoted to f5_shared_types.h canon */
 
-/* TaskDesc: OS task descriptor view (msg_delivery_launch_poll_cycle; f18/f1c = OSTask_t ucode_data/ucode_data_size offsets, callee task_record_rsp_gated_dual_pi_xfer def OSTask*) */
-typedef struct {
-    s32 pad[6];
-    s32 dma_dram_addr_u32;
-    s32 dma_xfer_len_u32;
-} TaskDesc;
+/* OSTask_t (0x40 B): N64 libultra RSP task descriptor (vi_fb_mode.c) */
+typedef struct OSTask_t {
+    /* 0x00 */ u32 type;
+    /* 0x04 */ u32 flags;
+    /* 0x08 */ u32 ucode_boot;
+    /* 0x0C */ u32 ucode_boot_size;
+    /* 0x10 */ u32 ucode;
+    /* 0x14 */ u32 ucode_size;
+    /* 0x18 */ u32 ucode_data;
+    /* 0x1C */ u32 ucode_data_size;
+    /* 0x20 */ u32 dram_stack;
+    /* 0x24 */ u32 dram_stack_size;
+    /* 0x28 */ u32 output_buff;
+    /* 0x2C */ u32 output_buff_size;
+    /* 0x30 */ u32 data_ptr;
+    /* 0x34 */ u32 data_size;
+    /* 0x38 */ u32 yield_data_ptr;
+    /* 0x3C */ u32 yield_data_size;
+} OSTask_t; /* sizeof == 0x40 */
 
 /* RSP light source type codes (LightSrcRec.enabled / xform_rec_vec3_transform) */
 typedef enum F5LightType {

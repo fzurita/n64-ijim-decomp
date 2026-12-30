@@ -23,7 +23,7 @@ extern void frontend_canvas_init(s32 arg0, CanvasCtx *arg1);
 extern void *fade_record_create(u16 arg0);
 extern TexItem *texture_loader_main(const char *arg0, s32 arg1, s32 arg2, u8 arg3);
 extern void record_dl_handoff(void *arg0, LayerRec *arg1, u8 arg2);
-extern MedalObj *scene_bundle_grad_quad_create(s32 arg0);
+extern SceneBundleGradQuadObj *scene_bundle_grad_quad_create(s32 arg0);
 extern void audio_seq_preload(void *arg0, s32 arg1);
 extern void audio_seq_play(void *arg0, s32 arg1, s32 arg2);
 extern f32 get_frame_delta_time(void);
@@ -40,7 +40,7 @@ extern void attract_state_word_set_b(u32 arg0);
 extern LayerRec *zero_arg_heap_free_leaker(void *arg0, s32 arg1);
 extern void dl_segment_begin(CanvasCtx *arg0);
 extern void frame_counter_reset(void);
-extern s32 projection_zoom_interp_step(CanvasCtx *arg0, MedalObj *arg1, f32 arg2);
+extern s32 projection_zoom_interp_step(CanvasCtx *arg0, SceneBundleGradQuadObj *arg1, f32 arg2);
 extern void dl_frame_seal(void);
 extern void frame_post_seal_gc(u8 arg0);
 extern void scene_teardown_sync(CanvasCtx *arg0);
@@ -56,7 +56,7 @@ void run_attract_hud_loop(void)
   s32 phase;
   s32 active_flag;
   void *fade_ctx;
-  MedalObj *medal_obj;
+  SceneBundleGradQuadObj *medal_obj;
   LayerRec *shadow_rec;
   LayerRec *rec;
   f32 elapsed;
@@ -317,8 +317,8 @@ void run_attract_hud_loop(void)
     desc.layer_rec_ptr = (void *) 0;
     desc.layer_head = (u32)(void *) 0;
     projection_zoom_interp_step(&desc, medal_obj, zoom_ratio);
-    medal_obj->quad_alpha = (u8) (((s32) (medal_obj->quad_alpha * g_attract_fade_master.w)) >> 8);
-    medal_obj->sprite_alpha = g_attract_fade_master.b.color_r;
+    medal_obj->color_a = (u8) (((s32) (medal_obj->color_a * g_attract_fade_master.w)) >> 8);
+    medal_obj->sprite_rect.a = g_attract_fade_master.b.color_r;
     dl_segment_begin(&desc);
     frame_counter_reset();
     desc.draw_list_head = (u32)(void *) 0;
@@ -330,8 +330,8 @@ void run_attract_hud_loop(void)
       f32 sy = sx * 1.3333334f;
       shadow_rec->scale_x = sx;
       shadow_rec->scale_y = sy;
-      shadow_rec->pos_x = ((sx * (-128.0f)) + medal_obj->x) + 10.0f;
-      shadow_rec->pos_y = ((sy * (-128.0f)) + medal_obj->y) + 12.0f;
+      shadow_rec->pos_x = ((sx * (-128.0f)) + medal_obj->sprite_rect.pos_x) + 10.0f;
+      shadow_rec->pos_y = ((sy * (-128.0f)) + medal_obj->sprite_rect.pos_y) + 12.0f;
     }
     dl_segment_begin(&desc);
     dl_frame_seal();

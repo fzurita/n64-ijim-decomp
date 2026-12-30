@@ -3431,17 +3431,6 @@ done:
     return cur;
 }
 /* --- member 29: rsp_light_record_pack --- */
-typedef struct RspLightSource {
-    u32 next;
-    s8 enabled;
-    u8 pad_5[0x0F];
-    f32 dir[3];
-    f32 col[3];
-    u8 pad_2c[0x08];
-    f32 prim_dir[3];
-    f32 sec_dir[3];
-    f32 atten_range;
-} RspLightSource;
 typedef union {
     struct {
         s16 prim_dir_x, prim_dir_y, prim_dir_z, reserved6;
@@ -3455,38 +3444,38 @@ typedef union {
 
 void rsp_light_record_pack(void *pLightPack_v, void *pLightSrc_v, u8 packDirFlagByte) {
     LightPack *pLightPack = (LightPack *)pLightPack_v;
-    RspLightSource *pLightSrc = (RspLightSource *)pLightSrc_v;
-    switch ((*(u8 *)&pLightSrc->enabled)) {
+    LightXformRec *pLightSrc = (LightXformRec *)pLightSrc_v;
+    switch (pLightSrc->type) {
     case F5_LIGHT_AMBIENT:
         pLightPack->l.type = 0;
         break;
     case F5_LIGHT_DIRECTIONAL:
         pLightPack->l.type = 1;
-        pLightPack->l.prim_dir_x = (s16)(pLightSrc->prim_dir[0] * F5_S16_MAX_F);
-        pLightPack->l.prim_dir_y = (s16)(pLightSrc->prim_dir[1] * F5_S16_MAX_F);
-        pLightPack->l.prim_dir_z = (s16)(pLightSrc->prim_dir[2] * F5_S16_MAX_F);
+        pLightPack->l.prim_dir_x = (s16)(pLightSrc->xformed_vec[0] * F5_S16_MAX_F);
+        pLightPack->l.prim_dir_y = (s16)(pLightSrc->xformed_vec[1] * F5_S16_MAX_F);
+        pLightPack->l.prim_dir_z = (s16)(pLightSrc->xformed_vec[2] * F5_S16_MAX_F);
         pLightPack->l.reserved6 = 0;
         if (packDirFlagByte != 0) {
-            pLightPack->l.dx = (s16)(pLightSrc->sec_dir[0] * F5_S16_MAX_F);
-            pLightPack->l.dy = (s16)(pLightSrc->sec_dir[1] * F5_S16_MAX_F);
-            pLightPack->l.dz = (s16)(pLightSrc->sec_dir[2] * F5_S16_MAX_F);
+            pLightPack->l.dx = (s16)(pLightSrc->xformed_alt[0] * F5_S16_MAX_F);
+            pLightPack->l.dy = (s16)(pLightSrc->xformed_alt[1] * F5_S16_MAX_F);
+            pLightPack->l.dz = (s16)(pLightSrc->xformed_alt[2] * F5_S16_MAX_F);
             pLightPack->l.reservedE = 0;
         }
         break;
     case F5_LIGHT_POINT:
     case F5_LIGHT_POINT_OMNI:
-        pLightPack->l.type = ((*(u8 *)&pLightSrc->enabled) == 5) ? 4 : 3;
-        pLightPack->l.prim_dir_x = (s16)(pLightSrc->prim_dir[0] * 256.0f);
-        pLightPack->l.prim_dir_y = (s16)(pLightSrc->prim_dir[1] * 256.0f);
-        pLightPack->l.prim_dir_z = (s16)(pLightSrc->prim_dir[2] * 256.0f);
+        pLightPack->l.type = (pLightSrc->type == 5) ? 4 : 3;
+        pLightPack->l.prim_dir_x = (s16)(pLightSrc->xformed_vec[0] * 256.0f);
+        pLightPack->l.prim_dir_y = (s16)(pLightSrc->xformed_vec[1] * 256.0f);
+        pLightPack->l.prim_dir_z = (s16)(pLightSrc->xformed_vec[2] * 256.0f);
         pLightPack->l.reserved6 = 0;
         if (packDirFlagByte != 0) {
-            pLightPack->l.dx = (s16)(pLightSrc->sec_dir[0] * 256.0f);
-            pLightPack->l.dy = (s16)(pLightSrc->sec_dir[1] * 256.0f);
-            pLightPack->l.dz = (s16)(pLightSrc->sec_dir[2] * 256.0f);
+            pLightPack->l.dx = (s16)(pLightSrc->xformed_alt[0] * 256.0f);
+            pLightPack->l.dy = (s16)(pLightSrc->xformed_alt[1] * 256.0f);
+            pLightPack->l.dz = (s16)(pLightSrc->xformed_alt[2] * 256.0f);
             pLightPack->l.reservedE = 0;
         }
-        pLightPack->l.atten = (u32)(-F5_FX16_SCALE_F / pLightSrc->atten_range);
+        pLightPack->l.atten = (u32)(-F5_FX16_SCALE_F / pLightSrc->radius_sq);
         break;
     }
     pLightPack->l.red = (u8)(u32)(pLightSrc->col[0] * 255.0f);
@@ -6095,13 +6084,6 @@ typedef struct
   u16 flags;
   u16 mat_id;
 } HobTexMatEntry;
-typedef struct 
-{
-  u32 flags;
-  u8 w;
-  u8 h;
-  u8 pad6[0x22];
-} HobTexInstRec;
 typedef struct HobTriNode
 {
   u32 prim_flags;
@@ -6134,7 +6116,7 @@ void hob_model_dl_emit(s32 pTransform, HobNode *obj)
   HobBuilderModel *model;
   u32 obj_flags;
   u32 mode_flags;
-  HobTexInstRec *rec;
+  InstRec *rec;
   Gfx *cur;
   s32 is_mat;
   s32 _lane;
@@ -6169,7 +6151,7 @@ void hob_model_dl_emit(s32 pTransform, HobNode *obj)
     pc_warn_oob_material("hob_model_dl_emit", (u32)model->mat_idx, coldtbl_ptr.texmat_count);
     return;
   }
-  rec = &((HobTexInstRec *)inst_rec_tbl)[((HobTexMatEntry *)texmat_table)[model->mat_idx].mat_id];
+  rec = &((InstRec *)inst_rec_tbl)[((HobTexMatEntry *)texmat_table)[model->mat_idx].mat_id];
   if (model->particle_count & 0x1F)
   {
     return;
@@ -7014,13 +6996,13 @@ void actor_node_builder(void *walkCtxPtr, HobNode *pActorNode) {
 
 
 
-s32 coldtbl_init_caller(s16 widthWord, s16 heightWord, s16 heightExtraAWord, s16 heightExtraBWord, s32 extraWord, ArenaNode *pArenaNodes, u32 arenaBytes, s32 *pStreamPairArr, s32 texelBaseWord, s32 palDeltaBytes, s32 fbBaseWord, s32 fbOffsetWord, u32 flagsWord, u16 texMatCountWord, u16 texChanIdWord, u16 texHashBytes, u16 emitStatCountWord, u16 xformCountWord, s32 initArgWord)
+s32 coldtbl_init_caller(s16 widthWord, s16 heightWord, s16 heightExtraAWord, s16 heightExtraBWord, s32 extraWord, DisplayListChunk *pArenaNodes, u32 arenaBytes, s32 *pStreamPairArr, s32 texelBaseWord, s32 palDeltaBytes, s32 fbBaseWord, s32 fbOffsetWord, u32 flagsWord, u16 texMatCountWord, u16 texChanIdWord, u16 texHashBytes, u16 emitStatCountWord, u16 xformCountWord, s32 initArgWord)
 {
   TexRelayArg relay = {0};
   u32 i;
-  ArenaNode *cur;
-  ArenaNode *prev;
-  ArenaNode *end;
+  DisplayListChunk *cur;
+  DisplayListChunk *prev;
+  DisplayListChunk *end;
   float defaultF38Float;
   u32 uk;
   s32 sk;
@@ -7129,17 +7111,17 @@ s32 coldtbl_init_caller(s16 widthWord, s16 heightWord, s16 heightExtraAWord, s16
   coldtbl_init(texChanIdWord, texChanIdWord, initArgWord);
   cur = pArenaNodes;
   prev = 0;
-  end = (ArenaNode *) (((u8 *) cur) + ((arenaBytes / 0x108U) * 0x108));
+  end = (DisplayListChunk *) (((u8 *) cur) + ((arenaBytes / 0x108U) * 0x108));
   dl_free_chunk_count_w = 0;
   for (; cur < end; cur++)
   {
-    cur->prev = (u32)(prev);
+    cur->prev = (F5Ptr32)(u32)(prev);
     prev = cur;
     dl_free_chunk_count_w++;
-    cur->next = (u32)(cur + 1);
+    cur->next = (F5Ptr32)(u32)(cur + 1);
   }
-  cur[-1].next = 0;
-  F5_PTR_STORE((&dl_arena_freelist_pp), ArenaNode, pArenaNodes);
+  cur[-1].next = (F5Ptr32)0;
+  F5_PTR_STORE((&dl_arena_freelist_pp), DisplayListChunk, pArenaNodes);
   for (uk = 0; uk < 2; uk++)
   {
     dl_parity_pool_b_head_ptrs[uk] = 0;
@@ -7583,38 +7565,26 @@ void coldtbl_ctrl_block_init(void) {
 
 /* --- member 81: dl_chunk_arena_init --- */
 
-typedef struct DlArenaGfx {
-    u32 w0;
-    u32 w1;
-} DlArenaGfx;
-
-typedef struct DlArenaChunk {
-    u32 next;
-    u32 prev;
-    DlArenaGfx cmds[32];
-} DlArenaChunk;
-
-
-void dl_chunk_arena_init(DlArenaChunk *base, u32 bytes)
+void dl_chunk_arena_init(DisplayListChunk *base, u32 bytes)
 {
-    DlArenaChunk *cur;
-    DlArenaChunk *end;
-    DlArenaChunk *prev;
+    DisplayListChunk *cur;
+    DisplayListChunk *end;
+    DisplayListChunk *prev;
     u32 i;
 
     cur = base;
     dl_free_chunk_count_w = 0;
-    end = base + (bytes / sizeof(DlArenaChunk));
+    end = base + (bytes / sizeof(DisplayListChunk));
     prev = 0;
     while (cur < end) {
-        cur->prev = (u32)prev;
+        cur->prev = (F5Ptr32)(u32)prev;
         prev = cur;
         dl_free_chunk_count_w++;
-        cur->next = (u32)(cur + 1);
+        cur->next = (F5Ptr32)(u32)(cur + 1);
         cur++;
     }
-    cur[-1].next = 0;
-    F5_PTR_STORE((&dl_arena_freelist_pp), DlArenaChunk, base);
+    cur[-1].next = (F5Ptr32)0;
+    F5_PTR_STORE((&dl_arena_freelist_pp), DisplayListChunk, base);
     for (i = 0; i < 2; i++) {
         dl_parity_pool_b_head_ptrs[i] = 0;
         dl_parity_pool_a_head_ptrs[i] = 0;
@@ -7623,14 +7593,10 @@ void dl_chunk_arena_init(DlArenaChunk *base, u32 bytes)
 }
 
 /* --- member 82: free_list_pair_unlink --- */
-typedef struct FreeNode {
-    F5Ptr32 next;
-    F5Ptr32 prev;
-} FreeNode;
 
-void free_list_pair_unlink(FreeNode *pHead) {
-    FreeNode *pOldFreeHead;
-    FreeNode *pTail;
+void free_list_pair_unlink(DisplayListChunk *pHead) {
+    DisplayListChunk *pOldFreeHead;
+    DisplayListChunk *pTail;
     s32 nodeCount;
 
     pTail = pHead;
@@ -7638,11 +7604,11 @@ void free_list_pair_unlink(FreeNode *pHead) {
         nodeCount = 1;
         if (pHead->next != (F5Ptr32)0) {
             do {
-                pTail = F5_PTR(FreeNode, pTail->next);
+                pTail = F5_PTR(DisplayListChunk, pTail->next);
                 nodeCount += 1;
             } while (pTail->next != (F5Ptr32)0);
         }
-        pOldFreeHead = F5_PTR(FreeNode, dl_arena_freelist_pp);
+        pOldFreeHead = F5_PTR(DisplayListChunk, dl_arena_freelist_pp);
         pTail->next = (F5Ptr32)(u32)pOldFreeHead;
         if (pOldFreeHead != NULL) {
             pOldFreeHead->prev = (F5Ptr32)(u32)pTail;
@@ -7979,7 +7945,7 @@ void xform_rec_vec3_transform(LightXformRec *xformRec, f32 *srcVec, f32 *dstVec)
     switch (type) {
     case F5_LIGHT_DIRECTIONAL:
         {
-        f32 *p1 = xformRec->dir;
+        f32 *p1 = &xformRec->dir.x;
         f32 *p2 = xformRec->xformed_vec;
         math_scalar_util_5(srcVec, p1, p2);
         vec3_normalize(p2);
@@ -7993,7 +7959,7 @@ void xform_rec_vec3_transform(LightXformRec *xformRec, f32 *srcVec, f32 *dstVec)
     case F5_LIGHT_POINT:
     case F5_LIGHT_POINT_OMNI:
         {
-        f32 *p1 = xformRec->pos;
+        f32 *p1 = &xformRec->pos.x;
         f32 a, b, c, d, s;
         math_scalar_util_4(srcVec, p1, xformRec->xformed_vec);
         d = xformRec->radius;

@@ -124,13 +124,13 @@ extern void title_menu_items_animate(TitleMenuCfgScratch *pMenuCtx, f32 fadeProg
 extern void title_menu_header_crossfade_step();
 extern void dispatch_title_menu_entry_labels();
 extern void * title_letter_wheel_create();
-extern u8 title_name_letter_wheel_step(F5_PTR_CELL(void) *ppPrevSlotObj, TitleLetterWheelCtx *pWheelCtx, f32 alphaFloat, u8 startFlagByte, u8 spinFlagByte, s32 utilCtxWord);
+extern u8 title_name_letter_wheel_step(F5_PTR_CELL(void) *ppPrevSlotObj, CapMixerBlock *pWheelCtx, f32 alphaFloat, u8 startFlagByte, u8 spinFlagByte, s32 utilCtxWord);
 extern FontGridCtx * title_save_slots_grids_create();
 extern void title_save_slots_labels_update();
 extern u32 title_menu_state_step();
 extern void title_save_slots_carousel_render();
-extern TitleLogoTexPair * title_logo_artwork_create();
-extern void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList, u8 modeFlagByte, f32 alphaFloat, TitleArtworkEffectCfg *pEffectCfg);
+extern TitleAnimCtx * title_logo_artwork_create();
+extern void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList, u8 modeFlagByte, f32 alphaFloat, TitleMenuCfgScratch *pEffectCfg);
 extern void title_caption_pools_init();
 extern void link_thresh_status_sweep(s32 arg0, s32 arg1, void *arg2, f32 arg3, s32 arg4, s32 arg5);
 extern void * dispatch_caption_records(u16, s32, u16, f32, f32);
@@ -190,7 +190,7 @@ extern void matrix_scale_init(void *, f32, f32, f32);
 extern void rot_matrix_angle_fill_b(f32 *, f32);
 extern void math_scalar_util_3(s32, void *, void *);
 extern void math_scalar_util_4(void *, void *, void *);
-extern Rs3dBlendVecSub rs3d_lo_sub50_block;
+extern LightXformRec rs3d_lo_sub50_block;
 extern void record_dl_handoff();
 extern void rec_fields_dl_handoff_pack(s32 arg0, s32 arg1, s32 arg2, u16 arg3, s32 arg4, f32 arg5, s32 arg6);
 extern u32 layer_x_rec_pp;
@@ -249,7 +249,7 @@ extern void present_kick_record_copy();
 
 static inline void title_menu_select_sound_play(u8 *arg0);
 static inline s32 *title_menu_confirm_prompt_open(void *captionRecPtr);
-static inline void title_letter_wheel_pose_set(HandleObj *rec_ptr, f32 field_11f8_value, f32 field_11fc_value);
+static inline void title_letter_wheel_pose_set(CapMixerBlock *rec_ptr, f32 field_11f8_value, f32 field_11fc_value);
 static inline void title_volume_slider_register(s32 dlCtxWord, u8 layerIndexByte);
 static inline DualLayerBox *dual_layer_box_alloc_init(s16 x, s16 y);
 static inline void title_volume_slider_render(s32 layerChanArg, f32 alphaScaleFArg, f32 layerField18FArg, u8 layerByteArg);
@@ -669,7 +669,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                         break;
                     case TITLE_PAGE_PASSCODES:
                         sndFXStartEx(0x2C6, 0x4B, 0x40, 0);
-                        title_letter_wheel_pose_set((HandleObj *)g_title_letter_wheel_handle, 0.14f, -2.7f);
+                        title_letter_wheel_pose_set((CapMixerBlock *)g_title_letter_wheel_handle, 0.14f, -2.7f);
                         ease_t = 0.0f;
                         main_state = 6;
                         char_cursor = 0;
@@ -705,7 +705,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                 }
                 if (menu_ctx->sel == 0) {
                     s32 char_sel = title_name_letter_wheel_step(&sf.canvas_state, (void *)g_title_letter_wheel_handle, math_ease_in_out_quad(ease_t), 1, 1, 0);
-                    if (((TitleLetterWheelHandle *)g_title_letter_wheel_handle)->wheel_angle_vel == 0.0f) {
+                    if (((CapMixerBlock *)g_title_letter_wheel_handle)->wheel_angle_vel == 0.0f) {
                         if (input_pressed_buttons(0) & (A_BUTTON | START_BUTTON)) {
                             if (char_cursor < 8U) {
                                 s32 idx = char_cursor;
@@ -732,7 +732,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                 } else {
                     pad_buttons_clear_mask(0, 0xC00300, 0);
                     title_name_letter_wheel_step(&sf.canvas_state, (void *)g_title_letter_wheel_handle, math_ease_in_out_quad(ease_t), 0, 0, 0);
-                    ((TitleLetterWheelHandle *)g_title_letter_wheel_handle)->spin_timer = 0;
+                    *(s32 *)&((CapMixerBlock *)g_title_letter_wheel_handle)->spin_timer = 0;
                 }
                 goto state_0_enter;
 
@@ -996,7 +996,7 @@ typedef union TitleMenuStateUnion {
 TitleMenuCfgScratch *title_menu_page_build(u8 parentIdByte) {
     u32 idx;
     s32 y_idx;
-    CaptionMetrics *metrics;
+    CaptionRec *metrics;
 
     mem_zero_dcache(&g_title_menu_cfg_scratch, 0x118);
     g_title_menu_cfg_scratch.parent_id = parentIdByte;
@@ -1193,13 +1193,13 @@ TitleMenuCfgScratch *title_menu_page_build(u8 parentIdByte) {
         (f32) (g_title_menu_cfg_scratch.base_y + (-0x48 - g_title_menu_cfg_scratch.count * 0x12) + g_title_menu_cfg_scratch.title_y)
     );
 
-    F5_PTR(TitleCaptionMetricsRec, F5_PTR(CaptionCtx, g_caption_ctx_table[4])->recs)->color[0] = tween_target_red_b.r;
-    F5_PTR(TitleCaptionMetricsRec, F5_PTR(CaptionCtx, g_caption_ctx_table[4])->recs)->color[1] = tween_target_red_b.g;
-    F5_PTR(TitleCaptionMetricsRec, F5_PTR(CaptionCtx, g_caption_ctx_table[4])->recs)->color[2] = tween_target_red_b.b;
+    F5_PTR(CaptionRec, F5_PTR(CaptionCtx, g_caption_ctx_table[4])->recs)[8].r = tween_target_red_b.r;
+    F5_PTR(CaptionRec, F5_PTR(CaptionCtx, g_caption_ctx_table[4])->recs)[8].g = tween_target_red_b.g;
+    F5_PTR(CaptionRec, F5_PTR(CaptionCtx, g_caption_ctx_table[4])->recs)[8].b = tween_target_red_b.b;
 
-    metrics = &F5_PTR(TitleCaptionMetricsRec, F5_PTR(CaptionCtx, g_caption_ctx_table[4])->recs)->metrics;
-    g_title_menu_cfg_scratch.cur_x = metrics->pos_x;
-    g_title_menu_cfg_scratch.cur_y = metrics->pos_y;
+    metrics = &F5_PTR(CaptionRec, F5_PTR(CaptionCtx, g_caption_ctx_table[4])->recs)[8];
+    g_title_menu_cfg_scratch.cur_x = metrics->x;
+    g_title_menu_cfg_scratch.cur_y = metrics->y;
     ((TitleMenuStateUnion *)&g_title_menu_cfg_scratch.anim_state)->state_b8 = 0;
 
     return &g_title_menu_cfg_scratch;
@@ -1595,7 +1595,7 @@ void title_letter_wheel_char_scale_set(CapMixerBlock *pEmitter, u8 channelIdxByt
 /* --- member 10: title_name_letter_wheel_step --- */
 
 
-u8 title_name_letter_wheel_step(F5_PTR_CELL(void) *ppPrevSlotObj, TitleLetterWheelCtx *pWheelCtx, f32 alphaFloat, u8 startFlagByte, u8 spinFlagByte, s32 utilCtxWord) {
+u8 title_name_letter_wheel_step(F5_PTR_CELL(void) *ppPrevSlotObj, CapMixerBlock *pWheelCtx, f32 alphaFloat, u8 startFlagByte, u8 spinFlagByte, s32 utilCtxWord) {
     f32 identityMatArr[16];
     f32 rotMatArr[16];
     f32 angleRemainderFloat;
@@ -1667,42 +1667,42 @@ snap_angle:
     if (angleCopyFloat >= 360.0f) {
         pWheelCtx->wheel_angle = (f32) (angleCopyFloat - 360.0f);
     }
-    pWheelMatBuf = pWheelCtx->wheel_mtx_a;
+    pWheelMatBuf = pWheelCtx->mtx_a;
     if (alphaFloat > 0.05f) {
         matrix_scale_init(pWheelMatBuf, 0.37f, 0.37f, 0.37f);
         fadeInvFloat = 1.0f - alphaFloat;
         rot_matrix_angle_neg_call(pWheelMatBuf, pWheelCtx->wheel_angle + (fadeInvFloat * 69.69f));
-        sincos_rotate_buffer_scaled(pWheelMatBuf, pWheelCtx->buffer_scale);
+        sincos_rotate_buffer_scaled(pWheelMatBuf, pWheelCtx->wheel_tilt_angle);
         vec3_add_inplace(pWheelMatBuf, 0.0f, pWheelCtx->wheel_y_offset, 2.41421f - (fadeInvFloat * 0.8172f));
         if (utilCtxWord != 0) {
             math_scalar_util_3(utilCtxWord, pWheelMatBuf, pWheelMatBuf);
         }
-        c_memcpy(pWheelCtx->wheel_mtx_b, pWheelMatBuf, 0x30);
+        c_memcpy(pWheelCtx->mtx_b, pWheelMatBuf, 0x30);
         identityMatArr[0] = 1.0f;
         identityMatArr[1] = 0.0f;
         identityMatArr[2] = 0.0f;
         rot_matrix_angle_fill_b(rotMatArr, time_accum_f * 85.0f);
         math_scalar_util_4(rotMatArr, identityMatArr, identityMatArr);
-        rs3d_lo_sub50_block.identity_mat_arr = *(F5Vec3f *)identityMatArr;
+        rs3d_lo_sub50_block.dir = *(F5Vec3f *)identityMatArr;
         title_letter_wheel_alpha_set(pWheelCtx, alphaFloat);
         savedObjWord = F5_PTR(void, *F5_PTR(s32, ppPrevSlotObj));
-        pWheelCtx->list_next_ptr_u32 = (u32)((void *) ((&pWheelCtx->list_prev_word_u32)));
+        pWheelCtx->list_next_ptr = (u32)((void *) ((&pWheelCtx->list_prev_word)));
         (*(s32 *)ppPrevSlotObj) = pWheelCtx;
-        pWheelCtx->list_prev_word_u32 = (u32)(savedObjWord);
+        pWheelCtx->list_prev_word = (u32)(savedObjWord);
     } else {
-        pWheelCtx->prev_char_idx_u8 = 0xFFU;
+        pWheelCtx->prev_char_idx = 0xFFU;
         pWheelCtx->spin_timer = 0.0f;
     }
     charIdx = (u32) (((float_fmod_wrap(pWheelCtx->wheel_angle + 270.0f + 0.04027778f, 360.0f) / 360.0f) * 29.0f) + 0.75f) & 0xFF;
     if (charIdx >= 0x1DU) {
         charIdx = (charIdx - 0x1D) & 0xFF;
     }
-    if (charIdx != pWheelCtx->prev_char_idx_u8) {
-        if (pWheelCtx->prev_char_idx_u8 != 0xFF) {
-            title_letter_wheel_char_scale_set(pWheelCtx, pWheelCtx->prev_char_idx_u8, 1.0f);
+    if (charIdx != pWheelCtx->prev_char_idx) {
+        if (pWheelCtx->prev_char_idx != 0xFF) {
+            title_letter_wheel_char_scale_set(pWheelCtx, pWheelCtx->prev_char_idx, 1.0f);
             sndFXStartEx(0x2E, 0x50, 0x40, 0);
         }
-        pWheelCtx->prev_char_idx_u8 = charIdx;
+        pWheelCtx->prev_char_idx = charIdx;
         pWheelCtx->spin_timer = 0.0f;
     }
     if (spinFlagByte != 0) {
@@ -1793,9 +1793,9 @@ void title_tile_streamer(void)
   JpegOpenCfg cfg;
   s32 ctxOutSlotWord;
   s32 titleAssetWord;
-  TileMap *map;
+  SceneBundle *map;
   void *ctx;
-  StreamMsg *msg;
+  TitleStreamLoadReq *msg;
   s32 x;
   s32 y;
   int cfgHeightWord;
@@ -1804,9 +1804,9 @@ void title_tile_streamer(void)
   InstRec *rec;
   mem_zero_dcache(&cfg, 0x20);
   titleAssetWord = 0;
-  map = F5_PTR_LOAD((((u8 *) blocking_acquire_wrapper(tile_stream_obj)) + 0x34), TileMap);
-  cfg.w = F5_U16_LO8(&((u16 *)&map->hdr_type)[0]);
-  cfg.h = F5_U16_LO8(&((u16 *)&map->hdr_type)[1]);
+  map = F5_PTR_LOAD((((u8 *) blocking_acquire_wrapper(tile_stream_obj)) + 0x34), SceneBundle);
+  cfg.w = F5_U16_LO8(&map->cell_w);
+  cfg.h = F5_U16_LO8(&map->cell_h);
   cfg.color_fmt = 2;
   cfg.flags_byte = 0;
   cfg.mode = 0x10;
@@ -1818,23 +1818,23 @@ void title_tile_streamer(void)
   ctx = 0;
   for (;;)
   {
-    msg = (StreamMsg *) status_checked_acquire_wrapper(tile_stream_obj);
+    msg = (TitleStreamLoadReq *) status_checked_acquire_wrapper(tile_stream_obj);
     if (msg != 0)
     {
-      switch (msg->type)
+      switch (msg->req_kind_3)
       {
         case TITLE_STREAM_MSG_BACKDROP_INCREMENTAL:
           if (ctx != 0)
           {
             jpeg_destroy_context(ctx);
           }
-          name_table_entry_walk(name, (char *) msg->name);
-          cfg.w = F5_U16_LO8(&((u16 *)&map->hdr_type)[0]);
-          cfg.h = F5_U16_LO8(&((u16 *)&map->hdr_type)[1]);
+          name_table_entry_walk(name, msg->stream_name);
+          cfg.w = F5_U16_LO8(&map->cell_w);
+          cfg.h = F5_U16_LO8(&map->cell_h);
           ctx = jpeg_open(name, &cfg, &ctxOutSlotWord);
           y = 0;
-          map = F5_PTR(TileMap, msg->cfg_hdr);
-          titleAssetWord = msg->title_asset_word;
+          map = F5_PTR(SceneBundle, msg->tile_map_ptr);
+          titleAssetWord = msg->stream_key;
           x = 0;
           break;
 
@@ -1842,12 +1842,12 @@ void title_tile_streamer(void)
           cfg.w = 0x20;
           cfg.h = cfgHeightWord;
         {
-          void *sub_ctx = jpeg_open(msg->name, &cfg, &ctxOutSlotWord);
-          for (y = 0; y < F5_PTR(TileSubMap, msg->sub_map)->h; y++)
+          void *sub_ctx = jpeg_open(msg->stream_name, &cfg, &ctxOutSlotWord);
+          for (y = 0; y < F5_PTR(TileSubMap, msg->sub_map_ptr)->h; y++)
           {
-            for (x = 0; x < F5_PTR(TileSubMap, msg->sub_map)->w; x++)
+            for (x = 0; x < F5_PTR(TileSubMap, msg->sub_map_ptr)->w; x++)
             {
-              idx = ((TexMat *)texmat_table)[F5_PTR(u16, F5_PTR(TileSubMap, msg->sub_map)->tiles)[x + (y * F5_PTR(TileSubMap, msg->sub_map)->w)]].idx;
+              idx = ((TexMat *)texmat_table)[F5_PTR(u16, F5_PTR(TileSubMap, msg->sub_map_ptr)->tiles)[x + (y * F5_PTR(TileSubMap, msg->sub_map_ptr)->w)]].idx;
               off = idx * 0x28;
               rec = &((InstRec *)inst_rec_tbl)[idx];
               jpeg_decode_tile(sub_ctx, rec->tex_off, 1);
@@ -1862,16 +1862,16 @@ void title_tile_streamer(void)
     }
     if (ctx != 0)
     {
-      idx = ((TexMat *)texmat_table)[map->tiles[x + (y * map->w)]].idx;
+      idx = ((TexMat *)texmat_table)[(u16)map->tex_ids_a[x + (y * map->grid_cols)]].idx;
       off = idx * 0x28;
       rec = &((InstRec *)inst_rec_tbl)[idx];
       jpeg_decode_tile(ctx, rec->tex_off, 1);
       x++;
-      if (x == map->w)
+      if (x == map->grid_cols)
       {
         y++;
         x = 0;
-        if (y == map->h)
+        if (y == map->grid_rows)
         {
           jpeg_destroy_context(ctx);
           ctx = 0;
@@ -1913,7 +1913,7 @@ FontGridCtx *title_save_slots_grids_create(void) {
 /* --- member 13: title_save_slots_labels_update --- */
 
 
-void title_save_slots_labels_update(TitleSaveSlotCaptionCtx *captionCtx, TitleSaveSlotSrcCtx *textSlotSrcCtx, u32 baseSlotIdx) {
+void title_save_slots_labels_update(TitleMenuCfgScratch *captionCtx, TitleAnimCtx *textSlotSrcCtx, u32 baseSlotIdx) {
     TripleIdx idxs = { { 0, 3, 2 } };
     
     s32 i;
@@ -1922,21 +1922,21 @@ void title_save_slots_labels_update(TitleSaveSlotCaptionCtx *captionCtx, TitleSa
 
     for (i = 0; i < 3; i++) {
         u32 idx = (baseSlotIdx + i) % 3;
-        void *src = F5_PTR(void, textSlotSrcCtx->slot_src_ptrs[idx]);
-        captionCtx->stage_word_slot[idxs.vals[i]] = (u32)(g_title_save_slot_codes[i].s);
+        void *src = F5_PTR(void, textSlotSrcCtx->pad_addr[idx]);
+        captionCtx->label[idxs.vals[i]] = (u32)(g_title_save_slot_codes[i].s);
         if (src != NULL) {
             packed_three_char_code_decode(src, g_title_save_slot_codes[i].s);
         } else {
             { static const TitleSaveSlotCode d4 = { "---" }; g_title_save_slot_codes[i] = d4; }
         }
     }
-    slot_val = textSlotSrcCtx->slot_src_ptrs[baseSlotIdx];
+    slot_val = textSlotSrcCtx->pad_addr[baseSlotIdx];
     if (slot_val != 0) {
         val = str_table_get(save_slot_unlocked_level_calc(slot_val));
     } else {
         val = (s32)"";
     }
-    captionCtx->level_name_str = val;
+    captionCtx->label[1] = (u32)val;
     title_menu_labels_layout(captionCtx, 0xF, 0);
 }
 
@@ -2068,10 +2068,10 @@ u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMe
       {
         void *s;
         {
-          HandleObj *h = (HandleObj *)g_title_letter_wheel_handle;
+          CapMixerBlock *h = (CapMixerBlock *)g_title_letter_wheel_handle;
           f32 a = -0.8f;
           f32 b = -10.0f;
-          h->stored_default_f = 86.8997f;
+          h->wheel_angle = 86.8997f;
           h->wheel_angle_vel = 0.0f;
           h->wheel_y_offset = a;
           h->wheel_tilt_angle = b;
@@ -2151,7 +2151,7 @@ u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMe
       pMenuCtx->alpha_sub = 0;
       pMenuCtx->alpha_slot2 = 0;
       ch = title_name_letter_wheel_step(F5_PTR(void, captionHandleWord), (void *)g_title_letter_wheel_handle, 1.0f, 1, 1, letterRotMtx);
-      if (((HandleObj *)g_title_letter_wheel_handle)->wheel_angle_vel == 0.0f)
+      if (((CapMixerBlock *)g_title_letter_wheel_handle)->wheel_angle_vel == 0.0f)
       {
         if (input_pressed_buttons(0) & (A_BUTTON | START_BUTTON))
         {
@@ -2473,7 +2473,7 @@ void title_save_slots_carousel_render(TitleAnimCtx *pAnimCtx, s32 slotIdxWord, C
         rot_matrix_angle_fill(mtx90, (f32)i * 120.0f);
         math_scalar_util_4(mtx90, &slotLocalPosVec, &xformedPosVec);
         matrix_scale_mul(mtx90, 0.65f, 0.65f, 0.65f);
-        dst = &((u8 *)(pAnimCtx->chan4_ptrs_view.ptrs[i]))[0x24];
+        dst = &((u8 *)(pAnimCtx->ptrs[i]))[0x24];
         c_memcpy(dst, mtx90, 0x30);
         vec3_add_inplace(dst, xformedPosVec.x, xformedPosVec.y, 21.625f);
     }
@@ -2512,7 +2512,7 @@ void title_save_slots_carousel_render(TitleAnimCtx *pAnimCtx, s32 slotIdxWord, C
         }
     }
 
-    title_save_slot_backdrops_update((TitleAnimArgU *)pAnimCtx);
+    title_save_slot_backdrops_update(pAnimCtx);
     if (pAnimCtx->pend_or_phase.pend_flag != 0) {
         if (pAnimCtx->anim_t >= 0.5f) {
             s32 r = (s32)((f32)pAnimCtx->sel_slot + pAnimCtx->dir_or_holder.slot_dir);
@@ -2530,63 +2530,62 @@ void title_save_slots_carousel_render(TitleAnimCtx *pAnimCtx, s32 slotIdxWord, C
 /* --- member 16: title_save_slot_backdrops_update --- */
 
 
-void title_save_slot_backdrops_update(TitleAnimArgU *pAnimCtxU) {
-    TitleBackdropAnimCtx *pAnimCtx = (TitleBackdropAnimCtx *)pAnimCtxU;
+void title_save_slot_backdrops_update(TitleAnimCtx *pAnimCtx) {
     s32 i;
     s32 slot;
     f32 val;
-    TitleBackdropLayerRgba *layer;
+    GridNode *layer;
 
     for (i = 0; i < 3; i++) {
-        switch (pAnimCtx->layer_state_arr[i]) {
+        switch (pAnimCtx->slot_ready[i]) {
         case SAVE_BACKDROP_IDLE:
-            if (get_string_length(pAnimCtx->backdrop_name_arr[i]) != 0) {
-                pAnimCtx->layer_state_arr[i] = 3;
+            if (get_string_length(pAnimCtx->fade_slots[0].rows[i]) != 0) {
+                pAnimCtx->slot_ready[i] = 3;
             }
             break;
         case SAVE_BACKDROP_WAIT_STREAM:
             if (tile_map_ready_latch == 1) {
-                pAnimCtx->layer_state_arr[i] = 2;
-                pAnimCtx->backdrop_name_arr[i][0] = 0;
+                pAnimCtx->slot_ready[i] = 2;
+                pAnimCtx->fade_slots[0].rows[i][0] = 0;
                 tile_map_ready_latch = 0;
             }
             break;
         case SAVE_BACKDROP_FADE_IN:
-            pAnimCtx->layer_alpha_arr[i] += frame_dt;
-            if (pAnimCtx->layer_alpha_arr[i] > 1.0f) {
-                pAnimCtx->layer_alpha_arr[i] = 1.0f;
-                pAnimCtx->layer_state_arr[i] = 0;
+            pAnimCtx->cap_tiles[i] += frame_dt;
+            if (pAnimCtx->cap_tiles[i] > 1.0f) {
+                pAnimCtx->cap_tiles[i] = 1.0f;
+                pAnimCtx->slot_ready[i] = 0;
             }
             break;
         case SAVE_BACKDROP_FADE_OUT:
-            pAnimCtx->layer_alpha_arr[i] -= frame_dt;
-            if (pAnimCtx->layer_alpha_arr[i] < 0.0f) {
-                s32 idx = pAnimCtx->backdrop_cursor_s32;
+            pAnimCtx->cap_tiles[i] -= frame_dt;
+            if (pAnimCtx->cap_tiles[i] < 0.0f) {
+                s32 idx = pAnimCtx->sel_slot;
                 title_backdrop_load_request_block.req_kind_3 = 3;
-                title_backdrop_load_request_block.sub_map_ptr = pAnimCtx->backdrop_layer_arr[idx];
-                sprintf(title_backdrop_load_request_block.stream_name, "backdrop/%s", pAnimCtx->backdrop_name_arr[idx]);
+                title_backdrop_load_request_block.sub_map_ptr = pAnimCtx->ptrs[idx];
+                sprintf(title_backdrop_load_request_block.stream_name, "backdrop/%s", pAnimCtx->fade_slots[0].rows[idx]);
                 sync_release_pair_post(tile_stream_obj, &title_backdrop_load_request_block);
-                pAnimCtx->layer_alpha_arr[i] = 0.0f;
-                pAnimCtx->layer_state_arr[i] = 1;
+                pAnimCtx->cap_tiles[i] = 0.0f;
+                pAnimCtx->slot_ready[i] = 1;
             }
             break;
         }
-        slot = (pAnimCtx->backdrop_cursor_s32 + i) % 3;
-        val = (f32)(i == 0 ? pAnimCtx->fade_alpha_a_byte : pAnimCtx->fade_alpha_b_byte);
-        val *= (f32)pAnimCtx->alpha_scale_byte * F5_INV_FX8_F;
-        val *= pAnimCtx->layer_alpha_arr[slot];
-        layer = F5_PTR(TitleBackdropLayerRgba, pAnimCtx->backdrop_layer_arr[slot]);
-        layer->color_r = 0xFF;
-        layer->color_g = 0xFF;
-        layer->color_b = 0xFF;
-        layer->color_a = (u8)(u32)val;
+        slot = (pAnimCtx->sel_slot + i) % 3;
+        val = (f32)(i == 0 ? pAnimCtx->fade_ctx_ptr_byte : pAnimCtx->alpha_sub);
+        val *= (f32)pAnimCtx->fade_alpha * F5_INV_FX8_F;
+        val *= pAnimCtx->cap_tiles[slot];
+        layer = F5_PTR(GridNode, pAnimCtx->ptrs[slot]);
+        layer->render_node.color.r = 0xFF;
+        layer->render_node.color.g = 0xFF;
+        layer->render_node.color.b = 0xFF;
+        layer->render_node.color.a = (u8)(u32)val;
     }
 }
 /* --- member 17: title_logo_artwork_create --- */
 
 
-TitleLogoTexPair *title_logo_artwork_create(void) {
-    TitleLogoTexPair *pair;
+TitleAnimCtx *title_logo_artwork_create(void) {
+    TitleAnimCtx *pair;
     TextPageObj *textPage;
     TextPageObj *textPage2;
     LayerRec *layer;
@@ -2597,7 +2596,7 @@ TitleLogoTexPair *title_logo_artwork_create(void) {
 
     textPage = texture_loader_main((s32)"logo", 0x10, 0x50, 0);
     layer = F5_PTR(LayerRec, textPage->layer);
-    F5_PTR_STORE(&pair->obj0, void, textPage);
+    F5_PTR_STORE(&pair->ptrs[0], void, textPage);
     layer->scale_y = 1.5f;
     layer->scale_x = 1.5f;
     layer->pos_x = -217.5f;
@@ -2611,7 +2610,7 @@ TitleLogoTexPair *title_logo_artwork_create(void) {
     {
         f32 py = -135.0f;
         layer = F5_PTR(LayerRec, textPage2->layer);
-        F5_PTR_STORE(&pair->obj1, void, textPage2);
+        F5_PTR_STORE(&pair->dir_or_holder.holder, void, textPage2);
         layer->scale_y = 1.0f;
         layer->scale_x = 1.0f;
         layer->pos_x = 40.0f;
@@ -2630,7 +2629,7 @@ TitleLogoTexPair *title_logo_artwork_create(void) {
 /* --- member 18: title_artwork_intro_anim_step --- */
 
 
-void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList, u8 modeFlagByte, f32 alphaFloat, TitleArtworkEffectCfg *pEffectCfg)
+void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList, u8 modeFlagByte, f32 alphaFloat, TitleMenuCfgScratch *pEffectCfg)
 {
   CaptionRec *p17;
   CaptionRec *pCurElem;
@@ -2660,7 +2659,7 @@ void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList,
     p17 = F5_PTR(CaptionRec, ((CaptionCtx *)chan4_driver_ctx_ptr)->recs);
     if (0.0f <= pChan4->pend_or_phase.phase_t)
     {
-      p17->x = pEffectCfg->chan_phase_x_base + ((1.0f - math_ease_in_out_quad((pChan4->pend_or_phase.phase_t * 0.5f) + 0.5f)) * 190.0f);
+      p17->x = pEffectCfg->scratch_xs[0] + ((1.0f - math_ease_in_out_quad((pChan4->pend_or_phase.phase_t * 0.5f) + 0.5f)) * 190.0f);
     }
     else
     {
@@ -2672,7 +2671,7 @@ void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList,
     p17 = &F5_PTR(CaptionRec, ((CaptionCtx *)chan4_driver_ctx_ptr)->recs)[1];
     if ((0.0f <= pChan4->sub_t) && (pChan4->sub_t < 1.0f))
     {
-      p17->x = pEffectCfg->chan_sub_x_base + ((1.0f - math_ease_in_out_quad((pChan4->sub_t * 0.5f) + 0.5f)) * 290.0f);
+      p17->x = pEffectCfg->scratch_xs[1] + ((1.0f - math_ease_in_out_quad((pChan4->sub_t * 0.5f) + 0.5f)) * 290.0f);
     }
     else
     {
@@ -2683,7 +2682,7 @@ void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList,
   {
     (*(u8 *)&pChan4->slot_ready[0]) = 1;
   }
-  p17 = F5_PTR(CaptionRec, ((Holder *)pChan4->chan4_ptrs_view.ptrs[0])->caption_rec);
+  p17 = F5_PTR(CaptionRec, ((Holder *)pChan4->ptrs[0])->caption_rec);
   p17->count = (u16) ((u32) (pChan4->anim_t * 18.0f));
   p17->a = (u8) ((u32) (alphaFloat * 255.0f));
   if (modeFlagByte != 0)
@@ -2710,7 +2709,7 @@ void title_artwork_intro_anim_step(TitleAnimCtx *pChan4, CanvasState *pElemList,
   if ((0.0f < pChan4->anim_t) && (pChan4->anim_t < 1.0f))
   {
     f32 valF = float_fmod_wrap(pChan4->anim_t * 18.0f, 1.0f);
-    CaptionRec *captionRec = ((CaptionRec *)&pChan4->chan4_ptrs_view.s.p_chan4_sword32);
+    CaptionRec *captionRec = ((CaptionRec *)&pChan4->ptrs[1]);
     CaptionRec *prev;
     s32 i;
     u32 v;
@@ -2809,11 +2808,11 @@ static inline s32 *title_menu_confirm_prompt_open(void *captionRecPtr)
 }
 
 /* --- member 23: title_letter_wheel_pose_set --- */
-static inline void title_letter_wheel_pose_set(HandleObj *rec_ptr, f32 field_11f8_value, f32 field_11fc_value) {
+static inline void title_letter_wheel_pose_set(CapMixerBlock *rec_ptr, f32 field_11f8_value, f32 field_11fc_value) {
     ((s32 *)rec_ptr)[0x11ec/4] = 0;
     ((f32 *)rec_ptr)[0x11f8/4] = field_11f8_value;
     ((f32 *)rec_ptr)[0x11fc/4] = field_11fc_value;
-    rec_ptr->stored_default_f = (f32) (86.8996964f);
+    rec_ptr->wheel_angle = (f32) (86.8996964f);
 }
 
 /* --- member 26: title_volume_slider_render --- */

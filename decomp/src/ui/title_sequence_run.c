@@ -24,7 +24,7 @@ extern void text_string_layout_build(s32 arg0, f32 arg1, f32 arg2, void *arg3, L
 extern s32 sprintf(char *dst, char *fmt, ...);
 extern void *scene_bundle_build(char *arg0, char *arg1, u16 arg2, u16 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7);
 extern void *rs3d_name_hash_lookup(char *arg0);
-extern TexDescObj *scene_bundle_grad_quad_create(s32 arg0);
+extern SceneBundleGradQuadObj *scene_bundle_grad_quad_create(s32 arg0);
 extern void audio_seq_preload(void *arg_1, s32 arg_2);
 extern void audio_seq_play(void *ctx, s32 key, s32 ch);
 extern void mem_zero_dcache(void *arg0, s32 arg1);
@@ -46,7 +46,7 @@ extern void dl_segment_begin(CanvasCtx *arg0);
 extern void frame_counter_reset(void);
 extern void cast_walk_rec_init_triple(void *rec, f32 a, f32 b, f32 c);
 extern void geom_splice_curve_blend(s32 arg0, SceneNode *arg1, f32 arg2, f32 arg3, s32 arg4);
-extern s32 projection_zoom_interp_step(CanvasCtx *arg0, TexDescObj *arg1, f32 arg2);
+extern s32 projection_zoom_interp_step(CanvasCtx *arg0, SceneBundleGradQuadObj *arg1, f32 arg2);
 extern void dl_frame_seal(void);
 extern void frame_post_seal_gc(u8 mode);
 extern void scene_teardown_sync(CanvasCtx *arg0);
@@ -79,7 +79,7 @@ void title_sequence_run(s32 sceneIdxWord) {
     s32 bundle;
     void *font;
     LayerRec *text_obj;
-    TexDescObj *tex_desc;
+    SceneBundleGradQuadObj *tex_desc;
     LayerRec *medal;
     u32 state;
     f32 intro_t;
@@ -165,8 +165,8 @@ void title_sequence_run(s32 sceneIdxWord) {
                 sy = sx * 1.3333334f;
                 medal->scale_x = sx;
                 medal->scale_y = sy;
-                medal->pos_x = sx * -128.0f + tex_desc->dot_pos_x + 10.0f;
-                medal->pos_y = sy * -128.0f + tex_desc->dot_pos_y + 12.0f;
+                medal->pos_x = sx * -128.0f + tex_desc->sprite_rect.pos_x + 10.0f;
+                medal->pos_y = sy * -128.0f + tex_desc->sprite_rect.pos_y + 12.0f;
                 if (fade_t > 1.1f) {
                     goto done;
                 }

@@ -16,7 +16,7 @@ extern s32 sprintf(char *, const char *, ...);
 extern s32 tex_desc_relay();
 extern void node_pending_pair_clear();
 extern f32 matrix_identity_init();
-extern void record_grid_emit_dispatch(JpegTileGridNode *node, u32 src_a, u32 src_b, u8 do_b);
+extern void record_grid_emit_dispatch(SceneBundle *node, u32 src_a, u32 src_b, u8 do_b);
 extern void record_emit_driver(RenderNode *);
 
 extern u32 texmat_table;
@@ -132,7 +132,7 @@ SceneBundle *scene_bundle_build(s32 pBundleNameStr, s32 gridArgWord, u16 totalWi
             node->color.g = 0xFF;
             node->color.b = 0xFF;
             node->color.a = 0xFF;
-            matrix_identity_init(mtx->identity_mat);
+            matrix_identity_init(&mtx->identity_mat);
             mtx->node_ptr_u32 = (u32)(node);
             F5_PTR_STORE(&slot->mtx_ptr_u32, void, mtx);
         }
@@ -214,7 +214,7 @@ SceneBundle *scene_bundle_build(s32 pBundleNameStr, s32 gridArgWord, u16 totalWi
 /* MATCHING TIER-1 C FUNCTION: record_grid_emit_dispatch @ 0x410aaa78 (580 B, profile=gcc295_o2_r4k) */
 
 
-void record_grid_emit_dispatch(JpegTileGridNode *node, u32 src_a, u32 src_b, u8 do_b)
+void record_grid_emit_dispatch(SceneBundle *node, u32 src_a, u32 src_b, u8 do_b)
 {
   JpegOpenCfg cfg;
   u32 info_buf;
@@ -225,18 +225,18 @@ void record_grid_emit_dispatch(JpegTileGridNode *node, u32 src_a, u32 src_b, u8 
   cfg.color_fmt = 2;
   cfg.flags_byte = 0;
   cfg.mode = 0x10;
-  cfg.w = F5_U16_LO8(&((u16 *)&node->wh_pair)[0]);
-  cfg.h = F5_U16_LO8(&((u16 *)&node->wh_pair)[1]);
+  cfg.w = F5_U16_LO8(&node->cell_w);
+  cfg.h = F5_U16_LO8(&node->cell_h);
   ctx = jpeg_open(src_a, &cfg, (u8 *)&info_buf);
-  for (row = 0; row < node->rows; row++)
+  for (row = 0; row < node->grid_rows; row++)
   {
-    for (col = 0; col < node->cols; col++)
+    for (col = 0; col < node->grid_cols; col++)
     {
       u16 cell;
       u32 basis;
       u32 off;
       u8 *tbl;
-      cell = node->cell_ids_a[col + (row * node->cols)];
+      cell = (u16)node->tex_ids_a[col + (row * node->grid_cols)];
       basis = (u32) texmat_table;
       basis = ((BgTileTexMatEntry *) basis)[cell].inst_idx;
       off = (basis << 2) + basis;
@@ -251,18 +251,18 @@ void record_grid_emit_dispatch(JpegTileGridNode *node, u32 src_a, u32 src_b, u8 
   jpeg_destroy_context(ctx);
   if (do_b != 0)
   {
-    cfg.w = ((u16 *) (&node->wh_pair))[0] >> 1;
-    cfg.h = ((u16 *) (&node->wh_pair))[1] >> 1;
+    cfg.w = node->cell_w >> 1;
+    cfg.h = node->cell_h >> 1;
     ctx = jpeg_open(src_b, &cfg, (u8 *)&info_buf);
-    for (row = 0; row < node->rows; row++)
+    for (row = 0; row < node->grid_rows; row++)
     {
-      for (col = 0; col < node->cols; col++)
+      for (col = 0; col < node->grid_cols; col++)
       {
       u16 cell;
       u32 basis;
       u32 off;
       u8 *tbl;
-      cell = node->cell_ids_b[col + (row * node->cols)];
+      cell = (u16)node->tex_ids_b[col + (row * node->grid_cols)];
       basis = (u32) texmat_table;
       basis = ((BgTileTexMatEntry *) basis)[cell].inst_idx;
       off = (basis << 2) + basis;
@@ -280,7 +280,7 @@ void record_grid_emit_dispatch(JpegTileGridNode *node, u32 src_a, u32 src_b, u8 
 /* --- member 2: page_grid_transition_update --- */
 
 
-void page_grid_transition_update(PageObj *pPage, DrawList *pDrawList, f32 blendFloat, u32 modeCode) {
+void page_grid_transition_update(SceneBundle *pPage, CanvasCtx *pDrawList, f32 blendFloat, u32 modeCode) {
     SithVec3Padded v;
     F5Mtx4x4Buf m;
     f32 blend;
@@ -305,46 +305,46 @@ void page_grid_transition_update(PageObj *pPage, DrawList *pDrawList, f32 blendF
         rot_t = (blendFloat - 0.65f) * 2.86f;
     }
 
-    vert = pPage->verts;
+    vert = &pPage->verts_ptr[130];
     inv_blend = 1.0f - blend;
     inv_pi = F5_INV_PI_F;
-    for (y = 0; y < pPage->h + 1; y++) {
-        for (x = 0; x < pPage->w + 1; x++) {
+    for (y = 0; y < pPage->grid_rows + 1; y++) {
+        for (x = 0; x < pPage->grid_cols + 1; x++) {
             v.x = 0.0f;
             v.y = 0.0f;
             v.z = -inv_pi;
             switch (modeCode) {
             case PAGE_FLIP_RIGHT:
-                rot_matrix_angle_fill_b(&m, ((f32)x / (f32)pPage->w) * 180.0f);
+                rot_matrix_angle_fill_b(&m, ((f32)x / (f32)pPage->grid_cols) * 180.0f);
                 math_scalar_util_4(&m, &v, &v);
-                v.x = (v.x * 2.0f + 1.0f) * (f32)((pPage->w + 1) / 2);
-                v.y = (f32)(y - (pPage->h + 1) / 2);
+                v.x = (v.x * 2.0f + 1.0f) * (f32)((pPage->grid_cols + 1) / 2);
+                v.y = (f32)(y - (pPage->grid_rows + 1) / 2);
                 v.z = (v.z - inv_pi) * 9.5f;
                 break;
             case PAGE_FLIP_LEFT:
-                rot_matrix_angle_fill_b(&m, ((f32)x / (f32)pPage->w) * -180.0f);
+                rot_matrix_angle_fill_b(&m, ((f32)x / (f32)pPage->grid_cols) * -180.0f);
                 math_scalar_util_4(&m, &v, &v);
-                v.x = (v.x * 2.0f - 1.0f) * (f32)((pPage->w + 1) / 2);
-                v.y = (f32)(y - (pPage->h + 1) / 2);
+                v.x = (v.x * 2.0f - 1.0f) * (f32)((pPage->grid_cols + 1) / 2);
+                v.y = (f32)(y - (pPage->grid_rows + 1) / 2);
                 v.z = (-v.z - inv_pi) * 9.5f;
                 break;
             case PAGE_FLIP_UP:
-                sincos_rotate_buffer_apply(&m, ((f32)y / (f32)pPage->h) * 180.0f);
+                sincos_rotate_buffer_apply(&m, ((f32)y / (f32)pPage->grid_rows) * 180.0f);
                 math_scalar_util_4(&m, &v, &v);
-                v.x = (f32)(x - (pPage->w + 1) / 2);
-                v.y = (v.y * 2.0f - 1.0f) * (f32)((pPage->h + 1) / 2);
+                v.x = (f32)(x - (pPage->grid_cols + 1) / 2);
+                v.y = (v.y * 2.0f - 1.0f) * (f32)((pPage->grid_rows + 1) / 2);
                 v.z = (-v.z - inv_pi) * 9.5f;
                 break;
             case PAGE_FLIP_DOWN:
-                sincos_rotate_buffer_apply(&m, ((f32)y / (f32)pPage->h) * -180.0f);
+                sincos_rotate_buffer_apply(&m, ((f32)y / (f32)pPage->grid_rows) * -180.0f);
                 math_scalar_util_4(&m, &v, &v);
-                v.x = (f32)(x - (pPage->w + 1) / 2);
-                v.y = (v.y * 2.0f + 1.0f) * (f32)((pPage->h + 1) / 2) - 1.0f;
+                v.x = (f32)(x - (pPage->grid_cols + 1) / 2);
+                v.y = (v.y * 2.0f + 1.0f) * (f32)((pPage->grid_rows + 1) / 2) - 1.0f;
                 v.z = (v.z - inv_pi) * 9.5f;
                 break;
             }
-            v.x = v.x * blend + (f32)(x - (pPage->w + 1) / 2) * inv_blend;
-            v.y = v.y * blend + (f32)(y - (pPage->h + 1) / 2) * inv_blend;
+            v.x = v.x * blend + (f32)(x - (pPage->grid_cols + 1) / 2) * inv_blend;
+            v.y = v.y * blend + (f32)(y - (pPage->grid_rows + 1) / 2) * inv_blend;
             v.z = v.z * blend;
             vert->x = (s16)(v.x * 2.0f * 256.0f);
             vert->y = (s16)((v.y + 0.5f) * 256.0f);
@@ -354,7 +354,7 @@ void page_grid_transition_update(PageObj *pPage, DrawList *pDrawList, f32 blendF
     }
 
     for (i = 0; i < 9; i++) {
-        F5Mtx3x4 *mp = &pPage->src_mats[i].m;
+        F5Mtx3x4 *mp = &pPage->mtx_nodes[0][i].identity_mat;
         matrix_identity_init(mp);
         if (blendFloat >= thresh) {
             switch (modeCode) {
@@ -382,20 +382,20 @@ void page_grid_transition_update(PageObj *pPage, DrawList *pDrawList, f32 blendF
         }
         matrix_scale_mul(mp, 1.06f, 1.99f, 1.0f);
         vec3_add_inplace(mp, 0.0f, 0.0f, 21.625f);
-        pPage->dst_mats[i].m = *mp;
+        pPage->mtx_nodes[1][i].identity_mat = *mp;
     }
 
     for (i = 0; i < 9; i++) {
         if (page_grid_transition_table[modeCode][i] < blendFloat) {
-            pPage->nodes_b[i].next = F5_PTR(PageGridDrawNode, pDrawList->list_head);
-            pDrawList->list_head = (u32)(&pPage->nodes_b[i]);
+            pPage->ptr_slots[1][i].next = (s32)F5_PTR(BundlePtrSlot, pDrawList->light_list);
+            pDrawList->light_list = (s32)(&pPage->ptr_slots[1][i]);
         }
     }
 
     for (i = 0; i < 9; i++) {
         if (blendFloat < page_grid_transition_table_first[modeCode][i]) {
-            pPage->nodes_a[i].next = F5_PTR(PageGridDrawNode, pDrawList->list_head);
-            pDrawList->list_head = (u32)(&pPage->nodes_a[i]);
+            pPage->ptr_slots[0][i].next = (s32)F5_PTR(BundlePtrSlot, pDrawList->light_list);
+            pDrawList->light_list = (s32)(&pPage->ptr_slots[0][i]);
         }
     }
 }
@@ -403,22 +403,18 @@ void page_grid_transition_update(PageObj *pPage, DrawList *pDrawList, f32 blendF
 /* --- member 3: link_thresh_status_sweep --- */
 
 
- /* 0x44 */
-
-
- /* 0x44 */
-
-
-void link_thresh_status_sweep(PageGridLinkCtx *linkCtx, s32 linkEntryBasePtrWord, s32 threshLinkPtrWord, f32 threshFloat, s32 statusByte, s32 threshRowIdx)
+void link_thresh_status_sweep(SceneBundle *linkCtx, s32 linkEntryBasePtrWord, s32 threshLinkPtrWord, f32 threshFloat, s32 statusByte, s32 threshRowIdx)
 {
     s32 i;
-    PageGridItem *items;
+    u8 *flags_p;
+    u8 *col_p;
 
     if (threshFloat < 1.0f) {
         page_grid_transition_update(linkCtx, F5_PTR(void, threshLinkPtrWord), threshFloat, threshRowIdx);
     }
 
-    items = linkCtx->items;
+    flags_p = (u8 *)&linkCtx->render_nodes[0][0].flags;
+    col_p = (u8 *)&linkCtx->render_nodes[0][0].color;
     for (i = 0; i < 9; i++) {
         if (link_thresh_status_sweep_table[threshRowIdx][i] < threshFloat) {
             s32 fE4 = linkEntryBasePtrWord + 0xE4 + i * 0x34;
@@ -427,73 +423,17 @@ void link_thresh_status_sweep(PageGridLinkCtx *linkCtx, s32 linkEntryBasePtrWord
             *F5_PTR(s32, linkEntryBasePtrWord + 8 + i * 0xC) = *F5_PTR(s32, threshLinkPtrWord + 4);
             *F5_PTR(s32, threshLinkPtrWord + 4) = linkEntryBasePtrWord + 8 + i * 0xC;
         }
-        ((PageGridItemColor *)((u8 *)&linkCtx->items[0].c[0]))[i].c[0] = (u8)statusByte;
-        ((PageGridItemColor *)((u8 *)&linkCtx->items[0].c[0]))[i].c[1] = (u8)statusByte;
-        ((PageGridItemColor *)((u8 *)&linkCtx->items[0].c[0]))[i].c[2] = (u8)statusByte;
-        ((PageGridItemColor *)((u8 *)&linkCtx->items[0].c[0]))[i].c[3] = 0xFF;
-        items[i].flags |= 1;
+        col_p[i * sizeof(RenderNode) + 0] = (u8)statusByte;
+        col_p[i * sizeof(RenderNode) + 1] = (u8)statusByte;
+        col_p[i * sizeof(RenderNode) + 2] = (u8)statusByte;
+        col_p[i * sizeof(RenderNode) + 3] = 0xFF;
+        *(u32 *)(flags_p + i * sizeof(RenderNode)) |= 1;
     }
 }
 
 /* --- member 4: geom_splice_curve_blend --- */
 /* MATCHING TIER-1 C FUNCTION: geom_splice_curve_blend (profile=gcc2951_w32_o2_r4k_asn64_gas1) */
-typedef struct 
-{
-  u32 w[12];
-} GeomSplineMatrix3x4;
-typedef struct 
-{
-  GeomSplineMatrix3x4 blk;
-  u32 pad30;
-} GeomSplineMtxSlot;
-typedef struct ListNode
-{
-  F5Ptr32 next;
-  u8 pad4[8];
-} ListNode;
-typedef struct 
-{
-  u8 pad0[4];
-  ListNode head;
-} ListCtx;
-typedef struct 
-{
-  RenderNode recs[9];
-} ColGroup;
-typedef struct 
-{
-  u8 pad0[8];
-  ListNode n08;
-  ListNode n14;
-  ListNode n20;
-  ListNode n2C;
-  ListNode n38;
-  ListNode n44;
-  ListNode n50;
-  ListNode n5C;
-  ListNode n68;
-  ListNode n74;
-  ListNode n80;
-  ListNode n8C;
-  ListNode n98;
-  ListNode nA4;
-  ListNode nB0;
-  ListNode nBC;
-  ListNode nC8;
-  ListNode nD4;
-  u8 padE0[4];
-  GeomSplineMtxSlot src[9];
-  union
-  {
-    GeomSplineMtxSlot dst[9];
-    struct
-    {
-      u8 padDst[8 * 0x34 + 0x30];
-      ColGroup groups[2];
-    } col;
-  } tail;
-} GeomObj;
-void geom_splice_curve_blend(GeomObj *pGeom, ListCtx *pList, f32 blendT, f32 alphaNorm, s32 bOpaqueMode)
+void geom_splice_curve_blend(SceneBundle *pGeom, CanvasCtx *pList, f32 blendT, f32 alphaNorm, s32 bOpaqueMode)
 {
   f32 easeArr[16];
   s32 i;
@@ -534,97 +474,97 @@ void geom_splice_curve_blend(GeomObj *pGeom, ListCtx *pList, f32 blendT, f32 alp
 
   p4 = 4.0f;
   y = 1.5f;
-  cast_walk_rec_init_triple(&pGeom->src[0], p4, y, 0.0f);
-  cast_walk_rec_init_triple(&pGeom->src[1], 0.0f, y, 0.0f);
+  cast_walk_rec_init_triple(&pGeom->mtx_nodes[0][0].identity_mat, p4, y, 0.0f);
+  cast_walk_rec_init_triple(&pGeom->mtx_nodes[0][1].identity_mat, 0.0f, y, 0.0f);
   n4 = -p4;
-  cast_walk_rec_init_triple(&pGeom->src[2], n4, y, 0.0f);
-  cast_walk_rec_init_triple(&pGeom->src[3], p4, 0.0f, 0.0f);
-  matrix_identity_init(&pGeom->src[4]);
-  cast_walk_rec_init_triple(&pGeom->src[5], n4, 0.0f, 0.0f);
+  cast_walk_rec_init_triple(&pGeom->mtx_nodes[0][2].identity_mat, n4, y, 0.0f);
+  cast_walk_rec_init_triple(&pGeom->mtx_nodes[0][3].identity_mat, p4, 0.0f, 0.0f);
+  matrix_identity_init(&pGeom->mtx_nodes[0][4].identity_mat);
+  cast_walk_rec_init_triple(&pGeom->mtx_nodes[0][5].identity_mat, n4, 0.0f, 0.0f);
   ny = -y;
-  cast_walk_rec_init_triple(&pGeom->src[6], p4, ny, 0.0f);
-  cast_walk_rec_init_triple(&pGeom->src[7], 0.0f, ny, 0.0f);
-  cast_walk_rec_init_triple(&pGeom->src[8], n4, ny, 0.0f);
-  rot_matrix_angle_neg_call(&pGeom->src[0], (-easeArr[0]) * 180.0f);
-  rot_matrix_angle_neg_call(&pGeom->src[3], (-easeArr[0]) * 180.0f);
-  rot_matrix_angle_neg_call(&pGeom->src[6], (-easeArr[0]) * 180.0f);
-  rot_matrix_angle_neg_call(&pGeom->src[2], easeArr[1] * 180.0f);
-  rot_matrix_angle_neg_call(&pGeom->src[5], easeArr[1] * 180.0f);
-  rot_matrix_angle_neg_call(&pGeom->src[8], easeArr[1] * 180.0f);
-  sincos_rotate_buffer_scaled(&pGeom->src[0], easeArr[2] * 180.0f);
-  sincos_rotate_buffer_scaled(&pGeom->src[1], easeArr[2] * 180.0f);
-  sincos_rotate_buffer_scaled(&pGeom->src[2], easeArr[2] * 180.0f);
-  sincos_rotate_buffer_scaled(&pGeom->src[6], (-easeArr[3]) * 180.0f);
-  sincos_rotate_buffer_scaled(&pGeom->src[7], (-easeArr[3]) * 180.0f);
-  sincos_rotate_buffer_scaled(&pGeom->src[8], (-easeArr[3]) * 180.0f);
-  vec3_add_inplace(&pGeom->src[0], n4, ny, 0.0f);
-  vec3_add_inplace(&pGeom->src[1], 0.0f, ny, 0.0f);
-  vec3_add_inplace(&pGeom->src[2], p4, ny, 0.0f);
-  vec3_add_inplace(&pGeom->src[3], n4, 0.0f, 0.0f);
-  vec3_add_inplace(&pGeom->src[5], p4, 0.0f, 0.0f);
-  vec3_add_inplace(&pGeom->src[6], n4, y, 0.0f);
-  vec3_add_inplace(&pGeom->src[7], 0.0f, y, 0.0f);
-  vec3_add_inplace(&pGeom->src[8], p4, y, 0.0f);
+  cast_walk_rec_init_triple(&pGeom->mtx_nodes[0][6].identity_mat, p4, ny, 0.0f);
+  cast_walk_rec_init_triple(&pGeom->mtx_nodes[0][7].identity_mat, 0.0f, ny, 0.0f);
+  cast_walk_rec_init_triple(&pGeom->mtx_nodes[0][8].identity_mat, n4, ny, 0.0f);
+  rot_matrix_angle_neg_call(&pGeom->mtx_nodes[0][0].identity_mat, (-easeArr[0]) * 180.0f);
+  rot_matrix_angle_neg_call(&pGeom->mtx_nodes[0][3].identity_mat, (-easeArr[0]) * 180.0f);
+  rot_matrix_angle_neg_call(&pGeom->mtx_nodes[0][6].identity_mat, (-easeArr[0]) * 180.0f);
+  rot_matrix_angle_neg_call(&pGeom->mtx_nodes[0][2].identity_mat, easeArr[1] * 180.0f);
+  rot_matrix_angle_neg_call(&pGeom->mtx_nodes[0][5].identity_mat, easeArr[1] * 180.0f);
+  rot_matrix_angle_neg_call(&pGeom->mtx_nodes[0][8].identity_mat, easeArr[1] * 180.0f);
+  sincos_rotate_buffer_scaled(&pGeom->mtx_nodes[0][0].identity_mat, easeArr[2] * 180.0f);
+  sincos_rotate_buffer_scaled(&pGeom->mtx_nodes[0][1].identity_mat, easeArr[2] * 180.0f);
+  sincos_rotate_buffer_scaled(&pGeom->mtx_nodes[0][2].identity_mat, easeArr[2] * 180.0f);
+  sincos_rotate_buffer_scaled(&pGeom->mtx_nodes[0][6].identity_mat, (-easeArr[3]) * 180.0f);
+  sincos_rotate_buffer_scaled(&pGeom->mtx_nodes[0][7].identity_mat, (-easeArr[3]) * 180.0f);
+  sincos_rotate_buffer_scaled(&pGeom->mtx_nodes[0][8].identity_mat, (-easeArr[3]) * 180.0f);
+  vec3_add_inplace(&pGeom->mtx_nodes[0][0].identity_mat, n4, ny, 0.0f);
+  vec3_add_inplace(&pGeom->mtx_nodes[0][1].identity_mat, 0.0f, ny, 0.0f);
+  vec3_add_inplace(&pGeom->mtx_nodes[0][2].identity_mat, p4, ny, 0.0f);
+  vec3_add_inplace(&pGeom->mtx_nodes[0][3].identity_mat, n4, 0.0f, 0.0f);
+  vec3_add_inplace(&pGeom->mtx_nodes[0][5].identity_mat, p4, 0.0f, 0.0f);
+  vec3_add_inplace(&pGeom->mtx_nodes[0][6].identity_mat, n4, y, 0.0f);
+  vec3_add_inplace(&pGeom->mtx_nodes[0][7].identity_mat, 0.0f, y, 0.0f);
+  vec3_add_inplace(&pGeom->mtx_nodes[0][8].identity_mat, p4, y, 0.0f);
   for (i = 0; i < 9; i++)
   {
-    matrix_scale_mul(&pGeom->src[i], 1.06f, 1.99f, 1.0f);
-    vec3_add_inplace(&pGeom->src[i], 0.0f, 0.0f, 21.625f);
-    pGeom->tail.dst[i].blk = pGeom->src[i].blk;
+    matrix_scale_mul(&pGeom->mtx_nodes[0][i].identity_mat, 1.06f, 1.99f, 1.0f);
+    vec3_add_inplace(&pGeom->mtx_nodes[0][i].identity_mat, 0.0f, 0.0f, 21.625f);
+    pGeom->mtx_nodes[1][i].identity_mat = pGeom->mtx_nodes[0][i].identity_mat;
   }
 
   if (blendT > 0.75f)
   {
-    pGeom->nC8.next = pList->head.next;
-    pList->head.next = (F5Ptr32)(u32)&pGeom->nC8;
+    *(F5Ptr32 *)&pGeom->ptr_slots[1][7].next = *(F5Ptr32 *)&pList->light_list;
+    *(F5Ptr32 *)&pList->light_list = (F5Ptr32)(u32)&pGeom->ptr_slots[1][7];
   }
   if (blendT > 0.5f)
   {
-    pGeom->n80.next = pList->head.next;
-    pList->head.next = (F5Ptr32)(u32)&pGeom->n80;
+    *(F5Ptr32 *)&pGeom->ptr_slots[1][1].next = *(F5Ptr32 *)&pList->light_list;
+    *(F5Ptr32 *)&pList->light_list = (F5Ptr32)(u32)&pGeom->ptr_slots[1][1];
   }
   if (blendT > 0.25f)
   {
-    pGeom->n8C.next = pList->head.next;
-    pList->head.next = (F5Ptr32)(u32)&pGeom->n8C;
-    pGeom->nB0.next = pList->head.next;
-    pList->head.next = (F5Ptr32)(u32)&pGeom->nB0;
-    pGeom->nD4.next = pList->head.next;
-    pList->head.next = (F5Ptr32)(u32)&pGeom->nD4;
+    *(F5Ptr32 *)&pGeom->ptr_slots[1][2].next = *(F5Ptr32 *)&pList->light_list;
+    *(F5Ptr32 *)&pList->light_list = (F5Ptr32)(u32)&pGeom->ptr_slots[1][2];
+    *(F5Ptr32 *)&pGeom->ptr_slots[1][5].next = *(F5Ptr32 *)&pList->light_list;
+    *(F5Ptr32 *)&pList->light_list = (F5Ptr32)(u32)&pGeom->ptr_slots[1][5];
+    *(F5Ptr32 *)&pGeom->ptr_slots[1][8].next = *(F5Ptr32 *)&pList->light_list;
+    *(F5Ptr32 *)&pList->light_list = (F5Ptr32)(u32)&pGeom->ptr_slots[1][8];
   }
   if (blendT < 0.5f)
   {
     if (blendT != 0.0f)
     {
-      pGeom->n74.next = pList->head.next;
-      pList->head.next = (F5Ptr32)(u32)&pGeom->n74;
-      pGeom->n98.next = pList->head.next;
-      pList->head.next = (F5Ptr32)(u32)&pGeom->n98;
-      pGeom->nBC.next = pList->head.next;
-      pList->head.next = (F5Ptr32)(u32)&pGeom->nBC;
+      *(F5Ptr32 *)&pGeom->ptr_slots[1][0].next = *(F5Ptr32 *)&pList->light_list;
+      *(F5Ptr32 *)&pList->light_list = (F5Ptr32)(u32)&pGeom->ptr_slots[1][0];
+      *(F5Ptr32 *)&pGeom->ptr_slots[1][3].next = *(F5Ptr32 *)&pList->light_list;
+      *(F5Ptr32 *)&pList->light_list = (F5Ptr32)(u32)&pGeom->ptr_slots[1][3];
+      *(F5Ptr32 *)&pGeom->ptr_slots[1][6].next = *(F5Ptr32 *)&pList->light_list;
+      *(F5Ptr32 *)&pList->light_list = (F5Ptr32)(u32)&pGeom->ptr_slots[1][6];
     }
     if (blendT < 0.35f)
     {
-      pGeom->n08.next = pList->head.next;
+      *(F5Ptr32 *)&pGeom->ptr_slots[0][0].next = *(F5Ptr32 *)&pList->light_list;
       j++;
       j--;
-      pList->head.next = (F5Ptr32)(u32)&pGeom->n08;
-      pGeom->n2C.next = pList->head.next;
-      pList->head.next = (F5Ptr32)(u32)&pGeom->n2C;
-      pGeom->n50.next = pList->head.next;
-      pList->head.next = (F5Ptr32)(u32)&pGeom->n50;
-      pGeom->n14.next = pList->head.next;
-      pList->head.next = (F5Ptr32)(u32)&pGeom->n14;
-      pGeom->n5C.next = pList->head.next;
-      pList->head.next = (F5Ptr32)(u32)&pGeom->n5C;
-      pGeom->n38.next = pList->head.next;
-      pList->head.next = (F5Ptr32)(u32)&pGeom->n38;
+      *(F5Ptr32 *)&pList->light_list = (F5Ptr32)(u32)&pGeom->ptr_slots[0][0];
+      *(F5Ptr32 *)&pGeom->ptr_slots[0][3].next = *(F5Ptr32 *)&pList->light_list;
+      *(F5Ptr32 *)&pList->light_list = (F5Ptr32)(u32)&pGeom->ptr_slots[0][3];
+      *(F5Ptr32 *)&pGeom->ptr_slots[0][6].next = *(F5Ptr32 *)&pList->light_list;
+      *(F5Ptr32 *)&pList->light_list = (F5Ptr32)(u32)&pGeom->ptr_slots[0][6];
+      *(F5Ptr32 *)&pGeom->ptr_slots[0][1].next = *(F5Ptr32 *)&pList->light_list;
+      *(F5Ptr32 *)&pList->light_list = (F5Ptr32)(u32)&pGeom->ptr_slots[0][1];
+      *(F5Ptr32 *)&pGeom->ptr_slots[0][7].next = *(F5Ptr32 *)&pList->light_list;
+      *(F5Ptr32 *)&pList->light_list = (F5Ptr32)(u32)&pGeom->ptr_slots[0][7];
+      *(F5Ptr32 *)&pGeom->ptr_slots[0][4].next = *(F5Ptr32 *)&pList->light_list;
+      *(F5Ptr32 *)&pList->light_list = (F5Ptr32)(u32)&pGeom->ptr_slots[0][4];
     }
-    pGeom->n20.next = pList->head.next;
-    pList->head.next = (F5Ptr32)(u32)&pGeom->n20;
-    pGeom->n44.next = pList->head.next;
-    pList->head.next = (F5Ptr32)(u32)&pGeom->n44;
-    pGeom->n68.next = pList->head.next;
-    pList->head.next = (F5Ptr32)(u32)&pGeom->n68;
+    *(F5Ptr32 *)&pGeom->ptr_slots[0][2].next = *(F5Ptr32 *)&pList->light_list;
+    *(F5Ptr32 *)&pList->light_list = (F5Ptr32)(u32)&pGeom->ptr_slots[0][2];
+    *(F5Ptr32 *)&pGeom->ptr_slots[0][5].next = *(F5Ptr32 *)&pList->light_list;
+    *(F5Ptr32 *)&pList->light_list = (F5Ptr32)(u32)&pGeom->ptr_slots[0][5];
+    *(F5Ptr32 *)&pGeom->ptr_slots[0][8].next = *(F5Ptr32 *)&pList->light_list;
+    *(F5Ptr32 *)&pList->light_list = (F5Ptr32)(u32)&pGeom->ptr_slots[0][8];
   }
   if (bOpaqueMode == 0)
   {
@@ -643,7 +583,7 @@ void geom_splice_curve_blend(GeomObj *pGeom, ListCtx *pList, f32 blendT, f32 alp
   {
     for (i = 0; i < 9; i++)
     {
-      RenderNode *rec = &pGeom->tail.col.groups[j].recs[i];
+      RenderNode *rec = &pGeom->render_nodes[j][i];
       rec->color.r = (u8) ((u32) alpha_f);
       rec->color.g = (u8) ((u32) alpha_f);
       rec->color.b = (u8) ((u32) alpha_f);
@@ -665,68 +605,57 @@ void geom_splice_curve_blend(GeomObj *pGeom, ListCtx *pList, f32 blendT, f32 alp
 /* --- member 5: page_grid_curve_transition_insert --- */
 
 
- /* 0xC */
-
-
- /* 0x34 */
-
-
- /* 0x44 */
-
-
- /* 0x44 */
-
-void page_grid_curve_transition_insert(PageGridLinkCtx *pGridPage, PageGridCurveNodes *pNodeGrid, ListHdr *pNodeList, f32 transT, s32 colorByteWord) {
+void page_grid_curve_transition_insert(SceneBundle *pGridPage, SceneBundle *pNodeGrid, CanvasCtx *pNodeList, f32 transT, s32 colorByteWord) {
     f32 t;
     f32 f;
     s32 i;
-    u8 *p;
-    PageGridItem *items;
+    u8 *flags_p;
 
     t = (1.0f - transT) * 12.0f;
     f = (1.0f < t) ? 1.0f : t;
     if (transT < 1.0f) {
         geom_splice_curve_blend(pGridPage, pNodeList, transT, f, 1);
     }
-    items = pGridPage->items;
+    flags_p = (u8 *)&pGridPage->render_nodes[0][0].flags;
     for (i = 0; i < 9; i++) {
-        matrix_scale_init((u8 *)&pNodeGrid->page_nodes[i], 1.06f, 1.99f, 1.0f);
-        vec3_add_inplace((u8 *)&pNodeGrid->page_nodes[i], 0.0f, 0.0f, 21.625f);
+        matrix_scale_init((u8 *)&pNodeGrid->mtx_nodes[0][i].identity_mat, 1.06f, 1.99f, 1.0f);
+        vec3_add_inplace((u8 *)&pNodeGrid->mtx_nodes[0][i].identity_mat, 0.0f, 0.0f, 21.625f);
     }
     if (transT > 0.15f) {
-        pNodeGrid->nodes[0].next = pNodeList->list_head;
-        pNodeList->list_head = &pNodeGrid->nodes[0];
-        pNodeGrid->nodes[3].next = &pNodeGrid->nodes[0];
-        pNodeList->list_head = &pNodeGrid->nodes[3];
-        pNodeGrid->nodes[6].next = &pNodeGrid->nodes[3];
-        pNodeList->list_head = &pNodeGrid->nodes[6];
+        pNodeGrid->ptr_slots[0][0].next = pNodeList->light_list;
+        pNodeList->light_list = (s32)&pNodeGrid->ptr_slots[0][0];
+        pNodeGrid->ptr_slots[0][3].next = (s32)&pNodeGrid->ptr_slots[0][0];
+        pNodeList->light_list = (s32)&pNodeGrid->ptr_slots[0][3];
+        pNodeGrid->ptr_slots[0][6].next = (s32)&pNodeGrid->ptr_slots[0][3];
+        pNodeList->light_list = (s32)&pNodeGrid->ptr_slots[0][6];
     }
     if (transT > 0.35f) {
-        pNodeGrid->nodes[2].next = pNodeList->list_head;
-        pNodeList->list_head = &pNodeGrid->nodes[2];
-        pNodeGrid->nodes[5].next = &pNodeGrid->nodes[2];
-        pNodeList->list_head = &pNodeGrid->nodes[5];
-        pNodeGrid->nodes[8].next = &pNodeGrid->nodes[5];
-        pNodeList->list_head = &pNodeGrid->nodes[8];
+        pNodeGrid->ptr_slots[0][2].next = pNodeList->light_list;
+        pNodeList->light_list = (s32)&pNodeGrid->ptr_slots[0][2];
+        pNodeGrid->ptr_slots[0][5].next = (s32)&pNodeGrid->ptr_slots[0][2];
+        pNodeList->light_list = (s32)&pNodeGrid->ptr_slots[0][5];
+        pNodeGrid->ptr_slots[0][8].next = (s32)&pNodeGrid->ptr_slots[0][5];
+        pNodeList->light_list = (s32)&pNodeGrid->ptr_slots[0][8];
     }
     if (transT > 0.6f) {
-        pNodeGrid->nodes[1].next = pNodeList->list_head;
-        pNodeList->list_head = &pNodeGrid->nodes[1];
+        pNodeGrid->ptr_slots[0][1].next = pNodeList->light_list;
+        pNodeList->light_list = (s32)&pNodeGrid->ptr_slots[0][1];
     }
     if (transT > 0.7f) {
-        pNodeGrid->nodes[7].next = pNodeList->list_head;
-        pNodeList->list_head = &pNodeGrid->nodes[7];
+        pNodeGrid->ptr_slots[0][7].next = pNodeList->light_list;
+        pNodeList->light_list = (s32)&pNodeGrid->ptr_slots[0][7];
     }
     if (transT > 0.8f) {
-        pNodeGrid->nodes[4].next = pNodeList->list_head;
-        pNodeList->list_head = &pNodeGrid->nodes[4];
+        pNodeGrid->ptr_slots[0][4].next = pNodeList->light_list;
+        pNodeList->light_list = (s32)&pNodeGrid->ptr_slots[0][4];
     }
     for (i = 0; i < 9; i++) {
-        ((PageGridItemColor *)((u8 *)&pGridPage->items[0].c[0]))[i].c[0] = colorByteWord;
-        ((PageGridItemColor *)((u8 *)&pGridPage->items[0].c[0]))[i].c[1] = colorByteWord;
-        ((PageGridItemColor *)((u8 *)&pGridPage->items[0].c[0]))[i].c[2] = colorByteWord;
-        ((PageGridItemColor *)((u8 *)&pGridPage->items[0].c[0]))[i].c[3] = 0xFF;
-        items[i].flags |= 1;
+        F5ColorRGBA *c = (F5ColorRGBA *)&((RenderNode *)((u8 *)&pGridPage->render_nodes[0][0].color))[i];
+        c->r = (u8)colorByteWord;
+        c->g = (u8)colorByteWord;
+        c->b = (u8)colorByteWord;
+        c->a = 0xFF;
+        *(u32 *)(flags_p + i * sizeof(RenderNode)) |= 1;
     }
 }
 
@@ -891,7 +820,7 @@ SceneBundleGradQuadObj *scene_bundle_grad_quad_create(s32 texDescIdxWord) {
 /* --- member 8: projection_zoom_interp_step --- */
 
 
-s32 projection_zoom_interp_step(SceneBundleZoomCam *pCamObj, SceneBundleZoomObj *pObj, f32 zoomFactorFloat)
+s32 projection_zoom_interp_step(CanvasCtx *pCamObj, SceneBundleGradQuadObj *pObj, f32 zoomFactorFloat)
 {
   F5Vec3fPadded zoomOffsetVec;
   F5Vec3fPadded camBasisVec;
@@ -901,7 +830,7 @@ s32 projection_zoom_interp_step(SceneBundleZoomCam *pCamObj, SceneBundleZoomObj 
   f32 w;
   f32 len;
   u8 *pPosVecBytes;
-  a = pCamObj->yaw_deg * 0.008726646f;
+  a = pCamObj->fov * 0.008726646f;
   c = __cosf(a);
   s = math_sin(a);
   a = c / s;
@@ -910,8 +839,8 @@ s32 projection_zoom_interp_step(SceneBundleZoomCam *pCamObj, SceneBundleZoomObj 
   {
     w = 1.0f;
   }
-  zoomOffsetVec.x = ((f32) (pObj->coord_hi_x - pObj->coord_lo_x)) * w;
-  zoomOffsetVec.y = ((f32) (pObj->coord_hi_y - pObj->coord_lo_y)) * w;
+  zoomOffsetVec.x = ((f32) (pObj->vtx5_x - pObj->vtx4_x)) * w;
+  zoomOffsetVec.y = ((f32) (pObj->vtx5_y - pObj->vtx4_y)) * w;
   zoomOffsetVec.z = 0.0f;
   len = sqrtf((zoomOffsetVec.x * zoomOffsetVec.x) + (zoomOffsetVec.y * zoomOffsetVec.y));
   if (len > 10.0f)
@@ -919,11 +848,11 @@ s32 projection_zoom_interp_step(SceneBundleZoomCam *pCamObj, SceneBundleZoomObj 
     f32 half_h = ((f32) canvas_height_px) * 0.5f;
     f32 z;
     f32 v;
-    matrix_scale_init(pObj->mat_block_ptr, ((len / half_h) * 1.333f) * 1.04f, 0.020833334f, 1.0f);
+    matrix_scale_init(pObj->mat_block, ((len / half_h) * 1.333f) * 1.04f, 0.020833334f, 1.0f);
     z = math_scalar_util_1(-zoomOffsetVec.y, (zoomOffsetVec.x * 1.333f) / (240.0f / half_h));
-    rot_matrix_angle_scaled_call(pObj->mat_block_ptr, (-z) * F5_RAD2DEG_F);
-    pPosVecBytes = pObj->mat_block_ptr;
-    vec3_add_inplace(pPosVecBytes, (((((f32) pObj->coord_lo_x) / half_h) - 1.0f) * 1.333f) * 1.04f, (((f32) pObj->coord_lo_y) / half_h) - 1.0f, a);
+    rot_matrix_angle_scaled_call(pObj->mat_block, (-z) * F5_RAD2DEG_F);
+    pPosVecBytes = pObj->mat_block;
+    vec3_add_inplace(pPosVecBytes, (((((f32) pObj->vtx4_x) / half_h) - 1.0f) * 1.333f) * 1.04f, (((f32) pObj->vtx4_y) / half_h) - 1.0f, a);
     v = (zoomFactorFloat - 0.1f) * 10.0f;
     if (v < 0.0f)
     {
@@ -933,15 +862,15 @@ s32 projection_zoom_interp_step(SceneBundleZoomCam *pCamObj, SceneBundleZoomObj 
     {
       v = 1.0f;
     }
-    pObj->line_alpha = (u32) (v * 200.0f);
+    pObj->color_a = (u32) (v * 200.0f);
     {
-      void *tmp = F5_PTR(void, pCamObj->next_obj_handle);
-      pCamObj->next_obj_handle = (u32)(pObj);
+      void *tmp = F5_PTR(void, pCamObj->draw_list_head);
+      pCamObj->draw_list_head = (u32)(pObj);
       pObj->next_handle = (u32)(tmp);
     }
     if (zoomFactorFloat > 1.0f)
     {
-      SceneBundleZoomNode *n = &pObj->child_node;
+      LayerRec *n = &pObj->sprite_rect;
       f32 px;
       f32 py;
       void *tmp2;
@@ -951,13 +880,13 @@ s32 projection_zoom_interp_step(SceneBundleZoomCam *pCamObj, SceneBundleZoomObj 
       math_scalar_util_4(pPosVecBytes, &camBasisVec, &camBasisVec);
       px = ((((camBasisVec.x / 1.333f) + 1.0f) * half_h) - half_h) - 11.0f;
       py = (((camBasisVec.y + 1.0f) * half_h) - half_h) - 13.0f;
-      n->proj_y = py;
-      n->proj_x = px;
-      n->proj_x += g_scene_bundle_zoom_offset_table[pObj->table_idx_u16].offset_x;
-      n->proj_y -= g_scene_bundle_zoom_offset_table[pObj->table_idx_u16].offset_y;
-      tmp2 = F5_PTR(void, pCamObj->head_obj_handle);
-      pCamObj->head_obj_handle = (u32)(n);
-      n->next_node_ptr_u32 = (u32)(tmp2);
+      n->pos_y = py;
+      n->pos_x = px;
+      n->pos_x += g_scene_bundle_zoom_offset_table[pObj->tex_desc_idx].offset_x;
+      n->pos_y -= g_scene_bundle_zoom_offset_table[pObj->tex_desc_idx].offset_y;
+      tmp2 = F5_PTR(void, pCamObj->layer_head);
+      pCamObj->layer_head = (u32)(n);
+      n->next = (u32)(tmp2);
       return 1;
     }
   }

@@ -20,12 +20,7 @@
 #include "types.h"
 #include "f5_shared_types.h"
 
-/* F5Vec3f (0xc B): shared 3-float vector (Vec3/Vec3f slices) */
-typedef struct F5Vec3f {
-    /* 0x00 */ f32 x;
-    /* 0x04 */ f32 y;
-    /* 0x08 */ f32 z;
-} F5Vec3f; /* sizeof == 0xc */
+/* F5Vec3f: promoted to f5_shared_types.h canon */
 
 /* F5ColorRGBA: promoted to f5_shared_types.h canon */
 
@@ -357,15 +352,6 @@ typedef struct HudMsgSlot {
 
 
 /* HudCtx (0xadc B): HUD context union (cluster HudCtx + hud_value WorldSub8C + frontend_options HudMsgCtx slices) */
-typedef struct Rs3dLightRec {
-    /* 0x00 */ u32 next;
-    /* 0x04 */ u8 active;
-    /* 0x05 */ u8 _pad5[0xF];
-    /* 0x14 */ F5Vec3f dir;
-    /* 0x20 */ F5Vec3f color;
-    /* 0x2C */ u8 _pad2C[0x24];
-} Rs3dLightRec; /* sizeof == 0x50 */
-
 typedef struct HudCtx {
     /* 0x000 */ u8 tile_w[0x10];
     /* 0x010 */ u8 tile_h[0x10];
@@ -377,7 +363,7 @@ typedef struct HudCtx {
     /* 0x228 */ LayerRec spr;
     /* 0x264 */ u32 mesh_mgr_snapshot;
     /* 0x268 */ f32 open_t;
-    /* 0x26c */ Rs3dLightRec lights[3];
+    /* 0x26c */ LightXformRec lights[3];
     /* 0x35c */ u32 msg_slots;
     /* 0x360 */ s32 preview_inst;
     /* 0x364 */ s16 preview_slot_id;
@@ -389,9 +375,13 @@ typedef struct HudCtx {
     /* 0x378 */ f32 slot_timer;
     /* 0x37c */ u8 action_mode;
     /* 0x380 */ s32 active_slot_idx;
-    /* 0x384 */ u32 pad_384;
+    /* 0x384 */ u32 fly_anim_inst;
     /* 0x388 */ f32 fly_anim_t;
-    /* 0x38c */ u8 pad_38c[0x10];
+    /* 0x38c */ u32 slot_flags;
+    /* 0x390 */ s32 fly_item_kind;
+    /* 0x394 */ u32 fly_quick_slot;
+    /* 0x398 */ u8 fly_anim_assigned;
+    /* 0x399 */ u8 pad_399[0x3];
     /* 0x39c */ f32 key_timer;
     /* 0x3a0 */ s32 slot_key;
     /* 0x3a4 */ u8 row_counts[4];
@@ -400,12 +390,13 @@ typedef struct HudCtx {
     /* 0x588 */ f32 item_spin_speeds[4][20];
     /* 0x6c8 */ f32 item_rot_angles[4][20];
     /* 0x808 */ s8 hud_msgcode_string_array_idx;
-    /* 0x809 */ u8 pad_809;
+    /* 0x809 */ s8 dir;
     /* 0x80a */ u8 scale_quantize_state;
-    /* 0x80b */ u8 pad_80b[0x11];
+    /* 0x80b */ u8 pad_80b;
+    /* 0x80c */ f32 ring_scroll_pos[4];
     /* 0x81c */ f32 row_scroll_offsets[4];
     /* 0x82c */ f32 health_scale_flt;
-    /* 0x830 */ s32 preview_alpha;
+    /* 0x830 */ f32 preview_alpha;
     /* 0x834 */ s32 saved_action_id;
     /* 0x838 */ s32 layout_ctx;
     /* 0x83c */ u32 msg_draw_node_ptr;
@@ -645,7 +636,10 @@ typedef struct AudioMusicCtx {
     /* 0x494 */ u32 worker_task;
     /* 0x498 */ s32 mutex;
     /* 0x49C */ s32 req_queue;
-    /* 0x4A0 */ u8 seq_group_keys[0x14];
+    /* 0x4A0 */ u8 seq_group_keys[8];
+    /* 0x4A8 */ u8 seq_group_active[8];
+    /* 0x4B0 */ u8 seq_group_count;
+    /* 0x4B1 */ u8 pad_4b1[3];
 } AudioMusicCtx; /* sizeof == 0x4B4 */
 
 /* AudioSeqReq (0x14 B): async music request message (attract_ctx_queue.c) */
@@ -664,14 +658,6 @@ typedef struct TexResHdr {
     /* 0x0A */ u16 h;
     /* 0x0C */ u32 pad_0c;
 } TexResHdr; /* sizeof == 0x10 */
-
-/* TextPageTrackCtx (0x54 B): text page JPEG/tracking context (text_page_texture_loader.c) */
-typedef struct TextPageTrackCtx {
-    /* 0x00 */ u8 pad_00[0x18];
-    /* 0x18 */ u32 work_buf;
-    /* 0x1C */ u8 pad_1c[0x34];
-    /* 0x50 */ u32 jpeg_ctx;
-} TextPageTrackCtx; /* sizeof == 0x54 */
 
 /* WorldSpriteRecord (0x1C B): sprite record entry in WorldCtx.rec1c_base (record_drive.c / sithThingSpriteTint.c) */
 typedef struct WorldSpriteRecord {
@@ -700,32 +686,22 @@ typedef struct Rs3dGateHdr {
     /* 0x38 */ u8 pad38[4];
 } Rs3dGateHdr; /* sizeof == 0x3C */
 
-/* Rs3dTexQuadInstObj (0xB4 B): textured quad instance (record_drive.c / sithThingSpriteTint.c) */
-typedef struct Rs3dTexQuadInstObj {
-    /* 0x00 */ u8 pad0[8];
-    /* 0x08 */ s32 scale_ptr;
-    /* 0x0C */ s32 node_ptr;
-    /* 0x10 */ u8 pad10[0x30];
-    /* 0x40 */ u8 node_data[0x44];
-    /* 0x84 */ u8 quad_prim[0x2C];
-    /* 0xB0 */ f32 ageSec;
-} Rs3dTexQuadInstObj; /* sizeof == 0xB4 */
+/* Rs3dTexQuadInstObj defined below after RenderNode */
+typedef struct Rs3dTexQuadInstObj Rs3dTexQuadInstObj;
 
-/* SectorGlowEntryRec (0x240 B): sector glow trail/entry context at WorldCtx.sub74_ctx */
-typedef struct SectorGlowEntryRec {
-    /* 0x000 */ u32 obj;
-    /* 0x004 */ s8 idx;
-    /* 0x005 */ u8 pad5[0x235];
-    /* 0x23A */ u8 glow_active;
-    /* 0x23C */ s32 geom;
-} SectorGlowEntryRec; /* sizeof == 0x240 */
+/* SectorGlowEntryRec defined below after RenderNode */
+typedef struct SectorGlowEntryRec SectorGlowEntryRec;
 
 /* Rs3dMuzzleLifetimeSlot (0x8C B) & Rs3dMuzzleQuadHolder (0x234 B): WorldCtx.muzzle_obj */
 typedef struct Rs3dMuzzleLifetimeSlot {
     /* 0x00 */ u32 next;
-    /* 0x04 */ u8 pad4[0x30];
+    /* 0x04 */ u8 pad4[0x0C];
+    /* 0x10 */ u8 quad_sub_buf[0x24];
     /* 0x34 */ f32 world_pos[3];
-    /* 0x40 */ u8 pad40[0x17];
+    /* 0x40 */ u8 pad40[0x14];
+    /* 0x54 */ u8 color_r;
+    /* 0x55 */ u8 color_g;
+    /* 0x56 */ u8 color_b;
     /* 0x57 */ u8 alpha;
     /* 0x58 */ u8 pad58[0x2C];
     /* 0x84 */ f32 life_t;
@@ -736,6 +712,18 @@ typedef struct Rs3dMuzzleQuadHolder {
     /* 0x000 */ Rs3dMuzzleLifetimeSlot slots[4];
     /* 0x230 */ s32 active_mask;
 } Rs3dMuzzleQuadHolder; /* sizeof == 0x234 */
+
+/* RectCmd (0x0C B): screen-space rect clear/tint command (rect_append_tint.c / panel_texmat_menu_rows.c) */
+typedef struct RectCmd {
+    /* 0x00 */ s16 x0;
+    /* 0x02 */ s16 y0;
+    /* 0x04 */ s16 x1;
+    /* 0x06 */ s16 y1;
+    /* 0x08 */ u8 r;
+    /* 0x09 */ u8 g;
+    /* 0x0A */ u8 b;
+    /* 0x0B */ u8 flags;
+} RectCmd; /* sizeof == 0x0C */
 
 /* WorldSurfaceRec (0x08 B): 8-byte surface/head entry in WorldCtx.head_base & WpCtx.surfaces */
 typedef struct WorldSurfaceRec {
@@ -992,12 +980,45 @@ typedef struct PickupDescBlock {
     /* 0x04 */ F5Vec3f offset;
 } PickupDescBlock; /* sizeof == 0x10 */
 
-/* StickyLockCtx (0x154 B): lock-on target context at WorldCtx.lock_update_u32 (wpctx_mask.c) */
+/* Rs3dTaggedNode (0x2C B) & StickyLockCtx (0x154 B): lock-on target context at WorldCtx.lock_update_u32 */
+typedef struct Rs3dTaggedNode {
+    /* 0x00 */ f32 scale_x;
+    /* 0x04 */ f32 scale_y;
+    /* 0x08 */ u8 r;
+    /* 0x09 */ u8 g;
+    /* 0x0A */ u8 b;
+    /* 0x0B */ u8 alpha;
+    /* 0x0C */ u16 tag;
+    /* 0x0E */ u16 draw_flags;
+    /* 0x10 */ u8 pad_10[0x10];
+    /* 0x20 */ f32 rot_angle;
+    /* 0x24 */ s16 ease_val;
+    /* 0x26 */ u8 pad_26[2];
+    /* 0x28 */ u32 next;
+} Rs3dTaggedNode; /* sizeof == 0x2C */
+
 typedef struct StickyLockCtx {
-    /* 0x000 */ u8 pad_000[0x138];
+    /* 0x000 */ u32 next;
+    /* 0x004 */ u32 pad_004;
+    /* 0x008 */ u32 node_ptr_slot;
+    /* 0x00C */ u32 render_node;
+    /* 0x010 */ u8 init_triple_u8[0x30];
+    /* 0x040 */ u8 render_node_buf[0x08];
+    /* 0x048 */ u32 render_flags;
+    /* 0x04C */ u8 pad_04c[0x14];
+    /* 0x060 */ u32 prims;
+    /* 0x064 */ u8 pad_064[0x20];
+    /* 0x084 */ Rs3dTaggedNode elems[4];
+    /* 0x134 */ u16 target_tex_id;
+    /* 0x136 */ u16 pad_136;
     /* 0x138 */ s32 target_handle;
-    /* 0x13C */ s32 lock_timer;
-    /* 0x140 */ u8 pad_140[0x10];
+    /* 0x13C */ f32 lock_timer;
+    /* 0x140 */ f32 lock_t;
+    /* 0x144 */ struct {
+        u32 x;
+        u32 y;
+        u32 z;
+    } pos;
     /* 0x150 */ u8 lock_mode;
 } StickyLockCtx; /* sizeof == 0x154 */
 
@@ -1737,7 +1758,7 @@ typedef struct SithActiveAnimEntry {
     /* 0x5A */ u16 key;
 } SithActiveAnimEntry; /* sizeof == 0x5c */
 
-/* PanelSlotRec (0x34 B), PanelLightDef (0x50 B), PanelCtxRec (0x42c B): item panel UI */
+/* PanelSlotRec (0x34 B), PanelCtxRec (0x42c B): item panel UI */
 typedef struct PanelSlotRec {
     /* 0x00 */ u32 msg_slot_id;
     /* 0x04 */ s32 entry_idx;
@@ -1753,15 +1774,6 @@ typedef struct PanelSlotRec {
     /* 0x2C */ s32 prev_val;
     /* 0x30 */ s32 cur_val;
 } PanelSlotRec; /* sizeof == 0x34 */
-
-typedef struct PanelLightDef {
-    /* 0x00 */ u32 next;
-    /* 0x04 */ s8 enabled;
-    /* 0x05 */ u8 pad_5[0x0F];
-    /* 0x14 */ f32 dir[3];
-    /* 0x20 */ f32 col[3];
-    /* 0x2C */ u8 pad_2c[0x24];
-} PanelLightDef; /* sizeof == 0x50 */
 
 typedef struct PanelCtxRec {
     /* 0x000 */ PanelSlotRec slots[13];
@@ -1782,7 +1794,7 @@ typedef struct PanelCtxRec {
     /* 0x2E0 */ s32 active_row;
     /* 0x2E4 */ f32 blink_t;
     /* 0x2E8 */ s32 font_b;
-    /* 0x2EC */ PanelLightDef lights[4];
+    /* 0x2EC */ LightXformRec lights[4];
 } PanelCtxRec; /* sizeof == 0x42c */
 
 
@@ -1835,6 +1847,52 @@ typedef struct RenderNode {
     /* 0x3C */ u32 opaque_chunk_head;
     /* 0x40 */ u32 xlu_chunk_head;
 } RenderNode; /* sizeof == 0x44 */
+
+/* Rs3dBillboardTailSub (0x2C B) & Rs3dTexQuadInstObj (0xB4 B): textured quad/billboard instance */
+typedef struct Rs3dBillboardTailSub {
+    /* 0x00 */ f32 scale_x;
+    /* 0x04 */ f32 scale_y;
+    /* 0x08 */ u8 col[4];
+    /* 0x0C */ u16 tex_idx;
+    /* 0x0E */ u16 tex_quad_flags_word;
+    /* 0x10 */ u8 pad_10[0x10];
+    /* 0x20 */ f32 roll_angle;
+    /* 0x24 */ u8 pad_24[0x08];
+} Rs3dBillboardTailSub; /* sizeof == 0x2C */
+
+struct Rs3dTexQuadInstObj {
+    /* 0x00 */ u32 next;
+    /* 0x04 */ u32 pad_04;
+    /* 0x08 */ s32 scale_ptr;
+    /* 0x0C */ s32 node_ptr;
+    /* 0x10 */ f32 mtx[9];
+    /* 0x34 */ f32 pos[3];
+    /* 0x40 */ RenderNode node;
+    /* 0x84 */ Rs3dBillboardTailSub tail;
+    /* 0xB0 */ f32 ageSec;
+}; /* sizeof == 0xB4 */
+
+/* FrustumRectF (0x10 B): NDC clip rectangle (sector_frustum_dl.c / SectorGlowEntryRec) */
+typedef struct FrustumRectF {
+    f32 xMin;
+    f32 xMax;
+    f32 yMin;
+    f32 yMax;
+} FrustumRectF; /* sizeof == 0x10 */
+
+/* SectorGlowEntryRec (0x240 B): sky/glow sector context at WorldCtx.sub74_ctx */
+struct SectorGlowEntryRec {
+    /* 0x000 */ u32 obj;
+    /* 0x004 */ s8 idx;
+    /* 0x005 */ u8 pad_005[3];
+    /* 0x008 */ RenderNode recs[8];
+    /* 0x228 */ FrustumRectF skyBox;
+    /* 0x238 */ s8 skyMin;
+    /* 0x239 */ s8 skyMax;
+    /* 0x23A */ u8 glow_active;
+    /* 0x23B */ u8 pad_23b;
+    /* 0x23C */ s32 geom;
+}; /* sizeof == 0x240 */
 
 /* WpRenderEntry (0x0c B): world-pack entry at wp_ctx_ptr->arr_20 */
 typedef struct WpRenderEntry {
@@ -1973,13 +2031,14 @@ typedef struct ActorInputModeLatch {
 } ActorInputModeLatch; /* sizeof == 0x06 */
 
 
-/* Rs3dGroupMeshEntry (0x84 B): RS3D group mesh entry (Rs3dLoEntry84_* x8) */
+/* Rs3dGroupMeshEntry (0x84 B): RS3D group mesh entry */
 typedef struct Rs3dGroupMeshEntry {
-    /* 0x00 */ u8 pad_00[0x08];
+    /* 0x00 */ u32 pad_00;
+    /* 0x04 */ s32 parent_node;
     /* 0x08 */ u32 node_list_ptr;
     /* 0x0C */ u32 node_head;
     /* 0x10 */ u8 pad_10[0x30];
-    /* 0x40 */ u8 render_sub_buf[0x44];
+    /* 0x40 */ RenderNode render_node;
 } Rs3dGroupMeshEntry; /* sizeof == 0x84 */
 
 /* F5Vec4fPadded: promoted to f5_shared_types.h canon */
@@ -2147,13 +2206,7 @@ typedef struct TitleCharGrid {
 
 /* TitleAnimCtx (0x110 B): title/menu animation & fade context (overlay/ui/title_caption_frontend) */
 typedef struct TitleAnimCtx {
-    /* 0x00 */ union {
-        u32 ptrs[3]; struct {
-            u32 w0;
-            s32 p_chan4_sword32;
-            u32 w8;
-        } s;
-    } chan4_ptrs_view;
+    /* 0x00 */ F5Ptr32 ptrs[3];
     /* 0x0C */ union {
         s32 menu_strs[8];
         u8 mtx_scratch[0x20];
@@ -2212,8 +2265,7 @@ typedef struct TitleAnimCtx {
     /* 0xB8 */ f32 shadow_t;
     /* 0xBC */ f32 sine_phase_t;
     /* 0xC0 */ f32 cross_t;
-    /* 0xC4 */ s32 pad_addr[2];
-    /* 0xCC */ s32 slot_ptr_or_scratch_x0;
+    /* 0xC4 */ s32 pad_addr[3];
     /* 0xD0 */ u8 pad_idx[0x04];
     /* 0xD4 */ u8 pad_D4[0x18];
     /* 0xEC */ s32 scratch_y0;
@@ -2238,36 +2290,7 @@ typedef struct Rs3dCamRangeParams {
 } Rs3dCamRangeParams;
 
 
-typedef struct PageGridItemColor {
-
-    u8 c[4];
-    u8 pad[0x40];
-
-} PageGridItemColor;
-
-typedef struct PageGridItem {
-
-    u32 flags;
-    u32 draw_enable;
-    u8 c[4];
-    u8 pad[0x38];
-
-} PageGridItem;
-
-typedef struct PageGridLinkCtx {
-
-    u8 pad0[0x494];
-    PageGridItem items[9];
-
-} PageGridLinkCtx;
-
-typedef struct Rs3dQuadPosView {
-    u8 pad0[0x24];
-    f32 v_x;
-    f32 v_y;
-    f32 v_z;
-
-} Rs3dQuadPosView;
+/* Rs3dQuadPosView merged into Rs3dMtx4x3 / SithThingOrient */
 
 
 typedef struct Rs3dDlRec {
@@ -2327,17 +2350,7 @@ typedef struct Rs3dItemMetric {
 
 } Rs3dItemMetric;
 
-typedef struct Rs3dTaggedNode {
-
-    u8 pad0[0xC];
-    u16 tag;
-    u16 draw_flags;
-    u8 pad1[0x20 - 0x10];
-    f32 rot_angle;
-    u32 pad_24;
-    u32 next;
-
-} Rs3dTaggedNode;
+/* Rs3dTaggedNode moved above StickyLockCtx */
 
 typedef struct Rs3dNodeBlk {
 
@@ -2371,13 +2384,6 @@ typedef struct Rs3dResHdr {
 } Rs3dResHdr;
 
 
-typedef struct Rs3dCamDissolveSlot {
-
-    u32 ptr;
-    u8 pad4[0x4C];
-
-} Rs3dCamDissolveSlot;
-
 typedef struct Rs3dThingStateSub {
 
     u8 pad0[6];
@@ -2386,17 +2392,6 @@ typedef struct Rs3dThingStateSub {
     u8 color_b;
 
 } Rs3dThingStateSub;
-
-typedef struct Rs3dBlendVecSub {
-
-  u32 next;
-  u32 pad4;
-  F5Vec3f light_pos;
-  F5Vec3f identity_mat_arr;
-  F5Vec3f light_rgb;
-  u8 pad2C[0x24];
-
-} Rs3dBlendVecSub;
 
 typedef struct Rs3dThingShadowScale {
 
@@ -2525,59 +2520,47 @@ typedef struct Layout {
 } Layout;
 
 typedef struct ParticleEmitter {
-
-
-    u8 active;
-    u8 stopped;
-    u8 desc_idx;
-    f32 timer_a;
-    f32 duration;
-    f32 timer_b;
-    u8 pad10[0x60];
-    u32 particle_list_head;
-    u8 pad74[0x20];
-    u32 cb_ptr;
-    s32 sound_handle;
-
-} ParticleEmitter;
-
-typedef struct UiParticleSlot {
-
-
-    u8 pad0[0x28];
-    u32 next;
-    u8 pad2C[0x1C];
-    u32 emitter;
-
-} UiParticleSlot;
+    /* 0x00 */ u8 active;
+    /* 0x01 */ u8 stopped;
+    /* 0x02 */ u8 desc_idx;
+    /* 0x03 */ u8 pad_03;
+    /* 0x04 */ f32 timer_a;
+    /* 0x08 */ f32 duration;
+    /* 0x0C */ f32 timer_b;
+    /* 0x10 */ u8 mtx_hdr[8];
+    /* 0x18 */ u32 self_link_ptr;
+    /* 0x1C */ u32 sub_node_ptr;
+    /* 0x20 */ u8 identity_mtx[0x30];
+    /* 0x50 */ RenderNode render_node;
+    /* 0x94 */ u32 cb_ptr;
+    /* 0x98 */ s32 sound_handle;
+} ParticleEmitter; /* sizeof == 0x9C */
 
 typedef struct UiParticleStateSlot {
-
-
-    f32 scale_x;
-    f32 scale_y;
-    u8 color_r;
-    u8 color_g;
-    u8 color_b;
-    u8 color_a;
-    u16 vec_idx_base;
-    u16 slot_flags;
-    s16 pos_x256;
-    s16 pos_y256;
-    s16 pos_z256;
-    u8 pad16[0xA];
-    u32 interp_val;
-    u8 pad24[0x8];
-    f32 age_t;
-    f32 lifetime_t;
-    f32 vel_x;
-    f32 vel_y;
-    f32 vel_z;
-    f32 vel_dt_scale;
-    f32 interp_base;
-    s32 emitter;
-
-} UiParticleStateSlot;
+    /* 0x00 */ f32 scale_x;
+    /* 0x04 */ f32 scale_y;
+    /* 0x08 */ u8 color_r;
+    /* 0x09 */ u8 color_g;
+    /* 0x0A */ u8 color_b;
+    /* 0x0B */ u8 color_a;
+    /* 0x0C */ u16 vec_idx_base;
+    /* 0x0E */ u16 slot_flags;
+    /* 0x10 */ s16 pos_x256;
+    /* 0x12 */ s16 pos_y256;
+    /* 0x14 */ s16 pos_z256;
+    /* 0x16 */ u8 pad16[0xA];
+    /* 0x20 */ f32 spin_angle;
+    /* 0x24 */ u32 pad_24;
+    /* 0x28 */ u32 next;
+    /* 0x2C */ f32 age_t;
+    /* 0x30 */ f32 lifetime_t;
+    /* 0x34 */ f32 vel_x;
+    /* 0x38 */ f32 vel_y;
+    /* 0x3C */ f32 vel_z;
+    /* 0x40 */ f32 vel_dt_scale;
+    /* 0x44 */ f32 interp_base;
+    /* 0x48 */ u32 emitter;
+} UiParticleStateSlot; /* sizeof == 0x4C */
 
 
 typedef struct SithThingFlags2Sub {

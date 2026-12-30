@@ -50,14 +50,6 @@ typedef struct SithThingPathFrameEntry {
 
 /* SithActorUpdateArg: first seen 0x41089894 */
 
-/* SithVisSweepCtx: first seen 0x4109e2d4 */
-typedef struct TitleSaveSlotCaptionCtx {
-
-    u8 pad0[0xC];
-    u32 stage_word_slot[1];
-    s32 level_name_str;
-} TitleSaveSlotCaptionCtx;
-
 /* SithCogWaitRecord: first seen 0x41094188 */
 typedef struct SithCogWaitRecord {
  u8 pad_0[0x5];
@@ -70,74 +62,14 @@ typedef struct SithCogWaitRecord {
 
 /* Arg0_410ab45c: first seen 0x410ab45c */
 
-/* TitleBackdropLayerRgba: first seen 0x4109f8c4 */
-typedef struct TitleBackdropLayerRgba {
-
-    u8 pad_0[0x68];
-    u8 color_r;
-    u8 color_g;
-    u8 color_b;
-    u8 color_a;
-} TitleBackdropLayerRgba;
-
-/* TitleBackdropAnimCtx: first seen 0x4109f8c4 */
-typedef struct TitleBackdropAnimCtx {
-
-    F5Ptr32 backdrop_layer_arr[3]; /* HANDLE of TitleBackdropLayerRgba* */
-    u8 pad_C[0x40];
-    u8 fade_alpha_a_byte;
-    u8 pad_4D;
-    u8 fade_alpha_b_byte;
-    u8 pad_4F[0x2];
-    u8 alpha_scale_byte;
-    u8 pad_52[0x6];
-    s32 backdrop_cursor_s32;
-    u8 pad_5C[0x20];
-    u32 layer_state_arr[3];
-    f32 layer_alpha_arr[3];
-    char backdrop_name_arr[3][0x10];
-} TitleBackdropAnimCtx;
-
-/* TitleAnimArgU: union canon of TitleBackdropAnimCtx (title_save_slot_backdrops_update view)
- * and TitleAnimCtx (title_save_slots_carousel_render caller view) of the
- * one title-anim context object. Named members (GCC 2.95 C). */
-typedef union TitleAnimArgU {
-    TitleAnimCtx t;
-    TitleBackdropAnimCtx g;
-} TitleAnimArgU;
-
 /* LevelSelectScoreLayout: first seen 0x410a6d9c */
 typedef Layout LevelSelectScoreLayout;
 
 /* Arg1: first seen 0x410922b8 */
 
-/* TitleSaveSlotSrcCtx: first seen 0x4109e2d4 */
-typedef struct TitleSaveSlotSrcCtx {
-
-    u8 pad0[0xC4];
-    s32 slot_src_ptrs[3];
-} TitleSaveSlotSrcCtx;
-
 /* Node: first seen 0x410abddc */
 
-/* PageGridCurveNodes: first seen 0x410abddc */
-typedef struct PageGridCurveNodes {
-
-    u8 pad0[8];
-    UiNode nodes[9];
-    u8 pad74[0x70];
-    TextPageObj page_nodes[9];
-} PageGridCurveNodes;
-
 /* Arg3_f45c: first seen 0x4108f45c */
-
-/* TitleArtworkEffectCfg: first seen 0x4109fc88 */
-typedef struct TitleArtworkEffectCfg {
-
-  u8 pad0[0xCC];
-  f32 chan_phase_x_base;
-  f32 chan_sub_x_base;
-} TitleArtworkEffectCfg;
 
 /* SithThingAuxPosS16: first seen 0x410936b0 */
 typedef struct SithThingAuxPosS16 {
@@ -156,54 +88,6 @@ typedef struct SithThingAuxPosS16 {
 
 
 /* ArtifactMenuItem_647c: first seen 0x410a647c */
-
-
-/* AudStream: first seen 0x410b2af4 */
-typedef struct AudStream {
-
-    u8 pad0[0x190];
-    u32 decode_submit_fn; /* fnptr: void (*)(s32, u32, s32, void *) */
-    s32 src_buf_ptr_s32;
-    u32 frame_buf_ptr_u32;
-    u32 buf_size_u32;
-    u8 dst_buf_ptr_u8[4];
-    u32 stream_pos_packed_u32;
-    u32 stream_len_packed_u32;
-    u8 pad1AC[0xFF4];
-    u16 stream_frames_hi_u16;
-    u16 stream_bytes_lo_u16;
-    u32 bytes_left_u32;
-    u32 reload_size_u32;
-    u8 mesg_queue_id_u8[0x1C];
-    u32 bits_total_u32;
-    u32 decoded_bytes_u32;
-    u32 recv_pos_u32;
-    u32 decode_base_pos_u32;
-    u32 write_pos_u32;
-    u8 msg_pending_u8;
-    u8 stream_state_u8;
-    u8 pump_frame_count_u8;
-} AudStream;
-
-/* AudStreamGsmBits: first seen 0x410b34e4 */
-typedef struct AudStreamGsmBits {
-
-    u8 pad0[0x18A];
-    s16 frame_bits_a_s16;
-    s16 frame_bits_b_s16;
-    u8 pad18E[0x12];
-    u32 bit_ring_ptr_u32[1024];
-    u8 pad11A0[0x28];
-    s32 bit_pos_s32;
-} AudStreamGsmBits;
-
-/* AudStreamU: union canon of the two AudStream views of one object
- * (audio_stream_decode_pump AudStream* <-> gsm_frame_bits_decode
- * AudStreamGsmBits*). Named union members (GCC 2.95 C). */
-typedef union AudStreamU {
-    AudStream a;
-    AudStreamGsmBits g;
-} AudStreamU;
 
 /* AudioChan: first seen 0x41087430 */
 
@@ -271,11 +155,17 @@ typedef struct BundleQuad {
 
 /* Block40: first seen 0x410a1860 */
 
+/* F5Mtx3x4: first seen 0x410aacbc */
+typedef struct F5Mtx3x4 {
+
+    u32 w[12];
+} F5Mtx3x4;
+
 /* BundleMtxNode: first seen 0x410aa2a0 */
 typedef struct BundleMtxNode {
 
     u32 node_ptr_u32;
-    u8 identity_mat[0x30];
+    F5Mtx3x4 identity_mat;
 } BundleMtxNode;
 
 /* BundlePtrSlot: first seen 0x410aa2a0 */
@@ -316,20 +206,8 @@ typedef struct CacheMgr {
     u32 entries;
 } CacheMgr;
 
-/* SceneBundleZoomCam: first seen 0x410ac4ac */
-typedef struct SceneBundleZoomCam {
-
-  u32 next_obj_handle;
-  u8 pad0[4];
-  u32 head_obj_handle;
-  u8 pad1[0xC];
-  f32 yaw_deg;
-} SceneBundleZoomCam;
-
 /* TextObj: first seen 0x410a5250 */
 
-/* LightDef: first seen 0x410a7220 */
-typedef PanelLightDef LightDef;
 
 
 /* CanvasState: first seen 0x4109a480 */
@@ -371,9 +249,11 @@ typedef struct CapEntry {
 /* CapMixerBlock: first seen 0x4109d368 */
 typedef struct CapMixerBlock {
 
-    u8 pad0[8];
+    u32 list_next_ptr;   /* 0x00 */
+    u32 pad_4;           /* 0x04 */
     u32 rec_a_link;      /* 0x08 */
-    u8 padC[8];
+    u32 list_prev_word;  /* 0x0C */
+    u32 pad_10;          /* 0x10 */
     u32 rec_b_link;      /* 0x14 */
     u32 rec_a_ptr;      /* 0x18 */
     u8 mtx_a[0x30];   /* 0x1C */
@@ -405,91 +285,35 @@ typedef struct CapMixerBlock {
     CapEntry entries_b[0x1D]; /* 0x780..0xDD7 */
     SithWpNorm quad_norms[116]; /* 0xDD8..0x108F */
     F5Vec3f chan_dirs[29];/* 0x1090..0x11EB */
-    u8 pad_11EC[0x18];/* 0x11EC..0x1203 */
+    f32 wheel_angle_vel;  /* 0x11EC */
+    f32 wheel_angle;      /* 0x11F0 */
+    f32 spin_timer;       /* 0x11F4 */
+    f32 wheel_y_offset;   /* 0x11F8 */
+    f32 wheel_tilt_angle; /* 0x11FC */
+    u8 prev_char_idx;     /* 0x1200 */
+    u8 pad_1201[3];       /* 0x1201..0x1203 */
 } CapMixerBlock;
-
-/* CaptionContext: first seen 0x41099724 */
-
-/* CreditsLineMetricsSub: first seen 0x41099f80 */
-
-/* CtxInner: first seen 0x41099f80 */
-typedef struct CtxInner {
-
-    u8 pad0[0x4];
-    u8 y_offset_u8;
-    u8 pad5[0xF];
-    u32 face_list_ptr_u32;
-    u8 pad18[0xC];
-    u32 sub_ctx_ptr_u32;
-} CtxInner;
-
-/* CaptionCtxTable: first seen 0x41099f80 */
-
-/* CaptionCtx_4109963c: first seen 0x4109963c */
-
-/* CaptionRec_410adec0: first seen 0x410adec0 */
-
-/* CaptionCtx_410adec0: first seen 0x410adec0 */
-
-/* CaptionRec_410999f4: first seen 0x410999f4 */
-
-/* CaptionCtx_99f4: first seen 0x410999f4 */
-
-/* CaptionCtxInit: first seen 0x410ae150 */
-typedef struct CaptionCtxInit {
-
-  u32 font_path_ptr_u32;
-  u8 font_kind_u8;
-  s8 desc_arg_a_s8;
-  s8 desc_arg_b_s8;
-  u32 reserved_word_u32;
-  u32 slot_pair_table_ptr_u32;
-  u32 pair_table_ptr_u32;
-  u32 caption_recs_ptr_u32;
-  s32 ctx_word_s32;
-  u32 handle_table_buf;
-  u16 slot_count_u16;
-  u8 entry_count_u8;
-  u32 font_desc_ptr_u32;
-} CaptionCtxInit;
-
-/* CaptionMetrics: first seen 0x4109c27c */
-typedef struct CaptionMetrics {
-
-    u8 pad_0[0x14];
-    f32 pos_x;
-    f32 pos_y;
-} CaptionMetrics;
-
-/* TitleCaptionMetricsRec: first seen 0x4109c27c */
-typedef struct TitleCaptionMetricsRec {
-
-    u8 pad_0[0x1E0];
-    CaptionMetrics metrics;
-    u8 pad_1fc[0xC];
-    u8 color[3];
-} TitleCaptionMetricsRec;
-
-/* CaptionCtx_c27c: first seen 0x4109c27c */
-
-/* TitleMenuCaptionCtx: first seen 0x4109e438 */
-/* TitleMenuCaptionCtx merged into TitleMenuCfgScratch */
-
-/* CaptionLayer: first seen 0x410aa00c */
 
 /* CaptionStepObj: first seen 0x41099724 */
 typedef struct CaptionStepObj {
 
     u32 text_cursor_ptr;
-    u8 pad4[0x4];
+    u32 text_base_ptr;
     f32 step_timer;
     f32 fade_alpha;
     u32 chan_ready_mask;
     u8 step_state;
     u8 alloc_pending_flag;
     u8 done_flag;
-    /* 0x18 */ s32 channel_bufs[16];
-    /* 0x58 */ s32 scroll_pos;
+    /* 0x18 */ union {
+        s32 channel_bufs[16];
+        struct {
+            u32 line_buf_0;
+            u32 line_buf_1;
+            u32 line_bufs[14];
+        } s;
+    } bufs_u;
+    /* 0x58 */ f32 scroll_pos;
     /* 0x5C */ f32 scroll_speed;
 } CaptionStepObj; /* sizeof == 0x60 */
 
@@ -523,85 +347,13 @@ typedef struct TitleSaveSlotCode {
 
 /* Child_A210: first seen 0x4108a210 */
 
-/* CreditsCtx: first seen 0x410999f4 */
-typedef struct CreditsCtx {
-
-    u32 text_cursor_ptr;
-    u32 text_base_ptr;
-    f32 line_pause_t;
-    u8 padC[9];
-    s8 cfg_digit;
-    s8 quit_flag;
-} CreditsCtx;
-
 /* SlotA8248: first seen 0x410a8248 */
-
-/* FxTableSlot: first seen 0x410af53c */
-typedef struct FxTableSlot {
-
-    u8 in_use_flag;
-    u8 clear_flag_1;
-    s8 sub_idx;
-    f32 float_arg_4;
-    f32 float_arg_8;
-    s32 zero_word_c;
-    u8 mtx_buf[0x40];
-    u8 sub_block_ptr[0x44];
-    u32 out_ptr_slot;
-    s32 serial_no;
-} FxTableSlot;
-
-/* FxTableSubDesc: first seen 0x410af53c */
-typedef struct FxTableSubDesc {
-
-    u8 pad0[0x10];
-    s32 hob_flags;
-    u8 pad14[0x84];
-} FxTableSubDesc;
-
-/* FxTableCtx: first seen 0x410af53c */
-typedef struct FxTableCtx {
-
-    FxTableSubDesc subs[8];
-    s32 pad4C0;
-    s32 next_serial_no;
-    FxTableSlot slots[12];
-} FxTableCtx;
-
-/* GsmLarParamDst: first seen 0x410b2eb0 */
-typedef struct GsmLarParamDst {
-
-    s16 larp_0, larp_1, larp_2, larp_3, larp_4, larp_5, larp_6, larp_7;
-} GsmLarParamDst;
-
-/* GsmSynthCtx: first seen 0x410b2eb0 */
-typedef struct GsmSynthCtx {
-
-    u8 pad0[0x168];
-    GsmLarParamDst entries[2];
-    s16 idx;
-} GsmSynthCtx;
 
 /* TitleSaveNameBuf: first seen 0x4109a480 */
 typedef struct TitleSaveNameBuf {
 
     u8 raw[9];
 } TitleSaveNameBuf;
-
-/* PageGridDrawNode: first seen 0x410aacbc */
-typedef struct PageGridDrawNode {
-
-    u32 next;
-    u32 link_pad;
-    u32 mtx_node_ptr;
-} PageGridDrawNode;
-
-/* DrawList: first seen 0x410aacbc */
-typedef struct DrawList {
-
-    u32 pad00;
-    u32 list_head;
-} DrawList;
 
 /* DrawSlot_A210: first seen 0x4108a210 */
 
@@ -672,18 +424,6 @@ typedef struct FadeSubSlot {
     u8 flag;
     u8 pad_1[0xF];
 } FadeSubSlot;
-
-/* FadeWork: first seen 0x4109963c */
-typedef struct FadeWork {
-
-    s32 fade_cell_a_s32;
-    s32 fade_cell_b_s32;
-    u8 pad_8[0xC];
-    s8 fade_flag_a_s8;
-    s8 fade_flag_b_s8;
-    s8 fade_flag_c_s8;
-    u8 pad_17[0x49];
-} FadeWork;
 
 /* AttractGearFlagArray: first seen 0x410a25ac */
 typedef struct AttractGearFlagArray {
@@ -759,21 +499,6 @@ typedef struct GfxSlot {
 
 /* GlobalCfg: first seen 0x410a9348 */
 
-
-/* JpegTileGridNode: first seen 0x410aaa78 */
-typedef struct JpegTileGridNode {
-
-  u8 wh_pair;
-  u8 tile_w_src;
-  u8 tile_h_hi;
-  u8 tile_h_src;
-  s16 cols;
-  s16 rows;
-  u8 pad_8[0x3240];
-  u16 cell_ids_a[0x6C];
-  u16 cell_ids_b[0x6C];
-} JpegTileGridNode;
-
 /* PageRecord: first seen 0x410a5250 */
 
 /* GridItem: first seen 0x410a5250 */
@@ -839,26 +564,6 @@ typedef struct GridState {
   u8 pad1B0[0x10];
 } GridState;
 
-/* TitleLetterWheelHandle: first seen 0x4109a480 */
-typedef struct TitleLetterWheelHandle {
-
-    u8 pad_0[0x11EC];
-    f32 wheel_angle_vel;
-    u8 pad_11F0[4];
-    s32 spin_timer;
-} TitleLetterWheelHandle;
-
-/* HandleObj: first seen 0x4109e438 */
-typedef struct HandleObj {
-
-  u8 pad00[0x11ec];
-  f32 wheel_angle_vel;
-  f32 stored_default_f;
-  f32 spin_timer;
-  f32 wheel_y_offset;
-  f32 wheel_tilt_angle;
-} HandleObj;
-
 /* HudObj: first seen 0x410a7220 */
 
 /* InstNode: first seen 0x410ac00c */
@@ -891,13 +596,6 @@ typedef struct JpegInfo {
 /* JpegOpenCfg_410aaa78: first seen 0x410aaa78 */
 
 /* LayerHolder: first seen 0x410a647c */
-
-/* ListHdr: first seen 0x410abddc */
-typedef struct ListHdr {
-
-    u8 pad0[4];
-    u32 list_head;
-} ListHdr;
 
 /* ListPair: first seen 0x410a853c */
 
@@ -952,22 +650,6 @@ typedef struct SithTemplateSwapSlot {
   s8 entry_code_s8;
 } SithTemplateSwapSlot;
 
-/* TitleLetterWheelCtx: first seen 0x4109d990 */
-typedef struct TitleLetterWheelCtx {
-    u32 list_next_ptr_u32;
-    u8 pad_0[0x8];
-    u32 list_prev_word_u32;
-    u8 pad_10[0xC];
-    u8 wheel_mtx_a[0x34];
-    u8 wheel_mtx_b[0x11DC - 0x40];
-    f32 wheel_angle_vel;
-    f32 wheel_angle;
-    f32 spin_timer;
-    f32 wheel_y_offset;
-    f32 buffer_scale;
-    u8 prev_char_idx_u8;
-} TitleLetterWheelCtx;
-
 /* SithTimerDeadlineRec: first seen 0x4108cf04 */
 typedef struct SithTimerDeadlineRec {
 
@@ -975,19 +657,6 @@ typedef struct SithTimerDeadlineRec {
   u8 pad_0[0x14];
   s32 deadline_msec_s32;
 } SithTimerDeadlineRec;
-
-/* F5Mtx3x4: first seen 0x410aacbc */
-typedef struct F5Mtx3x4 {
-
-    u32 w[12];
-} F5Mtx3x4;
-
-/* PageGridMatEntry: first seen 0x410aacbc */
-typedef struct PageGridMatEntry {
-
-    F5Mtx3x4 m;
-    u32 pad30;
-} PageGridMatEntry;
 
 /* MatWrap: first seen 0x410a25ac */
 typedef TextPageObj MatWrap;
@@ -1018,18 +687,6 @@ typedef struct GlowRec {
 typedef struct AttractLogoPartNames {
     s32 a[7];
 } AttractLogoPartNames;
-
-/* MedalObj: first seen 0x410a0cc0 */
-typedef struct MedalObj {
-
-  u8 pad_0[0x57];
-  u8 quad_alpha;
-  u8 pad_58[0xCC];
-  f32 x;
-  f32 y;
-  u8 pad_12c[0xF];
-  u8 sprite_alpha;
-} MedalObj;
 
 /* MenuCtx: first seen 0x4109ccec */
 /* MenuCtx merged into TitleMenuCfgScratch */
@@ -1154,15 +811,6 @@ typedef struct AttractGearPartNames {
     u32 a[10];
 } AttractGearPartNames;
 
-/* SceneBundleZoomNode: first seen 0x410ac4ac */
-typedef struct SceneBundleZoomNode {
-
-  u32 next_node_ptr_u32;
-  u8 pad0[0x10];
-  f32 proj_x;
-  f32 proj_y;
-} SceneBundleZoomNode;
-
 /* NodePart: first seen 0x410a455c */
 typedef struct NodePart {
 
@@ -1181,59 +829,6 @@ typedef struct NodePart {
 /* SithThingFlags2Alias: first seen 0x41089670 */
 typedef SithThingFlags2Sub SithThingFlags2Alias;
 
-/* ParticleInterpSlot: first seen 0x410aec24 */
-typedef struct ParticleInterpSlot {
-
-    f32 scale_x;
-    f32 scale_y;
-    u8 color_r;
-    u8 color_g;
-    u8 color_b;
-    u8 color_a;
-    u16 vec_idx_base;
-    u8 padE[0x2];
-    s16 pos_x256;
-    s16 pos_y256;
-    s16 pos_z256;
-    u8 pad16[0xA];
-    f32 spin_angle;
-    u8 pad24[0x8];
-    f32 age_t;
-    f32 lifetime_t;
-    f32 vel_x;
-    f32 vel_y;
-    f32 vel_z;
-    f32 vel_dt_scale;
-    f32 spin_base;
-    u32 expired_flag;
-} ParticleInterpSlot;
-
-/* ParticleInterpDesc: first seen 0x410aec24 */
-typedef struct ParticleInterpDesc {
-
-    u8 pad0[0x4];
-    f32 span_total;
-    u32 vec_table_ptr;
-    u8 padC[0x8];
-    u16 desc_flags;
-    u16 entry_count;
-    u32 color_table_ptr;
-    u8 pad1C[0x24];
-    f32 range_lo;
-    f32 range_hi;
-    u8 pad48[0x4];
-    f32 scale_lo;
-    f32 scale_hi;
-    u8 pad54[0x28];
-    f32 src_vel_x;
-    f32 src_vel_y;
-    f32 src_vel_z;
-    f32 pos_y_floor;
-    f32 bounce_factor;
-    f32 kick_scale;
-    u16 vec_idx_base;
-} ParticleInterpDesc;
-
 /* Obj8ee60: first seen 0x4108ee60 */
 
 /* Sub1F8: first seen 0x410928d8 */
@@ -1248,21 +843,6 @@ typedef struct SithThingTimerRec {
     s32 deadline_msec_s32;
     s16 delay_msec_s16;
 } SithThingTimerRec;
-
-/* CreditsScrollCtx: first seen 0x41099f80 */
-typedef struct CreditsScrollCtx {
-
-    u32 text_buf_ptr;
-    u8 pad4[0xC];
-    s32 chan_mask_bits;
-    u8 pad14;
-    u8 done_flag;
-    u32 line_buf_0;
-    u32 line_buf_1;
-    u32 line_bufs[14];
-    f32 scroll_pos;
-    f32 scroll_speed;
-} CreditsScrollCtx;
 
 /* ObjA4d4c: first seen 0x410a4d4c */
 
@@ -1303,10 +883,11 @@ typedef struct SceneBundleQuadCmd {
 /* SceneBundleGradQuadObj: first seen 0x410ac1c0 */
 typedef struct SceneBundleGradQuadObj {
 
-    u8 pad0[8];
+    u32 next_handle;
+    u32 pad_04;
     u32 c_slot_ptr;
     u32 pair_head_ptr;
-    u8 pad1[0x30];
+    u8 mat_block[0x30];
     u8 pending_pair_ptr[8];
     u32 render_dl_cmd;
     u32 render_flags;
@@ -1352,28 +933,9 @@ typedef struct SceneBundleGradQuadObj {
     u16 tex_id_word;
     u16 tex_pad;
     LayerRec sprite_rect;
-    s16 tex_desc_idx;
+    u16 tex_desc_idx;
     s16 tail_pad;
 } SceneBundleGradQuadObj;
-
-/* SceneBundleZoomObj: first seen 0x410ac4ac */
-typedef struct SceneBundleZoomObj {
-
-  u32 next_handle;
-  u8 pad0[0xC];
-  u8 mat_block_ptr[0x47];
-  u8 line_alpha;
-  u8 pad1[0x84];
-  s16 coord_lo_x;
-  s16 coord_lo_y;
-  u8 pad2[4];
-  s16 coord_hi_x;
-  s16 coord_hi_y;
-  u8 pad3[0x28];
-  SceneBundleZoomNode child_node;
-  u8 pad4[0x14C - 0x12C];
-  u16 table_idx_u16;
-} SceneBundleZoomObj;
 
 /* CaptionDualSlotToggle: first seen 0x410adbe4 */
 typedef struct CaptionDualSlotToggle {
@@ -1400,32 +962,7 @@ typedef struct SithSoundPlaySlot {
 
 /* OutRec_9f584: first seen 0x4109f584 */
 
-/* OwnerRec: first seen 0x41092ee4 */
-typedef struct OwnerRec {
-
-    u8 pad0[0x8C];
-    u32 slots;
-    u8 pad90[0xDC - 0x90];
-    u32 row_base_ptr;
-    u32 puppet_sub;
-} OwnerRec;
-
 /* Pad10: first seen 0x410a1860 */
-
-/* PageObj: first seen 0x410aacbc */
-typedef struct PageObj {
-
-    u32 pad00;
-    s16 w;
-    s16 h;
-    PageGridDrawNode nodes_a[9];
-    PageGridDrawNode nodes_b[9];
-    u32 padE0;
-    PageGridMatEntry src_mats[9];
-    PageGridMatEntry dst_mats[9];
-    u8 pad48C[0x8F0];
-    SithWpNorm verts[1];
-} PageObj;
 
 /* RgbS8Triplet: first seen 0x410984e0 */
 typedef struct RgbS8Triplet {
@@ -1437,24 +974,6 @@ typedef struct RgbS8Triplet {
 
 /* PanelCtx_410a9464: first seen 0x410a9464 */
 
-
-/* ParticleTexEntry: first seen 0x410af3e0 */
-typedef struct ParticleTexEntry {
-
-    s32 entry_name_id;
-    f32 entry_count_f;
-    u8 pad8[4];
-    u8 use_flag_c;
-    u8 padD[0x87];
-    s16 tex_id_first;
-} ParticleTexEntry;
-
-/* ParticleTexTableCtx: first seen 0x410af3e0 */
-typedef struct ParticleTexTableCtx {
-
-    ParticleTexEntry entries[8];
-    s32 count;
-} ParticleTexTableCtx;
 
 /* PartDesc: first seen 0x410a48c4 */
 typedef struct PartDesc {
@@ -1498,96 +1017,60 @@ typedef struct PartDesc {
     u8 pad_94[0x2C]; /* total 0xC0 -> sp frame 0x120 */
 } PartDesc;
 
-/* ParticleEmitterInitRec: first seen 0x410af2ec */
-typedef struct ParticleEmitterInitRec {
-
-  u8 pad0[0x18];
-  u32 self_link_ptr;
-  u32 sub_node_ptr;
-  u8 identity_mtx_ptr[0x30];
-  u8 hob_node_buf[0x48];
-  s32 serial_id;
-} ParticleEmitterInitRec;
-
-/* ParticleSlotInitRec: first seen 0x410af2ec */
-typedef struct ParticleSlotInitRec {
-
-  u8 pad0[8];
-  u8 color_r;
-  u8 color_g;
-  u8 color_b;
-  u8 color_a;
-  u8 padC[2];
-  u16 flags;
-  u8 pad10[0x3C];
-} ParticleSlotInitRec;
-
-/* ParticleDesc: first seen 0x410ae6b0 */
+/* ParticleDesc: unified 0x98-byte UI/attract particle descriptor */
 typedef struct ParticleDesc {
+    /* 0x00 */ s32 name_ptr;
+    /* 0x04 */ f32 tex_count_f;
+    /* 0x08 */ u32 size_table_ptr;
+    /* 0x0C */ u8 use_xlu_flag;
+    /* 0x0D */ u8 pad_0d[3];
+    /* 0x10 */ s32 hob_flags;
+    /* 0x14 */ u16 desc_flags;
+    /* 0x16 */ u16 color_count;
+    /* 0x18 */ u32 color_table_ptr;
+    /* 0x1C */ f32 emit_rate_min;
+    /* 0x20 */ f32 emit_rate_max;
+    /* 0x24 */ f32 timer_jitter;
+    /* 0x28 */ f32 base_pos_x;
+    /* 0x2C */ f32 base_pos_y;
+    /* 0x30 */ f32 base_pos_z;
+    /* 0x34 */ f32 pos_range_x;
+    /* 0x38 */ f32 pos_range_y;
+    /* 0x3C */ f32 pos_range_z;
+    /* 0x40 */ f32 range_lo;
+    /* 0x44 */ f32 range_hi;
+    /* 0x48 */ f32 spin_rand_range;
+    /* 0x4C */ f32 scale_lo;
+    /* 0x50 */ f32 scale_hi;
+    /* 0x54 */ f32 lifetime_base;
+    /* 0x58 */ f32 lifetime_range;
+    /* 0x5C */ f32 vel_base_x;
+    /* 0x60 */ f32 vel_base_y;
+    /* 0x64 */ f32 vel_base_z;
+    /* 0x68 */ f32 vel_range_x;
+    /* 0x6C */ f32 vel_range_y;
+    /* 0x70 */ f32 vel_range_z;
+    /* 0x74 */ f32 vel_scale_base;
+    /* 0x78 */ f32 vel_scale_range;
+    /* 0x7C */ f32 accel_x;
+    /* 0x80 */ f32 accel_y;
+    /* 0x84 */ f32 accel_z;
+    /* 0x88 */ f32 floor_y;
+    /* 0x8C */ f32 bounce_factor;
+    /* 0x90 */ f32 kick_scale;
+    /* 0x94 */ u16 tex_idx_base;
+    /* 0x96 */ u16 pad_96;
+} ParticleDesc; /* sizeof == 0x98 */
 
-    u8 pad0[0x1C];
-    f32 emit_rate_min;
-    f32 emit_rate_max;
-    f32 timer_jitter;
-    u8 pad28[0x70];
-} ParticleDesc;
-
-/* UiParticlePhaseDesc: first seen 0x410ae96c */
-typedef struct UiParticlePhaseDesc {
-
-    u8 pad0[0x4];
-    f32 idx_modulus;
-    u8 pad8[0xC];
-    u16 desc_flags;
-    u8 pad16[0x12];
-    f32 base_pos_x;
-    f32 base_pos_y;
-    f32 base_pos_z;
-    f32 rand_range_x;
-    f32 rand_range_y;
-    f32 rand_range_z;
-    u8 pad40[0x8];
-    f32 spin_rand_range;
-    u8 pad4C[0x8];
-    f32 lifetime_base;
-    f32 lifetime_range;
-    f32 vel_base_x;
-    f32 vel_base_y;
-    f32 vel_base_z;
-    f32 vel_range_x;
-    f32 vel_range_y;
-    f32 vel_range_z;
-    f32 vel_scale_base;
-    f32 vel_scale_range;
-    u8 pad7C[0x18];
-    u16 tex_idx_base;
-} UiParticlePhaseDesc;
-
-/* ParticleEmitter: first seen 0x410ae6b0 */
-
-/* ParticleSlot_WidthFoldHelperCaller: first seen 0x410ae6b0 */
-typedef UiParticleSlot ParticleSlot_WidthFoldHelperCaller;
-
-/* ParticleSlot_ParticlePhaseInit: first seen 0x410ae96c */
-typedef UiParticleStateSlot ParticleSlot_ParticlePhaseInit;
-
-/* ParticleSys: first seen 0x410ae6b0 */
+/* ParticleSys: unified 0x652C-byte UI/attract particle system */
 typedef struct ParticleSys {
-
-    ParticleDesc descs[8];
-    u32 pad4C0;
-    s32 sys_size_bytes;
-    ParticleEmitter emitters[12];
-    UiParticleSlot slots[300];
-} ParticleSys;
-
-/* UiParticlePhaseSys: first seen 0x410ae96c */
-typedef struct UiParticlePhaseSys {
-
-    u8 pad0[0xC18];
-    UiParticleStateSlot slots[300];
-    s32 count;
-} UiParticlePhaseSys;
+    /* 0x0000 */ ParticleDesc descs[8];
+    /* 0x04C0 */ s32 desc_count;
+    /* 0x04C4 */ s32 next_serial_no;
+    /* 0x04C8 */ ParticleEmitter emitters[12];
+    /* 0x0C18 */ UiParticleStateSlot slots[300];
+    /* 0x6528 */ s32 max_slots;
+} ParticleSys; /* sizeof == 0x652C */
 
 /* PivotInfo: first seen 0x410a25ac */
 
@@ -1601,18 +1084,7 @@ typedef struct UiParticlePhaseSys {
 
 /* Pos64: first seen 0x41092788 */
 
-/* RectCmd: first seen 0x410a7220 */
-typedef struct RectCmd {
-
-    s16 x0;
-    s16 y0;
-    s16 x1;
-    s16 y1;
-    u8 r;
-    u8 g;
-    u8 b;
-    u8 flags;
-} RectCmd;
+/* RectCmd promoted to f5_ovl_types.h */
 
 /* RenderCtx: first seen 0x410a7220 */
 
@@ -1745,17 +1217,6 @@ typedef struct AttractLogoTitleStr {
 
 /* TileSubMap: first seen 0x4109dec4 */
 
-/* StreamMsg: first seen 0x4109dec4 */
-typedef struct StreamMsg {
-
-  u8 pad0[0xC];
-  s32 type;
-  u8 name[0x20];
-  s32 title_asset_word;
-  u32 cfg_hdr;
-  u32 sub_map;
-} StreamMsg;
-
 /* TitleStreamLoadReq: first seen 0x4109f8c4 */
 typedef struct TitleStreamLoadReq {
 
@@ -1763,14 +1224,14 @@ typedef struct TitleStreamLoadReq {
     s32 req_kind_3;
     char stream_name[0x20];
     s32 stream_key;
-    s32 tile_map_ptr;
+    u32 tile_map_ptr;
     u32 sub_map_ptr;
 } TitleStreamLoadReq;
 
 /* SithSoundClassEntry: first seen 0x4108bb90 */
 typedef struct SithSoundClassEntry {
 
-    u8 pad0[0x11A];
+    u16 sound_ids[141];
     u8 lookup_key_u8;
     u8 pad11B;
 } SithSoundClassEntry;
@@ -1865,31 +1326,17 @@ typedef struct TblSlotEntry {
 
 /* TexDescCfg: first seen 0x410aa2a0 */
 
-/* TexDescObj: first seen 0x410984e0 */
-typedef struct TexDescObj {
-
-    u8 pad_0[0x124];
-    f32 dot_pos_x;
-    f32 dot_pos_y;
-} TexDescObj;
-
-/* TexDescReq: first seen 0x41096ec0 */
-typedef struct TexDescReq {
-
-    u8 pad_0[8];
-    TextPageTagPrefix tag;
-    u8 pad_e[0x8];
-    u32 pixel_buf_ptr;
-    u8 pad_1c[0x20];
-    u32 name_ptr;
-    u16 tile_w;
-    u16 tile_h;
-    u8 mips;
-    u32 flags;
-    u8 pad_4c[4];
-    u32 jpeg_info_ptr;
-    u8 pad_54[4];
-} TexDescReq;
+/* TextPageBuildCtx (0x58 B): unified JPEG/tile build context (text_page_texture_loader.c) */
+typedef struct TextPageBuildCtx {
+    /* 0x00 */ s32 idx;
+    /* 0x04 */ u16 name_flags;
+    /* 0x06 */ u16 name_pad;
+    /* 0x08 */ union {
+        TextPageTagPrefix tag;
+        char name[0x10];
+    } name_u;
+    /* 0x18 */ TexDesc tex_desc;
+} TextPageBuildCtx; /* sizeof == 0x58 */
 
 /* TexDescGradReq: first seen 0x410976f8 */
 /* TexDescGradReq merged into canonical TexDesc (f5_shared_types.h) */
@@ -1941,32 +1388,9 @@ typedef struct TexNameBuf {
 
 /* TexNameWrap: first seen 0x410971d4 */
 
-/* TitleLogoTexPair: first seen 0x4109fb3c */
-typedef struct TitleLogoTexPair {
-
-    u32 obj0;
-    u8 pad_4[0x60];
-    u32 obj1;
-    u8 pad_68[0x54];
-} TitleLogoTexPair;
-
 /* TextPageObj_41096ec0: first seen 0x41096ec0 */
 
 /* TextPageObj_410984e0: first seen 0x410984e0 */
-
-/* TileMap: first seen 0x4109dec4 */
-typedef struct TileMap {
-
-  u8 hdr_type;
-  u8 tile_w;
-  u8 pad2;
-  u8 tile_h;
-  s16 w;
-  s16 h;
-  u8 pad8[0x2C];
-  u8 pad34[0x3248 - 0x34];
-  u16 tiles[1];
-} TileMap;
 
 /* TimerAccum: first seen 0x410a0ba8 */
 typedef struct TimerAccum {

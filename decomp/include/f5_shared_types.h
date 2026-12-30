@@ -205,8 +205,29 @@ typedef struct TexDesc {
     /* 0x2e */ u8 pad_2e[0x2];
     /* 0x30 */ s32 flags;
     /* 0x34 */ F5ColorRGBA color;
-    /* 0x38 */ u8 pad_38[0x4];
+    /* 0x38 */ u32 jpeg_ctx;
     /* 0x3c */ s32 jpeg_info_ptr;
 } TexDesc; /* sizeof == 0x40 */
+
+/* F5Vec3f (0xc B): shared 3-float vector */
+typedef struct F5Vec3f {
+    /* 0x00 */ f32 x;
+    /* 0x04 */ f32 y;
+    /* 0x08 */ f32 z;
+} F5Vec3f; /* sizeof == 0xc */
+
+/* LightXformRec (0x50 B): canonical RSP light record shared across main/overlay */
+typedef struct LightXformRec {
+    /* 0x00 */ u32 next;
+    /* 0x04 */ u8 type;          /* F5LightType: 0=ambient, 1=dir, 4=point, 5=point_omni */
+    /* 0x08 */ F5Vec3f pos;
+    /* 0x14 */ F5Vec3f dir;
+    /* 0x20 */ f32 col[3];
+    /* 0x2C */ f32 radius;
+    /* 0x30 */ u32 pad_30;
+    /* 0x34 */ f32 xformed_vec[3];
+    /* 0x40 */ f32 xformed_alt[3];
+    /* 0x4C */ f32 radius_sq;
+} LightXformRec; /* sizeof == 0x50 */
 
 #endif

@@ -440,14 +440,9 @@ void cell_chain_sweep_dispatch(F5_PTR_CELL(ParticleSlot) *ctxPtrSlotArg) {
 }
 /* --- member 6: handle_refcount_release_free --- */
 
-typedef struct HandleRefHdr {
-    u8 pad_00[0x3A];
-    u16 ref_count;
-} HandleRefHdr;
-
 void handle_refcount_release_free(F5_PTR_CELL(void) *handlePtrPtr) {
-    HandleRefHdr *handlePtr = F5_PTR_LOAD(handlePtrPtr, HandleRefHdr);
-    if (--handlePtr->ref_count == 0) {
+    HobModel *handlePtr = F5_PTR_LOAD(handlePtrPtr, HobModel);
+    if (--handlePtr->is_loaded == 0) {
         node_list_flags_walk(handlePtr);
     }
     heap_free(handlePtrPtr);

@@ -14,7 +14,7 @@ extern s32 *tex_inst_rec_ptr_by_entry_get(u16);
 extern void node_pending_pair_clear(void *);
 extern void obj_texture_instance_coldtbl_register(void *);
 
-extern F5_PTR_CELL(F5_PTR_CELL(Rs3dBillboardSceneNode)) g_sithRender_pActiveCameraCtx;
+extern F5_PTR_CELL(F5_PTR_CELL(Rs3dTexQuadInstObj)) g_sithRender_pActiveCameraCtx;
 extern void math_scalar_util_4(f32 *, f32 *, f32 *);
 extern s32 heap_free();
 extern s32 coldtbl_instance_flush_and_clear_obj_flag();
@@ -22,58 +22,58 @@ extern f32 frame_dt;
 extern u32 world_ptr;
 
 
-Rs3dTexQuadInstObj *texture_quad_instance_construct(u8 *pTexQuadDescBytes)
+Rs3dTexQuadInstObj *texture_quad_instance_construct(SithThingMeshHeader *pTexQuadDesc)
 {
   Rs3dTexQuadInstObj *obj = (Rs3dTexQuadInstObj *) heap_alloc(0xB4, 0);
-  u8 *p0c;
-  u8 *p40;
+  f32 *p0c;
+  RenderNode *node;
   long texQuadFlagsWord;
-  u8 *p84;
+  Rs3dBillboardTailSub *tail;
   u16 idx;
   u16 val;
   mem_zero_dcache(obj, 0xB4);
-  p0c = (u8 *)&((Rs3dTexQuadInstObj *)obj)->node_ptr;
-  p40 = obj->node_data;
-  p84 = obj->quad_prim;
+  p0c = (f32 *)&obj->node_ptr;
+  node = &obj->node;
+  tail = &obj->tail;
   obj->scale_ptr = (s32) p0c;
-  obj->node_ptr = (s32) p40;
-  ((struct Rs3dInstScaleView *) p0c)->scale_z = 1.0f;
+  obj->node_ptr = (s32) node;
+  p0c[9] = 1.0f;
   texQuadFlagsWord = 0x201;
-  ((struct Rs3dInstRadiusView *) p0c)->scale_y = 1.0f;
-  ((struct Rs3dInstDepthView *) p0c)->scale_x = 1.0f;
+  p0c[5] = 1.0f;
+  p0c[1] = 1.0f;
   do
   {
-    ((struct Rs3dQuadAlphaByteView *) p40)->quad_alpha = 0x3F;
-    F5_PTR_STORE(&((Rs3dTexQuadInstObj *)((u8 *)p40 - 0x40))->node_data[0x20], void, p84);
-    ((struct Rs3dQuadFlagsU16View *) p84)->tex_quad_flags_word = texQuadFlagsWord;
-    idx = ((SithThingMeshHeader *)pTexQuadDescBytes)->masked_id_or_flag_word;
+    node->alloc_byte_view.b.xlu_sort_bucket = 0x3F;
+    F5_PTR_STORE(&node->owner, void, tail);
+    tail->tex_quad_flags_word = texQuadFlagsWord;
+    idx = pTexQuadDesc->masked_id_or_flag_word;
     val = F5_PTR(WpRenderEntry, F5_PTR(WpCtx, wp_ctx_ptr)->render_entries)[idx].tex_idx;
-    ((struct Rs3dQuadFlagsU32View *) p40)->flags_u32 = 0x121000;
-    p84[8] = 0xFF;
-    p84[9] = 0xFF;
-    p84[0xA] = 0xFF;
-    p84[0xB] = 0xFF;
-    ((struct Rs3dQuadValU16View *) p84)->tex_idx = val;
-    if (((struct Rs3dQuadDescFlagsView *) pTexQuadDescBytes)->flags_u8 & 4)
+    node->dl_cmd = 0x121000;
+    tail->col[0] = 0xFF;
+    tail->col[1] = 0xFF;
+    tail->col[2] = 0xFF;
+    tail->col[3] = 0xFF;
+    tail->tex_idx = val;
+    if (pTexQuadDesc->flags_u8 & 4)
     {
-      ((struct Rs3dQuadFlagsU32View *) p40)->flags_u32 |= 0x9000000;
+      node->dl_cmd |= 0x9000000;
     }
-    if (((struct Rs3dQuadDescFlagsView *) pTexQuadDescBytes)->flags_u8 & 2)
+    if (pTexQuadDesc->flags_u8 & 2)
     {
-      ((struct Rs3dQuadFlagsU32View *) p40)->flags_u32 |= 0x800;
+      node->dl_cmd |= 0x800;
     }
     else
     {
-      ((struct Rs3dQuadFlagsU32View *) p40)->flags_u32 |= 0x40000000;
+      node->dl_cmd |= 0x40000000;
     }
   }
   while (0);
-  if ((*tex_inst_rec_ptr_by_entry_get(((SithThingMeshHeader *)pTexQuadDescBytes)->masked_id_or_flag_word)) & 0xAC000000)
+  if ((*tex_inst_rec_ptr_by_entry_get(pTexQuadDesc->masked_id_or_flag_word)) & 0xAC000000)
   {
-    ((struct Rs3dQuadFlagsU16View *) p84)->tex_quad_flags_word |= 0x100;
+    tail->tex_quad_flags_word |= 0x100;
   }
-  node_pending_pair_clear(p40);
-  obj_texture_instance_coldtbl_register(p40);
+  node_pending_pair_clear(node);
+  obj_texture_instance_coldtbl_register(node);
   return obj;
 }
 /* --- member 1: sprite_billboard_node_update --- */
@@ -84,7 +84,7 @@ void sprite_billboard_node_update(SithThing *pSpriteActor) {
     f32 billboardPosArr[16];
     SithThingMeshHeader *meshHdr = F5_PTR(SithThingMeshHeader, pSpriteActor->aux88U.aux88p);
     SithActorCombatState *combatState = ((SithActorCombatState *)&pSpriteActor->flags2U.flags2);
-    Rs3dBillboardSceneNode *node = F5_PTR(Rs3dBillboardSceneNode, combatState->linked_thing_or_deadline_word);
+    Rs3dTexQuadInstObj *node = F5_PTR(Rs3dTexQuadInstObj, combatState->linked_thing_or_deadline_word);
     Rs3dBillboardTailSub *tail = &node->tail;
 
     if (meshHdr->flags_u8 & 2) {
@@ -130,9 +130,9 @@ void sprite_billboard_node_update(SithThing *pSpriteActor) {
     math_scalar_util_4(((f32 *)&pSpriteActor->orient), billboardPosArr, node->pos);
 
     {
-        F5_PTR_CELL(Rs3dBillboardSceneNode) *head = F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dBillboardSceneNode));
-        Rs3dBillboardSceneNode *prev = F5_PTR_LOAD(head, Rs3dBillboardSceneNode);
-        F5_PTR_STORE(head, Rs3dBillboardSceneNode, node);
+        F5_PTR_CELL(Rs3dTexQuadInstObj) *head = F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dTexQuadInstObj));
+        Rs3dTexQuadInstObj *prev = F5_PTR_LOAD(head, Rs3dTexQuadInstObj);
+        F5_PTR_STORE(head, Rs3dTexQuadInstObj, node);
         node->next = prev;
     }
 }

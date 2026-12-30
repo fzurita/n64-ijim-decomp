@@ -247,8 +247,8 @@ s32 scene_frame_step_seal_pred(void *sceneFrameCtxPtr, s32 sceneStepArg1) {
     dc0_retry_wait();
     scene_mutex_lock();
     ring_cursor_zeroer();
-    ((Rs3dCamSceneStepCtx *)sceneFrameCtxPtr)->scene_state_b = 0;
-    ((Rs3dCamSceneStepCtx *)sceneFrameCtxPtr)->scene_state_a = 0;
+    ((Rs3dCamSceneDrawNode *)sceneFrameCtxPtr)->scene_sub_head = 0;
+    ((Rs3dCamSceneDrawNode *)sceneFrameCtxPtr)->u8_array = 0;
     (*(s32 *)(sceneFrameCtxPtr)) = 0;
     sithSoundMixer_UpdateSectorAmbient();
     cameraStepPredResult = ~inv_menu_process(sceneFrameCtxPtr, sceneStepArg1) != 0;

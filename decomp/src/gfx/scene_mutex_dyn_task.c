@@ -256,18 +256,18 @@ void engine_task_kickoff_completion_release(WpCtx *ownerCtx) {
 
 
 void wp_ctx_drive_close_sync(void *wpCtxPtr) {
-    void *driveStatePtr;
+    DynTaskCtx *driveStatePtr;
 
-    driveStatePtr = F5_PTR(void, ((WpCtx *)(wpCtxPtr))->dyn_task_ctx);
-    osRecvMesg(((struct Rs3dDriveSyncView *)(driveStatePtr))->sync_acquire_s32, 0, 1);
+    driveStatePtr = F5_PTR(DynTaskCtx, ((WpCtx *)(wpCtxPtr))->dyn_task_ctx);
+    osRecvMesg(driveStatePtr->mutex, 0, 1);
     engine_task_completion_block.kickoff_done = 1;
-    drive_completion_release(((u32)gamemain_selfcopy_arg_w), F5_PTR(void, F5_PTR(struct Rs3dDriveTaskView, driveStatePtr)->completion_release_s32), &engine_task_completion_block, 0);
-    osSendMesg(((struct Rs3dDriveSyncView *)(driveStatePtr))->sync_acquire_s32, 0, 0);
+    drive_completion_release(((u32)gamemain_selfcopy_arg_w), F5_PTR(void, driveStatePtr->task), &engine_task_completion_block, 0);
+    osSendMesg(driveStatePtr->mutex, 0, 0);
     drive_sync_wait_result(gamemain_selfcopy_arg_w);
-    engine_task_destroy(((struct Rs3dDriveTaskView *)(driveStatePtr))->completion_release_s32);
-    heap_free(((struct Rs3dDriveSyncView *)(driveStatePtr))->sync_acquire_s32);
-    drive_ring_post_close(((struct DriveRingCloseAView *)(driveStatePtr))->post_close_s32);
-    drive_ring_post_close(((struct DriveRingCloseBView *)(driveStatePtr))->post_close_s32);
+    engine_task_destroy(driveStatePtr->task);
+    heap_free(driveStatePtr->mutex);
+    drive_ring_post_close(driveStatePtr->pnts_handle);
+    drive_ring_post_close(driveStatePtr->gsrf_handle);
 }
 /* --- member 6: sector_pending_bits_test --- */
 

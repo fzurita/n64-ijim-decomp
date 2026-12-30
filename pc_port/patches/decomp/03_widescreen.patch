@@ -1,6 +1,6 @@
 --- a/world/sector_frustum_dl.c
 +++ b/world/sector_frustum_dl.c
-@@ -289,6 +289,15 @@
+@@ -273,6 +273,15 @@
                  break;
              }
          }
@@ -16,7 +16,7 @@
          slots[i] = (u16)bit;
          mgr->mask_words[bit >> 5] |= 1 << (bit & 0x1F);
          mgr->free_cnt--;
-@@ -597,7 +606,7 @@
+@@ -581,7 +590,7 @@
    {
      s32 h = (canvas_display_mode_cfg_block.screenH + canvas_display_mode_cfg_block.padTop) + canvas_display_mode_cfg_block.padBot;
      s32 num = (s16)cam->height * canvas_display_mode_cfg_block.screenW;
@@ -25,7 +25,7 @@
    }
    curSlot = 0x40;
    g_sector_queue_slot_mask = 0ULL;
-@@ -656,7 +665,7 @@
+@@ -640,7 +649,7 @@
        FrustumRectF *r;
        if (g_sector_visible_bitset[((u32) curSec) >> 5] & (1 << (curSec & 0x1F)))
        {
@@ -34,7 +34,7 @@
          if (curX0 < r->xMin)
          {
            r->xMin = curX0;
-@@ -674,9 +683,9 @@
+@@ -658,9 +667,9 @@
            r->yMax = curY1;
          }
        }
@@ -46,7 +46,7 @@
          sector_resolution_table_fourth[curSec] = (u16) seenCnt;
          seenCnt++;
          g_sector_visible_bitset[((u32) curSec) >> 5] |= 1 << (curSec & 0x1F);
-@@ -777,7 +786,7 @@
+@@ -761,7 +770,7 @@
                link->color = obj->color;
                link->flags = obj->flags;
                link->alloc_byte_view.b.b1C = obj->alloc_byte_view.b.b1C;
@@ -55,7 +55,7 @@
                link->sector_recs_end = (u32)r;
                link->next = (u32)(*headPtr);
                *headPtr = (F5Ptr32)(u32)link;
-@@ -925,6 +934,14 @@
+@@ -909,6 +918,14 @@
                      else
                      {
                        slot = sector_queue_slot_alloc();
@@ -70,7 +70,7 @@
                        sector_resolution_table_third[nextSec] = (u8) (slot + 1);
                        sec = &F5_PTR(SithSectorRec, ctx->sectors)[nextSec];
                        g_sector_portal_queue[qCnt++] = (nextSec << 16) | slot;
-@@ -979,13 +996,21 @@
+@@ -963,13 +980,21 @@
      {
        camOut->skyMin = (s32) ((2.0f * skyBox->xMin) - 1.35f);
        camOut->skyMax = (s32) ((2.0f * skyBox->xMax) + 1.35f);

@@ -134,37 +134,37 @@ void iq_shop_screen_run(void) {
     bg_layer->pos_y = -224.0f;
     bg_layer->flags |= 2;
 
-    ctx->lights[0].dir[0] = -1.0f;
-    ctx->lights[0].dir[2] = -1.0f;
-    vec3_normalize(ctx->lights[0].dir);
-    ctx->lights[0].enabled = 1;
-    ctx->lights[0].next = &ctx->lights[1];
+    ctx->lights[0].dir.x = -1.0f;
+    ctx->lights[0].dir.z = -1.0f;
+    vec3_normalize(&ctx->lights[0].dir);
+    ctx->lights[0].type = 1;
+    ctx->lights[0].next = (u32)&ctx->lights[1];
     ctx->lights[0].col[0] = 0.9f;
     ctx->lights[0].col[1] = 0.8f;
     ctx->lights[0].col[2] = 0.7f;
 
-    ctx->lights[1].dir[0] = 1.0f;
-    ctx->lights[1].dir[2] = 1.0f;
-    vec3_normalize(ctx->lights[1].dir);
-    ctx->lights[1].enabled = 1;
+    ctx->lights[1].dir.x = 1.0f;
+    ctx->lights[1].dir.z = 1.0f;
+    vec3_normalize(&ctx->lights[1].dir);
+    ctx->lights[1].type = 1;
     ctx->lights[1].col[0] = 1.0f;
     ctx->lights[1].col[1] = 0.7f;
     ctx->lights[1].col[2] = 0.3f;
 
-    ctx->lights[2].dir[0] = 0.2f;
-    ctx->lights[2].dir[1] = 0.2f;
-    ctx->lights[2].dir[2] = -1.0f;
-    vec3_normalize(ctx->lights[2].dir);
-    ctx->lights[2].enabled = 1;
+    ctx->lights[2].dir.x = 0.2f;
+    ctx->lights[2].dir.y = 0.2f;
+    ctx->lights[2].dir.z = -1.0f;
+    vec3_normalize(&ctx->lights[2].dir);
+    ctx->lights[2].type = 1;
     ctx->lights[2].col[0] = 0.3f;
     ctx->lights[2].col[1] = 0.7f;
     ctx->lights[2].col[2] = 1.0f;
 
-    ctx->lights[3].dir[0] = -0.5f;
-    ctx->lights[3].dir[1] = -0.5f;
-    ctx->lights[3].dir[2] = -1.0f;
-    vec3_normalize(ctx->lights[3].dir);
-    ctx->lights[3].enabled = 1;
+    ctx->lights[3].dir.x = -0.5f;
+    ctx->lights[3].dir.y = -0.5f;
+    ctx->lights[3].dir.z = -1.0f;
+    vec3_normalize(&ctx->lights[3].dir);
+    ctx->lights[3].type = 1;
     ctx->lights[3].col[0] = 1.0f;
     ctx->lights[3].col[1] = 0.9f;
     ctx->lights[3].col[2] = 0.8f;
