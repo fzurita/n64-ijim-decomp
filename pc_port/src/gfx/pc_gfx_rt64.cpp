@@ -1579,10 +1579,18 @@ extern "C" __attribute__((weak)) void pc_interactive_draw_overlay(void) {
 extern "C" __attribute__((weak)) int pc_interactive_show_rt64_editor(void) {
     return 0;
 }
+extern "C" __attribute__((weak)) void pc_interactive_viewport_insets(float *top_px, float *bottom_px) {
+    if (top_px) *top_px = 0.0f;
+    if (bottom_px) *bottom_px = 0.0f;
+}
 #elif !defined(PC_PORT_INTERACTIVE)
 extern "C" void pc_interactive_draw_overlay(void) {
 }
 extern "C" int pc_interactive_show_rt64_editor(void) {
     return 0;
+}
+extern "C" void pc_interactive_viewport_insets(float *top_px, float *bottom_px) {
+    if (top_px) *top_px = 0.0f;
+    if (bottom_px) *bottom_px = 0.0f;
 }
 #endif

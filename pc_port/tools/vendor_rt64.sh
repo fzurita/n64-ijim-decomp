@@ -44,5 +44,13 @@ rm -f "$DEST/src/contrib/dxc/bin/x64/dxc.exe" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 find "$DEST/src/contrib" \( -name premake5 -o -name premake5.exe \) -delete
 
+if [ -d "$ROOT/patches/rt64" ]; then
+    for pf in "$ROOT/patches/rt64"/*.patch; do
+        [ -f "$pf" ] || continue
+        patch -d "$DEST" -p1 < "$pf"
+        echo "applied RT64 patch: $(basename "$pf")"
+    done
+fi
+
 echo "vendored fzurita/rt64 @ $RT64_SHA into $DEST"
 du -sh "$DEST"

@@ -161,6 +161,8 @@ bool g_win_size_dirty = false;               // poll thread only
 uint64_t g_win_size_dirty_ms = 0;            // poll thread only
 std::atomic<uint64_t> g_last_overlay_ns{0};  // stale-overlay watchdog
 std::atomic<unsigned> g_overlay_frames{0};
+std::atomic<float> g_viewport_inset_top{0.0f};
+std::atomic<float> g_viewport_inset_bottom{0.0f};
 
 // [ws5Pack] persist the Settings-facing slice; called on the draw
 // thread only (menu edits), writes pc_config struct + atomic file.
@@ -1517,7 +1519,10 @@ void draw_frame_overlay() {
         }
     }
     const bool is_fs = g_fullscreen.load();
+    float menubar_h = 0.0f;
+    float statusbar_h = 0.0f;
     if (!is_fs && ImGui::BeginMainMenuBar()) {
+        menubar_h = ImGui::GetWindowHeight();
         /* [menuParity] Game menu mirrors recomp layout + pc_port extras */
         if (ImGui::BeginMenu("Game")) {
             if (ImGui::MenuItem("Controls / Gamepad...")) {
@@ -1748,6 +1753,7 @@ void draw_frame_overlay() {
         float bar_h = ImGui::GetFrameHeight() + 4.0f * s;
         ImVec2 disp = io.DisplaySize;
         if (disp.x > 0 && disp.y > bar_h + 24.0f * s) {
+            statusbar_h = bar_h;
             ImGui::SetNextWindowPos(ImVec2(0, disp.y - bar_h), ImGuiCond_Always);
             ImGui::SetNextWindowSize(ImVec2(disp.x, bar_h), ImGuiCond_Always);
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.0f * s, 3.0f * s));
@@ -1800,6 +1806,9 @@ void draw_frame_overlay() {
             ImGui::PopStyleVar(3);
         }
     }
+    const float fb_scale_y = (io.DisplayFramebufferScale.y > 0.0f) ? io.DisplayFramebufferScale.y : 1.0f;
+    g_viewport_inset_top.store(menubar_h * fb_scale_y, std::memory_order_relaxed);
+    g_viewport_inset_bottom.store(statusbar_h * fb_scale_y, std::memory_order_relaxed);
     // UI-capture verdict for the poll thread's pad freeze: any popup
     // (menu open incl. Settings) OR menu-bar hover OR dialog OR text
     // input / keyboard capture (slider focused etc.).
@@ -1850,6 +1859,11 @@ void pc_interactive_draw_overlay(void) {
 
 int pc_interactive_show_rt64_editor(void) {
     return g_show_rt64_editor ? 1 : 0;
+}
+
+void pc_interactive_viewport_insets(float *top_px, float *bottom_px) {
+    if (top_px) *top_px = g_viewport_inset_top.load(std::memory_order_relaxed);
+    if (bottom_px) *bottom_px = g_viewport_inset_bottom.load(std::memory_order_relaxed);
 }
 
 int pc_interactive_armed(void) {
