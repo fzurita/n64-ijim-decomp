@@ -26,17 +26,17 @@ extern u8 sithPlayer_bSplashBubblePending;
 extern s32 tex_inst_rec_ptr_by_entry_get();
 extern s32 anim_task_pause_frame_set();
 
-void sithCogFunction_CopyPlayerHolsters(s32 unusedArg0, SithThing *targetThing, SithTemplateThingView *templateThing) {
-    if (templateThing != NULL && templateThing->template_type_u8 == 0xA && targetThing != NULL) {
-        s32 renderType = templateThing->render_type_u8 & 7;
+void sithCogFunction_CopyPlayerHolsters(s32 unusedArg0, SithThing *targetThing, SithThing *templateThing) {
+    if (templateThing != NULL && templateThing->type == 0xA && targetThing != NULL) {
+        s32 renderType = templateThing->aux90U.aux90 & 7;
         if (renderType == 1 && (targetThing->aux90U.aux90 & 7) == renderType) {
             SithTemplateSwapSlot *slotListPtr;
             if (F5_PTR(void, targetThing->swapEntries) != NULL) {
                 sithThing_ResetSwapList(targetThing);
             }
-            slotListPtr = templateThing->slot_list_ptr_u32;
+            slotListPtr = F5_PTR(SithTemplateSwapSlot, templateThing->swapEntries);
             if (slotListPtr != NULL) {
-                u16 *entryTable = templateThing->entry_table_ptr_u32;
+                u16 *entryTable = F5_PTR(u16, templateThing->aux88U.aux88p);
                 s32 i;
                 for (i = 0; i < (*entryTable & 0x3F); i++) {
                     if (slotListPtr[i].entry_id_masked_s16 != -1) {

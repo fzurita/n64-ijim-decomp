@@ -143,7 +143,7 @@ s32 sithCogFunctionThing_IsModePlaying(s32 unusedArg0, s32 cellIndex, SithThing 
 /* --- member 1: sithCogFunctionThing_ThingLight --- */
 
 
-void sithCogFunctionThing_ThingLight(s32 unusedArg0, f32 transitionTimeFloat, f32 lightIntensityFloat, F5Vec3f *pSrcColor, SithThingColorTarget *pThing) {
+void sithCogFunctionThing_ThingLight(s32 unusedArg0, f32 transitionTimeFloat, f32 lightIntensityFloat, F5Vec3f *pSrcColor, SithThing *pThing) {
     F5Vec4fPadded vec;
 
     f32 fx, fy, fz;
@@ -163,7 +163,7 @@ void sithCogFunctionThing_ThingLight(s32 unusedArg0, f32 transitionTimeFloat, f3
     fy = pSrcColor->y * 255.0f;
     fz = pSrcColor->z * 255.0f;
     srcRedRaw = (s32)fx;
-    ac = &pThing->color_state;
+    ac = (SithThingColorState *)&pThing->tintFlags;
     srcGreenRaw = (s32)fy;
     srcBlueRaw = (s32)fz;
 
@@ -194,7 +194,7 @@ void sithCogFunctionThing_ThingLight(s32 unusedArg0, f32 transitionTimeFloat, f3
         b = 0;
     }
 
-    if (((pThing->kind_low3 & 7) == 1) && ((F5_PTR(SithThingSubFlagsView, pThing->sub88_ptr)->flags_u16 & 0xFFF) == 0x88)) {
+    if (((pThing->aux90U.aux90 & 7) == 1) && ((F5_PTR(SithModelInfo, pThing->aux88U.aux88p)->id & 0xFFF) == 0x88)) {
         ac->color_mode_4 = 4;
     }
 
@@ -204,9 +204,9 @@ void sithCogFunctionThing_ThingLight(s32 unusedArg0, f32 transitionTimeFloat, f3
         ac->b = b;
         ac->color_intensity_f = lightIntensityFloat * 1.1f;
         if (((r > 0) || (g > 0) || (b > 0)) && (lightIntensityFloat > 0.0f)) {
-            pThing->flags |= 1;
+            pThing->flagsU.flags_s |= 1;
         } else {
-            pThing->flags &= ~1;
+            pThing->flagsU.flags_s &= ~1;
         }
     } else {
         vec.x = (f32)r;
@@ -836,11 +836,11 @@ void *sithCogFunctionThing_GetThingEyeOffset(s32 unusedArg0, void *actorPtr) {
 /* --- member 40: sithCogFunctionThing_GetFireOffset --- */
 
 
-f32 *sithCogFunctionThing_GetFireOffset(s32 unusedArg0, SithThingFireOffsetView *srcVecPtr) {
+f32 *sithCogFunctionThing_GetFireOffset(s32 unusedArg0, SithThing *srcVecPtr) {
     if (srcVecPtr != NULL) {
-        global_vec3_scratch[0] = srcVecPtr->x;
-        global_vec3_scratch[1] = srcVecPtr->y;
-        global_vec3_scratch[2] = srcVecPtr->z;
+        global_vec3_scratch[0] = srcVecPtr->fireOffset.x;
+        global_vec3_scratch[1] = srcVecPtr->fireOffset.y;
+        global_vec3_scratch[2] = srcVecPtr->fireOffset.z;
     } else {
         global_vec3_scratch[0] = global_vec3_scratch[1] = global_vec3_scratch[2] = 0.0f;
     }

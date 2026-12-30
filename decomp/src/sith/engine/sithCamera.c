@@ -51,7 +51,7 @@ extern s32 player_ctrl_ptr;
 extern F5Vec3f sithCamera_camSpot;
 extern F5Vec3f sithCamera_camLookSpot;
 extern u8 sith_camera_startup_flag;
-extern SithCameraCtrlSlot camera_control_slot_table[];
+extern SithCamera camera_control_slot_table[];
 extern SithLogoOrientBasis sithCamera_camInfo;
 
 extern f32 math_scalar_util(f32);
@@ -118,7 +118,7 @@ extern SithPlayerCtrlRecord player_camera_records_base;
 extern void sithCamera_RestoreDefaultCamera();
 extern u8 ctrl_state_active_latch_b;
 extern F5Vec3f camera_default_look_target_vec3;
-extern SithCameraCtrlSlot * sithCamera_InitExternalCameraSlot();
+extern SithCamera * sithCamera_InitExternalCameraSlot();
 extern F5Vec3f def_plane_org_x;
 extern void sithCamera_UpdateFollowAnchorMetrics();
 extern F5Vec3f camera_look_pos_mode_vec3[];
@@ -226,22 +226,22 @@ void sithCamera_Startup(void)
     sithCamera_NewEntry(&camera_control_slot_table[0], 0, 1, 90.0f, 1.0f, 0, 0, 0);
     z3 = 0;
     sithCamera_NewEntry(&camera_control_slot_table[1], z3, 4, 90.0f, 1.0f, z3, z3, z3);
-    camera_control_slot_table[1].p_camera_f5_vec3f.x = sithCamera_vecExtCameraDefaultOffset.x;
-    camera_control_slot_table[1].p_camera_f5_vec3f.y = sithCamera_vecExtCameraDefaultOffset.y;
-    camera_control_slot_table[1].p_camera_f5_vec3f.z = sithCamera_vecExtCameraDefaultOffset.z;
-    camera_control_slot_table[1].slot_float_val = 0.4f;
+    camera_control_slot_table[1].offset.x = sithCamera_vecExtCameraDefaultOffset.x;
+    camera_control_slot_table[1].offset.y = sithCamera_vecExtCameraDefaultOffset.y;
+    camera_control_slot_table[1].offset.z = sithCamera_vecExtCameraDefaultOffset.z;
+    camera_control_slot_table[1].interpSpeed = 0.4f;
     sithCamera_NewEntry(&camera_control_slot_table[2], z3, 8, 90.0f, 1.0f, z3, z3, z3);
-    camera_control_slot_table[2].slot_float_val = 1.0f;
+    camera_control_slot_table[2].interpSpeed = 1.0f;
     sithCamera_NewEntry(&camera_control_slot_table[4], z3, 0x20, 90.0f, 1.0f, z3, z3, z3);
     sithCamera_NewEntry(&camera_control_slot_table[5], z3, 0x40, 90.0f, 1.0f, z3, z3, z3);
     sithCamera_NewEntry(&camera_control_slot_table[7], z3, 0x200, 90.0f, 1.0f, z3, z3, z3);
     sithCamera_bResetLerp = z3;
     player_ctrl_ptr = z3;
     sithCamera_secLookOffsetTranslateDelta = z3;
-    camera_control_slot_table[7].slot_float_val = 0.01f;
-    camera_control_slot_table[7].p_camera_f5_vec3f.x = sithCamera_vecOffsetCamType40.x;
-    camera_control_slot_table[7].p_camera_f5_vec3f.y = sithCamera_vecOffsetCamType40.y;
-    camera_control_slot_table[7].p_camera_f5_vec3f.z = sithCamera_vecOffsetCamType40.z;
+    camera_control_slot_table[7].interpSpeed = 0.01f;
+    camera_control_slot_table[7].offset.x = sithCamera_vecOffsetCamType40.x;
+    camera_control_slot_table[7].offset.y = sithCamera_vecOffsetCamType40.y;
+    camera_control_slot_table[7].offset.z = sithCamera_vecOffsetCamType40.z;
     region_rec_ptr_w = z3;
   }
 }
@@ -1269,19 +1269,19 @@ F5_RET_ABI(void *, s32) sithCollision_FindSectorInRadius(s32 startSectorWord, F5
     F5Vec3f dirVec;
     
     s32 ret;
-    SithCollHitResultSlot *slot;
+    SithCollSlot *slot;
 
     dirVec.x = pEndPos->x - pStartPos->x;
     dirVec.y = pEndPos->y - pStartPos->y;
     dirVec.z = pEndPos->z - pStartPos->z;
     sithCollision_SearchForCollisions(startSectorWord, 0, pStartPos, &dirVec, vec3_normalize(&dirVec), 0.014f, collisionFlagsWord | 0x800);
     ret = startSectorWord;
-    while ((slot = (SithCollHitResultSlot *)sithCollision_PopStack()) != NULL) {
-        u8 fl = (u8)slot->coll_kind_byte_arg;
+    while ((slot = (SithCollSlot *)sithCollision_PopStack()) != NULL) {
+        u8 fl = (u8)slot->hitType;
         if (fl & 0x20) {
-            ret = ((WpCtx *)F5_PTR_GET(wp_ctx_ptr, s8))->sectors + ((F5_U32_HI16(&slot->packed_sector_surf) & 0xFFF) << 6);
+            ret = ((WpCtx *)F5_PTR_GET(wp_ctx_ptr, s8))->sectors + ((F5_U32_HI16(&slot->adjoinWord) & 0xFFF) << 6);
         } else if (fl & 1) {
-            f32 t = slot->hit_dist_float;
+            f32 t = slot->distance;
             if (t != 0.0f) {
                 SithThing *obj = F5_PTR_LOAD(&slot->pThingCollided, SithThing);
                 u8 kind = obj->type;
@@ -1290,8 +1290,8 @@ F5_RET_ABI(void *, s32) sithCollision_FindSectorInRadius(s32 startSectorWord, F5
                         if (kind != 3) {
                             if ((void *)obj != F5_PTR_IDX_LOAD(F5_PTR_LOAD((&cur_actor_ptr), F5_PTR_CELL(void)), 0, void)) {
                                 pEndPos->x = pStartPos->x + dirVec.x * t;
-                                pEndPos->y = pStartPos->y + dirVec.y * slot->hit_dist_float;
-                                pEndPos->z = pStartPos->z + dirVec.z * slot->hit_dist_float;
+                                pEndPos->y = pStartPos->y + dirVec.y * slot->distance;
+                                pEndPos->z = pStartPos->z + dirVec.z * slot->distance;
                                 sithCollision_bFoundHit = 1;
                                 break;
                             }
@@ -1508,22 +1508,22 @@ apply_look_offset:
 /* --- member 9: sithCamera_InitExternalCameraSlot --- */
 
 
-SithCameraCtrlSlot *sithCamera_InitExternalCameraSlot(void) {
-    SithCameraCtrlSlot *cameraCtrlSlot = &camera_control_slot_table[1];
+SithCamera *sithCamera_InitExternalCameraSlot(void) {
+    SithCamera *cameraCtrlSlot = &camera_control_slot_table[1];
     SithThing *sub;
 
-    cameraCtrlSlot->init_pos_vec.x = camera_control_slot_table[7].init_pos_vec.x;
-    cameraCtrlSlot->init_pos_vec.y = camera_control_slot_table[7].init_pos_vec.y;
-    cameraCtrlSlot->init_pos_vec.z = camera_control_slot_table[7].init_pos_vec.z;
-    cameraCtrlSlot->camera_slot_base_ptr_f5_vec3f.x = cameraCtrlSlot->init_pos_vec.x;
-    cameraCtrlSlot->camera_slot_base_ptr_f5_vec3f.y = cameraCtrlSlot->init_pos_vec.y;
-    cameraCtrlSlot->camera_slot_base_ptr_f5_vec3f.z = cameraCtrlSlot->init_pos_vec.z;
+    cameraCtrlSlot->lookPos.x = camera_control_slot_table[7].lookPos.x;
+    cameraCtrlSlot->lookPos.y = camera_control_slot_table[7].lookPos.y;
+    cameraCtrlSlot->lookPos.z = camera_control_slot_table[7].lookPos.z;
+    cameraCtrlSlot->pos.x = cameraCtrlSlot->lookPos.x;
+    cameraCtrlSlot->pos.y = cameraCtrlSlot->lookPos.y;
+    cameraCtrlSlot->pos.z = cameraCtrlSlot->lookPos.z;
     sub = F5_PTR(SithThing, (F5_PTR_LOAD((&player_ctrl_ptr), SithPlayerControlBlock))->pPrimaryFocusThing);
-    cameraCtrlSlot->lat_w_40078da_x.x = sub->pos.x;
-    cameraCtrlSlot->lat_w_40078da_x.y = sub->pos.y;
-    cameraCtrlSlot->lat_w_40078da_x.z = sub->pos.z;
-    cameraCtrlSlot->focus_interp_state = 0;
-    cameraCtrlSlot->pos_interp_state = 0;
+    cameraCtrlSlot->focusPos.x = sub->pos.x;
+    cameraCtrlSlot->focusPos.y = sub->pos.y;
+    cameraCtrlSlot->focusPos.z = sub->pos.z;
+    cameraCtrlSlot->focusInterpState = 0;
+    cameraCtrlSlot->posInterpState = 0;
     sithCamera_vecExtCameraDefaultOffset.x = camera_default_look_target_vec3.x;
     sithCamera_vecExtCameraDefaultOffset.y = camera_default_look_target_vec3.y;
     sithCamera_vecExtCameraDefaultOffset.z = camera_default_look_target_vec3.z;
@@ -1531,12 +1531,12 @@ SithCameraCtrlSlot *sithCamera_InitExternalCameraSlot(void) {
     sithCamera_vecExtCameraLookOffset.y = def_plane_org_x.y;
     sithCamera_vecExtCameraLookOffset.z = def_plane_org_x.z;
     sithCamera_secLookOffsetTranslateDelta = 0.0f;
-    sithCamera_camSpot.x = cameraCtrlSlot->init_pos_vec.x;
-    sithCamera_camSpot.y = cameraCtrlSlot->init_pos_vec.y;
-    sithCamera_camSpot.z = cameraCtrlSlot->init_pos_vec.z;
-    sithCamera_camLookSpot.x = cameraCtrlSlot->lat_w_40078da_x.x;
-    sithCamera_camLookSpot.y = cameraCtrlSlot->lat_w_40078da_x.y;
-    sithCamera_camLookSpot.z = cameraCtrlSlot->lat_w_40078da_x.z;
+    sithCamera_camSpot.x = cameraCtrlSlot->lookPos.x;
+    sithCamera_camSpot.y = cameraCtrlSlot->lookPos.y;
+    sithCamera_camSpot.z = cameraCtrlSlot->lookPos.z;
+    sithCamera_camLookSpot.x = cameraCtrlSlot->focusPos.x;
+    sithCamera_camLookSpot.y = cameraCtrlSlot->focusPos.y;
+    sithCamera_camLookSpot.z = cameraCtrlSlot->focusPos.z;
     ctrl_state_active_latch_b = 1;
     return cameraCtrlSlot;
 }
@@ -2080,33 +2080,33 @@ s32 sithCamera_FindClearPathPoint(SithPlayerControlBlock *pPlayerCtrl)
 
 void sithCamera_NewEntry(void *pCamera, s32 cameraUnknown1Arg, s32 cameraTypeArg, f32 initField8Arg, f32 fovFloat, s32 pCanvasArg, s32 primaryFocusThingArg, s32 secondaryFocusThingArg) {
     f32 z = 0.0f;
-    ((SithCameraCtrlSlot *)pCamera)->camera_flags = cameraUnknown1Arg;
-    ((SithCameraCtrlSlot *)pCamera)->camera_type = cameraTypeArg;
-    ((SithCameraCtrlSlot *)pCamera)->init_field_8 = initField8Arg;
-    ((SithCameraCtrlSlot *)pCamera)->cur_target_id = -1;
-    ((SithCameraCtrlSlot *)pCamera)->pos_interp_state = -1;
-    ((SithCameraCtrlSlot *)pCamera)->b_look_interp = 0;
-    ((SithCameraCtrlSlot *)pCamera)->b_pos_interp = 0;
-    ((SithCameraCtrlSlot *)pCamera)->init_pos_vec.z = z;
-    ((SithCameraCtrlSlot *)pCamera)->init_pos_vec.y = z;
-    ((SithCameraCtrlSlot *)pCamera)->init_pos_vec.x = z;
-    ((SithCameraCtrlSlot *)pCamera)->look_offset.z = z;
-    ((SithCameraCtrlSlot *)pCamera)->look_offset.y = z;
-    ((SithCameraCtrlSlot *)pCamera)->look_offset.x = z;
-    ((SithCameraCtrlSlot *)pCamera)->p_camera_f5_vec3f.z = z;
-    ((SithCameraCtrlSlot *)pCamera)->p_camera_f5_vec3f.y = z;
-    ((SithCameraCtrlSlot *)pCamera)->p_camera_f5_vec3f.x = z;
-    ((SithCameraCtrlSlot *)pCamera)->pos_offset.z = z;
-    ((SithCameraCtrlSlot *)pCamera)->pos_offset.y = z;
-    ((SithCameraCtrlSlot *)pCamera)->pos_offset.x = z;
-    ((SithCameraCtrlSlot *)pCamera)->fov = fovFloat;
-    ((SithCameraCtrlSlot *)pCamera)->primary_focus_thing = primaryFocusThingArg;
-    ((SithCameraCtrlSlot *)pCamera)->secondary_focus_thing = secondaryFocusThingArg;
-    mem_zero_dcache((s8 *)((SithCameraCtrlSlot *)pCamera)->orient_mtx, 0x30);
-    ((SithCameraCtrlSlot *)pCamera)->orient_mtx[8] = 1.0f;
-    ((SithCameraCtrlSlot *)pCamera)->orient_mtx[4] = 1.0f;
-    ((SithCameraCtrlSlot *)pCamera)->orient_mtx[0] = 1.0f;
-    cam_rec_triple_zero12((s8 *)&((SithCameraCtrlSlot *)pCamera)->cam_tail_vec);
+    ((SithCamera *)pCamera)->cameraFlags = cameraUnknown1Arg;
+    ((SithCamera *)pCamera)->mode = cameraTypeArg;
+    ((SithCamera *)pCamera)->fovDeg = initField8Arg;
+    ((SithCamera *)pCamera)->lookInterpState = -1;
+    ((SithCamera *)pCamera)->posInterpState = -1;
+    ((SithCamera *)pCamera)->bLookInterp = 0;
+    ((SithCamera *)pCamera)->bPosInterp = 0;
+    ((SithCamera *)pCamera)->lookPos.z = z;
+    ((SithCamera *)pCamera)->lookPos.y = z;
+    ((SithCamera *)pCamera)->lookPos.x = z;
+    ((SithCamera *)pCamera)->lookPYR.z = z;
+    ((SithCamera *)pCamera)->lookPYR.y = z;
+    ((SithCamera *)pCamera)->lookPYR.x = z;
+    ((SithCamera *)pCamera)->offset.z = z;
+    ((SithCamera *)pCamera)->offset.y = z;
+    ((SithCamera *)pCamera)->offset.x = z;
+    ((SithCamera *)pCamera)->posOffset.z = z;
+    ((SithCamera *)pCamera)->posOffset.y = z;
+    ((SithCamera *)pCamera)->posOffset.x = z;
+    ((SithCamera *)pCamera)->aspectRatio = fovFloat;
+    ((SithCamera *)pCamera)->pPrimaryFocusThing = primaryFocusThingArg;
+    ((SithCamera *)pCamera)->pSecondaryFocusThing = secondaryFocusThingArg;
+    mem_zero_dcache((s8 *)&((SithCamera *)pCamera)->orient, 0x30);
+    ((SithCamera *)pCamera)->orient.r2[2] = 1.0f;
+    ((SithCamera *)pCamera)->orient.r1[1] = 1.0f;
+    ((SithCamera *)pCamera)->orient.r0[0] = 1.0f;
+    cam_rec_triple_zero12((s8 *)&((SithCamera *)pCamera)->camTailVec);
 }
 /* --- member 19: sithCamera_SetCameraFocus --- */
 
@@ -2209,11 +2209,11 @@ void sithCamera_SetExtCameraOffset(F5Vec3f *pos) {
 
 
 void sithCamera_SetCameraPosition(void *dstCtrlSlotPtr, void *srcVec3Ptr) {
-    ((SithCameraCtrlSlot *)dstCtrlSlotPtr)->camera_slot_base_ptr_f5_vec3f.x = ((F5Vec3f *)srcVec3Ptr)->x;
-    ((SithCameraCtrlSlot *)dstCtrlSlotPtr)->camera_slot_base_ptr_f5_vec3f.y = ((F5Vec3f *)srcVec3Ptr)->y;
-    ((SithCameraCtrlSlot *)dstCtrlSlotPtr)->focus_interp_state = 0;
-    ((SithCameraCtrlSlot *)dstCtrlSlotPtr)->pos_interp_state = 0;
-    ((SithCameraCtrlSlot *)dstCtrlSlotPtr)->camera_slot_base_ptr_f5_vec3f.z = ((F5Vec3f *)srcVec3Ptr)->z;
+    ((SithCamera *)dstCtrlSlotPtr)->pos.x = ((F5Vec3f *)srcVec3Ptr)->x;
+    ((SithCamera *)dstCtrlSlotPtr)->pos.y = ((F5Vec3f *)srcVec3Ptr)->y;
+    ((SithCamera *)dstCtrlSlotPtr)->focusInterpState = 0;
+    ((SithCamera *)dstCtrlSlotPtr)->posInterpState = 0;
+    ((SithCamera *)dstCtrlSlotPtr)->pos.z = ((F5Vec3f *)srcVec3Ptr)->z;
 }
 /* --- member 25: sithCamera_EnsureCameraInitialized --- */
 

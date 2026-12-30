@@ -41,7 +41,7 @@ extern s32 *sithAnimate_GetAnim();
 extern void *sithAnimate_GetAnimByKey();
 extern void *sithAnimate_StartSurfaceAnim(s32 arg0, f32 arg1, s32 arg2);
 extern s32 player_ctrl_ptr;
-extern SithCameraCtrlSlot camera_control_slot_table[];
+extern SithCamera camera_control_slot_table[];
 extern void sithCamera_SetCurrentCamera();
 extern void *sithAnimate_CameraZoom(f32 arg0, f32 arg1);
 extern void sithCamera_SetExtCameraOffset();
@@ -292,18 +292,9 @@ void sithCogFunction_Reset(void *record_ptr) {
 }
 
 /* --- member 19: sithCogFunction_SendMessage --- */
-typedef struct CogSendMsgTarget {
-    u8 pad0[0x13];
-    s8 sender_type;
-    u8 pad14[2];
-    s16 sender_id;
-    u8 pad18[2];
-    u16 source_id;
-} CogSendMsgTarget;
-
-void sithCogFunction_SendMessage(CogSendMsgTarget *rec, s32 evt_arg, void *target) {
+void sithCogFunction_SendMessage(SithCogMsgNode *rec, s32 evt_arg, void *target) {
     if (target != 0) {
-        sithCog_SendMessageEx(target, evt_arg, 9, rec->source_id, rec->sender_type, rec->sender_id, 0, 0, 0, 0, 0);
+        sithCog_SendMessageEx(target, evt_arg, 9, rec->cog_id, (s8)rec->sender_type, rec->sender_id, 0, 0, 0, 0, 0);
     }
 }
 
@@ -762,8 +753,8 @@ f32 sithCogFunctionThing_GetCameraFOV(void) {
 s32 sithCogFunction_GetCameraMode(void) {
     s32 idx;
     s32 ret;
-    if ((F5_PTR_LOAD((&player_ctrl_ptr), SithCameraCtrlSlot)) != NULL) {
-        idx = (s32)((F5_PTR_LOAD((&player_ctrl_ptr), SithCameraCtrlSlot)) - camera_control_slot_table);
+    if ((F5_PTR_LOAD((&player_ctrl_ptr), SithCamera)) != NULL) {
+        idx = (s32)((F5_PTR_LOAD((&player_ctrl_ptr), SithCamera)) - camera_control_slot_table);
         ret = idx;
         if (idx < 8) {
             return ret;
@@ -812,10 +803,10 @@ void sithCogFunctionThing_SetCameraLookInterp(s32 unusedArg0, s32 newByteB9ValWo
 
     if (playerIdxWord < 8U) {
         playerCtrlRecordPtr = (s32 *)&camera_control_slot_table[playerIdxWord];
-        if (newByteB9ValWord != ((SithCameraCtrlSlot *)playerCtrlRecordPtr)->b_look_interp) {
-            ((SithCameraCtrlSlot *)playerCtrlRecordPtr)->cur_target_id = -1;
+        if (newByteB9ValWord != ((SithCamera *)playerCtrlRecordPtr)->bLookInterp) {
+            ((SithCamera *)playerCtrlRecordPtr)->lookInterpState = -1;
         }
-        ((SithCameraCtrlSlot *)playerCtrlRecordPtr)->b_look_interp = newByteB9ValWord;
+        ((SithCamera *)playerCtrlRecordPtr)->bLookInterp = newByteB9ValWord;
     }
 }
 
@@ -826,10 +817,10 @@ void sithCogFunctionThing_SetCameraPosInterp(s32 unusedArg0, s32 newByteB8ValWor
 
     if (playerIdxWord < 8U) {
         playerCtrlRecordPtr = (s32 *)&camera_control_slot_table[playerIdxWord];
-        if (newByteB8ValWord != ((SithCameraCtrlSlot *)playerCtrlRecordPtr)->b_pos_interp) {
-            (((SithCameraCtrlSlot *)playerCtrlRecordPtr)->pos_interp_state) = -1;
+        if (newByteB8ValWord != ((SithCamera *)playerCtrlRecordPtr)->bPosInterp) {
+            (((SithCamera *)playerCtrlRecordPtr)->posInterpState) = -1;
         }
-        ((SithCameraCtrlSlot *)playerCtrlRecordPtr)->b_pos_interp = newByteB8ValWord;
+        ((SithCamera *)playerCtrlRecordPtr)->bPosInterp = newByteB8ValWord;
     }
 }
 /* --- member 64: sithCogFunctionThing_SetExtCamOffset --- */
@@ -942,7 +933,7 @@ void sithCogFunctionThing_SetCameraPosition(u32 unusedSender, u32 val, u32 slot_
 
 void sithCogFunctionThing_SetCameraInterpSpeed(s32 unusedArg0, f32 slotFloatVal, u32 slotIndexWord) {
     if (slotIndexWord < 8U) {
-        camera_control_slot_table[slotIndexWord].slot_float_val = slotFloatVal;
+        camera_control_slot_table[slotIndexWord].interpSpeed = slotFloatVal;
     }
 }
 /* --- member 73: sithCogFunctionThing_ResetCameraFOV --- */
@@ -1059,7 +1050,7 @@ s32 sithCogFunction_GetLevelNum(void) {
 
 s32 sithCogFunction_LoadHolsterModel(s32 unusedArg0, s32 slotDescValueWord, s32 slotDescIndexWord) {
     if (((u32)slotDescIndexWord < 0x80U) && ((u32)slotDescValueWord < ((WorldCtx *)world_ptr)->mesh_idx_count)) {
-        ((SlotDescRec *)slot_desc_res_ptr)[slotDescIndexWord].holster_mesh_idx = (s16)slotDescValueWord;
+        ((SithInventoryType *)slot_desc_res_ptr)[slotDescIndexWord].holster_mesh_idx = (s16)slotDescValueWord;
     }
     return slotDescValueWord;
 }
@@ -1069,7 +1060,7 @@ s32 sithCogFunction_LoadHolsterModel(s32 unusedArg0, s32 slotDescValueWord, s32 
 void sithCogFunction_SetHolsterModel(u32 unusedSender, u32 forward_arg, u32 slot_idx, s32 target_ptr)
 {
   if (((target_ptr != 0 && slot_idx != 0) && (slot_idx < 0x19)) &&
-     (((SlotDescRec *)slot_desc_res_ptr)[slot_idx].holster_mesh_idx != -1)) {
+     (((SithInventoryType *)slot_desc_res_ptr)[slot_idx].holster_mesh_idx != -1)) {
     sithWeapon_SetHolsterModel(target_ptr, slot_idx, forward_arg);
   }
 }

@@ -89,9 +89,9 @@ void sithAIMove_GetQuetzStrikeAngles(SithAIControlBlock *pLocal, f32 *pYaw, f32 
     lookDir.z = p17->orient.uvec.y;
     {
         f32 res = dot_class_signed_result(&lookDir, &vD0, &ownerRVec);
-        SithMtx4f *sub = F5_PTR(SithMtx4f, p17->quetz_v1_or_vec3_array_ptr);
+        SithJointEntry *joints = F5_PTR(SithJointEntry, p17->quetz_v1_or_vec3_array_ptr);
         *pYaw = res;
-        *pHeadYaw = -sub->m[7];
+        *pHeadYaw = -joints[2].yaw;
     }
 
     dx = p17->pos.x - p18->pos.x;
@@ -106,92 +106,92 @@ void sithAIMove_GetQuetzStrikeAngles(SithAIControlBlock *pLocal, f32 *pYaw, f32 
     }
     t = clamped - 0.3f;
     {
-        SithMtx4f *sub2 = F5_PTR(SithMtx4f, p17->quetz_v1_or_vec3_array_ptr);
+        SithJointEntry *joints2 = F5_PTR(SithJointEntry, p17->quetz_v1_or_vec3_array_ptr);
         *pPitch = t * -225.00001525878906f + -15.0f;
-        *pHeadPitch = (t * 300.0000305175781f + 0.0f) - sub2->m[6];
+        *pHeadPitch = (t * 300.0000305175781f + 0.0f) - joints2[2].pitch;
     }
 }
 /* --- member 1: sithAIMove_UpdateQuetzStrike --- */
 
 void sithAIMove_UpdateQuetzStrike(SithAIControlBlock *pLocal, f32 deltaTimeFloat) {
     SithThing *pThing = F5_PTR(SithThing, pLocal->pOwner);
-        SithAiQuetzAnimControl *pStrike;
+    SithQuetzStrike *pStrike;
     s32 idx;
-    SithAiQuetzStrikeRow *pSnapShot;
+    SithQuetzSnapShot *pSnapShot;
     f32 remainder;
     f32 angle, pitchAngle, headYaw, angleHeadPitch;
 
     active_chain_node_record_table_build(pThing);
-    pStrike = (SithAiQuetzAnimControl *)&F5_PTR(SithAiQuetzAnimContext, pThing->pUserBlock)->v0;
-    if (pStrike->id_s32 != 1) {
+    pStrike = &F5_PTR(SithQuetzUserBlock, pThing->pUserBlock)->strike;
+    if (pStrike->mode != 1) {
         return;
     }
 
     aux88_attach_table_lazy_alloc(&pThing->aux88U.aux88b);
-    idx = pStrike->snap_shot_idx;
-    pSnapShot = &pStrike->strike_snapshots[idx];
-    remainder = pSnapShot->p_strike_flt - pStrike->snap_shot;
+    idx = pStrike->snapShot;
+    pSnapShot = &pStrike->aSnapShots[idx];
+    remainder = pSnapShot->time - pStrike->curTime;
 
     if (idx == 1) {
         sithAIMove_GetQuetzStrikeAngles(pLocal, &angle, &pitchAngle, &headYaw, &angleHeadPitch);
-        pStrike->strike_snapshots[1].angle1 = 20.0f;
-        pStrike->strike_snapshots[1].angle2 = angle * 0.5f;
-        pStrike->strike_snapshots[1].angle3 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch - 20.0f;
-        pStrike->strike_snapshots[1].angle4 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw + headYaw * 0.5f;
-        pStrike->strike_snapshots[1].angle5 = pStrike->strike_snapshots[0].angle5;
+        pStrike->aSnapShots[1].angle1 = 20.0f;
+        pStrike->aSnapShots[1].angle2 = angle * 0.5f;
+        pStrike->aSnapShots[1].angle3 = F5_PTR(SithJointEntry, pThing->quetz_v1_or_vec3_array_ptr)[2].pitch - 20.0f;
+        pStrike->aSnapShots[1].angle4 = F5_PTR(SithJointEntry, pThing->quetz_v1_or_vec3_array_ptr)[2].yaw + headYaw * 0.5f;
+        pStrike->aSnapShots[1].angle5 = pStrike->aSnapShots[0].angle5;
     } else if (idx == 2) {
         sithAIMove_GetQuetzStrikeAngles(pLocal, &angle, &pitchAngle, &headYaw, &angleHeadPitch);
-        pStrike->strike_snapshots[2].angle1 = pitchAngle * 0.9f;
-        pStrike->strike_snapshots[2].angle2 = angle * 0.9f;
-        pStrike->strike_snapshots[2].angle3 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch + angleHeadPitch * 0.9f;
-        pStrike->strike_snapshots[2].angle4 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw + headYaw * 0.9f;
-        pStrike->strike_snapshots[2].angle5 = -30.0f;
+        pStrike->aSnapShots[2].angle1 = pitchAngle * 0.9f;
+        pStrike->aSnapShots[2].angle2 = angle * 0.9f;
+        pStrike->aSnapShots[2].angle3 = F5_PTR(SithJointEntry, pThing->quetz_v1_or_vec3_array_ptr)[2].pitch + angleHeadPitch * 0.9f;
+        pStrike->aSnapShots[2].angle4 = F5_PTR(SithJointEntry, pThing->quetz_v1_or_vec3_array_ptr)[2].yaw + headYaw * 0.9f;
+        pStrike->aSnapShots[2].angle5 = -30.0f;
     } else if (idx == 3) {
         sithAIMove_GetQuetzStrikeAngles(pLocal, &angle, &pitchAngle, &headYaw, &angleHeadPitch);
-        pStrike->strike_snapshots[3].angle1 = pitchAngle;
-        pStrike->strike_snapshots[3].angle2 = angle;
-        pStrike->strike_snapshots[3].angle3 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch + angleHeadPitch;
-        pStrike->strike_snapshots[3].angle4 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw + headYaw;
-        pStrike->strike_snapshots[3].angle5 = 20.0f;
+        pStrike->aSnapShots[3].angle1 = pitchAngle;
+        pStrike->aSnapShots[3].angle2 = angle;
+        pStrike->aSnapShots[3].angle3 = F5_PTR(SithJointEntry, pThing->quetz_v1_or_vec3_array_ptr)[2].pitch + angleHeadPitch;
+        pStrike->aSnapShots[3].angle4 = F5_PTR(SithJointEntry, pThing->quetz_v1_or_vec3_array_ptr)[2].yaw + headYaw;
+        pStrike->aSnapShots[3].angle5 = 20.0f;
     } else if (idx == 4) {
         sithAIMove_GetQuetzStrikeAngles(pLocal, &angle, &pitchAngle, &headYaw, &angleHeadPitch);
-        pStrike->strike_snapshots[4].angle1 = 10.0f;
-        pStrike->strike_snapshots[4].angle2 = angle * 0.4f;
-        pStrike->strike_snapshots[4].angle3 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch - 10.0f;
-        pStrike->strike_snapshots[4].angle4 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw + headYaw * 0.4f;
-        pStrike->strike_snapshots[4].angle5 = pStrike->strike_snapshots[0].angle5;
-    } else if (idx == pStrike->num_snap_shots - 1) {
-        pSnapShot->angle3 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch;
-        pSnapShot->angle4 = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw;
+        pStrike->aSnapShots[4].angle1 = 10.0f;
+        pStrike->aSnapShots[4].angle2 = angle * 0.4f;
+        pStrike->aSnapShots[4].angle3 = F5_PTR(SithJointEntry, pThing->quetz_v1_or_vec3_array_ptr)[2].pitch - 10.0f;
+        pStrike->aSnapShots[4].angle4 = F5_PTR(SithJointEntry, pThing->quetz_v1_or_vec3_array_ptr)[2].yaw + headYaw * 0.4f;
+        pStrike->aSnapShots[4].angle5 = pStrike->aSnapShots[0].angle5;
+    } else if (idx == pStrike->numSnapShots - 1) {
+        pSnapShot->angle3 = F5_PTR(SithJointEntry, pThing->quetz_v1_or_vec3_array_ptr)[2].pitch;
+        pSnapShot->angle4 = F5_PTR(SithJointEntry, pThing->quetz_v1_or_vec3_array_ptr)[2].yaw;
     }
 
     if (deltaTimeFloat <= remainder) {
-        SithAiQuetzStrikeRow *pPrevSnapShot = &pStrike->strike_snapshots[pStrike->snap_shot_idx - 1];
+        SithQuetzSnapShot *pPrevSnapShot = &pStrike->aSnapShots[pStrike->snapShot - 1];
         f32 length;
         f32 ratio;
-        pStrike->snap_shot += deltaTimeFloat;
-        length = pSnapShot->p_strike_flt - pPrevSnapShot->p_strike_flt;
-        ratio = (pStrike->snap_shot - pPrevSnapShot->p_strike_flt) / length;
+        pStrike->curTime += deltaTimeFloat;
+        length = pSnapShot->time - pPrevSnapShot->time;
+        ratio = (pStrike->curTime - pPrevSnapShot->time) / length;
         if (ratio < 0.0f) {
             ratio = 0.0f;
         } else if (ratio > 1.0f) {
             ratio = 1.0f;
         }
-        F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint1_pitch = pPrevSnapShot->angle1 + ratio * (pSnapShot->angle1 - pPrevSnapShot->angle1);
-        F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint1_yaw = pPrevSnapShot->angle2 + ratio * (pSnapShot->angle2 - pPrevSnapShot->angle2);
-        F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_pitch = pPrevSnapShot->angle3 + ratio * (pSnapShot->angle3 - pPrevSnapShot->angle3);
-        F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint2_yaw = pPrevSnapShot->angle4 + ratio * (pSnapShot->angle4 - pPrevSnapShot->angle4);
-        F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr)->joint28_pitch = pPrevSnapShot->angle5 + ratio * (pSnapShot->angle5 - pPrevSnapShot->angle5);
+        F5_PTR(SithJointEntry, pThing->quetz_v1_or_vec3_array_ptr)[1].pitch = pPrevSnapShot->angle1 + ratio * (pSnapShot->angle1 - pPrevSnapShot->angle1);
+        F5_PTR(SithJointEntry, pThing->quetz_v1_or_vec3_array_ptr)[1].yaw = pPrevSnapShot->angle2 + ratio * (pSnapShot->angle2 - pPrevSnapShot->angle2);
+        F5_PTR(SithJointEntry, pThing->quetz_v1_or_vec3_array_ptr)[2].pitch = pPrevSnapShot->angle3 + ratio * (pSnapShot->angle3 - pPrevSnapShot->angle3);
+        F5_PTR(SithJointEntry, pThing->quetz_v1_or_vec3_array_ptr)[2].yaw = pPrevSnapShot->angle4 + ratio * (pSnapShot->angle4 - pPrevSnapShot->angle4);
+        F5_PTR(SithJointEntry, pThing->quetz_v1_or_vec3_array_ptr)[28].pitch = pPrevSnapShot->angle5 + ratio * (pSnapShot->angle5 - pPrevSnapShot->angle5);
     } else {
-        SithQuetzJointState *pos = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr);
-        pStrike->snap_shot = pSnapShot->p_strike_flt;
-        pos->joint1_pitch = pSnapShot->angle1;
-        pos->joint1_yaw = pSnapShot->angle2;
-        pos->joint2_pitch = pSnapShot->angle3;
-        pos->joint2_yaw = pSnapShot->angle4;
-        pos->joint28_pitch = pSnapShot->angle5;
-        if (++pStrike->snap_shot_idx == pStrike->num_snap_shots) {
-            pStrike->id_s32 = 0;
+        SithJointEntry *pos = F5_PTR(SithJointEntry, pThing->quetz_v1_or_vec3_array_ptr);
+        pStrike->curTime = pSnapShot->time;
+        pos[1].pitch = pSnapShot->angle1;
+        pos[1].yaw = pSnapShot->angle2;
+        pos[2].pitch = pSnapShot->angle3;
+        pos[2].yaw = pSnapShot->angle4;
+        pos[28].pitch = pSnapShot->angle5;
+        if (++pStrike->snapShot == pStrike->numSnapShots) {
+            pStrike->mode = 0;
         } else {
             sithAIMove_UpdateQuetzStrike(pLocal, deltaTimeFloat - remainder);
         }
@@ -202,124 +202,124 @@ void sithAIMove_UpdateQuetzStrike(SithAIControlBlock *pLocal, f32 deltaTimeFloat
 
 void sithAIMove_StartQuetzAnim3(F5_PTR_CELL(SithThing) *ctx_pp) {
     SithThing *cfg = F5_PTR_LOAD(ctx_pp, SithThing);
-    SithQuetzAnimStateBlock *dst;
-    SithAiQuetzStrikeAnimState *pStrike;
-    SithQuetzJointState *src;
+    SithQuetzUserBlock *dst;
+    SithQuetzStrike *pStrike;
+    SithJointEntry *src;
 
     active_chain_node_record_table_build(cfg);
     aux88_attach_table_lazy_alloc(&cfg->aux88U.aux88b);
-    dst = ((SithQuetzAnimStateBlock *)cfg->pUserBlock);
-    src = F5_PTR(SithQuetzJointState, cfg->quetz_v1_or_vec3_array_ptr);
-    pStrike = ((SithAiQuetzStrikeAnimState *)&dst->strike);
+    dst = ((SithQuetzUserBlock *)cfg->pUserBlock);
+    src = F5_PTR(SithJointEntry, cfg->quetz_v1_or_vec3_array_ptr);
+    pStrike = &dst->strike;
 
-    pStrike->p_strike_flt = 0.0f;
-    pStrike->entries[0].p_strike_flt = 0.0f;
-    pStrike->entries[0].angle1 = src->joint1_pitch;
-    pStrike->entries[0].angle2 = src->joint1_yaw;
-    pStrike->entries[0].angle3 = src->joint2_pitch;
-    pStrike->entries[0].angle4 = src->joint2_yaw;
-    pStrike->entries[0].angle5 = src->joint28_pitch;
-    pStrike->snapShot = 0.0f;
+    pStrike->curTime = 0.0f;
+    pStrike->aSnapShots[0].time = 0.0f;
+    pStrike->aSnapShots[0].angle1 = src[1].pitch;
+    pStrike->aSnapShots[0].angle2 = src[1].yaw;
+    pStrike->aSnapShots[0].angle3 = src[2].pitch;
+    pStrike->aSnapShots[0].angle4 = src[2].yaw;
+    pStrike->aSnapShots[0].angle5 = src[28].pitch;
+    *(f32 *)&pStrike->snapShot = 0.0f;
 
-    pStrike->entries[1].p_strike_flt = 0.1f;
-    pStrike->entries[1].angle1 = -10.0f;
-    pStrike->entries[1].angle2 = 0.0f;
-    pStrike->entries[1].angle3 = 50.0f;
-    pStrike->entries[1].angle4 = 0.0f;
-    pStrike->entries[1].angle5 = -40.0f;
+    pStrike->aSnapShots[1].time = 0.1f;
+    pStrike->aSnapShots[1].angle1 = -10.0f;
+    pStrike->aSnapShots[1].angle2 = 0.0f;
+    pStrike->aSnapShots[1].angle3 = 50.0f;
+    pStrike->aSnapShots[1].angle4 = 0.0f;
+    pStrike->aSnapShots[1].angle5 = -40.0f;
 
-    pStrike->entries[2].p_strike_flt = 0.3f;
-    pStrike->entries[2].angle1 = -15.0f;
-    pStrike->entries[2].angle2 = 30.0f;
-    pStrike->entries[2].angle3 = 60.0f;
-    pStrike->entries[2].angle4 = 50.0f;
-    pStrike->entries[2].angle5 = -60.0f;
+    pStrike->aSnapShots[2].time = 0.3f;
+    pStrike->aSnapShots[2].angle1 = -15.0f;
+    pStrike->aSnapShots[2].angle2 = 30.0f;
+    pStrike->aSnapShots[2].angle3 = 60.0f;
+    pStrike->aSnapShots[2].angle4 = 50.0f;
+    pStrike->aSnapShots[2].angle5 = -60.0f;
 
-    pStrike->entries[3].p_strike_flt = 0.6f;
-    pStrike->entries[3].angle1 = -12.0f;
-    pStrike->entries[3].angle2 = -30.0f;
-    pStrike->entries[3].angle3 = 55.0f;
-    pStrike->entries[3].angle4 = -50.0f;
-    pStrike->entries[3].angle5 = -50.0f;
+    pStrike->aSnapShots[3].time = 0.6f;
+    pStrike->aSnapShots[3].angle1 = -12.0f;
+    pStrike->aSnapShots[3].angle2 = -30.0f;
+    pStrike->aSnapShots[3].angle3 = 55.0f;
+    pStrike->aSnapShots[3].angle4 = -50.0f;
+    pStrike->aSnapShots[3].angle5 = -50.0f;
 
-    pStrike->entries[4].p_strike_flt = 0.9f;
-    pStrike->entries[4].angle1 = -15.0f;
-    pStrike->entries[4].angle2 = 30.0f;
-    pStrike->entries[4].angle3 = 60.0f;
-    pStrike->entries[4].angle4 = 50.0f;
-    pStrike->entries[4].angle5 = -35.0f;
+    pStrike->aSnapShots[4].time = 0.9f;
+    pStrike->aSnapShots[4].angle1 = -15.0f;
+    pStrike->aSnapShots[4].angle2 = 30.0f;
+    pStrike->aSnapShots[4].angle3 = 60.0f;
+    pStrike->aSnapShots[4].angle4 = 50.0f;
+    pStrike->aSnapShots[4].angle5 = -35.0f;
 
-    pStrike->entries[5].p_strike_flt = 1.2f;
-    pStrike->entries[5].angle1 = -12.0f;
-    pStrike->entries[5].angle2 = -30.0f;
-    pStrike->entries[5].angle3 = 55.0f;
-    pStrike->entries[5].angle4 = -50.0f;
-    pStrike->entries[5].angle5 = -50.0f;
+    pStrike->aSnapShots[5].time = 1.2f;
+    pStrike->aSnapShots[5].angle1 = -12.0f;
+    pStrike->aSnapShots[5].angle2 = -30.0f;
+    pStrike->aSnapShots[5].angle3 = 55.0f;
+    pStrike->aSnapShots[5].angle4 = -50.0f;
+    pStrike->aSnapShots[5].angle5 = -50.0f;
 
-    pStrike->entries[6].p_strike_flt = 1.5f;
-    pStrike->entries[6].angle1 = -15.0f;
-    pStrike->entries[6].angle2 = 30.0f;
-    pStrike->entries[6].angle3 = 60.0f;
-    pStrike->entries[6].angle4 = 50.0f;
-    pStrike->entries[6].angle5 = -60.0f;
+    pStrike->aSnapShots[6].time = 1.5f;
+    pStrike->aSnapShots[6].angle1 = -15.0f;
+    pStrike->aSnapShots[6].angle2 = 30.0f;
+    pStrike->aSnapShots[6].angle3 = 60.0f;
+    pStrike->aSnapShots[6].angle4 = 50.0f;
+    pStrike->aSnapShots[6].angle5 = -60.0f;
 
-    pStrike->entries[7].p_strike_flt = 1.8f;
-    pStrike->entries[7].angle1 = -12.0f;
-    pStrike->entries[7].angle2 = -30.0f;
-    pStrike->entries[7].angle3 = 55.0f;
-    pStrike->entries[7].angle4 = -50.0f;
-    pStrike->entries[7].angle5 = -50.0f;
+    pStrike->aSnapShots[7].time = 1.8f;
+    pStrike->aSnapShots[7].angle1 = -12.0f;
+    pStrike->aSnapShots[7].angle2 = -30.0f;
+    pStrike->aSnapShots[7].angle3 = 55.0f;
+    pStrike->aSnapShots[7].angle4 = -50.0f;
+    pStrike->aSnapShots[7].angle5 = -50.0f;
 
-    pStrike->entries[8].p_strike_flt = 2.1f;
-    pStrike->entries[8].angle1 = -15.0f;
-    pStrike->entries[8].angle2 = 30.0f;
-    pStrike->entries[8].angle3 = 60.0f;
-    pStrike->entries[8].angle4 = 50.0f;
-    pStrike->entries[8].angle5 = -35.0f;
+    pStrike->aSnapShots[8].time = 2.1f;
+    pStrike->aSnapShots[8].angle1 = -15.0f;
+    pStrike->aSnapShots[8].angle2 = 30.0f;
+    pStrike->aSnapShots[8].angle3 = 60.0f;
+    pStrike->aSnapShots[8].angle4 = 50.0f;
+    pStrike->aSnapShots[8].angle5 = -35.0f;
 
-    pStrike->entries[9].p_strike_flt = 2.4f;
-    pStrike->entries[9].angle1 = -12.0f;
-    pStrike->entries[9].angle2 = -30.0f;
-    pStrike->entries[9].angle3 = 55.0f;
-    pStrike->entries[9].angle4 = -50.0f;
-    pStrike->entries[9].angle5 = -50.0f;
+    pStrike->aSnapShots[9].time = 2.4f;
+    pStrike->aSnapShots[9].angle1 = -12.0f;
+    pStrike->aSnapShots[9].angle2 = -30.0f;
+    pStrike->aSnapShots[9].angle3 = 55.0f;
+    pStrike->aSnapShots[9].angle4 = -50.0f;
+    pStrike->aSnapShots[9].angle5 = -50.0f;
 
-    pStrike->entries[10].p_strike_flt = 2.7f;
-    pStrike->entries[10].angle1 = -15.0f;
-    pStrike->entries[10].angle2 = 30.0f;
-    pStrike->entries[10].angle3 = 60.0f;
-    pStrike->entries[10].angle4 = 50.0f;
-    pStrike->entries[10].angle5 = -60.0f;
+    pStrike->aSnapShots[10].time = 2.7f;
+    pStrike->aSnapShots[10].angle1 = -15.0f;
+    pStrike->aSnapShots[10].angle2 = 30.0f;
+    pStrike->aSnapShots[10].angle3 = 60.0f;
+    pStrike->aSnapShots[10].angle4 = 50.0f;
+    pStrike->aSnapShots[10].angle5 = -60.0f;
 
-    pStrike->entries[11].p_strike_flt = 3.0f;
-    pStrike->entries[11].angle1 = -12.0f;
-    pStrike->entries[11].angle2 = -30.0f;
-    pStrike->entries[11].angle3 = 55.0f;
-    pStrike->entries[11].angle4 = -50.0f;
-    pStrike->entries[11].angle5 = -50.0f;
+    pStrike->aSnapShots[11].time = 3.0f;
+    pStrike->aSnapShots[11].angle1 = -12.0f;
+    pStrike->aSnapShots[11].angle2 = -30.0f;
+    pStrike->aSnapShots[11].angle3 = 55.0f;
+    pStrike->aSnapShots[11].angle4 = -50.0f;
+    pStrike->aSnapShots[11].angle5 = -50.0f;
 
-    pStrike->entries[12].p_strike_flt = 3.3f;
-    pStrike->entries[12].angle1 = -10.0f;
-    pStrike->entries[12].angle2 = 0.0f;
-    pStrike->entries[12].angle3 = 20.0f;
-    pStrike->entries[12].angle4 = 0.0f;
-    pStrike->entries[12].angle5 = -15.0f;
+    pStrike->aSnapShots[12].time = 3.3f;
+    pStrike->aSnapShots[12].angle1 = -10.0f;
+    pStrike->aSnapShots[12].angle2 = 0.0f;
+    pStrike->aSnapShots[12].angle3 = 20.0f;
+    pStrike->aSnapShots[12].angle4 = 0.0f;
+    pStrike->aSnapShots[12].angle5 = -15.0f;
 
-    pStrike->entries[13].p_strike_flt = 3.7f;
-    pStrike->entries[13].angle1 = 0.0f;
-    pStrike->entries[13].angle2 = 0.0f;
-    pStrike->entries[13].angle3 = 5.0f;
-    pStrike->entries[13].angle4 = 0.0f;
-    pStrike->entries[13].angle5 = -10.0f;
+    pStrike->aSnapShots[13].time = 3.7f;
+    pStrike->aSnapShots[13].angle1 = 0.0f;
+    pStrike->aSnapShots[13].angle2 = 0.0f;
+    pStrike->aSnapShots[13].angle3 = 5.0f;
+    pStrike->aSnapShots[13].angle4 = 0.0f;
+    pStrike->aSnapShots[13].angle5 = -10.0f;
 
-    pStrike->entries[14].p_strike_flt = 5.0f;
-    pStrike->entries[14].angle1 = src->joint1_pitch;
-    pStrike->entries[14].angle2 = src->joint1_yaw;
-    pStrike->entries[14].angle3 = src->joint2_pitch;
-    pStrike->entries[14].angle4 = src->joint2_yaw;
-    (*(s32 *)&dst->strike) = 3;
+    pStrike->aSnapShots[14].time = 5.0f;
+    pStrike->aSnapShots[14].angle1 = src[1].pitch;
+    pStrike->aSnapShots[14].angle2 = src[1].yaw;
+    pStrike->aSnapShots[14].angle3 = src[2].pitch;
+    pStrike->aSnapShots[14].angle4 = src[2].yaw;
+    dst->strike.mode = 3;
     pStrike->numSnapShots = 0xF;
-    pStrike->entries[14].angle5 = src->joint28_pitch;
+    pStrike->aSnapShots[14].angle5 = src[28].pitch;
 }
 /* --- member 3: sithAIMove_StartQuetzAnim5 --- */
 /* MATCHING TIER-1 C FUNCTION: sithAIMove_StartQuetzAnim5 @ 0x41039bbc (576 B, profile=gcc295_fpfix_o2_r4k_asn64) */
@@ -327,91 +327,91 @@ void sithAIMove_StartQuetzAnim3(F5_PTR_CELL(SithThing) *ctx_pp) {
 
 void sithAIMove_StartQuetzAnim5(F5_PTR_CELL(SithThing) *ctx_pp) {
     SithThing *cfg = F5_PTR_LOAD(ctx_pp, SithThing);
-    SithQuetzAnimStateBlock *dst;
-    SithAiQuetzStrikeAnimState *pStrike;
-    SithQuetzJointState *src;
+    SithQuetzUserBlock *dst;
+    SithQuetzStrike *pStrike;
+    SithJointEntry *src;
 
     active_chain_node_record_table_build(cfg);
     aux88_attach_table_lazy_alloc(&cfg->aux88U.aux88b);
-    dst = ((SithQuetzAnimStateBlock *)cfg->pUserBlock);
-    src = F5_PTR(SithQuetzJointState, cfg->quetz_v1_or_vec3_array_ptr);
-    pStrike = ((SithAiQuetzStrikeAnimState *)&dst->strike);
+    dst = ((SithQuetzUserBlock *)cfg->pUserBlock);
+    src = F5_PTR(SithJointEntry, cfg->quetz_v1_or_vec3_array_ptr);
+    pStrike = &dst->strike;
 
-    pStrike->p_strike_flt = 0.0f;
-    pStrike->entries[0].p_strike_flt = 0.0f;
-    pStrike->entries[0].angle1 = src->joint1_pitch;
-    pStrike->entries[0].angle2 = src->joint1_yaw;
-    pStrike->entries[0].angle3 = src->joint2_pitch;
-    pStrike->entries[0].angle4 = src->joint2_yaw;
-    pStrike->entries[0].angle5 = src->joint28_pitch;
-    pStrike->snapShot = 0.0f;
+    pStrike->curTime = 0.0f;
+    pStrike->aSnapShots[0].time = 0.0f;
+    pStrike->aSnapShots[0].angle1 = src[1].pitch;
+    pStrike->aSnapShots[0].angle2 = src[1].yaw;
+    pStrike->aSnapShots[0].angle3 = src[2].pitch;
+    pStrike->aSnapShots[0].angle4 = src[2].yaw;
+    pStrike->aSnapShots[0].angle5 = src[28].pitch;
+    *(f32 *)&pStrike->snapShot = 0.0f;
 
-    pStrike->entries[1].p_strike_flt = 0.1f;
-    pStrike->entries[1].angle1 = -10.0f;
-    pStrike->entries[1].angle2 = 0.0f;
-    pStrike->entries[1].angle3 = 50.0f;
-    pStrike->entries[1].angle4 = 0.0f;
-    pStrike->entries[1].angle5 = -40.0f;
+    pStrike->aSnapShots[1].time = 0.1f;
+    pStrike->aSnapShots[1].angle1 = -10.0f;
+    pStrike->aSnapShots[1].angle2 = 0.0f;
+    pStrike->aSnapShots[1].angle3 = 50.0f;
+    pStrike->aSnapShots[1].angle4 = 0.0f;
+    pStrike->aSnapShots[1].angle5 = -40.0f;
 
-    pStrike->entries[2].p_strike_flt = 0.3f;
-    pStrike->entries[2].angle1 = -15.0f;
-    pStrike->entries[2].angle2 = 30.0f;
-    pStrike->entries[2].angle3 = 60.0f;
-    pStrike->entries[2].angle4 = 50.0f;
-    pStrike->entries[2].angle5 = -60.0f;
+    pStrike->aSnapShots[2].time = 0.3f;
+    pStrike->aSnapShots[2].angle1 = -15.0f;
+    pStrike->aSnapShots[2].angle2 = 30.0f;
+    pStrike->aSnapShots[2].angle3 = 60.0f;
+    pStrike->aSnapShots[2].angle4 = 50.0f;
+    pStrike->aSnapShots[2].angle5 = -60.0f;
 
-    pStrike->entries[3].p_strike_flt = 0.6f;
-    pStrike->entries[3].angle1 = -12.0f;
-    pStrike->entries[3].angle2 = -30.0f;
-    pStrike->entries[3].angle3 = 55.0f;
-    pStrike->entries[3].angle4 = -50.0f;
-    pStrike->entries[3].angle5 = -50.0f;
+    pStrike->aSnapShots[3].time = 0.6f;
+    pStrike->aSnapShots[3].angle1 = -12.0f;
+    pStrike->aSnapShots[3].angle2 = -30.0f;
+    pStrike->aSnapShots[3].angle3 = 55.0f;
+    pStrike->aSnapShots[3].angle4 = -50.0f;
+    pStrike->aSnapShots[3].angle5 = -50.0f;
 
-    pStrike->entries[4].p_strike_flt = 0.9f;
-    pStrike->entries[4].angle1 = -15.0f;
-    pStrike->entries[4].angle2 = 30.0f;
-    pStrike->entries[4].angle3 = 60.0f;
-    pStrike->entries[4].angle4 = 50.0f;
-    pStrike->entries[4].angle5 = -35.0f;
+    pStrike->aSnapShots[4].time = 0.9f;
+    pStrike->aSnapShots[4].angle1 = -15.0f;
+    pStrike->aSnapShots[4].angle2 = 30.0f;
+    pStrike->aSnapShots[4].angle3 = 60.0f;
+    pStrike->aSnapShots[4].angle4 = 50.0f;
+    pStrike->aSnapShots[4].angle5 = -35.0f;
 
-    pStrike->entries[5].p_strike_flt = 1.2f;
-    pStrike->entries[5].angle1 = -12.0f;
-    pStrike->entries[5].angle2 = -30.0f;
-    pStrike->entries[5].angle3 = 55.0f;
-    pStrike->entries[5].angle4 = -50.0f;
-    pStrike->entries[5].angle5 = -50.0f;
+    pStrike->aSnapShots[5].time = 1.2f;
+    pStrike->aSnapShots[5].angle1 = -12.0f;
+    pStrike->aSnapShots[5].angle2 = -30.0f;
+    pStrike->aSnapShots[5].angle3 = 55.0f;
+    pStrike->aSnapShots[5].angle4 = -50.0f;
+    pStrike->aSnapShots[5].angle5 = -50.0f;
 
-    pStrike->entries[6].p_strike_flt = 1.5f;
-    pStrike->entries[6].angle1 = -15.0f;
-    pStrike->entries[6].angle2 = 30.0f;
-    pStrike->entries[6].angle3 = 60.0f;
-    pStrike->entries[6].angle4 = 50.0f;
-    pStrike->entries[6].angle5 = -60.0f;
+    pStrike->aSnapShots[6].time = 1.5f;
+    pStrike->aSnapShots[6].angle1 = -15.0f;
+    pStrike->aSnapShots[6].angle2 = 30.0f;
+    pStrike->aSnapShots[6].angle3 = 60.0f;
+    pStrike->aSnapShots[6].angle4 = 50.0f;
+    pStrike->aSnapShots[6].angle5 = -60.0f;
 
-    pStrike->entries[7].p_strike_flt = 1.8f;
-    pStrike->entries[7].angle1 = -12.0f;
-    pStrike->entries[7].angle2 = -30.0f;
-    pStrike->entries[7].angle3 = 55.0f;
-    pStrike->entries[7].angle4 = -50.0f;
-    pStrike->entries[7].angle5 = -50.0f;
+    pStrike->aSnapShots[7].time = 1.8f;
+    pStrike->aSnapShots[7].angle1 = -12.0f;
+    pStrike->aSnapShots[7].angle2 = -30.0f;
+    pStrike->aSnapShots[7].angle3 = 55.0f;
+    pStrike->aSnapShots[7].angle4 = -50.0f;
+    pStrike->aSnapShots[7].angle5 = -50.0f;
 
-    pStrike->entries[8].p_strike_flt = 2.1f;
-    pStrike->entries[8].angle1 = -15.0f;
-    pStrike->entries[8].angle2 = 30.0f;
-    pStrike->entries[8].angle3 = 60.0f;
-    pStrike->entries[8].angle4 = 50.0f;
-    pStrike->entries[8].angle5 = -35.0f;
+    pStrike->aSnapShots[8].time = 2.1f;
+    pStrike->aSnapShots[8].angle1 = -15.0f;
+    pStrike->aSnapShots[8].angle2 = 30.0f;
+    pStrike->aSnapShots[8].angle3 = 60.0f;
+    pStrike->aSnapShots[8].angle4 = 50.0f;
+    pStrike->aSnapShots[8].angle5 = -35.0f;
 
-    pStrike->entries[9].p_strike_flt = 3.0f;
-    pStrike->entries[9].angle1 = src->joint1_pitch;
-    pStrike->entries[9].angle2 = src->joint1_yaw;
-    { f32 t18 = src->joint2_pitch;
-    (*(s32 *)&dst->strike) = 5;
-    pStrike->entries[9].angle3 = t18;
+    pStrike->aSnapShots[9].time = 3.0f;
+    pStrike->aSnapShots[9].angle1 = src[1].pitch;
+    pStrike->aSnapShots[9].angle2 = src[1].yaw;
+    { f32 t18 = src[2].pitch;
+    dst->strike.mode = 5;
+    pStrike->aSnapShots[9].angle3 = t18;
 }
-    pStrike->entries[9].angle4 = src->joint2_yaw;
+    pStrike->aSnapShots[9].angle4 = src[2].yaw;
     pStrike->numSnapShots = 10;
-    pStrike->entries[9].angle5 = src->joint28_pitch;
+    pStrike->aSnapShots[9].angle5 = src[28].pitch;
 }
 /* --- member 4: sithThing_UpdateQuetzUserBlock --- */
 
@@ -465,18 +465,18 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
     cur = F5_PTR(SithThing, pChainNode->pAttachedThing);
     prev = pChainNode;
     sithThing_prevQuetzAttachInfo = 0;
-    g_sithAIQuetz_curChainSeg = (F5Ptr32)(u32)&((SithChainBlock *)pChainNode->pUserBlock)->segs[0];
+    g_sithAIQuetz_curChainSeg = (F5Ptr32)(u32)&((SithQuetzUserBlock *)pChainNode->pUserBlock)->aAttachInfos[0];
     step_dist = dot * pChainNode->distance_moved;
 
     while (cur != NULL) {
         if ((cur->attachFlags) & SITH_ATTACH_TAIL) {
-            f32 rem = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->remainingLen - step_dist;
-            f32 ratio = rem / ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength;
+            f32 rem = ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->remainingLen - step_dist;
+            f32 ratio = rem / ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->segTotalLength;
             f32 t;
             f32 inv_t;
             f32 move_len;
 
-            ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->remainingLen = rem;
+            ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->remainingLen = rem;
             if (ratio < 0.0f) {
                 t = 0.0f;
             } else if (ratio > 1.0f) {
@@ -486,27 +486,27 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
             }
 
             vecBuf0.x = 0.0f;
-            vecBuf0.y = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v_y;
+            vecBuf0.y = ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->v_y;
             vecBuf0.z = 0.0f;
             math_scalar_util_5(&prev->orient.rvec.x, &vecBuf0, &vecBuf1);
-            vecBuf1.z += ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->attachOffsetZ;
+            vecBuf1.z += ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->attachOffsetZ;
 
-            vecBuf4.x = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.x * t;
-            vecBuf4.y = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.y * t;
-            vecBuf4.z = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.z * t;
+            vecBuf4.x = ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.x * t;
+            vecBuf4.y = ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.y * t;
+            vecBuf4.z = ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.z * t;
             inv_t = 1.0f - t;
-            vecBuf4.x += ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.x * inv_t;
-            vecBuf4.y += ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.y * inv_t;
-            vecBuf4.z += ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.z * inv_t;
+            vecBuf4.x += ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirection.x * inv_t;
+            vecBuf4.y += ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirection.y * inv_t;
+            vecBuf4.z += ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirection.z * inv_t;
             vec3_normalize(&vecBuf4);
 
             build_orient_basis_matrix_from_dir_vec(mtx1D0, &vecBuf4);
-            rs3d_forward_then_zero_trio(mtx290, &((SithChainSeg *)g_sithAIQuetz_curChainSeg)->attachRotPYR);
+            rs3d_forward_then_zero_trio(mtx290, &((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->attachRotPYR);
             math_scalar_util_3(mtx1D0, mtx290, mtx1D0);
             c_memcpy(&cur->orient.rvec.x, mtx1D0, 0x30);
 
             vecBuf0.x = 0.0f;
-            vecBuf0.y = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->nextAttachOffsetY;
+            vecBuf0.y = ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->nextAttachOffsetY;
             vecBuf0.z = 0.0f;
             math_scalar_util_5(&cur->orient.rvec.x, &vecBuf0, &vecBuf2);
 
@@ -537,9 +537,9 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
                 vecBuf6.y = cur->orient.lvec.z;
                 vecBuf6.z = cur->orient.uvec.z;
 
-                v2D0.x = cur->pos.x + (vecBuf6.x * ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
-                v2D0.y = cur->pos.y + (vecBuf6.y * ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
-                v2D0.z = cur->pos.z + (vecBuf6.z * ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.x = cur->pos.x + (vecBuf6.x * ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.y = cur->pos.y + (vecBuf6.y * ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.z = cur->pos.z + (vecBuf6.z * ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->v2_d_x);
                 hit = sithCollision_FindSectorAtThing((*(s32 *)&cur->inSector.sectorIndex), ((rdVector3 *)&cur->pos), &v2D0, 0.0f);
                 cur->pos.x = v2D0.x;
                 cur->pos.y = v2D0.y;
@@ -548,9 +548,9 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
 
                 sithCollision_MoveThing(cur, &vD0, move_len, 4);
 
-                v2D0.x = cur->pos.x + (vecBuf6.x * -((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
-                v2D0.y = cur->pos.y + (vecBuf6.y * -((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
-                v2D0.z = cur->pos.z + (vecBuf6.z * -((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.x = cur->pos.x + (vecBuf6.x * -((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.y = cur->pos.y + (vecBuf6.y * -((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->v2_d_x);
+                v2D0.z = cur->pos.z + (vecBuf6.z * -((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->v2_d_x);
                 hit = sithCollision_FindSectorAtThing((*(s32 *)&cur->inSector.sectorIndex), ((rdVector3 *)&cur->pos), &v2D0, 0.0f);
                 cur->pos.x = v2D0.x;
                 cur->pos.y = v2D0.y;
@@ -558,21 +558,21 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
                 sithThing_SetSector(cur, hit, 1);
             }
 
-            if (t <= sithThing_quetzMinTurnDot || (sithThing_prevQuetzAttachInfo == 0 && ((SithChainBlock *)pChainNode->pUserBlock)->mode_code_u8 != 0) || flip_flag != 0) {
+            if (t <= sithThing_quetzMinTurnDot || (sithThing_prevQuetzAttachInfo == 0 && ((SithQuetzUserBlock *)pChainNode->pUserBlock)->bNeedReset != 0) || flip_flag != 0) {
                 f32 ang_old;
                 f32 ang_new;
 
-                ((SithChainBlock *)pChainNode->pUserBlock)->mode_code_u8 = 0;
-                ang_old = dot_class_signed_result(&((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection, &((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach, &def_plane_nrm_x);
-                ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.x = prev->orient.rvec.y;
-                ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.y = prev->orient.lvec.y;
-                ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection.z = 0.0f;
-                vec3_normalize(&((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection);
-                ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.x = cur->orient.rvec.y;
-                ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.y = cur->orient.lvec.y;
-                ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.z = 0.0f;
-                vec3_normalize(&((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach);
-                ang_new = dot_class_signed_result(&((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirection, &((SithChainSeg *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach, &def_plane_nrm_x);
+                ((SithQuetzUserBlock *)pChainNode->pUserBlock)->bNeedReset = 0;
+                ang_old = dot_class_signed_result(&((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirection, &((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach, &def_plane_nrm_x);
+                ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirection.x = prev->orient.rvec.y;
+                ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirection.y = prev->orient.lvec.y;
+                ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirection.z = 0.0f;
+                vec3_normalize(&((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirection);
+                ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.x = cur->orient.rvec.y;
+                ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.y = cur->orient.lvec.y;
+                ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.z = 0.0f;
+                vec3_normalize(&((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach);
+                ang_new = dot_class_signed_result(&((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirection, &((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach, &def_plane_nrm_x);
 
                 if (SIGN_F(ang_old) != SIGN_F(ang_new)) {
                     flip_flag = 1;
@@ -581,19 +581,19 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
                 }
 
                 if (sithThing_prevQuetzAttachInfo != 0) {
-                    f32 c = __cosf(((SithChainSeg *)sithThing_prevQuetzAttachInfo)->attachRotPYR.x * F5_DEG2RAD_F);
-                    ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength = FABS_F(((SithChainSeg *)g_sithAIQuetz_curChainSeg)->nextAttachOffsetY) * c;
+                    f32 c = __cosf(((SithQuetzAttachInfo *)sithThing_prevQuetzAttachInfo)->attachRotPYR.x * F5_DEG2RAD_F);
+                    ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->segTotalLength = FABS_F(((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->nextAttachOffsetY) * c;
                 } else {
-                    ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength = FABS_F(((SithChainSeg *)g_sithAIQuetz_curChainSeg)->v_y);
+                    ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->segTotalLength = FABS_F(((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->v_y);
                 }
                 {
-                    f32 c = __cosf(((SithChainSeg *)g_sithAIQuetz_curChainSeg)->attachRotPYR.x * F5_DEG2RAD_F);
-                    ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength += FABS_F(((SithChainSeg *)g_sithAIQuetz_curChainSeg)->nextAttachOffsetY) * c;
+                    f32 c = __cosf(((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->attachRotPYR.x * F5_DEG2RAD_F);
+                    ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->segTotalLength += FABS_F(((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->nextAttachOffsetY) * c;
                 }
                 if (sithThing_bQuetzTurnFlipped != 0) {
-                    ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength *= ((f32)node_count * 0.07f) + 1.0f;
+                    ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->segTotalLength *= ((f32)node_count * 0.07f) + 1.0f;
                 }
-                ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->remainingLen = ((SithChainSeg *)g_sithAIQuetz_curChainSeg)->segTotalLength;
+                ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->remainingLen = ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->segTotalLength;
             }
 
             vecBuf8.x = prev->orient.rvec.y;
@@ -621,14 +621,14 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
             prev = cur;
             node_count++;
             sithThing_prevQuetzAttachInfo = g_sithAIQuetz_curChainSeg;
-            g_sithAIQuetz_curChainSeg = (F5Ptr32)((u32)g_sithAIQuetz_curChainSeg + sizeof(SithChainSeg));
+            g_sithAIQuetz_curChainSeg = (F5Ptr32)((u32)g_sithAIQuetz_curChainSeg + sizeof(SithQuetzAttachInfo));
         }
         cur = F5_PTR(SithThing, cur->pNextAttachedThing);
     }
 
     sithThing_bQuetzTurnFlipped = 0;
     if (same_sign != 0) {
-        u32 cnt = ((SithChainBlock *)pChainNode->pUserBlock)->num_segs;
+        u32 cnt = ((SithQuetzUserBlock *)pChainNode->pUserBlock)->numAttachInfos;
         f32 avg = sum_ang / (f32)cnt;
         if ((sum_ang / (f32)cnt) < 0.0f) {
             avg = -avg;
@@ -648,36 +648,36 @@ void sithAIMove_StartQuetzStrike(F5_PTR_CELL(SithThing) *ppAiCtrlBlock)
   s32 headYawOutVal;
   s32 neckPitchOutVal;
   SithThing *ownerThingBlockPtr;
-  SithAiQuetzAnimContext *quetzStrikePtr;
-  SithAiQuetzAnimControl *strikeAnimBlockPtr;
-  SithQuetzJointState *targetThingQuetzPtr;
+  SithQuetzUserBlock *quetzStrikePtr;
+  SithQuetzStrike *strikeAnimBlockPtr;
+  SithJointEntry *targetThingQuetzPtr;
   ownerThingBlockPtr = F5_PTR_LOAD(ppAiCtrlBlock, SithThing);
   active_chain_node_record_table_build(ownerThingBlockPtr);
   aux88_attach_table_lazy_alloc((u8 *)&((SithThing *)ownerThingBlockPtr)->aux88U.aux88);
-  quetzStrikePtr = (SithAiQuetzAnimContext *) ownerThingBlockPtr->pUserBlock;
+  quetzStrikePtr = (SithQuetzUserBlock *) ownerThingBlockPtr->pUserBlock;
   sithAIMove_GetQuetzStrikeAngles(ppAiCtrlBlock, &strikeAngleOutVal, &strikePitchOutVal, &headYawOutVal, &neckPitchOutVal);
-  targetThingQuetzPtr = F5_PTR(SithQuetzJointState, ownerThingBlockPtr->quetz_v1_or_vec3_array_ptr);
-  strikeAnimBlockPtr = (SithAiQuetzAnimControl *)&quetzStrikePtr->v0;
-  strikeAnimBlockPtr->snap_shot = 0.0f;
-  strikeAnimBlockPtr->strike_anim_block_ptr_flt = 0.0f;
-  strikeAnimBlockPtr->target_thing_quetz_ptr = targetThingQuetzPtr->joint1_pitch;
-  strikeAnimBlockPtr->snap0_angle2 = targetThingQuetzPtr->joint1_yaw;
-  strikeAnimBlockPtr->snap0_angle3 = targetThingQuetzPtr->joint2_pitch;
-  strikeAnimBlockPtr->snap0_angle4 = targetThingQuetzPtr->joint2_yaw;
-  strikeAnimBlockPtr->snap0_angle5 = targetThingQuetzPtr->joint28_pitch;
-  strikeAnimBlockPtr->snap1_time = 0.11f;
-  strikeAnimBlockPtr->snap2_time = 0.24f;
-  strikeAnimBlockPtr->snap3_time = 0.3f;
-  strikeAnimBlockPtr->snap4_time = 0.5f;
-  strikeAnimBlockPtr->snap5_time = 0.7f;
-  strikeAnimBlockPtr->snap5_angle1 = targetThingQuetzPtr->joint1_pitch;
-  strikeAnimBlockPtr->snap5_angle2 = targetThingQuetzPtr->joint1_yaw;
-  strikeAnimBlockPtr->snap5_angle3 = targetThingQuetzPtr->joint2_pitch;
-  strikeAnimBlockPtr->snap5_angle4 = targetThingQuetzPtr->joint2_yaw;
-  strikeAnimBlockPtr->snap5_angle5 = targetThingQuetzPtr->joint28_pitch;
-  F5_PTR_STORE(&strikeAnimBlockPtr->snap_shot_idx, void, 0);
-  strikeAnimBlockPtr->id_s32 = 1;
-  strikeAnimBlockPtr->num_snap_shots = 6;
+  targetThingQuetzPtr = F5_PTR(SithJointEntry, ownerThingBlockPtr->quetz_v1_or_vec3_array_ptr);
+  strikeAnimBlockPtr = &quetzStrikePtr->strike;
+  strikeAnimBlockPtr->curTime = 0.0f;
+  strikeAnimBlockPtr->aSnapShots[0].time = 0.0f;
+  strikeAnimBlockPtr->aSnapShots[0].angle1 = targetThingQuetzPtr[1].pitch;
+  strikeAnimBlockPtr->aSnapShots[0].angle2 = targetThingQuetzPtr[1].yaw;
+  strikeAnimBlockPtr->aSnapShots[0].angle3 = targetThingQuetzPtr[2].pitch;
+  strikeAnimBlockPtr->aSnapShots[0].angle4 = targetThingQuetzPtr[2].yaw;
+  strikeAnimBlockPtr->aSnapShots[0].angle5 = targetThingQuetzPtr[28].pitch;
+  strikeAnimBlockPtr->aSnapShots[1].time = 0.11f;
+  strikeAnimBlockPtr->aSnapShots[2].time = 0.24f;
+  strikeAnimBlockPtr->aSnapShots[3].time = 0.3f;
+  strikeAnimBlockPtr->aSnapShots[4].time = 0.5f;
+  strikeAnimBlockPtr->aSnapShots[5].time = 0.7f;
+  strikeAnimBlockPtr->aSnapShots[5].angle1 = targetThingQuetzPtr[1].pitch;
+  strikeAnimBlockPtr->aSnapShots[5].angle2 = targetThingQuetzPtr[1].yaw;
+  strikeAnimBlockPtr->aSnapShots[5].angle3 = targetThingQuetzPtr[2].pitch;
+  strikeAnimBlockPtr->aSnapShots[5].angle4 = targetThingQuetzPtr[2].yaw;
+  strikeAnimBlockPtr->aSnapShots[5].angle5 = targetThingQuetzPtr[28].pitch;
+  F5_PTR_STORE(&strikeAnimBlockPtr->snapShot, void, 0);
+  strikeAnimBlockPtr->mode = 1;
+  strikeAnimBlockPtr->numSnapShots = 6;
 }
 /* --- member 6: sithAIMove_UpdateQuetzTail --- */
 
@@ -686,7 +686,7 @@ void sithAIMove_UpdateQuetzTail(SithAIControlBlock *quetzCtxPtr, f32 strikeDelta
 
     quetzOwnerThing = F5_PTR(SithThing, quetzCtxPtr->pOwner);
     active_chain_node_record_table_build((s32)quetzOwnerThing);
-    if (F5_PTR(SithAiQuetzAnimContext, quetzOwnerThing->pUserBlock)->v0.id_s32 == 1) {
+    if (F5_PTR(SithQuetzUserBlock, quetzOwnerThing->pUserBlock)->strike.mode == 1) {
         sithAIMove_UpdateQuetzStrike((void *)quetzCtxPtr, strikeDeltaFloat);
     }
 }
@@ -708,31 +708,31 @@ void sithAIMove_UpdateMardukTail(SithThing *actorThingPtrWord) {
 void sithAIMove_StartQuetzAnim2(F5_PTR_CELL(SithThing) *ppAiLocalSlot)
 {
   SithThing *pThing;
-  SithAiQuetzAnim2Control *pStrike;
-  SithQuetzJointState *angleTablePtr;
+  SithQuetzStrike *pStrike;
+  SithJointEntry *angleTablePtr;
   void *quetzBlockPtr;
   pThing = F5_PTR_LOAD(ppAiLocalSlot, SithThing);
   active_chain_node_record_table_build(pThing);
   aux88_attach_table_lazy_alloc((u8 *)&((SithThing *)pThing)->aux88U.aux88);
   quetzBlockPtr = pThing->pUserBlock;
-  angleTablePtr = F5_PTR(SithQuetzJointState, pThing->quetz_v1_or_vec3_array_ptr);
-  pStrike = (SithAiQuetzAnim2Control *)&((SithAiQuetzAnimContext *)quetzBlockPtr)->v0;
-  pStrike->cur_time = 0.0f;
-  pStrike->snap0Time = 0.0f;
-  pStrike->angle_table_ptr = angleTablePtr->joint1_pitch;
-  pStrike->snap0_angle2 = angleTablePtr->joint1_yaw;
-  pStrike->snap0_angle3 = angleTablePtr->joint2_pitch;
-  pStrike->snap0_angle4 = angleTablePtr->joint2_yaw;
-  pStrike->snap0_angle5 = angleTablePtr->joint28_pitch;
-  pStrike->snap1_time = 0.11f;
-  pStrike->snap2_time = 0.24f;
-  pStrike->snap3_time = 0.5f;
-  pStrike->snap3_angle1 = angleTablePtr->joint1_pitch;
-  pStrike->snap3_angle2 = angleTablePtr->joint1_yaw;
-  pStrike->snap3_angle3 = angleTablePtr->joint2_pitch;
-  pStrike->snap3_angle4 = angleTablePtr->joint2_yaw;
-  pStrike->snap_shot = 0;
-  *((F5S32Long *)&((SithAiQuetzAnimContext *)quetzBlockPtr)->v0) = 2;
-  pStrike->num_snap_shots = 4;
-  pStrike->snap3_angle5 = angleTablePtr->joint28_pitch;
+  angleTablePtr = F5_PTR(SithJointEntry, pThing->quetz_v1_or_vec3_array_ptr);
+  pStrike = &((SithQuetzUserBlock *)quetzBlockPtr)->strike;
+  pStrike->curTime = 0.0f;
+  pStrike->aSnapShots[0].time = 0.0f;
+  pStrike->aSnapShots[0].angle1 = angleTablePtr[1].pitch;
+  pStrike->aSnapShots[0].angle2 = angleTablePtr[1].yaw;
+  pStrike->aSnapShots[0].angle3 = angleTablePtr[2].pitch;
+  pStrike->aSnapShots[0].angle4 = angleTablePtr[2].yaw;
+  pStrike->aSnapShots[0].angle5 = angleTablePtr[28].pitch;
+  pStrike->aSnapShots[1].time = 0.11f;
+  pStrike->aSnapShots[2].time = 0.24f;
+  pStrike->aSnapShots[3].time = 0.5f;
+  pStrike->aSnapShots[3].angle1 = angleTablePtr[1].pitch;
+  pStrike->aSnapShots[3].angle2 = angleTablePtr[1].yaw;
+  pStrike->aSnapShots[3].angle3 = angleTablePtr[2].pitch;
+  pStrike->aSnapShots[3].angle4 = angleTablePtr[2].yaw;
+  pStrike->snapShot = 0;
+  *((F5S32Long *)&((SithQuetzUserBlock *)quetzBlockPtr)->strike) = 2;
+  pStrike->numSnapShots = 4;
+  pStrike->aSnapShots[3].angle5 = angleTablePtr[28].pitch;
 }

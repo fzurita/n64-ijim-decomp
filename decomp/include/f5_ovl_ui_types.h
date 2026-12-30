@@ -21,30 +21,6 @@ typedef struct Waypoint {
 
 /* Actor861c: first seen 0x4108861c */
 
-/* SithExplosionParticleSub: first seen 0x41089a48 */
-typedef struct SithExplosionParticleSub {
-
-    u8 pad0[0x14];
-    s32 duration_ms;
-} SithExplosionParticleSub;
-
-/* SithExplosionExpandFade: first seen 0x41089a48 */
-typedef struct SithExplosionExpandFade {
-
-    u16 anim_flags;
-    u8 pad2[6];
-    u32 expand_time_z;
-    u32 expand_time_xy;
-    u8 pad10[0x1C];
-    f32 from_pos_x;
-    f32 from_pos_y;
-    f32 from_pos_z;
-    f32 to_pos_x;
-    f32 to_pos_y;
-    f32 to_pos_z;
-    u32 particle_slot_handle;
-} SithExplosionExpandFade;
-
 /* Actor8fe8: first seen 0x41088fe8 */
 
 /* Actor90598: first seen 0x41090598 */
@@ -69,21 +45,6 @@ typedef struct UiAnimSys {
 
 /* Actor91970: first seen 0x41091970 */
 
-/* SithExplosionBlastParams: first seen 0x4108a210 */
-typedef struct SithExplosionBlastParams {
-
-  u16 flags_u16;
-  u8 pad_2[0x16];
-  f32 blast_radius_float;
-  f32 blast_damage_float;
-  u8 pad_20[0x4];
-  f32 damage;
-  s32 damage_kind_s32;
-  u8 pad_2C[0x1E];
-  u16 sub_actor_id_u16;
-  u16 child_template_ids_u16[16];
-} SithExplosionBlastParams;
-
 /* SithThingPathFrameEntry: first seen 0x410929dc */
 typedef struct SithThingPathFrameEntry {
 
@@ -98,16 +59,6 @@ typedef struct SithThingPathFrameEntry {
 /* Actor_A210: first seen 0x4108a210 */
 
 /* AnimCtx_9f584_f584: first seen 0x4109f584 */
-
-/* SithExplosionSpriteParams: first seen 0x41089894 */
-typedef struct SithExplosionSpriteParams {
-
-    u16 flags_u16;
-    u16 child_template_id_u16;
-    u8 pad_4[0x40];
-    u32 spawned_obj_a_ptr_u32;
-    u16 sprite_template_id_u16;
-} SithExplosionSpriteParams;
 
 /* SithActorUpdateArg: first seen 0x41089894 */
 
@@ -977,7 +928,7 @@ typedef struct GridNode {
     GfxMatrixListNode mtx_list_node;
     GridNodeMtxLink mtx_link;
     RenderNode render_node;
-    SlotDescRec batch_hdr;
+    MeshBatchPoolHdr batch_hdr;
     u32 verts;
     u32 quads;
     u32 tile_ids;
@@ -1096,19 +1047,6 @@ typedef struct TitleArtworkMenuFrame {
 /* M2cAutoStruct_blend_layer_pair_composite_temp_a2: first seen 0x410a4398 */
 
 /* M2cAutoStruct_init_sound_channel_slot_volume250_and_id_clear_current_arg0: first seen 0x41088f90 */
-
-/* SithTemplateThingView: first seen 0x4108fad0 */
-typedef struct SithTemplateThingView {
-
-  u8 pad_0[0x4];
-  u8 template_type_u8;
-  u8 pad_1[0x83];
-  u32 entry_table_ptr_u32;
-  u8 pad_2[0x4];
-  u8 render_type_u8;
-  u8 pad_3[0x6B];
-  u32 slot_list_ptr_u32;
-} SithTemplateThingView;
 
 /* SithSwapTableMgrView: first seen 0x4108fad0 */
 typedef struct SithSwapTableMgrView {
@@ -1379,34 +1317,6 @@ typedef struct NodePart {
 /* SithThingFlags2Alias: first seen 0x41089670 */
 typedef SithThingFlags2Sub SithThingFlags2Alias;
 
-/* SithExplosionColorSub: first seen 0x41089670 */
-typedef struct SithExplosionColorSub {
-
-  u8 sub_flag_0;
-  u8 r;
-  u8 g;
-  u8 b;
-  f32 color_intensity;
-} SithExplosionColorSub;
-
-/* SithExplosionObj: first seen 0x41089670 */
-typedef struct SithExplosionObj {
-
-  u32 obj_flags_lo;
-  u8 pad4[0xC];
-  u16 tmpl_cache_id;
-  s32 blast_age_time;
-  u8 pad18[0xC];
-  u32 spawn_arg_c;
-  u32 spawn_arg_d;
-  u8 pad2C[0x14];
-  u8 spawn_arg_b[0x30];
-  u8 spawn_arg_a[0x3C];
-  SithExplosionColorSub color_sub;
-  u8 padB4[0x50];
-  SithThingFlags2Sub explosion_sub;
-} SithExplosionObj;
-
 /* ParticleInterpSlot: first seen 0x410aec24 */
 typedef struct ParticleInterpSlot {
 
@@ -1501,18 +1411,6 @@ typedef struct SithThingColorState {
     u8 r, g, b;
     f32 color_intensity_f;
 } SithThingColorState;
-
-/* SithThingColorTarget: first seen 0x41090e58 */
-typedef struct SithThingColorTarget {
-
-    s32 flags;
-    u8 pad4[0x84];
-    u32 sub88_ptr;
-    u8 pad8C[4];
-    u8 kind_low3;
-    u8 pad91[0x1B];
-    SithThingColorState color_state;
-} SithThingColorTarget;
 
 /* SceneBundleQuadCmd: first seen 0x410ac1c0 */
 typedef struct SceneBundleQuadCmd {
@@ -1880,7 +1778,7 @@ typedef struct SceneBundle {
     BundlePtrSlot ptr_slots[2][9];
     BundleMtxNode mtx_nodes[2][9];
     RenderNode render_nodes[2][9];
-    SlotDescRec batch_hdrs[2][9];
+    MeshBatchPoolHdr batch_hdrs[2][9];
     SithWpNorm verts_ptr[260];
     BundleQuad quad_ptrs_a[9][12];
     BundleQuad quad_ptrs_b[9][12];
@@ -2270,15 +2168,6 @@ typedef struct Vec3s {
 /* VecPad40: first seen 0x41088a70 */
 
 /* VecPad40_41088dcc: first seen 0x41088dcc */
-
-/* SithThingFireOffsetView: first seen 0x41091e8c */
-typedef struct SithThingFireOffsetView {
-
-    u8 pad0[0x140];
-    f32 x;
-    f32 y;
-    f32 z;
-} SithThingFireOffsetView;
 
 /* WorldSub: first seen 0x41087430 */
 typedef struct WorldSub {

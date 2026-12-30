@@ -254,18 +254,18 @@ void sithFX_UpdateAttachedEffect(SithThing *thingPtr) {
     SithFxAttachInfo *attachSub = ((SithFxAttachInfo *)&thingPtr->flags2U.flags2);
 
     if (attachSub->flags_u32 & 1) {
-        if (F5_PTR(SithFxAttachOwner, attachSub->ovl76_obj_ptr)->mode_code_u8 == 0 || F5_PTR(SithFxAttachOwner, attachSub->ovl76_obj_ptr)->enter_sector_s32 == 0) {
+        if (F5_PTR(SithThing, attachSub->ovl76_obj_ptr)->type == 0 || F5_PTR(SithThing, attachSub->ovl76_obj_ptr)->inSector.sectorIndex == 0) {
             sithThing_DestroyThing(thingPtr);
             return;
         }
-        if (thingPtr->inSector.sectorIndex != F5_PTR(SithFxAttachOwner, attachSub->ovl76_obj_ptr)->enter_sector_s32) {
+        if (thingPtr->inSector.sectorIndex != F5_PTR(SithThing, attachSub->ovl76_obj_ptr)->inSector.sectorIndex) {
             sithThing_ExitSector(thingPtr);
-            sithThing_EnterSector(thingPtr, F5_PTR(SithFxAttachOwner, attachSub->ovl76_obj_ptr)->enter_sector_s32, 1, 1);
+            sithThing_EnterSector(thingPtr, F5_PTR(SithThing, attachSub->ovl76_obj_ptr)->inSector.sectorIndex, 1, 1);
         }
-        math_scalar_util_4(&F5_PTR(SithFxAttachOwner, attachSub->ovl76_obj_ptr)->util_4_s32, attachSub->attachOffset, &thingPtr->pos.x);
-        thingPtr->pos.x += F5_PTR(SithFxAttachOwner, attachSub->ovl76_obj_ptr)->posX;
-        thingPtr->pos.y += F5_PTR(SithFxAttachOwner, attachSub->ovl76_obj_ptr)->posY;
-        thingPtr->pos.z += F5_PTR(SithFxAttachOwner, attachSub->ovl76_obj_ptr)->posZ;
+        math_scalar_util_4(&F5_PTR(SithThing, attachSub->ovl76_obj_ptr)->orient, attachSub->attachOffset, &thingPtr->pos.x);
+        thingPtr->pos.x += F5_PTR(SithThing, attachSub->ovl76_obj_ptr)->pos.x;
+        thingPtr->pos.y += F5_PTR(SithThing, attachSub->ovl76_obj_ptr)->pos.y;
+        thingPtr->pos.z += F5_PTR(SithThing, attachSub->ovl76_obj_ptr)->pos.z;
     }
     if (attachSub->flags_u32 & 4) {
         attachSub->rollAngle += frame_dt * 35.0f;

@@ -104,7 +104,7 @@ static __inline__ Rs3dParticlePoolSlotView *alloc_slot(Rs3dPoolHdr *pool_hdr) {
     return slot;
 }
 
-void particle_slot_spawn(SithThing *src_ctx, ParticleSpawnActorView *obj_ctx, f32 scale_in) {
+void particle_slot_spawn(SithThing *src_ctx, SithThing *obj_ctx, f32 scale_in) {
     Rs3dParticlePoolSlotView *slot = alloc_slot(F5_PTR(Rs3dPoolHdr, ((WorldCtx *)world_ptr)->particle_pool));
 
     if (slot != (Rs3dParticlePoolSlotView *)0) {
@@ -133,16 +133,16 @@ void particle_slot_spawn(SithThing *src_ctx, ParticleSpawnActorView *obj_ctx, f3
             f32 scale;
             RgbTailRecord *rec5;
             scale = 8.5f * scale_f;
-            rec5 = F5_PTR(RgbTailRecord, obj_ctx->rgb_tail_rec8_ptr);
+            rec5 = F5_PTR(RgbTailRecord, obj_ctx->inSector.pInSector);
             sub->scale_y = scale;
             sub->scale_x = scale;
             sub->color_r = rec5->r;
         }
-        sub->color_g = F5_PTR(RgbTailRecord, obj_ctx->rgb_tail_rec8_ptr)->g;
-        sub->color_b = F5_PTR(RgbTailRecord, obj_ctx->rgb_tail_rec8_ptr)->b;
+        sub->color_g = F5_PTR(RgbTailRecord, obj_ctx->inSector.pInSector)->g;
+        sub->color_b = F5_PTR(RgbTailRecord, obj_ctx->inSector.pInSector)->b;
         sub->eased_byte = 0xFF;
-        slot->vel.x = obj_ctx->vel_x;
-        slot->vel.y = obj_ctx->vel_y;
+        slot->vel.x = obj_ctx->physDispX;
+        slot->vel.y = obj_ctx->physDispY;
         slot->vel.z = 0.01f;
         vec3_normalize(&slot->vel);
         slot->pos.x = src_ctx->pos.x + slot->vel.x * 0.02f;

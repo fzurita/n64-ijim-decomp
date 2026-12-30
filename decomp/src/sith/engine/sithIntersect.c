@@ -1001,20 +1001,6 @@ typedef struct {
 } Vec3s;
 
 typedef struct {
-    u16 flags;
-    u16 first_surf;
-    u8 surf_count;
-    u8 pad5[0xB];
-    u16 portal_idx;
-    u8 pad12[0x10];
-    s16 radius;     /* 0x22 */
-    s16 cx;         /* 0x24 */
-    s16 cy;         /* 0x26 */
-    s16 cz;         /* 0x28 */
-    u8 pad2a[0x16];
-} SithIntersectSector;         /* size 0x40 */
-
-typedef struct {
     u16 pad_00;
     u16 nrm_idx;    /* 0x02 */
     u16 pad_04;
@@ -1044,13 +1030,13 @@ typedef struct {
 s32 sithIntersect_IsSphereInSector(Vec3 *pt, u16 sec_idx) {
     SithVec3Padded d;
     SithVec3Padded diff;
-    SithIntersectSector *sec;
+    SithSectorRec *sec;
     f32 rad;
     f32 inv_len;
     f32 dot;
     Vec3s *n;
 
-    sec = &F5_PTR(SithIntersectSector, ((IntersectWpCtx *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->secs)[sec_idx];
+    sec = &F5_PTR(SithSectorRec, ((IntersectWpCtx *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->secs)[sec_idx];
     diff.x = (f32)sec->cx * F5_INV_FX8_F - pt->x;
     diff.y = (f32)sec->cy * F5_INV_FX8_F - pt->y;
     diff.z = (f32)sec->cz * F5_INV_FX8_F - pt->z;
@@ -1059,8 +1045,8 @@ s32 sithIntersect_IsSphereInSector(Vec3 *pt, u16 sec_idx) {
         return 0;
     }
 
-    if (sec->portal_idx != 0xFFFF) {
-        u32 idx = sec->portal_idx;
+    if (sec->pairIdx != 0xFFFF) {
+        u32 idx = sec->pairIdx;
         u32 entry;
         do {
             entry = F5_PTR(u32, ((IntersectWpCtx *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->entries)[idx++];
@@ -1088,7 +1074,7 @@ s32 sithIntersect_IsSphereInSector(Vec3 *pt, u16 sec_idx) {
 
     {
         u32 i;
-        for (i = sec->first_surf; i < (u32)(sec->first_surf + sec->surf_count); i++) {
+        for (i = sec->surfBaseIdx; i < (u32)(sec->surfBaseIdx + sec->numSurfs); i++) {
             TileRec *tr = &F5_PTR(TileRec, ((IntersectWpCtx *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->tiles)[i];
             u16 vidx = *link_word_tile_cell_lookup(tr) & 0x7FFF;
             Vec3s *v = &F5_PTR(Vec3s, ((IntersectWpCtx *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->verts)[vidx];

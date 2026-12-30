@@ -148,7 +148,7 @@ void sithRender_BuildSectorThingList(SithVisSweepCtx *pSectorCtx) {
             f32 vy = v->y;
             f32 vw = v->w;
             u16 idx = pSectorCtx->sector_indices[i];
-            SithVisSweepSector *sec;
+            SithSectorRec *sec;
             SithThing *act;
             DrawRef *dref;
             u16 packed;
@@ -162,8 +162,8 @@ void sithRender_BuildSectorThingList(SithVisSweepCtx *pSectorCtx) {
                 }
             }
 
-            sec = &F5_PTR(SithVisSweepSector, pSectorCtx->sectors)[i];
-            for (act = F5_PTR(SithThing, sec->actors); act != NULL; act = F5_PTR(SithThing, act->pNextThingInSector)) {
+            sec = &F5_PTR(SithSectorRec, pSectorCtx->sectors)[i];
+            for (act = F5_PTR(SithThing, sec->pFirstThingInSector); act != NULL; act = F5_PTR(SithThing, act->pNextThingInSector)) {
                 if (!(act->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_INVISIBLE | SITH_TF_DISABLED))) {
                     f32 radius;
                     dref = ((DrawRef *)&act->aux88U.aux88);
@@ -204,9 +204,9 @@ void sithRender_BuildSectorThingList(SithVisSweepCtx *pSectorCtx) {
                 }
             }
 
-            if (sec->packed_props != 0) {
-                u32 cnt = sec->packed_props >> 10;
-                SithVisSweepProp *p = &F5_PTR(SithVisSweepProp, ((WorldCtx *)world_ptr)->gate_table)[sec->packed_props & 0x3FF];
+            if (sec->id_u16 != 0) {
+                u32 cnt = sec->id_u16 >> 10;
+                SithVisSweepProp *p = &F5_PTR(SithVisSweepProp, ((WorldCtx *)world_ptr)->gate_table)[sec->id_u16 & 0x3FF];
                 u32 j;
                 for (j = 0; j < cnt; p++, j++) {
                     dref = (DrawRef *)&p->draw;

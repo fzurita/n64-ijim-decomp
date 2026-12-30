@@ -8,60 +8,60 @@ extern void mem_zero_dcache(s32 arg0, s32 arg1);
 extern f32 vec3_normalize(f32 *v);
 
 void active_chain_node_record_table_build(SithThing *pChainNode) {
-    SithActiveChainNodeTable *table;
+    SithQuetzUserBlock *table;
     SithThing *prev;
     SithThing *node;
     u32 i;
 
-    if (((SithActiveChainNodeTable *)pChainNode->pUserBlock) == NULL) {
-        table = (SithActiveChainNodeTable *)heap_alloc(0x85CU, 0U);
+    if (((SithQuetzUserBlock *)pChainNode->pUserBlock) == NULL) {
+        table = (SithQuetzUserBlock *)heap_alloc(0x85CU, 0U);
         pChainNode->pUserBlock = table;
         mem_zero_dcache((s32)table, 0x85C);
         prev = pChainNode;
         node = F5_PTR(SithThing, prev->pAttachedThing);
         i = 0;
-        table->tailPosOffset = 0;
-        table->strikeSnapShot = 0;
+        table->strike.mode = 0;
+        table->strike.numSnapShots = 0;
         if (node != NULL) {
             f32 c1 = -0.045f;
             f32 c2 = F5_INV_FX8_F;
-            SithActiveChainNodeRec *rec = table->entries;
+            SithQuetzAttachInfo *rec = table->aAttachInfos;
             do {
                 if (node->attachFlags & SITH_ATTACH_TAIL) {
                     f32 val;
 
-                    rec->prevAttachOffset = c1;
-                    table->entries[i].nextAttachOffset = c1;
-                    table->entries[i].table_x = table->entries[i].table_y = table->entries[i].table_z = 0.0f;
+                    rec->v_y = c1;
+                    table->aAttachInfos[i].nextAttachOffsetY = c1;
+                    table->aAttachInfos[i].attachRotPYR.x = table->aAttachInfos[i].attachRotPYR.y = table->aAttachInfos[i].attachRotPYR.z = 0.0f;
                     if (i == 0) {
-                        table->entries[0].attach_off_z = ((f32)node->attachOffZ * c2) - 0.02f;
-                        table->entries[0].prevAttachOffset = 0.0f;
-                        table->entries[0].table_x = 40.0f;
-                        table->entries[0].probeUpOffset = 0.055f;
+                        table->aAttachInfos[0].attachOffsetZ = ((f32)node->attachOffZ * c2) - 0.02f;
+                        table->aAttachInfos[0].v_y = 0.0f;
+                        table->aAttachInfos[0].attachRotPYR.x = 40.0f;
+                        table->aAttachInfos[0].v2_d_x = 0.055f;
                     } else if (i == 1) {
-                        table->entries[1].attach_off_z = ((f32)-prev->attachOffZ * c2) + ((f32)node->attachOffZ * c2);
-                        table->entries[1].table_x = 25.0f;
-                        table->entries[1].probeUpOffset = 0.103f;
+                        table->aAttachInfos[1].attachOffsetZ = ((f32)-prev->attachOffZ * c2) + ((f32)node->attachOffZ * c2);
+                        table->aAttachInfos[1].attachRotPYR.x = 25.0f;
+                        table->aAttachInfos[1].v2_d_x = 0.103f;
                     } else if (i == 2) {
-                        table->entries[2].attach_off_z = ((f32)-prev->attachOffZ * c2) + ((f32)node->attachOffZ * c2);
-                        table->entries[2].table_x = 10.0f;
-                        table->entries[2].probeUpOffset = 0.118f;
+                        table->aAttachInfos[2].attachOffsetZ = ((f32)-prev->attachOffZ * c2) + ((f32)node->attachOffZ * c2);
+                        table->aAttachInfos[2].attachRotPYR.x = 10.0f;
+                        table->aAttachInfos[2].v2_d_x = 0.118f;
                     } else {
-                        table->entries[i].attach_off_z = ((f32)-prev->attachOffZ * c2) + ((f32)node->attachOffZ * c2);
-                        table->entries[i].probeUpOffset = 0.12f;
+                        table->aAttachInfos[i].attachOffsetZ = ((f32)-prev->attachOffZ * c2) + ((f32)node->attachOffZ * c2);
+                        table->aAttachInfos[i].v2_d_x = 0.12f;
                     }
-                    val = rec->prevAttachOffset + table->entries[i].nextAttachOffset;
-                    table->entries[i].segmentDist = (val < 0.0f) ? (val = -val) : val;
-                    table->entries[i].total_attach_off = val;
-                    table->entries[i].dir[0] = prev->orient.rvec.y;
-                    table->entries[i].dir[1] = prev->orient.lvec.y;
-                    table->entries[i].dir[2] = 0.0f;
-                    vec3_normalize(rec->dir);
+                    val = rec->v_y + table->aAttachInfos[i].nextAttachOffsetY;
+                    table->aAttachInfos[i].segTotalLength = (val < 0.0f) ? (val = -val) : val;
+                    table->aAttachInfos[i].remainingLen = val;
+                    table->aAttachInfos[i].vecDirection.x = prev->orient.rvec.y;
+                    table->aAttachInfos[i].vecDirection.y = prev->orient.lvec.y;
+                    table->aAttachInfos[i].vecDirection.z = 0.0f;
+                    vec3_normalize(&rec->vecDirection.x);
                     {
-                        f32 *v = rec++->nextDir;
-                        table->entries[i].nextDir[0] = node->orient.rvec.y;
-                        table->entries[i].nextDir[1] = node->orient.lvec.y;
-                        table->entries[i].nextDir[2] = 0.0f;
+                        f32 *v = &rec++->vecDirectionNextAttach.x;
+                        table->aAttachInfos[i].vecDirectionNextAttach.x = node->orient.rvec.y;
+                        table->aAttachInfos[i].vecDirectionNextAttach.y = node->orient.lvec.y;
+                        table->aAttachInfos[i].vecDirectionNextAttach.z = 0.0f;
                         vec3_normalize(v);
                     }
                     i++;
@@ -69,7 +69,7 @@ void active_chain_node_record_table_build(SithThing *pChainNode) {
                         break;
                     }
                     prev = node;
-                    table->count += 1;
+                    table->numAttachInfos += 1;
                 }
                 node = F5_PTR(SithThing, node->pNextAttachedThing);
             } while (node != NULL);

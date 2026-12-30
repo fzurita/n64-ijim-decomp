@@ -636,14 +636,9 @@ void sithCogFunctionAI_AISetClass(s32 unusedArg0, SithAIClassHeader *aiClass, Si
 /* --- member 38: sithCogFunctionAI_AIRunOver --- */
 /* @rodata_f32 0x447a0000=kRodata_start_ai_move_order_30_1000_f32 */
 
-typedef struct SithInvTypeCogView {
-    u8 pad_00[0x0C];
-    s32 pCog;
-} SithInvTypeCogView;
-
 void sithCogFunctionAI_AIRunOver(SithCogMsgNode *srcCog, s32 moveArg1, f32 durationSec, SithThing *actor) {
     s32 queuedParams[16];
-    SithInvTypeCogView *invType;
+    SithInventoryType *invType;
     if (actor == NULL || actor->puppetEntriesU.stop_key_s32 == 0) {
         return;
     }
@@ -661,7 +656,7 @@ void sithCogFunctionAI_AIRunOver(SithCogMsgNode *srcCog, s32 moveArg1, f32 durat
     queuedParams[2] = actor->idx;
     queuedParams[0] = srcCog->cog_id;
     enqueue_delayed_record(4, queuedParams, (s32)(durationSec * 1000.0f));
-    invType = (SithInvTypeCogView *)sithInventory_GetType(actor->curWeaponID);
+    invType = (SithInventoryType *)sithInventory_GetType(actor->curWeaponID);
     if (invType->pCog != 0) {
         sithCog_SendMessageEx(invType->pCog, SITHCOG_MSG_DESELECTED, 0, 0, 3, actor->idx, 0, 0, 0, 0, 0);
     }

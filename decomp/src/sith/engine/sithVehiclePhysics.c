@@ -160,7 +160,7 @@ extern F5_RET_ABI(s8, s32) sithPuppet_PlayMode(s32 arg0, s32 arg1, s32 arg2, f32
 extern void sithVehicleControls_PuppetCallback();
 extern u8 g_sithVehicleControls_raftRowingActive;
 
-void sithPhysics_UpdateJeepWheelContact(SithThing *pThing, SithJeepWheelContactOut *pContactOut, rdVector3 *pWheelPosVec)
+void sithPhysics_UpdateJeepWheelContact(SithThing *pThing, SithJeepWheel *pContactOut, rdVector3 *pWheelPosVec)
 {
   SithVec3Padded negOrientVec;
   SithVec3Padded wheelProbePosVec;
@@ -179,12 +179,12 @@ void sithPhysics_UpdateJeepWheelContact(SithThing *pThing, SithJeepWheelContactO
   u16 *pTileIdxPtr;
   void *pSurfCellBase;
   probeSpanFloat = 2.0f * depth_ref_height_cell;
-  pContactOut->p_wheel_pos_vec_rd_vector3.x = pWheelPosVec->x;
-  pContactOut->p_wheel_pos_vec_rd_vector3.y = pWheelPosVec->y;
-  pContactOut->p_wheel_pos_vec_rd_vector3.z = pWheelPosVec->z;
-  pContactOut->penetration_depth_float_rd_vector3.x = pWheelPosVec->x;
-  pContactOut->penetration_depth_float_rd_vector3.y = pWheelPosVec->y;
-  pContactOut->penetration_depth_float_rd_vector3.z = pWheelPosVec->z;
+  pContactOut->wheelPos.x = pWheelPosVec->x;
+  pContactOut->wheelPos.y = pWheelPosVec->y;
+  pContactOut->wheelPos.z = pWheelPosVec->z;
+  pContactOut->contactPos.x = pWheelPosVec->x;
+  pContactOut->contactPos.y = pWheelPosVec->y;
+  pContactOut->contactPos.z = pWheelPosVec->z;
   upAxisVec.x = pThing->orient.rvec.z;
   upAxisVec.y = pThing->orient.lvec.z;
   upAxisVec.z = pThing->orient.uvec.z;
@@ -204,7 +204,7 @@ void sithPhysics_UpdateJeepWheelContact(SithThing *pThing, SithJeepWheelContactO
     sithCollision_SearchForCollisions(sectorWord, 0, &wheelProbePosVec, &negOrientVec, probeSpanFloat, pContactOut->wheelRadius, 0);
     while ((pDrawSlot = sithCollision_PopStack()) != NULL)
     {
-      if (((*pDrawSlot) & 0x06000000) == 0x06000000)
+      if (((*pDrawSlot) & F5_BE_BYTES32(0x06000000)) == F5_BE_BYTES32(0x06000000))
       {
         if (bFound == 0)
         {
@@ -219,11 +219,11 @@ void sithPhysics_UpdateJeepWheelContact(SithThing *pThing, SithJeepWheelContactO
       }
     }
 
-    if ((bFound != 0) && ((firstHitNorm.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithJeepWheelContactNorm, ((SlotNode *) pCurCollision)->sp_e_x)->norm_idx & SITH_SURF_NRM_IDX_MASK].x) * F5_INV_FX14_F, firstHitNorm.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithJeepWheelContactNorm, ((SlotNode *) pCurCollision)->sp_e_x)->norm_idx & SITH_SURF_NRM_IDX_MASK].y) * F5_INV_FX14_F, firstHitNorm.z = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithJeepWheelContactNorm, ((SlotNode *) pCurCollision)->sp_e_x)->norm_idx & SITH_SURF_NRM_IDX_MASK].z) * F5_INV_FX14_F, firstHitNorm.z >= 0.0f)))
+    if ((bFound != 0) && ((firstHitNorm.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, ((SithCollSlot *) pCurCollision)->pSurfaceCollided)->norm_idx & SITH_SURF_NRM_IDX_MASK].x) * F5_INV_FX14_F, firstHitNorm.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, ((SithCollSlot *) pCurCollision)->pSurfaceCollided)->norm_idx & SITH_SURF_NRM_IDX_MASK].y) * F5_INV_FX14_F, firstHitNorm.z = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, ((SithCollSlot *) pCurCollision)->pSurfaceCollided)->norm_idx & SITH_SURF_NRM_IDX_MASK].z) * F5_INV_FX14_F, firstHitNorm.z >= 0.0f)))
     {
-      f32 penetrationDepthFloat = (depth_ref_height_cell - ((SlotNode *) pCurCollision)->hitDist) - pContactOut->wheelRadius;
+      f32 penetrationDepthFloat = (depth_ref_height_cell - ((SithCollSlot *) pCurCollision)->distance) - pContactOut->wheelRadius;
       f32 negPenetrationFloat = -penetrationDepthFloat;
-      pContactOut->neg_penetration_float = negPenetrationFloat;
+      pContactOut->penetration = negPenetrationFloat;
       if (slot_depth_bound_cell < negPenetrationFloat)
       {
         pContactOut->contactState = 2;
@@ -234,20 +234,20 @@ void sithPhysics_UpdateJeepWheelContact(SithThing *pThing, SithJeepWheelContactO
         f32 orientXFloat = pThing->orient.rvec.z;
         f32 orientYFloat = pThing->orient.lvec.z;
         f32 orientZFloat = pThing->orient.uvec.z;
-        pContactOut->sp_e0_rd_vector3.x = firstHitNorm.x;
-        pContactOut->sp_e0_rd_vector3.y = firstHitNorm.y;
-        pContactOut->sp_e0_rd_vector3.z = firstHitNorm.z;
+        pContactOut->contactNormal.x = firstHitNorm.x;
+        pContactOut->contactNormal.y = firstHitNorm.y;
+        pContactOut->contactNormal.z = firstHitNorm.z;
         contactOffsetVec.x = orientXFloat;
         contactOffsetVec.y = orientYFloat;
         contactOffsetVec.z = orientZFloat;
-        pContactOut->penetration_depth_float_rd_vector3.x += orientXFloat * penetrationDepthFloat;
-        pContactOut->penetration_depth_float_rd_vector3.y += orientYFloat * penetrationDepthFloat;
+        pContactOut->contactPos.x += orientXFloat * penetrationDepthFloat;
+        pContactOut->contactPos.y += orientYFloat * penetrationDepthFloat;
         depthBoundFloat = slot_depth_bound_cell;
-        pContactOut->penetration_depth_float_rd_vector3.z += orientZFloat * penetrationDepthFloat;
+        pContactOut->contactPos.z += orientZFloat * penetrationDepthFloat;
         pContactOut->contactState = ((negPenetrationFloat < 0.0f) ? (penetrationDepthFloat < depthBoundFloat) : (negPenetrationFloat < depthBoundFloat)) ? (1) : (3);
-        pContactOut->sp_e0_rd_vector3.x = firstHitNorm.x;
-        pContactOut->sp_e0_rd_vector3.y = firstHitNorm.y;
-        pContactOut->sp_e0_rd_vector3.z = firstHitNorm.z;
+        pContactOut->contactNormal.x = firstHitNorm.x;
+        pContactOut->contactNormal.y = firstHitNorm.y;
+        pContactOut->contactNormal.z = firstHitNorm.z;
       }
       else
       {
@@ -255,21 +255,21 @@ void sithPhysics_UpdateJeepWheelContact(SithThing *pThing, SithJeepWheelContactO
         f32 orientYFloatB = pThing->orient.lvec.z;
         f32 orientZFloatB = pThing->orient.uvec.z;
         pContactOut->contactState = 4;
-        pContactOut->sp_e0_rd_vector3.x = firstHitNorm.x;
-        pContactOut->sp_e0_rd_vector3.y = firstHitNorm.y;
-        pContactOut->sp_e0_rd_vector3.z = firstHitNorm.z;
+        pContactOut->contactNormal.x = firstHitNorm.x;
+        pContactOut->contactNormal.y = firstHitNorm.y;
+        pContactOut->contactNormal.z = firstHitNorm.z;
         contactOffsetVec.x = orientXFloatB;
         contactOffsetVec.y = orientYFloatB;
         contactOffsetVec.z = orientZFloatB;
         if (negPenetrationFloat < 0.0f)
         {
-          pContactOut->penetration_depth_float_rd_vector3.x += orientXFloatB * penetrationDepthFloat;
-          pContactOut->penetration_depth_float_rd_vector3.y += orientYFloatB * penetrationDepthFloat;
-          pContactOut->penetration_depth_float_rd_vector3.z += orientZFloatB * penetrationDepthFloat;
+          pContactOut->contactPos.x += orientXFloatB * penetrationDepthFloat;
+          pContactOut->contactPos.y += orientYFloatB * penetrationDepthFloat;
+          pContactOut->contactPos.z += orientZFloatB * penetrationDepthFloat;
         }
         if (pNextHit != NULL)
         {
-          pContactOut->maxImpulse = -((depth_ref_height_cell - ((SlotNode *) pNextHit)->hitDist) - pContactOut->wheelRadius);
+          pContactOut->maxImpulse = -((depth_ref_height_cell - ((SithCollSlot *) pNextHit)->distance) - pContactOut->wheelRadius);
         }
         else
           if (pThing->attachFlags & SITH_ATTACH_SURFACE)
@@ -282,7 +282,7 @@ void sithPhysics_UpdateJeepWheelContact(SithThing *pThing, SithJeepWheelContactO
           surfPointVec.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*pTileIdxPtr].x) * F5_INV_FX8_F;
           surfPointVec.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*pTileIdxPtr].y) * F5_INV_FX8_F;
           surfPointVec.z = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*pTileIdxPtr].z) * F5_INV_FX8_F;
-          pContactOut->maxImpulse = (((attachedNorm.x * (pContactOut->penetration_depth_float_rd_vector3.x - surfPointVec.x)) + (attachedNorm.y * (pContactOut->penetration_depth_float_rd_vector3.y - surfPointVec.y))) + (attachedNorm.z * (pContactOut->penetration_depth_float_rd_vector3.z - surfPointVec.z))) * 1.2f;
+          pContactOut->maxImpulse = (((attachedNorm.x * (pContactOut->contactPos.x - surfPointVec.x)) + (attachedNorm.y * (pContactOut->contactPos.y - surfPointVec.y))) + (attachedNorm.z * (pContactOut->contactPos.z - surfPointVec.z))) * 1.2f;
         }
         else
         {
@@ -293,7 +293,7 @@ void sithPhysics_UpdateJeepWheelContact(SithThing *pThing, SithJeepWheelContactO
     else
     {
       pContactOut->contactState = 2;
-      pContactOut->neg_penetration_float = 1e30f;
+      pContactOut->penetration = 1e30f;
     }
     rs3d_draw_slot_idx -= 1;
   }
@@ -301,10 +301,7 @@ void sithPhysics_UpdateJeepWheelContact(SithThing *pThing, SithJeepWheelContactO
 /* --- member 1: sithPhysics_UpdateJeepWheels --- */
 
 
-           /* size 0x34 */
-
-
-void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepState) {
+void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepState *pJeepState) {
     F5Vec3fPadded _sf[7];
     f32 negDrop_3;
     f32 negDrop_2;
@@ -367,19 +364,19 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
     u32 wheelIdx;
     u8 bPrevWheelsLoose;
     SithPhysicsInfo *pWheelSubBlock;
-    Corner *pWheel;
+    SithJeepWheel *pWheel;
 
-    halfDimXFloat = pJeepState->dim.x * 0.5f;
+    halfDimXFloat = pJeepState->wheelOffset.x * 0.5f;
     pOrientMtxPtr = &pThing->orient.rvec.x;
     pWheelSubBlock = ((SithPhysicsInfo *)&pThing->flags3U.flags3);
-    halfDimYFloat = pJeepState->dim.y * 0.5f;
-    pJeepState->count = 0;
+    halfDimYFloat = pJeepState->wheelOffset.y * 0.5f;
+    pJeepState->numTorqueWheels = 0;
     zeroF = 0.0f;
-    pJeepState->avg_nrm.z = zeroF;
-    pJeepState->avg_nrm.y = zeroF;
+    pJeepState->torque.z = zeroF;
+    pJeepState->torque.y = zeroF;
     negHalfDimXFloat = -halfDimXFloat;
-    pJeepState->avg_nrm.x = zeroF;
-    negHalfDimZFloat = -(pJeepState->dim.z * 0.5f);
+    pJeepState->torque.x = zeroF;
+    negHalfDimZFloat = -(pJeepState->wheelOffset.z * 0.5f);
     _sf[0].y = halfDimYFloat;
     _sf[0].x = negHalfDimXFloat;
     _sf[0].z = negHalfDimZFloat;
@@ -387,7 +384,7 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
     _sf[0].x += pThing->pos.x;
     _sf[0].y += pThing->pos.y;
     _sf[0].z += pThing->pos.z;
-    sithPhysics_UpdateJeepWheelContact(pThing, &pJeepState->corners[0], &_sf[0].x);
+    sithPhysics_UpdateJeepWheelContact(pThing, &pJeepState->aWheels[0], &_sf[0].x);
     _sf[0].x = halfDimXFloat;
     _sf[0].y = halfDimYFloat;
     _sf[0].z = negHalfDimZFloat;
@@ -395,7 +392,7 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
     _sf[0].x += pThing->pos.x;
     _sf[0].y += pThing->pos.y;
     _sf[0].z += pThing->pos.z;
-    sithPhysics_UpdateJeepWheelContact(pThing, &pJeepState->corners[3], &_sf[0].x);
+    sithPhysics_UpdateJeepWheelContact(pThing, &pJeepState->aWheels[3], &_sf[0].x);
     negHalfDimY = -halfDimYFloat;
     _sf[0].x = negHalfDimXFloat;
     _sf[0].z = negHalfDimZFloat;
@@ -404,7 +401,7 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
     _sf[0].x += pThing->pos.x;
     _sf[0].y += pThing->pos.y;
     _sf[0].z += pThing->pos.z;
-    sithPhysics_UpdateJeepWheelContact(pThing, &pJeepState->corners[1], &_sf[0].x);
+    sithPhysics_UpdateJeepWheelContact(pThing, &pJeepState->aWheels[1], &_sf[0].x);
     _sf[0].x = halfDimXFloat;
     _sf[0].y = negHalfDimY;
     _sf[0].z = negHalfDimZFloat;
@@ -412,12 +409,12 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
     _sf[0].x += pThing->pos.x;
     _sf[0].y += pThing->pos.y;
     _sf[0].z += pThing->pos.z;
-    sithPhysics_UpdateJeepWheelContact(pThing, &pJeepState->corners[2], &_sf[0].x);
-    bPrevWheelsLoose = pJeepState->flag;
+    sithPhysics_UpdateJeepWheelContact(pThing, &pJeepState->aWheels[2], &_sf[0].x);
+    bPrevWheelsLoose = pJeepState->bWheelsLoose;
     numFree = 0;
     numContact = 0;
     for (wheelIdx = 0; wheelIdx < 4U; wheelIdx++) {
-        cornerStateCode = pJeepState->corners[wheelIdx].state;
+        cornerStateCode = pJeepState->aWheels[wheelIdx].contactState;
         if (cornerStateCode == 2) {
             numFree += 1;
         } else {
@@ -425,29 +422,29 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
         }
     }
     if ((numFree == 4) || ((numFree == 3) && (numContact == 1)) || ((numFree == 2) && (numContact == 2))) {
-        pJeepState->flag = 1U;
+        pJeepState->bWheelsLoose = 1U;
     } else {
-        pJeepState->flag = 0U;
+        pJeepState->bWheelsLoose = 0U;
     }
     if (bPrevWheelsLoose == 0) {
-        if (pJeepState->flag != 0) {
-            pJeepState->timer = 0.0f;
+        if (pJeepState->bWheelsLoose != 0) {
+            pJeepState->secWheelsLooseTime = 0.0f;
         }
-    } else if (pJeepState->flag != 0) {
-        pJeepState->timer = (f32) (pJeepState->timer + frame_dt);
+    } else if (pJeepState->bWheelsLoose != 0) {
+        pJeepState->secWheelsLooseTime = (f32) (pJeepState->secWheelsLooseTime + frame_dt);
     }
     stepScaleFloat = g_sithPhysics_jeepWheelDropSpeed * frame_dt;
     pullStep = g_sithPhysics_jeepWheelPullSpeed * frame_dt;
     pWheelSubBlock->thrust.z = 0.0f;
-    if (pJeepState->flag == 0) {
-        corner3StateCode = pJeepState->corners[3].state;
+    if (pJeepState->bWheelsLoose == 0) {
+        corner3StateCode = pJeepState->aWheels[3].contactState;
         minImpact = 1.0f;
         if (corner3StateCode != 2) {
 
-        } else if (pJeepState->corners[0].state == corner3StateCode) {
+        } else if (pJeepState->aWheels[0].contactState == corner3StateCode) {
             _sf[6].x = pThing->orient.rvec.z;
             _sf[6].y = pThing->orient.lvec.z;
-            corner3Field04Float = pJeepState->corners[3].penetration;
+            corner3Field04Float = pJeepState->aWheels[3].penetration;
             upZ_3 = pThing->orient.uvec.z;
             _sf[6].z = upZ_3;
             dropStep = (!(stepScaleFloat < corner3Field04Float)) ? corner3Field04Float : stepScaleFloat;
@@ -457,12 +454,12 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                 dropStep *= upZ_3;
             }
             negDrop_3 = -dropStep;
-            corner0Field04Float = pJeepState->corners[0].penetration;
+            corner0Field04Float = pJeepState->aWheels[0].penetration;
             dropAmt_0 = stepScaleFloat;
-            pJeepState->corners[3].pos.x = (f32) (pJeepState->corners[3].pos.x + (_sf[6].x * negDrop_3));
-            pJeepState->corners[3].pos.y = (f32) (pJeepState->corners[3].pos.y + (_sf[6].y * negDrop_3));
-            pJeepState->corners[3].pos.z = (f32) (pJeepState->corners[3].pos.z + (_sf[6].z * negDrop_3));
-            pJeepState->corners[3].penetration = (f32) (pJeepState->corners[3].penetration - dropStep);
+            pJeepState->aWheels[3].contactPos.x = (f32) (pJeepState->aWheels[3].contactPos.x + (_sf[6].x * negDrop_3));
+            pJeepState->aWheels[3].contactPos.y = (f32) (pJeepState->aWheels[3].contactPos.y + (_sf[6].y * negDrop_3));
+            pJeepState->aWheels[3].contactPos.z = (f32) (pJeepState->aWheels[3].contactPos.z + (_sf[6].z * negDrop_3));
+            pJeepState->aWheels[3].penetration = (f32) (pJeepState->aWheels[3].penetration - dropStep);
             if (!(stepScaleFloat < corner0Field04Float)) {
                 dropAmt_0 = corner0Field04Float;
             }
@@ -473,15 +470,15 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                 dropAmt_0 *= upOrDot;
             }
             negDrop_0 = -dropAmt_0;
-            pJeepState->corners[0].pos.x = (f32) (pJeepState->corners[0].pos.x + (_sf[6].x * negDrop_0));
-            pJeepState->corners[0].pos.y = (f32) (pJeepState->corners[0].pos.y + (_sf[6].y * negDrop_0));
-            pJeepState->corners[0].pos.z = (f32) (pJeepState->corners[0].pos.z + (_sf[6].z * negDrop_0));
-            pJeepState->corners[0].penetration = (f32) (pJeepState->corners[0].penetration - dropAmt_0);
+            pJeepState->aWheels[0].contactPos.x = (f32) (pJeepState->aWheels[0].contactPos.x + (_sf[6].x * negDrop_0));
+            pJeepState->aWheels[0].contactPos.y = (f32) (pJeepState->aWheels[0].contactPos.y + (_sf[6].y * negDrop_0));
+            pJeepState->aWheels[0].contactPos.z = (f32) (pJeepState->aWheels[0].contactPos.z + (_sf[6].z * negDrop_0));
+            pJeepState->aWheels[0].penetration = (f32) (pJeepState->aWheels[0].penetration - dropAmt_0);
         }
-        if ((pJeepState->corners[2].state == 2) && (pJeepState->corners[1].state == pJeepState->corners[2].state)) {
+        if ((pJeepState->aWheels[2].contactState == 2) && (pJeepState->aWheels[1].contactState == pJeepState->aWheels[2].contactState)) {
             _sf[6].x = pThing->orient.rvec.z;
             _sf[6].y = pThing->orient.lvec.z;
-            remDist_2 = pJeepState->corners[2].penetration;
+            remDist_2 = pJeepState->aWheels[2].penetration;
             upZ_2 = pThing->orient.uvec.z;
             dropAmt_2 = stepScaleFloat;
             _sf[6].z = upZ_2;
@@ -494,12 +491,12 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                 dropAmt_2 *= upZ_2;
             }
             negDrop_2 = -dropAmt_2;
-            remDist_1 = pJeepState->corners[1].penetration;
+            remDist_1 = pJeepState->aWheels[1].penetration;
             dropAmt_1 = stepScaleFloat;
-            pJeepState->corners[2].pos.x = (f32) (pJeepState->corners[2].pos.x + (_sf[6].x * negDrop_2));
-            pJeepState->corners[2].pos.y = (f32) (pJeepState->corners[2].pos.y + (_sf[6].y * negDrop_2));
-            pJeepState->corners[2].pos.z = (f32) (pJeepState->corners[2].pos.z + (_sf[6].z * negDrop_2));
-            pJeepState->corners[2].penetration = (f32) (pJeepState->corners[2].penetration - dropAmt_2);
+            pJeepState->aWheels[2].contactPos.x = (f32) (pJeepState->aWheels[2].contactPos.x + (_sf[6].x * negDrop_2));
+            pJeepState->aWheels[2].contactPos.y = (f32) (pJeepState->aWheels[2].contactPos.y + (_sf[6].y * negDrop_2));
+            pJeepState->aWheels[2].contactPos.z = (f32) (pJeepState->aWheels[2].contactPos.z + (_sf[6].z * negDrop_2));
+            pJeepState->aWheels[2].penetration = (f32) (pJeepState->aWheels[2].penetration - dropAmt_2);
             if (!(stepScaleFloat < remDist_1)) {
                 dropAmt_1 = remDist_1;
             }
@@ -510,18 +507,18 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                 dropAmt_1 *= upZ_1;
             }
             negDrop_1 = -dropAmt_1;
-            pJeepState->corners[1].pos.x = (f32) (pJeepState->corners[1].pos.x + (_sf[6].x * negDrop_1));
-            pJeepState->corners[1].pos.y = (f32) (pJeepState->corners[1].pos.y + (_sf[6].y * negDrop_1));
-            pJeepState->corners[1].pos.z = (f32) (pJeepState->corners[1].pos.z + (_sf[6].z * negDrop_1));
-            pJeepState->corners[1].penetration = (f32) (pJeepState->corners[1].penetration - dropAmt_1);
+            pJeepState->aWheels[1].contactPos.x = (f32) (pJeepState->aWheels[1].contactPos.x + (_sf[6].x * negDrop_1));
+            pJeepState->aWheels[1].contactPos.y = (f32) (pJeepState->aWheels[1].contactPos.y + (_sf[6].y * negDrop_1));
+            pJeepState->aWheels[1].contactPos.z = (f32) (pJeepState->aWheels[1].contactPos.z + (_sf[6].z * negDrop_1));
+            pJeepState->aWheels[1].penetration = (f32) (pJeepState->aWheels[1].penetration - dropAmt_1);
         }
-        state_0 = pJeepState->corners[0].state;
+        state_0 = pJeepState->aWheels[0].contactState;
         if (state_0 != 2) {
 
-        } else if (pJeepState->corners[1].state == state_0) {
+        } else if (pJeepState->aWheels[1].contactState == state_0) {
             _sf[6].x = pThing->orient.rvec.z;
             _sf[6].y = pThing->orient.lvec.z;
-            remDist_0b = pJeepState->corners[0].penetration;
+            remDist_0b = pJeepState->aWheels[0].penetration;
             upZ_0b = pThing->orient.uvec.z;
             dropAmt_0b = stepScaleFloat;
             _sf[6].z = upZ_0b;
@@ -534,12 +531,12 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                 dropAmt_0b *= upZ_0b;
             }
             negDrop_0b = -dropAmt_0b;
-            remDist_1b = pJeepState->corners[1].penetration;
+            remDist_1b = pJeepState->aWheels[1].penetration;
             dropAmt_1b = stepScaleFloat;
-            pJeepState->corners[0].pos.x = (f32) (pJeepState->corners[0].pos.x + (_sf[6].x * negDrop_0b));
-            pJeepState->corners[0].pos.y = (f32) (pJeepState->corners[0].pos.y + (_sf[6].y * negDrop_0b));
-            pJeepState->corners[0].pos.z = (f32) (pJeepState->corners[0].pos.z + (_sf[6].z * negDrop_0b));
-            pJeepState->corners[0].penetration = (f32) (pJeepState->corners[0].penetration - dropAmt_0b);
+            pJeepState->aWheels[0].contactPos.x = (f32) (pJeepState->aWheels[0].contactPos.x + (_sf[6].x * negDrop_0b));
+            pJeepState->aWheels[0].contactPos.y = (f32) (pJeepState->aWheels[0].contactPos.y + (_sf[6].y * negDrop_0b));
+            pJeepState->aWheels[0].contactPos.z = (f32) (pJeepState->aWheels[0].contactPos.z + (_sf[6].z * negDrop_0b));
+            pJeepState->aWheels[0].penetration = (f32) (pJeepState->aWheels[0].penetration - dropAmt_0b);
             if (!(stepScaleFloat < remDist_1b)) {
                 dropAmt_1b = remDist_1b;
             }
@@ -550,18 +547,18 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                 dropAmt_1b *= upZ_1b;
             }
             negDrop_1b = -dropAmt_1b;
-            pJeepState->corners[1].pos.x = (f32) (pJeepState->corners[1].pos.x + (_sf[6].x * negDrop_1b));
-            pJeepState->corners[1].pos.y = (f32) (pJeepState->corners[1].pos.y + (_sf[6].y * negDrop_1b));
-            pJeepState->corners[1].pos.z = (f32) (pJeepState->corners[1].pos.z + (_sf[6].z * negDrop_1b));
-            pJeepState->corners[1].penetration = (f32) (pJeepState->corners[1].penetration - dropAmt_1b);
+            pJeepState->aWheels[1].contactPos.x = (f32) (pJeepState->aWheels[1].contactPos.x + (_sf[6].x * negDrop_1b));
+            pJeepState->aWheels[1].contactPos.y = (f32) (pJeepState->aWheels[1].contactPos.y + (_sf[6].y * negDrop_1b));
+            pJeepState->aWheels[1].contactPos.z = (f32) (pJeepState->aWheels[1].contactPos.z + (_sf[6].z * negDrop_1b));
+            pJeepState->aWheels[1].penetration = (f32) (pJeepState->aWheels[1].penetration - dropAmt_1b);
         }
-        corner3StateCode = pJeepState->corners[3].state;
+        corner3StateCode = pJeepState->aWheels[3].contactState;
         if (corner3StateCode != 2) {
 
-        } else if (pJeepState->corners[2].state == corner3StateCode) {
+        } else if (pJeepState->aWheels[2].contactState == corner3StateCode) {
             _sf[6].x = pThing->orient.rvec.z;
             _sf[6].y = pThing->orient.lvec.z;
-            remDist_3b = pJeepState->corners[3].penetration;
+            remDist_3b = pJeepState->aWheels[3].penetration;
             upZ_3b = pThing->orient.uvec.z;
             dropAmt_3b = stepScaleFloat;
             _sf[6].z = upZ_3b;
@@ -574,11 +571,11 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                 dropAmt_3b *= upZ_3b;
             }
             negDrop_3b = -dropAmt_3b;
-            remDist_2b = pJeepState->corners[2].penetration;
-            pJeepState->corners[3].pos.x = (f32) (pJeepState->corners[3].pos.x + (_sf[6].x * negDrop_3b));
-            pJeepState->corners[3].pos.y = (f32) (pJeepState->corners[3].pos.y + (_sf[6].y * negDrop_3b));
-            pJeepState->corners[3].pos.z = (f32) (pJeepState->corners[3].pos.z + (_sf[6].z * negDrop_3b));
-            pJeepState->corners[3].penetration = (f32) (pJeepState->corners[3].penetration - dropAmt_3b);
+            remDist_2b = pJeepState->aWheels[2].penetration;
+            pJeepState->aWheels[3].contactPos.x = (f32) (pJeepState->aWheels[3].contactPos.x + (_sf[6].x * negDrop_3b));
+            pJeepState->aWheels[3].contactPos.y = (f32) (pJeepState->aWheels[3].contactPos.y + (_sf[6].y * negDrop_3b));
+            pJeepState->aWheels[3].contactPos.z = (f32) (pJeepState->aWheels[3].contactPos.z + (_sf[6].z * negDrop_3b));
+            pJeepState->aWheels[3].penetration = (f32) (pJeepState->aWheels[3].penetration - dropAmt_3b);
             dropAmt_2b = (!(stepScaleFloat < remDist_2b)) ? remDist_2b : stepScaleFloat;
             upZ_2b = pThing->orient.uvec.z;
             if (upZ_2b < 0.0f) {
@@ -587,43 +584,43 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                 dropAmt_2b *= upZ_2b;
             }
             negDrop_2b = -dropAmt_2b;
-            pJeepState->corners[2].pos.x = (f32) (pJeepState->corners[2].pos.x + (_sf[6].x * negDrop_2b));
-            pJeepState->corners[2].pos.y = (f32) (pJeepState->corners[2].pos.y + (_sf[6].y * negDrop_2b));
-            pJeepState->corners[2].pos.z = (f32) (pJeepState->corners[2].pos.z + (_sf[6].z * negDrop_2b));
-            pJeepState->corners[2].penetration = (f32) (pJeepState->corners[2].penetration - dropAmt_2b);
+            pJeepState->aWheels[2].contactPos.x = (f32) (pJeepState->aWheels[2].contactPos.x + (_sf[6].x * negDrop_2b));
+            pJeepState->aWheels[2].contactPos.y = (f32) (pJeepState->aWheels[2].contactPos.y + (_sf[6].y * negDrop_2b));
+            pJeepState->aWheels[2].contactPos.z = (f32) (pJeepState->aWheels[2].contactPos.z + (_sf[6].z * negDrop_2b));
+            pJeepState->aWheels[2].penetration = (f32) (pJeepState->aWheels[2].penetration - dropAmt_2b);
             }
-        pWheel = &pJeepState->corners[3];
-        if (pJeepState->corners[3].state == 4) {
+        pWheel = &pJeepState->aWheels[3];
+        if (pJeepState->aWheels[3].contactState == 4) {
             _sf[6].x = pThing->orient.rvec.z;
             _sf[6].y = pThing->orient.lvec.z;
             _sf[6].z = pThing->orient.uvec.z;
-            _sf[5].x = (def_plane_nrm_x.y * pWheel->nrm.z) - (def_plane_nrm_x.z * pWheel->nrm.y);
-            _sf[5].y = (def_plane_nrm_x.z * pWheel->nrm.x) - (def_plane_nrm_x.x * pWheel->nrm.z);
-            _sf[5].z = (def_plane_nrm_x.x * pWheel->nrm.y) - (def_plane_nrm_x.y * pWheel->nrm.x);
-            _sf[4].x = (_sf[5].y * pWheel->nrm.z) - (_sf[5].z * pWheel->nrm.y);
-            _sf[4].y = (_sf[5].z * pWheel->nrm.x) - (_sf[5].x * pWheel->nrm.z);
-            _sf[4].z = (_sf[5].x * pWheel->nrm.y) - (_sf[5].y * pWheel->nrm.x);
+            _sf[5].x = (def_plane_nrm_x.y * pWheel->contactNormal.z) - (def_plane_nrm_x.z * pWheel->contactNormal.y);
+            _sf[5].y = (def_plane_nrm_x.z * pWheel->contactNormal.x) - (def_plane_nrm_x.x * pWheel->contactNormal.z);
+            _sf[5].z = (def_plane_nrm_x.x * pWheel->contactNormal.y) - (def_plane_nrm_x.y * pWheel->contactNormal.x);
+            _sf[4].x = (_sf[5].y * pWheel->contactNormal.z) - (_sf[5].z * pWheel->contactNormal.y);
+            _sf[4].y = (_sf[5].z * pWheel->contactNormal.x) - (_sf[5].x * pWheel->contactNormal.z);
+            _sf[4].z = (_sf[5].x * pWheel->contactNormal.y) - (_sf[5].y * pWheel->contactNormal.x);
             {
                 dropStep = pullStep * -_sf[4].z;
-                dropStep = (dropStep < pWheel->cap) ? dropStep : pWheel->cap;
-                pWheel->pos.x += _sf[4].x * dropStep;
-                pWheel->pos.y += _sf[4].y * dropStep;
-                pWheel->pos.z += _sf[4].z * dropStep;
+                dropStep = (dropStep < pWheel->maxImpulse) ? dropStep : pWheel->maxImpulse;
+                pWheel->contactPos.x += _sf[4].x * dropStep;
+                pWheel->contactPos.y += _sf[4].y * dropStep;
+                pWheel->contactPos.z += _sf[4].z * dropStep;
             }
             {
                 f32 neg_dot;
-                upOrDot = (_sf[6].x * (pWheel->nrm.x - def_plane_org_x.x)) + (_sf[6].y * (pWheel->nrm.y - def_plane_org_x.y)) + (_sf[6].z * (pWheel->nrm.z - def_plane_org_x.z));
+                upOrDot = (_sf[6].x * (pWheel->contactNormal.x - def_plane_org_x.x)) + (_sf[6].y * (pWheel->contactNormal.y - def_plane_org_x.y)) + (_sf[6].z * (pWheel->contactNormal.z - def_plane_org_x.z));
                 neg_dot = -upOrDot;
-                _sf[1].x = pWheel->nrm.x + (_sf[6].x * neg_dot);
-                _sf[1].y = pWheel->nrm.y + (_sf[6].y * neg_dot);
-                _sf[1].z = pWheel->nrm.z + (_sf[6].z * neg_dot);
+                _sf[1].x = pWheel->contactNormal.x + (_sf[6].x * neg_dot);
+                _sf[1].y = pWheel->contactNormal.y + (_sf[6].y * neg_dot);
+                _sf[1].z = pWheel->contactNormal.z + (_sf[6].z * neg_dot);
             }
             vec3_normalize(&_sf[1].x);
             {
                 f32 dot = (_sf[1].x * pWheelSubBlock->velocity.x) + (_sf[1].y * pWheelSubBlock->velocity.y) + (_sf[1].z * pWheelSubBlock->velocity.z);
                 if (dot < 0.0f) {
                     f32 neg;
-                    dot *= (slip_reference_height_cell - pWheel->nrm.z);
+                    dot *= (slip_reference_height_cell - pWheel->contactNormal.z);
                     dot *= slip_response_gain_cell;
                     neg = -dot;
                     pWheelSubBlock->velocity.x += _sf[1].x * neg;
@@ -635,38 +632,38 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                 }
             }
         }
-        pWheel = &pJeepState->corners[0];
-        if (pJeepState->corners[0].state == 4) {
+        pWheel = &pJeepState->aWheels[0];
+        if (pJeepState->aWheels[0].contactState == 4) {
             _sf[6].x = pThing->orient.rvec.z;
             _sf[6].y = pThing->orient.lvec.z;
             _sf[6].z = pThing->orient.uvec.z;
-            _sf[5].x = (def_plane_nrm_x.y * pWheel->nrm.z) - (def_plane_nrm_x.z * pWheel->nrm.y);
-            _sf[5].y = (def_plane_nrm_x.z * pWheel->nrm.x) - (def_plane_nrm_x.x * pWheel->nrm.z);
-            _sf[5].z = (def_plane_nrm_x.x * pWheel->nrm.y) - (def_plane_nrm_x.y * pWheel->nrm.x);
-            _sf[4].x = (_sf[5].y * pWheel->nrm.z) - (_sf[5].z * pWheel->nrm.y);
-            _sf[4].y = (_sf[5].z * pWheel->nrm.x) - (_sf[5].x * pWheel->nrm.z);
-            _sf[4].z = (_sf[5].x * pWheel->nrm.y) - (_sf[5].y * pWheel->nrm.x);
+            _sf[5].x = (def_plane_nrm_x.y * pWheel->contactNormal.z) - (def_plane_nrm_x.z * pWheel->contactNormal.y);
+            _sf[5].y = (def_plane_nrm_x.z * pWheel->contactNormal.x) - (def_plane_nrm_x.x * pWheel->contactNormal.z);
+            _sf[5].z = (def_plane_nrm_x.x * pWheel->contactNormal.y) - (def_plane_nrm_x.y * pWheel->contactNormal.x);
+            _sf[4].x = (_sf[5].y * pWheel->contactNormal.z) - (_sf[5].z * pWheel->contactNormal.y);
+            _sf[4].y = (_sf[5].z * pWheel->contactNormal.x) - (_sf[5].x * pWheel->contactNormal.z);
+            _sf[4].z = (_sf[5].x * pWheel->contactNormal.y) - (_sf[5].y * pWheel->contactNormal.x);
             {
                 dropStep = pullStep * -_sf[4].z;
-                dropStep = (dropStep < pWheel->cap) ? dropStep : pWheel->cap;
-                pWheel->pos.x += _sf[4].x * dropStep;
-                pWheel->pos.y += _sf[4].y * dropStep;
-                pWheel->pos.z += _sf[4].z * dropStep;
+                dropStep = (dropStep < pWheel->maxImpulse) ? dropStep : pWheel->maxImpulse;
+                pWheel->contactPos.x += _sf[4].x * dropStep;
+                pWheel->contactPos.y += _sf[4].y * dropStep;
+                pWheel->contactPos.z += _sf[4].z * dropStep;
             }
             {
                 f32 neg_dot;
-                upOrDot = (_sf[6].x * (pWheel->nrm.x - def_plane_org_x.x)) + (_sf[6].y * (pWheel->nrm.y - def_plane_org_x.y)) + (_sf[6].z * (pWheel->nrm.z - def_plane_org_x.z));
+                upOrDot = (_sf[6].x * (pWheel->contactNormal.x - def_plane_org_x.x)) + (_sf[6].y * (pWheel->contactNormal.y - def_plane_org_x.y)) + (_sf[6].z * (pWheel->contactNormal.z - def_plane_org_x.z));
                 neg_dot = -upOrDot;
-                _sf[1].x = pWheel->nrm.x + (_sf[6].x * neg_dot);
-                _sf[1].y = pWheel->nrm.y + (_sf[6].y * neg_dot);
-                _sf[1].z = pWheel->nrm.z + (_sf[6].z * neg_dot);
+                _sf[1].x = pWheel->contactNormal.x + (_sf[6].x * neg_dot);
+                _sf[1].y = pWheel->contactNormal.y + (_sf[6].y * neg_dot);
+                _sf[1].z = pWheel->contactNormal.z + (_sf[6].z * neg_dot);
             }
             vec3_normalize(&_sf[1].x);
             {
                 f32 dot = (_sf[1].x * pWheelSubBlock->velocity.x) + (_sf[1].y * pWheelSubBlock->velocity.y) + (_sf[1].z * pWheelSubBlock->velocity.z);
                 if (dot < 0.0f) {
                     f32 neg;
-                    dot *= (slip_reference_height_cell - pWheel->nrm.z);
+                    dot *= (slip_reference_height_cell - pWheel->contactNormal.z);
                     dot *= slip_response_gain_cell;
                     neg = -dot;
                     pWheelSubBlock->velocity.x += _sf[1].x * neg;
@@ -678,38 +675,38 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                 }
             }
         }
-        pWheel = &pJeepState->corners[1];
-        if (pJeepState->corners[1].state == 4) {
-            _sf[5].x = (def_plane_nrm_x.y * pWheel->nrm.z) - (def_plane_nrm_x.z * pWheel->nrm.y);
-            _sf[5].y = (def_plane_nrm_x.z * pWheel->nrm.x) - (def_plane_nrm_x.x * pWheel->nrm.z);
-            _sf[5].z = (def_plane_nrm_x.x * pWheel->nrm.y) - (def_plane_nrm_x.y * pWheel->nrm.x);
-            _sf[4].x = (_sf[5].y * pWheel->nrm.z) - (_sf[5].z * pWheel->nrm.y);
-            _sf[4].y = (_sf[5].z * pWheel->nrm.x) - (_sf[5].x * pWheel->nrm.z);
-            _sf[4].z = (_sf[5].x * pWheel->nrm.y) - (_sf[5].y * pWheel->nrm.x);
+        pWheel = &pJeepState->aWheels[1];
+        if (pJeepState->aWheels[1].contactState == 4) {
+            _sf[5].x = (def_plane_nrm_x.y * pWheel->contactNormal.z) - (def_plane_nrm_x.z * pWheel->contactNormal.y);
+            _sf[5].y = (def_plane_nrm_x.z * pWheel->contactNormal.x) - (def_plane_nrm_x.x * pWheel->contactNormal.z);
+            _sf[5].z = (def_plane_nrm_x.x * pWheel->contactNormal.y) - (def_plane_nrm_x.y * pWheel->contactNormal.x);
+            _sf[4].x = (_sf[5].y * pWheel->contactNormal.z) - (_sf[5].z * pWheel->contactNormal.y);
+            _sf[4].y = (_sf[5].z * pWheel->contactNormal.x) - (_sf[5].x * pWheel->contactNormal.z);
+            _sf[4].z = (_sf[5].x * pWheel->contactNormal.y) - (_sf[5].y * pWheel->contactNormal.x);
             {
                 dropStep = pullStep * -_sf[4].z;
-                dropStep = (dropStep < pWheel->cap) ? dropStep : pWheel->cap;
-                pWheel->pos.x += _sf[4].x * dropStep;
-                pWheel->pos.y += _sf[4].y * dropStep;
-                pWheel->pos.z += _sf[4].z * dropStep;
+                dropStep = (dropStep < pWheel->maxImpulse) ? dropStep : pWheel->maxImpulse;
+                pWheel->contactPos.x += _sf[4].x * dropStep;
+                pWheel->contactPos.y += _sf[4].y * dropStep;
+                pWheel->contactPos.z += _sf[4].z * dropStep;
             }
             _sf[6].x = pThing->orient.rvec.z;
             _sf[6].y = pThing->orient.lvec.z;
             _sf[6].z = pThing->orient.uvec.z;
             {
                 f32 neg_dot;
-                upOrDot = (_sf[6].x * (pWheel->nrm.x - def_plane_org_x.x)) + (_sf[6].y * (pWheel->nrm.y - def_plane_org_x.y)) + (_sf[6].z * (pWheel->nrm.z - def_plane_org_x.z));
+                upOrDot = (_sf[6].x * (pWheel->contactNormal.x - def_plane_org_x.x)) + (_sf[6].y * (pWheel->contactNormal.y - def_plane_org_x.y)) + (_sf[6].z * (pWheel->contactNormal.z - def_plane_org_x.z));
                 neg_dot = -upOrDot;
-                _sf[1].x = pWheel->nrm.x + (_sf[6].x * neg_dot);
-                _sf[1].y = pWheel->nrm.y + (_sf[6].y * neg_dot);
-                _sf[1].z = pWheel->nrm.z + (_sf[6].z * neg_dot);
+                _sf[1].x = pWheel->contactNormal.x + (_sf[6].x * neg_dot);
+                _sf[1].y = pWheel->contactNormal.y + (_sf[6].y * neg_dot);
+                _sf[1].z = pWheel->contactNormal.z + (_sf[6].z * neg_dot);
             }
             vec3_normalize(&_sf[1].x);
             {
                 f32 dot = (_sf[1].x * pWheelSubBlock->velocity.x) + (_sf[1].y * pWheelSubBlock->velocity.y) + (_sf[1].z * pWheelSubBlock->velocity.z);
                 if (dot < 0.0f) {
                     f32 neg;
-                    dot *= (slip_reference_height_cell - pWheel->nrm.z);
+                    dot *= (slip_reference_height_cell - pWheel->contactNormal.z);
                     dot *= slip_response_gain_cell;
                     neg = -dot;
                     pWheelSubBlock->velocity.x += _sf[1].x * neg;
@@ -721,38 +718,38 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
                 }
             }
         }
-        pWheel = &pJeepState->corners[2];
-        if (pJeepState->corners[2].state == 4) {
+        pWheel = &pJeepState->aWheels[2];
+        if (pJeepState->aWheels[2].contactState == 4) {
             _sf[6].x = pThing->orient.rvec.z;
             _sf[6].y = pThing->orient.lvec.z;
             _sf[6].z = pThing->orient.uvec.z;
-            _sf[5].x = (def_plane_nrm_x.y * pWheel->nrm.z) - (def_plane_nrm_x.z * pWheel->nrm.y);
-            _sf[5].y = (def_plane_nrm_x.z * pWheel->nrm.x) - (def_plane_nrm_x.x * pWheel->nrm.z);
-            _sf[5].z = (def_plane_nrm_x.x * pWheel->nrm.y) - (def_plane_nrm_x.y * pWheel->nrm.x);
-            _sf[4].x = (_sf[5].y * pWheel->nrm.z) - (_sf[5].z * pWheel->nrm.y);
-            _sf[4].y = (_sf[5].z * pWheel->nrm.x) - (_sf[5].x * pWheel->nrm.z);
-            _sf[4].z = (_sf[5].x * pWheel->nrm.y) - (_sf[5].y * pWheel->nrm.x);
+            _sf[5].x = (def_plane_nrm_x.y * pWheel->contactNormal.z) - (def_plane_nrm_x.z * pWheel->contactNormal.y);
+            _sf[5].y = (def_plane_nrm_x.z * pWheel->contactNormal.x) - (def_plane_nrm_x.x * pWheel->contactNormal.z);
+            _sf[5].z = (def_plane_nrm_x.x * pWheel->contactNormal.y) - (def_plane_nrm_x.y * pWheel->contactNormal.x);
+            _sf[4].x = (_sf[5].y * pWheel->contactNormal.z) - (_sf[5].z * pWheel->contactNormal.y);
+            _sf[4].y = (_sf[5].z * pWheel->contactNormal.x) - (_sf[5].x * pWheel->contactNormal.z);
+            _sf[4].z = (_sf[5].x * pWheel->contactNormal.y) - (_sf[5].y * pWheel->contactNormal.x);
             {
                 dropStep = pullStep * -_sf[4].z;
-                dropStep = (dropStep < pWheel->cap) ? dropStep : pWheel->cap;
-                pWheel->pos.x += _sf[4].x * dropStep;
-                pWheel->pos.y += _sf[4].y * dropStep;
-                pWheel->pos.z += _sf[4].z * dropStep;
+                dropStep = (dropStep < pWheel->maxImpulse) ? dropStep : pWheel->maxImpulse;
+                pWheel->contactPos.x += _sf[4].x * dropStep;
+                pWheel->contactPos.y += _sf[4].y * dropStep;
+                pWheel->contactPos.z += _sf[4].z * dropStep;
             }
             {
                 f32 neg_dot;
-                upOrDot = (_sf[6].x * (pWheel->nrm.x - def_plane_org_x.x)) + (_sf[6].y * (pWheel->nrm.y - def_plane_org_x.y)) + (_sf[6].z * (pWheel->nrm.z - def_plane_org_x.z));
+                upOrDot = (_sf[6].x * (pWheel->contactNormal.x - def_plane_org_x.x)) + (_sf[6].y * (pWheel->contactNormal.y - def_plane_org_x.y)) + (_sf[6].z * (pWheel->contactNormal.z - def_plane_org_x.z));
                 neg_dot = -upOrDot;
-                _sf[1].x = pWheel->nrm.x + (_sf[6].x * neg_dot);
-                _sf[1].y = pWheel->nrm.y + (_sf[6].y * neg_dot);
-                _sf[1].z = pWheel->nrm.z + (_sf[6].z * neg_dot);
+                _sf[1].x = pWheel->contactNormal.x + (_sf[6].x * neg_dot);
+                _sf[1].y = pWheel->contactNormal.y + (_sf[6].y * neg_dot);
+                _sf[1].z = pWheel->contactNormal.z + (_sf[6].z * neg_dot);
             }
             vec3_normalize(&_sf[1].x);
             {
                 f32 dot = (_sf[1].x * pWheelSubBlock->velocity.x) + (_sf[1].y * pWheelSubBlock->velocity.y) + (_sf[1].z * pWheelSubBlock->velocity.z);
                 if (dot < 0.0f) {
                     f32 neg;
-                    dot *= (slip_reference_height_cell - pWheel->nrm.z);
+                    dot *= (slip_reference_height_cell - pWheel->contactNormal.z);
                     dot *= slip_response_gain_cell;
                     neg = -dot;
                     pWheelSubBlock->velocity.x += _sf[1].x * neg;
@@ -769,95 +766,95 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
             sithPuppet_PlayForceMoveMode(pThing, SITHPUPPETSUBMODE_LAND, 0, 0.0f);
         }
     }
-    state_3 = pJeepState->corners[3].state;
+    state_3 = pJeepState->aWheels[3].contactState;
     {
-        f32 sx = pJeepState->corners[3].pos.x + pJeepState->corners[0].pos.x;
-        f32 sy = pJeepState->corners[3].pos.y + pJeepState->corners[0].pos.y;
-        f32 sz = pJeepState->corners[3].pos.z + pJeepState->corners[0].pos.z;
-        pJeepState->avg_pos.x = (sx + pJeepState->corners[1].pos.x + pJeepState->corners[2].pos.x) * 0.25f;
-        pJeepState->avg_pos.y = (sy + pJeepState->corners[1].pos.y + pJeepState->corners[2].pos.y) * 0.25f;
-        pJeepState->avg_pos.z = (sz + pJeepState->corners[1].pos.z + pJeepState->corners[2].pos.z) * 0.25f;
+        f32 sx = pJeepState->aWheels[3].contactPos.x + pJeepState->aWheels[0].contactPos.x;
+        f32 sy = pJeepState->aWheels[3].contactPos.y + pJeepState->aWheels[0].contactPos.y;
+        f32 sz = pJeepState->aWheels[3].contactPos.z + pJeepState->aWheels[0].contactPos.z;
+        pJeepState->impulse.x = (sx + pJeepState->aWheels[1].contactPos.x + pJeepState->aWheels[2].contactPos.x) * 0.25f;
+        pJeepState->impulse.y = (sy + pJeepState->aWheels[1].contactPos.y + pJeepState->aWheels[2].contactPos.y) * 0.25f;
+        pJeepState->impulse.z = (sz + pJeepState->aWheels[1].contactPos.z + pJeepState->aWheels[2].contactPos.z) * 0.25f;
     }
-    pWheel = &pJeepState->corners[3];
+    pWheel = &pJeepState->aWheels[3];
     if (((state_3 == 1) || (state_3 == 3)) != 0) {
         _sf[6].x = pThing->orient.rvec.y;
         _sf[6].y = pThing->orient.lvec.y;
         _sf[6].z = pThing->orient.uvec.y;
-        _sf[3].x = (_sf[6].y * pWheel->nrm.z) - (_sf[6].z * pWheel->nrm.y);
-        _sf[3].y = (_sf[6].z * pWheel->nrm.x) - (_sf[6].x * pWheel->nrm.z);
-        _sf[3].z = (_sf[6].x * pWheel->nrm.y) - (_sf[6].y * pWheel->nrm.x);
-        _sf[2].x = (pWheel->nrm.y * _sf[3].z) - (pWheel->nrm.z * _sf[3].y);
-        _sf[2].y = (pWheel->nrm.z * _sf[3].x) - (pWheel->nrm.x * _sf[3].z);
-        _sf[2].z = (pWheel->nrm.x * _sf[3].y) - (pWheel->nrm.y * _sf[3].x);
-        pJeepState->avg_nrm.x += _sf[2].x;
-        pJeepState->avg_nrm.y += _sf[2].y;
-        pJeepState->avg_nrm.z += _sf[2].z;
-        pJeepState->count += 1;
+        _sf[3].x = (_sf[6].y * pWheel->contactNormal.z) - (_sf[6].z * pWheel->contactNormal.y);
+        _sf[3].y = (_sf[6].z * pWheel->contactNormal.x) - (_sf[6].x * pWheel->contactNormal.z);
+        _sf[3].z = (_sf[6].x * pWheel->contactNormal.y) - (_sf[6].y * pWheel->contactNormal.x);
+        _sf[2].x = (pWheel->contactNormal.y * _sf[3].z) - (pWheel->contactNormal.z * _sf[3].y);
+        _sf[2].y = (pWheel->contactNormal.z * _sf[3].x) - (pWheel->contactNormal.x * _sf[3].z);
+        _sf[2].z = (pWheel->contactNormal.x * _sf[3].y) - (pWheel->contactNormal.y * _sf[3].x);
+        pJeepState->torque.x += _sf[2].x;
+        pJeepState->torque.y += _sf[2].y;
+        pJeepState->torque.z += _sf[2].z;
+        pJeepState->numTorqueWheels += 1;
     }
-    state_0_chk = pJeepState->corners[0].state;
-    pWheel = &pJeepState->corners[0];
+    state_0_chk = pJeepState->aWheels[0].contactState;
+    pWheel = &pJeepState->aWheels[0];
     if (((state_0_chk == 1) || (state_0_chk == 3)) != 0) {
         _sf[6].x = pThing->orient.rvec.y;
         _sf[6].y = pThing->orient.lvec.y;
         _sf[6].z = pThing->orient.uvec.y;
-        _sf[3].x = (_sf[6].y * pWheel->nrm.z) - (_sf[6].z * pWheel->nrm.y);
-        _sf[3].y = (_sf[6].z * pWheel->nrm.x) - (_sf[6].x * pWheel->nrm.z);
-        _sf[3].z = (_sf[6].x * pWheel->nrm.y) - (_sf[6].y * pWheel->nrm.x);
-        _sf[2].x = (pWheel->nrm.y * _sf[3].z) - (pWheel->nrm.z * _sf[3].y);
-        _sf[2].y = (pWheel->nrm.z * _sf[3].x) - (pWheel->nrm.x * _sf[3].z);
-        _sf[2].z = (pWheel->nrm.x * _sf[3].y) - (pWheel->nrm.y * _sf[3].x);
-        pJeepState->avg_nrm.x += _sf[2].x;
-        pJeepState->avg_nrm.y += _sf[2].y;
-        pJeepState->avg_nrm.z += _sf[2].z;
-        pJeepState->count += 1;
+        _sf[3].x = (_sf[6].y * pWheel->contactNormal.z) - (_sf[6].z * pWheel->contactNormal.y);
+        _sf[3].y = (_sf[6].z * pWheel->contactNormal.x) - (_sf[6].x * pWheel->contactNormal.z);
+        _sf[3].z = (_sf[6].x * pWheel->contactNormal.y) - (_sf[6].y * pWheel->contactNormal.x);
+        _sf[2].x = (pWheel->contactNormal.y * _sf[3].z) - (pWheel->contactNormal.z * _sf[3].y);
+        _sf[2].y = (pWheel->contactNormal.z * _sf[3].x) - (pWheel->contactNormal.x * _sf[3].z);
+        _sf[2].z = (pWheel->contactNormal.x * _sf[3].y) - (pWheel->contactNormal.y * _sf[3].x);
+        pJeepState->torque.x += _sf[2].x;
+        pJeepState->torque.y += _sf[2].y;
+        pJeepState->torque.z += _sf[2].z;
+        pJeepState->numTorqueWheels += 1;
     }
-    state_1_chk = pJeepState->corners[1].state;
-    pWheel = &pJeepState->corners[1];
+    state_1_chk = pJeepState->aWheels[1].contactState;
+    pWheel = &pJeepState->aWheels[1];
     if (((state_1_chk == 1) || (state_1_chk == 3)) != 0) {
         _sf[6].x = pThing->orient.rvec.y;
         _sf[6].y = pThing->orient.lvec.y;
         _sf[6].z = pThing->orient.uvec.y;
-        _sf[3].x = (_sf[6].y * pWheel->nrm.z) - (_sf[6].z * pWheel->nrm.y);
-        _sf[3].y = (_sf[6].z * pWheel->nrm.x) - (_sf[6].x * pWheel->nrm.z);
-        _sf[3].z = (_sf[6].x * pWheel->nrm.y) - (_sf[6].y * pWheel->nrm.x);
-        _sf[2].x = (pWheel->nrm.y * _sf[3].z) - (pWheel->nrm.z * _sf[3].y);
-        _sf[2].y = (pWheel->nrm.z * _sf[3].x) - (pWheel->nrm.x * _sf[3].z);
-        _sf[2].z = (pWheel->nrm.x * _sf[3].y) - (pWheel->nrm.y * _sf[3].x);
-        pJeepState->avg_nrm.x += _sf[2].x;
-        pJeepState->avg_nrm.y += _sf[2].y;
-        pJeepState->avg_nrm.z += _sf[2].z;
-        pJeepState->count += 1;
+        _sf[3].x = (_sf[6].y * pWheel->contactNormal.z) - (_sf[6].z * pWheel->contactNormal.y);
+        _sf[3].y = (_sf[6].z * pWheel->contactNormal.x) - (_sf[6].x * pWheel->contactNormal.z);
+        _sf[3].z = (_sf[6].x * pWheel->contactNormal.y) - (_sf[6].y * pWheel->contactNormal.x);
+        _sf[2].x = (pWheel->contactNormal.y * _sf[3].z) - (pWheel->contactNormal.z * _sf[3].y);
+        _sf[2].y = (pWheel->contactNormal.z * _sf[3].x) - (pWheel->contactNormal.x * _sf[3].z);
+        _sf[2].z = (pWheel->contactNormal.x * _sf[3].y) - (pWheel->contactNormal.y * _sf[3].x);
+        pJeepState->torque.x += _sf[2].x;
+        pJeepState->torque.y += _sf[2].y;
+        pJeepState->torque.z += _sf[2].z;
+        pJeepState->numTorqueWheels += 1;
     }
-    state_2_chk = pJeepState->corners[2].state;
-    pWheel = &pJeepState->corners[2];
+    state_2_chk = pJeepState->aWheels[2].contactState;
+    pWheel = &pJeepState->aWheels[2];
     if (((state_2_chk == 1) || (state_2_chk == 3)) != 0) {
         _sf[6].x = pThing->orient.rvec.y;
         _sf[6].y = pThing->orient.lvec.y;
         _sf[6].z = pThing->orient.uvec.y;
-        _sf[3].x = (_sf[6].y * pWheel->nrm.z) - (_sf[6].z * pWheel->nrm.y);
-        _sf[3].y = (_sf[6].z * pWheel->nrm.x) - (_sf[6].x * pWheel->nrm.z);
-        _sf[3].z = (_sf[6].x * pWheel->nrm.y) - (_sf[6].y * pWheel->nrm.x);
-        _sf[2].x = (pWheel->nrm.y * _sf[3].z) - (pWheel->nrm.z * _sf[3].y);
-        _sf[2].y = (pWheel->nrm.z * _sf[3].x) - (pWheel->nrm.x * _sf[3].z);
-        _sf[2].z = (pWheel->nrm.x * _sf[3].y) - (pWheel->nrm.y * _sf[3].x);
-        pJeepState->avg_nrm.x += _sf[2].x;
-        pJeepState->avg_nrm.y += _sf[2].y;
-        pJeepState->avg_nrm.z += _sf[2].z;
-        pJeepState->count += 1;
+        _sf[3].x = (_sf[6].y * pWheel->contactNormal.z) - (_sf[6].z * pWheel->contactNormal.y);
+        _sf[3].y = (_sf[6].z * pWheel->contactNormal.x) - (_sf[6].x * pWheel->contactNormal.z);
+        _sf[3].z = (_sf[6].x * pWheel->contactNormal.y) - (_sf[6].y * pWheel->contactNormal.x);
+        _sf[2].x = (pWheel->contactNormal.y * _sf[3].z) - (pWheel->contactNormal.z * _sf[3].y);
+        _sf[2].y = (pWheel->contactNormal.z * _sf[3].x) - (pWheel->contactNormal.x * _sf[3].z);
+        _sf[2].z = (pWheel->contactNormal.x * _sf[3].y) - (pWheel->contactNormal.y * _sf[3].x);
+        pJeepState->torque.x += _sf[2].x;
+        pJeepState->torque.y += _sf[2].y;
+        pJeepState->torque.z += _sf[2].z;
+        pJeepState->numTorqueWheels += 1;
     }
-    vec3_normalize(&pJeepState->avg_nrm);
+    vec3_normalize(&pJeepState->torque);
 }
 /* --- member 2: sithPhysics_GetJeepChassisNormal --- */
 
 
 #define ACCUM_CORNER(a, b, c) \
-    if ((a).flag != 0 && (b).flag != 0 && (c).flag != 0) { \
-        ab.x = (b).pos.x - (a).pos.x; \
-        ab.y = (b).pos.y - (a).pos.y; \
-        ab.z = (b).pos.z - (a).pos.z; \
-        bc.x = (c).pos.x - (b).pos.x; \
-        bc.y = (c).pos.y - (b).pos.y; \
-        bc.z = (c).pos.z - (b).pos.z; \
+    if ((a).contactState != 0 && (b).contactState != 0 && (c).contactState != 0) { \
+        ab.x = (b).contactPos.x - (a).contactPos.x; \
+        ab.y = (b).contactPos.y - (a).contactPos.y; \
+        ab.z = (b).contactPos.z - (a).contactPos.z; \
+        bc.x = (c).contactPos.x - (b).contactPos.x; \
+        bc.y = (c).contactPos.y - (b).contactPos.y; \
+        bc.z = (c).contactPos.z - (b).contactPos.z; \
         cross.x = ab.y * bc.z - ab.z * bc.y; \
         cross.y = ab.z * bc.x - ab.x * bc.z; \
         cross.z = ab.x * bc.y - ab.y * bc.x; \
@@ -867,70 +864,70 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepWheelsArg *pJeepSta
         accum_vec->z += cross.z; \
     }
 
-void sithPhysics_GetJeepChassisNormal(SithThing *body_ctx, JointCtx *joint_ctx, rdVector3 *accum_vec) {
+void sithPhysics_GetJeepChassisNormal(SithThing *body_ctx, SithJeepState *joint_ctx, rdVector3 *accum_vec) {
     SithVec3Padded ab;
     SithVec3Padded bc;
     SithVec3Padded cross;
     SithVec3Padded v_a;
     SithVec3Padded v_b;
     SithVec3Padded v_c;
-    BodyVel *bv;
+    SithPhysicsInfo *bv;
     f32 scale;
     f32 dt_scale;
     f32 zero;
 
     zero = 0.0f;
-    bv = ((BodyVel *)&body_ctx->flags3U.flags3);
+    bv = ((SithPhysicsInfo *)&body_ctx->flags3U.flags3);
     accum_vec->z = zero;
     accum_vec->y = zero;
     accum_vec->x = zero;
 
-    ACCUM_CORNER(joint_ctx->c[3], joint_ctx->c[0], joint_ctx->c[1]);
-    ACCUM_CORNER(joint_ctx->c[0], joint_ctx->c[1], joint_ctx->c[2]);
-    ACCUM_CORNER(joint_ctx->c[1], joint_ctx->c[2], joint_ctx->c[3]);
-    ACCUM_CORNER(joint_ctx->c[2], joint_ctx->c[3], joint_ctx->c[0]);
+    ACCUM_CORNER(joint_ctx->aWheels[3], joint_ctx->aWheels[0], joint_ctx->aWheels[1]);
+    ACCUM_CORNER(joint_ctx->aWheels[0], joint_ctx->aWheels[1], joint_ctx->aWheels[2]);
+    ACCUM_CORNER(joint_ctx->aWheels[1], joint_ctx->aWheels[2], joint_ctx->aWheels[3]);
+    ACCUM_CORNER(joint_ctx->aWheels[2], joint_ctx->aWheels[3], joint_ctx->aWheels[0]);
 
     vec3_normalize(accum_vec);
-    scale = joint_ctx->scale * 0.5f;
-    joint_ctx->out_pos.x = joint_ctx->base_pos.x + accum_vec->x * scale;
-    joint_ctx->out_pos.y = joint_ctx->base_pos.y + accum_vec->y * scale;
-    joint_ctx->out_pos.z = joint_ctx->base_pos.z + accum_vec->z * scale;
+    scale = joint_ctx->wheelOffset.z * 0.5f;
+    joint_ctx->centerOfMass.x = joint_ctx->impulse.x + accum_vec->x * scale;
+    joint_ctx->centerOfMass.y = joint_ctx->impulse.y + accum_vec->y * scale;
+    joint_ctx->centerOfMass.z = joint_ctx->impulse.z + accum_vec->z * scale;
 
     dt_scale = g_sithPhysics_jeepChassisEdgeVelScale * frame_dt;
-    if (joint_ctx->c[3].flag == 4 || joint_ctx->c[0].flag == 4 ||
-        joint_ctx->c[1].flag == 4 || joint_ctx->c[2].flag == 4) {
+    if (joint_ctx->aWheels[3].contactState == 4 || joint_ctx->aWheels[0].contactState == 4 ||
+        joint_ctx->aWheels[1].contactState == 4 || joint_ctx->aWheels[2].contactState == 4) {
         f32 dot;
         f32 w;
-        v_b.x = joint_ctx->c[3].pos.x - joint_ctx->c[2].pos.x;
-        v_b.y = joint_ctx->c[3].pos.y - joint_ctx->c[2].pos.y;
-        v_b.z = joint_ctx->c[3].pos.z - joint_ctx->c[2].pos.z;
+        v_b.x = joint_ctx->aWheels[3].contactPos.x - joint_ctx->aWheels[2].contactPos.x;
+        v_b.y = joint_ctx->aWheels[3].contactPos.y - joint_ctx->aWheels[2].contactPos.y;
+        v_b.z = joint_ctx->aWheels[3].contactPos.z - joint_ctx->aWheels[2].contactPos.z;
         v_a.x = body_ctx->orient.rvec.x;
         v_a.y = body_ctx->orient.lvec.x;
         v_a.z = body_ctx->orient.uvec.x;
         dot = v_b.x * v_a.x + v_b.y * v_a.y + v_b.z * v_a.z;
-        if (joint_ctx->c[3].flag == 4 && joint_ctx->c[2].flag != 4) {
-            w = joint_ctx->c[3].contactNormZ;
+        if (joint_ctx->aWheels[3].contactState == 4 && joint_ctx->aWheels[2].contactState != 4) {
+            w = joint_ctx->aWheels[3].contactNormal.z;
             goto apply_edge1;
-        } else if (joint_ctx->c[2].flag == 4 && joint_ctx->c[3].flag != 4) {
-            w = joint_ctx->c[2].contactNormZ;
+        } else if (joint_ctx->aWheels[2].contactState == 4 && joint_ctx->aWheels[3].contactState != 4) {
+            w = joint_ctx->aWheels[2].contactNormal.z;
 apply_edge1:
             dot *= (2.0f - w);
-            dot *= vec3_length(&bv->vel);
-            bv->vel_w -= dot * dt_scale;
+            dot *= vec3_length(&bv->velocity);
+            bv->angularVelocity.y -= dot * dt_scale;
         }
-        v_c.x = joint_ctx->c[0].pos.x - joint_ctx->c[1].pos.x;
-        v_c.y = joint_ctx->c[0].pos.y - joint_ctx->c[1].pos.y;
-        v_c.z = joint_ctx->c[0].pos.z - joint_ctx->c[1].pos.z;
+        v_c.x = joint_ctx->aWheels[0].contactPos.x - joint_ctx->aWheels[1].contactPos.x;
+        v_c.y = joint_ctx->aWheels[0].contactPos.y - joint_ctx->aWheels[1].contactPos.y;
+        v_c.z = joint_ctx->aWheels[0].contactPos.z - joint_ctx->aWheels[1].contactPos.z;
         dot = v_c.x * v_a.x + v_c.y * v_a.y + v_c.z * v_a.z;
-        if (joint_ctx->c[0].flag == 4 && joint_ctx->c[1].flag != 4) {
-            w = joint_ctx->c[3].contactNormZ;
+        if (joint_ctx->aWheels[0].contactState == 4 && joint_ctx->aWheels[1].contactState != 4) {
+            w = joint_ctx->aWheels[3].contactNormal.z;
             goto apply_edge2;
-        } else if (joint_ctx->c[1].flag == 4 && joint_ctx->c[0].flag != 4) {
-            w = joint_ctx->c[0].contactNormZ;
+        } else if (joint_ctx->aWheels[1].contactState == 4 && joint_ctx->aWheels[0].contactState != 4) {
+            w = joint_ctx->aWheels[0].contactNormal.z;
 apply_edge2:
             dot *= (2.0f - w);
-            dot *= vec3_length(&bv->vel);
-            bv->vel_w -= dot * dt_scale;
+            dot *= vec3_length(&bv->velocity);
+            bv->angularVelocity.y -= dot * dt_scale;
         }
     }
 
@@ -948,9 +945,9 @@ apply_edge2:
         v_a.z = accum_vec->x * v_b.y - accum_vec->y * v_b.x;
         vec3_normalize(&v_a);
         t = frame_dt * 0.1f;
-        bv->vel.x += v_a.x * t;
-        bv->vel.y += v_a.y * t;
-        bv->vel.z += v_a.z * t;
+        bv->velocity.x += v_a.x * t;
+        bv->velocity.y += v_a.y * t;
+        bv->velocity.z += v_a.z * t;
     }
 }
 /* --- member 3: sithPhysics_UpdateTrackJeepFx --- */
@@ -991,9 +988,9 @@ void sithPhysics_UpdateTrackJeepFx(SithThing *actorPtr, f32 *fxState) {
 
 s32 sithPhysics_CreateJeepUserBlock(SithThing *pThing)
 {
-  if (((SithJeepPhysicsBlock *)pThing->pUserBlock) == 0)
+  if (((SithJeepUserBlock *)pThing->pUserBlock) == 0)
   {
-    SithJeepPhysicsBlock *p = heap_alloc(0x17C, 0);
+    SithJeepUserBlock *p = heap_alloc(0x17C, 0);
     pThing->pUserBlock = p;
     if (p == 0)
     {
@@ -1003,16 +1000,16 @@ s32 sithPhysics_CreateJeepUserBlock(SithThing *pThing)
     if (pThing->mode_code_u8_field_9 == 9)
     {
       u32 i;
-      SithJeepPhysicsBlock *q = ((SithJeepPhysicsBlock *)pThing->pUserBlock);
+      SithJeepUserBlock *q = ((SithJeepUserBlock *)pThing->pUserBlock);
       rdVector3 *v;
       p->type = 1;
-      q->wheelOffset.x = 0.14f;
-      v = &q->wheelOffset;
+      q->state.wheelOffset.x = 0.14f;
+      v = &q->state.wheelOffset;
       v->y = 0.22f;
       v->z = 0.18f;
       for (i = 0; i < 4; i++)
       {
-        q->wheels[i].contactBias = 0.01f;
+        q->state.aWheels[i].wheelRadius = 0.01f;
       }
 
       goto common_9a;
@@ -1021,27 +1018,26 @@ s32 sithPhysics_CreateJeepUserBlock(SithThing *pThing)
       if (pThing->mode_code_u8_field_9 == 0xA)
     {
       u32 i;
-      SithJeepPhysicsBlock *q = ((SithJeepPhysicsBlock *)pThing->pUserBlock);
+      SithJeepUserBlock *q = ((SithJeepUserBlock *)pThing->pUserBlock);
       rdVector3 *v;
       p->type = 1;
-      q->wheelOffset.x = 0.14f;
-      v = &q->wheelOffset;
+      q->state.wheelOffset.x = 0.14f;
+      v = &q->state.wheelOffset;
       v->y = 0.22f;
       v->z = 0.18f;
       for (i = 0; i < 4; i++)
       {
-        q->wheels[i].contactBias = 0.01f;
+        q->state.aWheels[i].wheelRadius = 0.01f;
       }
 
       common_9a:
       {
-        u8 *r = (u8 *) ((SithJeepPhysicsBlock *)pThing->pUserBlock);
-        SithVehicleExhaustSlot *sub;
-        ((SithJeepPhysicsBlock *) r)->fxUpdateInterval = 0.05f;
-        ((SithJeepPhysicsBlock *) r)->fxUpdateTimer = 0;
-        ((SithJeepPhysicsBlock *) r)->sub.active = 0;
-        r += 4;
-        sub = (SithVehicleExhaustSlot *) r;
+        SithJeepUserBlock *r = ((SithJeepUserBlock *)pThing->pUserBlock);
+        SithVehicleExhaustInfo *sub;
+        r->fxstate.secUpdateInterval = 0.05f;
+        r->fxstate.secUpdateTimer = 0.0f;
+        r->exhaustInfo.bEnabled = 0;
+        sub = &r->exhaustInfo;
         sub->moveLength = 0.008f;
         sub->offsetY = -0.16f;
         sub->offsetZ = -0.034f;
@@ -1067,21 +1063,21 @@ s32 sithPhysics_CreateJeepUserBlock(SithThing *pThing)
     else
     {
       u32 i;
-      SithJeepPhysicsBlock *q = ((SithJeepPhysicsBlock *)pThing->pUserBlock);
+      SithJeepUserBlock *q = ((SithJeepUserBlock *)pThing->pUserBlock);
       rdVector3 *v;
       p->type = 0;
-      q->wheelOffset.x = 0.14f;
-      v = &q->wheelOffset;
+      q->state.wheelOffset.x = 0.14f;
+      v = &q->state.wheelOffset;
       v->y = 0.22f;
       v->z = 0.18f;
       for (i = 0; i < 4; i++)
       {
-        q->wheels[i].contactBias = 0.01f;
+        q->state.aWheels[i].wheelRadius = 0.01f;
       }
 
-      q = ((SithJeepPhysicsBlock *)pThing->pUserBlock);
-      q->fxUpdateInterval = 0.05f;
-      q->fxUpdateTimer = 0;
+      q = ((SithJeepUserBlock *)pThing->pUserBlock);
+      q->fxstate.secUpdateInterval = 0.05f;
+      q->fxstate.secUpdateTimer = 0.0f;
     }
   }
   return 1;
@@ -1089,7 +1085,7 @@ s32 sithPhysics_CreateJeepUserBlock(SithThing *pThing)
 /* --- member 5: sithPhysics_UpdateVehicleChassis --- */
 
 
-void sithPhysics_UpdateVehicleChassis(SithThing *thingPtr, SithJeepWheelIdList *chassisInfo) {
+void sithPhysics_UpdateVehicleChassis(SithThing *thingPtr, SithVehicleChassisInfo *chassisInfo) {
     SithVec3Padded orientForwardVec;
     f32 circumference;
     f32 wheelAngle;
@@ -1097,7 +1093,7 @@ void sithPhysics_UpdateVehicleChassis(SithThing *thingPtr, SithJeepWheelIdList *
     u32 wheelIdx;
 
     physPtr = (SithPhysicsInfo *)&thingPtr->flags3U.flags3;
-    if (chassisInfo->count_u32 == 0) {
+    if (chassisInfo->numNodes == 0) {
         return;
     }
     circumference = (chassisInfo->wheelRadius * 3.14159f) * 2.0f;
@@ -1112,15 +1108,15 @@ void sithPhysics_UpdateVehicleChassis(SithThing *thingPtr, SithJeepWheelIdList *
         wheelAngle = -wheelAngle;
     }
     aux88_attach_table_lazy_alloc(((u8 *)&thingPtr->aux88U.aux88));
-    for (wheelIdx = 0; wheelIdx < chassisInfo->count_u32; wheelIdx++) {
-        if (chassisInfo->idx_s32[wheelIdx] != -1) {
-            F5_PTR(rdVector3, thingPtr->quetz_v1_or_vec3_array_ptr)[chassisInfo->idx_s32[wheelIdx]].x -= wheelAngle;
+    for (wheelIdx = 0; wheelIdx < chassisInfo->numNodes; wheelIdx++) {
+        if (chassisInfo->aWheelNodeNums[wheelIdx] != -1) {
+            F5_PTR(rdVector3, thingPtr->quetz_v1_or_vec3_array_ptr)[chassisInfo->aWheelNodeNums[wheelIdx]].x -= wheelAngle;
         }
     }
 }
 /* --- member 6: sithPhysics_UpdateExhaustFx --- */
 
-void sithPhysics_UpdateExhaustFx(SithThing *obj, SithPhysicsInfo *cfg) {
+void sithPhysics_UpdateExhaustFx(SithThing *obj, SithVehicleExhaustInfo *cfg) {
     SithVec3Padded v_base;
     SithVec3Padded v_dir;
     SithVec3Padded v_up;
@@ -1130,15 +1126,15 @@ void sithPhysics_UpdateExhaustFx(SithThing *obj, SithPhysicsInfo *cfg) {
     SithVec3Padded v_s1;
     SithVec3Padded v_vel;
     SithVec3Padded v_pos;
-    SithExhaustFxVelState *sub;
+    SithPhysicsInfo *sub;
     s32 count;
     s32 i;
     s32 kind;
     f32 dt_step;
     f32 vel_len;
 
-    if (cfg->flagsU.flags_b != 0) {
-        sub = ((SithExhaustFxVelState *)&obj->flags3U.flags3);
+    if (cfg->bEnabled != 0) {
+        sub = ((SithPhysicsInfo *)&obj->flags3U.flags3);
         if (obj->moveStatusU.moveStatus != SITHPLAYERMOVE_MINECAR_BOARDING && obj->moveStatusU.moveStatus != SITHPLAYERMOVE_MINECAR_UNBOARDING_RIGHT && obj->moveStatusU.moveStatus != SITHPLAYERMOVE_MINECAR_UNBOARDING_LEFT) {
             v_up.x = obj->orient.rvec.z;
             v_up.y = obj->orient.lvec.z;
@@ -1150,35 +1146,35 @@ void sithPhysics_UpdateExhaustFx(SithThing *obj, SithPhysicsInfo *cfg) {
             v_right.y = obj->orient.lvec.x;
             v_right.z = obj->orient.uvec.x;
 
-            v_base.x = obj->pos.x + v_fwd.x * cfg->velocity.y;
-            v_base.y = obj->pos.y + v_fwd.y * cfg->velocity.y;
-            v_base.z = obj->pos.z + v_fwd.z * cfg->velocity.y;
+            v_base.x = obj->pos.x + v_fwd.x * cfg->offsetY;
+            v_base.y = obj->pos.y + v_fwd.y * cfg->offsetY;
+            v_base.z = obj->pos.z + v_fwd.z * cfg->offsetY;
 
-            v_base.x += v_up.x * cfg->velocity.z;
-            v_base.y += v_up.y * cfg->velocity.z;
-            v_base.z += v_up.z * cfg->velocity.z;
+            v_base.x += v_up.x * cfg->offsetZ;
+            v_base.y += v_up.y * cfg->offsetZ;
+            v_base.z += v_up.z * cfg->offsetZ;
 
-            v_base.x += v_right.x * cfg->angularVelocity.x;
-            v_base.y += v_right.y * cfg->angularVelocity.x;
-            v_base.z += v_right.z * cfg->angularVelocity.x;
+            v_base.x += v_right.x * cfg->offsetX;
+            v_base.y += v_right.y * cfg->offsetX;
+            v_base.z += v_right.z * cfg->offsetX;
 
-            v_base.x += sub->off.x;
-            v_base.y += sub->off.y;
-            v_base.z += sub->off.z;
+            v_base.x += sub->disp.x;
+            v_base.y += sub->disp.y;
+            v_base.z += sub->disp.z;
 
-            math_scalar_util_2(&v_dir, &sub->off);
+            math_scalar_util_2(&v_dir, &sub->disp);
 
-            if (v_fwd.x * sub->vel.x + v_fwd.y * sub->vel.y + v_fwd.z * sub->vel.z < 0.0f) {
+            if (v_fwd.x * sub->velocity.x + v_fwd.y * sub->velocity.y + v_fwd.z * sub->velocity.z < 0.0f) {
                 v_dir.x *= -0.5f;
                 v_dir.y *= -0.5f;
                 v_dir.z *= -0.5f;
             }
 
             {
-                f32 off_len = vec3_length(&sub->off);
+                f32 off_len = vec3_length(&sub->disp);
                 s32 tmp;
-                vel_len = vec3_length(&sub->vel);
-                tmp = (s32)(off_len / cfg->velocity.x);
+                vel_len = vec3_length(&sub->velocity);
+                tmp = (s32)(off_len / cfg->moveLength);
                 if (tmp > 0) {
                     count = tmp;
                     if (count >= 5) {
@@ -1193,26 +1189,26 @@ void sithPhysics_UpdateExhaustFx(SithThing *obj, SithPhysicsInfo *cfg) {
             kind = sithTemplate_MasterFileGetTemplateByIndex(0x17);
             for (i = 0; i < count; i++) {
                 f32 t = dt_step * (f32)i;
-                f32 max_life = cfg->angularVelocity.y + sub->maxVelocity * cfg->angularVelocity.z;
+                f32 max_life = cfg->velocity + sub->maxForward * cfg->velScale;
                 f32 spd_r;
                 f32 spd_u;
                 SithThing *p;
 
-                spd_r = ((((f32)rand_next() * 0.00003051f) - 0.5f) * cfg->airDrag + cfg->height) * vel_len;
+                spd_r = ((((f32)rand_next() * 0.00003051f) - 0.5f) * cfg->scatterX + cfg->dirX) * vel_len;
                 v_vel.x = v_right.x * spd_r;
                 v_vel.y = v_right.y * spd_r;
                 v_vel.z = v_right.z * spd_r;
 
-                spd_u = ((f32)rand_next() * 0.00003051f * (cfg->staticDrag - cfg->speedScale) + cfg->speedScale) * vel_len;
+                spd_u = ((f32)rand_next() * 0.00003051f * (cfg->scatterZ - cfg->dirZ) + cfg->dirZ) * vel_len;
                 spd_r *= t;
                 v_vel.x += v_up.x * spd_u;
                 v_vel.y += v_up.y * spd_u;
                 v_vel.z += v_up.z * spd_u;
                 spd_u *= t;
 
-                v_base.x += v_dir.x * (-cfg->velocity.x);
-                v_base.y += v_dir.y * (-cfg->velocity.x);
-                v_base.z += v_dir.z * (-cfg->velocity.x);
+                v_base.x += v_dir.x * (-cfg->moveLength);
+                v_base.y += v_dir.y * (-cfg->moveLength);
+                v_base.z += v_dir.z * (-cfg->moveLength);
 
                 v_pos.x = v_base.x + v_right.x * spd_r;
                 v_pos.y = v_base.y + v_right.y * spd_r;
@@ -1223,8 +1219,8 @@ void sithPhysics_UpdateExhaustFx(SithThing *obj, SithPhysicsInfo *cfg) {
 
                 p = sithThing_CreateFromTemplate(((u32)kind), &v_pos, &obj->orient.rvec.x, obj->inSector.sectorIndex, 0);
                 if (p != NULL) {
-                    f32 life = (cfg->angularVelocity.y + vel_len * cfg->angularVelocity.z) - t;
-                    f32 life_var = life * cfg->thrust.x;
+                    f32 life = (cfg->velocity + vel_len * cfg->velScale) - t;
+                    f32 life_var = life * cfg->smokeLifeScale;
                     f32 s0_xy;
                     f32 s0_y;
                     f32 s0_z;
@@ -1232,22 +1228,22 @@ void sithPhysics_UpdateExhaustFx(SithThing *obj, SithPhysicsInfo *cfg) {
 
                     life += life_var * (((f32)rand_next() * 0.00003051f) - 0.5f);
                     p->msecLifeLeft = (s32)(life * 1000.0f);
-                    s0_xy = cfg->thrust.y + ((cfg->thrust.z - cfg->thrust.y) / max_life) * t;
-                    s0_z = cfg->rotThrust.y + ((cfg->rotThrust.z - cfg->rotThrust.y) / max_life) * t;
+                    s0_xy = cfg->startMinSize + ((cfg->startMaxSize - cfg->startMinSize) / max_life) * t;
+                    s0_z = cfg->endMinSize + ((cfg->endMaxSize - cfg->endMinSize) / max_life) * t;
 
                     s0_y = s0_xy;
-                    s0_xy += (((f32)rand_next() * 0.00003051f) - 0.5f) * cfg->rotThrust.x;
-                    s0_y += (((f32)rand_next() * 0.00003051f) - 0.5f) * cfg->rotThrust.x;
-                    r3 = cfg->thrust.z + (((f32)rand_next() * 0.00003051f) - 0.5f) * cfg->rotThrust.x;
-                    r4 = cfg->thrust.z + (((f32)rand_next() * 0.00003051f) - 0.5f) * cfg->rotThrust.x;
-                    s0_z += (((f32)rand_next() * 0.00003051f) - 0.5f) * cfg->mass;
+                    s0_xy += (((f32)rand_next() * 0.00003051f) - 0.5f) * cfg->startSizeScale;
+                    s0_y += (((f32)rand_next() * 0.00003051f) - 0.5f) * cfg->startSizeScale;
+                    r3 = cfg->startMaxSize + (((f32)rand_next() * 0.00003051f) - 0.5f) * cfg->startSizeScale;
+                    r4 = cfg->startMaxSize + (((f32)rand_next() * 0.00003051f) - 0.5f) * cfg->startSizeScale;
+                    s0_z += (((f32)rand_next() * 0.00003051f) - 0.5f) * cfg->endSizeScale;
 
                     v_s0.x = s0_xy;
                     v_s0.y = s0_y;
                     v_s0.z = s0_z;
                     v_s1.x = r3;
                     v_s1.y = r4;
-                    v_s1.z = cfg->rotThrust.z;
+                    v_s1.z = cfg->endMaxSize;
 
                     sithAnimate_StartSpriteSizeAnim(p, &v_s0, &v_s1, life);
                     p->physVelX = v_vel.x;
@@ -1261,7 +1257,7 @@ void sithPhysics_UpdateExhaustFx(SithThing *obj, SithPhysicsInfo *cfg) {
 /* --- member 7: sithPhysics_CreateMineCarUserBlock --- */
 
 
-inline static void sithPhysics_InitMineCarUserBlockA(SithMineCarUserCfg *s, SithThing *ent)
+inline static void sithPhysics_InitMineCarUserBlockA(SithMineCarState *s, SithThing *ent)
 {
   s->moveState = 0;
   s->bOnAdjoinTrack = 0;
@@ -1270,11 +1266,11 @@ inline static void sithPhysics_InitMineCarUserBlockA(SithMineCarUserCfg *s, Sith
   s->bEngineAnim = 0;
   s->bUpdateRightSparks = 0;
   s->bUpdateLeftSparks = 0;
-  s->rightSparksTimer = 0;
-  s->leftSparksTimer = 0;
+  s->secTimeRightSparks = 0.0f;
+  s->secTimeLeftSparks = 0.0f;
 }
 
-inline static void sithPhysics_InitMineCarUserBlockB(SithMineCarUserCfg *s, SithThing *ent)
+inline static void sithPhysics_InitMineCarUserBlockB(SithMineCarState *s, SithThing *ent)
 {
   s->moveState = 0;
   s->bOnAdjoinTrack = 0;
@@ -1283,238 +1279,238 @@ inline static void sithPhysics_InitMineCarUserBlockB(SithMineCarUserCfg *s, Sith
   s->bEngineAnim = 0;
   s->bUpdateRightSparks = 0;
   s->bUpdateLeftSparks = 0;
-  s->rightSparksTimer = 0;
-  s->leftSparksTimer = 0;
+  s->secTimeRightSparks = 0.0f;
+  s->secTimeLeftSparks = 0.0f;
 }
 
 s32 sithPhysics_CreateMineCarUserBlock(SithThing *ent)
 {
   int doOnceFlagWord;
-  if ((F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg)) == NULL)
+  if ((F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock)) == NULL)
   {
-    VehicleCfg *cfg = heap_alloc(0x9C, 0);
+    SithMineCarUserBlock *cfg = heap_alloc(0x9C, 0);
     ent->pUserBlock = (u32)cfg;
     mem_zero_dcache(cfg, 0x9C);
     if (ent->mode_code_u8_field_9 == 0x10)
     {
-      SithPhysicsInfo *physInfo;
-      SithMineCarPartsList *s4c;
-      SithFaceBboxCenter *s8c;
-      cfg->kind = 1;
-      physInfo = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->exhaustInfo;
-      physInfo->flagsU.flags_b = 1;
-      physInfo->velocity.x = 0.008f;
-      physInfo->velocity.y = -0.09f;
-      physInfo->velocity.z = -0.034f;
-      physInfo->angularVelocity.x = -0.02f;
-      physInfo->angularVelocity.y = 0.15f;
-      physInfo->angularVelocity.z = 0.2f;
-      physInfo->thrust.x = 0.2f;
-      physInfo->thrust.y = 0.01f;
-      physInfo->thrust.z = 0.1f;
-      physInfo->rotThrust.x = 0.01f;
-      physInfo->rotThrust.y = 0.2f;
-      physInfo->rotThrust.z = 0;
-      physInfo->mass = 0.01f;
-      physInfo->airDrag = 0.1f;
-      physInfo->height = -0.1f;
-      physInfo->staticDrag = 0.1f;
-      physInfo->speedScale = 0;
-      s4c = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->chassisInfo;
-      s4c->count = 2;
-      s4c->parts[0] = sithThing_GetThingJointIndex(ent, 0);
-      s4c->parts[1] = sithThing_GetThingJointIndex(ent, 4);
+      SithVehicleExhaustInfo *exhaust;
+      SithVehicleChassisInfo *s4c;
+      SithMineCarFxState *s8c;
+      cfg->type = 1;
+      exhaust = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->exhaustInfo;
+      exhaust->bEnabled = 1;
+      exhaust->moveLength = 0.008f;
+      exhaust->offsetY = -0.09f;
+      exhaust->offsetZ = -0.034f;
+      exhaust->offsetX = -0.02f;
+      exhaust->velocity = 0.15f;
+      exhaust->velScale = 0.2f;
+      exhaust->smokeLifeScale = 0.2f;
+      exhaust->startMinSize = 0.01f;
+      exhaust->startMaxSize = 0.1f;
+      exhaust->startSizeScale = 0.01f;
+      exhaust->endMinSize = 0.2f;
+      exhaust->endMaxSize = 0;
+      exhaust->endSizeScale = 0.01f;
+      exhaust->scatterX = 0.1f;
+      exhaust->dirX = -0.1f;
+      exhaust->scatterZ = 0.1f;
+      exhaust->dirZ = 0;
+      s4c = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->chassisInfo;
+      s4c->numNodes = 2;
+      s4c->aWheelNodeNums[0] = sithThing_GetThingJointIndex(ent, 0);
+      s4c->aWheelNodeNums[1] = sithThing_GetThingJointIndex(ent, 4);
       s4c->wheelRadius = 0.015f;
-      s8c = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarFxState;
-      s8c->x = 0.2f;
-      s8c->y = 0;
-      s8c->max_z = 2.0f;
-      s8c->z = 2.0f;
+      s8c = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->fxstate;
+      s8c->engine.secUpdateInterval = 0.2f;
+      s8c->engine.secUpdateTimer = 0;
+      s8c->railClackDistance = 2.0f;
+      s8c->railClackState = 2.0f;
       {
-        SithMineCarUserCfg *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
+        SithMineCarState *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->state;
         sithPhysics_InitMineCarUserBlockA(mineCarCfg0, ent);
         mineCarCfg0->trackBlendSpan = 0.2f;
         mineCarCfg0->trackBlendMaxLen = 0.3f;
         mineCarCfg0->bUpdateSparks = 0;
       }
-      (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState.bEngineAnim = 1;
+      (F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->state.bEngineAnim = 1;
     }
     else
       if (ent->mode_code_u8_field_9 == 0xB)
     {
-      SithPhysicsInfo *physInfo;
-      SithMineCarPartsList *s4c;
+      SithVehicleExhaustInfo *exhaust;
+      SithVehicleChassisInfo *s4c;
       const f32 *nzptr;
       f32 nzval;
-      cfg->kind = 3;
-      physInfo = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->exhaustInfo;
-      physInfo->flagsU.flags_b = 1;
-      physInfo->velocity.x = 0.008f;
-      physInfo->velocity.y = -0.3f;
-      physInfo->velocity.z = -0.1f;
-      physInfo->angularVelocity.x = 0.06f;
-      physInfo->angularVelocity.y = 0.1f;
-      physInfo->angularVelocity.z = 0.2f;
-      physInfo->thrust.x = 0.2f;
-      physInfo->thrust.y = 0.01f;
-      physInfo->thrust.z = 0.1f;
-      physInfo->rotThrust.x = 0.01f;
-      physInfo->rotThrust.y = 0.15f;
+      cfg->type = 3;
+      exhaust = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->exhaustInfo;
+      exhaust->bEnabled = 1;
+      exhaust->moveLength = 0.008f;
+      exhaust->offsetY = -0.3f;
+      exhaust->offsetZ = -0.1f;
+      exhaust->offsetX = 0.06f;
+      exhaust->velocity = 0.1f;
+      exhaust->velScale = 0.2f;
+      exhaust->smokeLifeScale = 0.2f;
+      exhaust->startMinSize = 0.01f;
+      exhaust->startMaxSize = 0.1f;
+      exhaust->startSizeScale = 0.01f;
+      exhaust->endMinSize = 0.15f;
       nzptr = &sithPhysics_mineCarInitHeight;
-      physInfo->rotThrust.z = 0;
-      physInfo->mass = 0.01f;
-      physInfo->airDrag = 0.1f;
+      exhaust->endMaxSize = 0;
+      exhaust->endSizeScale = 0.01f;
+      exhaust->scatterX = 0.1f;
       nzval = *nzptr;
-      physInfo->staticDrag = 0.1f;
-      physInfo->speedScale = 0;
-      physInfo->height = nzval;
-      s4c = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->chassisInfo;
-      s4c->count = 2;
-      s4c->parts[0] = sithThing_GetThingJointIndex(ent, 0);
-      s4c->parts[1] = sithThing_GetThingJointIndex(ent, 4);
+      exhaust->scatterZ = 0.1f;
+      exhaust->dirZ = 0;
+      exhaust->dirX = nzval;
+      s4c = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->chassisInfo;
+      s4c->numNodes = 2;
+      s4c->aWheelNodeNums[0] = sithThing_GetThingJointIndex(ent, 0);
+      s4c->aWheelNodeNums[1] = sithThing_GetThingJointIndex(ent, 4);
       s4c->wheelRadius = 0.0375f;
       {
-        SithMineCarUserCfg *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
+        SithMineCarState *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->state;
         sithPhysics_InitMineCarUserBlockA(mineCarCfg0, ent);
         mineCarCfg0->trackBlendSpan = 0.6f;
         mineCarCfg0->trackBlendMaxLen = 0.8f;
         mineCarCfg0->bUpdateSparks = 0;
       }
-      (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarFxState.x = 0.05f;
-      (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarFxState.y = 0;
+      (F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->fxstate.engine.secUpdateInterval = 0.05f;
+      (F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->fxstate.engine.secUpdateTimer = 0;
     }
     else
       if (ent->mode_code_u8_field_9 == 5)
     {
-      SithPhysicsInfo *physInfo;
-      SithMineCarPartsList *s4c;
+      SithVehicleExhaustInfo *exhaust;
+      SithVehicleChassisInfo *s4c;
       const f32 *nzptr;
       f32 nzval;
-      cfg->kind = 6;
-      physInfo = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->exhaustInfo;
-      physInfo->flagsU.flags_b = 1;
-      physInfo->velocity.x = 0.008f;
-      physInfo->velocity.y = -0.3f;
-      physInfo->velocity.z = -0.1f;
-      physInfo->angularVelocity.x = 0.06f;
-      physInfo->angularVelocity.y = 0.1f;
-      physInfo->angularVelocity.z = 0.2f;
-      physInfo->thrust.x = 0.2f;
-      physInfo->thrust.y = 0.01f;
-      physInfo->thrust.z = 0.1f;
-      physInfo->rotThrust.x = 0.01f;
-      physInfo->rotThrust.y = 0.15f;
+      cfg->type = 6;
+      exhaust = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->exhaustInfo;
+      exhaust->bEnabled = 1;
+      exhaust->moveLength = 0.008f;
+      exhaust->offsetY = -0.3f;
+      exhaust->offsetZ = -0.1f;
+      exhaust->offsetX = 0.06f;
+      exhaust->velocity = 0.1f;
+      exhaust->velScale = 0.2f;
+      exhaust->smokeLifeScale = 0.2f;
+      exhaust->startMinSize = 0.01f;
+      exhaust->startMaxSize = 0.1f;
+      exhaust->startSizeScale = 0.01f;
+      exhaust->endMinSize = 0.15f;
       if (1)
       {
         nzptr = &sithPhysics_mineCarInitHeight;
-        physInfo->rotThrust.z = 0;
-        physInfo->mass = 0.01f;
-        physInfo->airDrag = 0.1f;
+        exhaust->endMaxSize = 0;
+        exhaust->endSizeScale = 0.01f;
+        exhaust->scatterX = 0.1f;
         nzval = *nzptr;
-        physInfo->staticDrag = 0.1f;
-        physInfo->speedScale = 0;
-        physInfo->height = nzval;
-        s4c = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->chassisInfo;
-        s4c->count = 2;
-        s4c->parts[0] = sithThing_GetThingJointIndex(ent, 0);
-        s4c->parts[1] = sithThing_GetThingJointIndex(ent, 4);
+        exhaust->scatterZ = 0.1f;
+        exhaust->dirZ = 0;
+        exhaust->dirX = nzval;
+        s4c = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->chassisInfo;
+        s4c->numNodes = 2;
+        s4c->aWheelNodeNums[0] = sithThing_GetThingJointIndex(ent, 0);
+        s4c->aWheelNodeNums[1] = sithThing_GetThingJointIndex(ent, 4);
         s4c->wheelRadius = 0.0375f;
         {
-          SithMineCarUserCfg *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
+          SithMineCarState *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->state;
           sithPhysics_InitMineCarUserBlockA(mineCarCfg0, ent);
           mineCarCfg0->trackBlendSpan = 0.6f;
           mineCarCfg0->trackBlendMaxLen = 0.8f;
           mineCarCfg0->bUpdateSparks = 0;
         }
-        (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarFxState.x = 0.05f;
+        (F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->fxstate.engine.secUpdateInterval = 0.05f;
       }
-      (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarFxState.y = 0;
+      (F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->fxstate.engine.secUpdateTimer = 0;
     }
     else
       if ((ent->mode_code_u8_field_9 == 7) || (ent->mode_code_u8_field_9 == 8))
     {
-      SithPhysicsInfo *physInfo;
-      SithMineCarPartsList *s4c;
-      cfg->kind = 4;
-      physInfo = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->exhaustInfo;
-      physInfo->flagsU.flags_b = 0;
-      physInfo->velocity.x = 0.008f;
-      physInfo->velocity.y = -0.16f;
-      physInfo->velocity.z = -0.034f;
-      physInfo->angularVelocity.x = 0.02f;
-      physInfo->angularVelocity.y = 0.05f;
-      physInfo->angularVelocity.z = 0.02f;
-      physInfo->thrust.x = 0.2f;
-      physInfo->thrust.y = 0.01f;
-      physInfo->thrust.z = 0.1f;
-      physInfo->rotThrust.x = 0.01f;
-      physInfo->rotThrust.y = 0.15f;
-      physInfo->rotThrust.z = 0;
+      SithVehicleExhaustInfo *exhaust;
+      SithVehicleChassisInfo *s4c;
+      cfg->type = 4;
+      exhaust = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->exhaustInfo;
+      exhaust->bEnabled = 0;
+      exhaust->moveLength = 0.008f;
+      exhaust->offsetY = -0.16f;
+      exhaust->offsetZ = -0.034f;
+      exhaust->offsetX = 0.02f;
+      exhaust->velocity = 0.05f;
+      exhaust->velScale = 0.02f;
+      exhaust->smokeLifeScale = 0.2f;
+      exhaust->startMinSize = 0.01f;
+      exhaust->startMaxSize = 0.1f;
+      exhaust->startSizeScale = 0.01f;
+      exhaust->endMinSize = 0.15f;
+      exhaust->endMaxSize = 0;
       doOnceFlagWord = 0;
       do
       {
-        physInfo->mass = 0.01f;
+        exhaust->endSizeScale = 0.01f;
       }
       while (doOnceFlagWord);
-      physInfo->airDrag = 0.1f;
-      physInfo->staticDrag = 0.1f;
-      physInfo->speedScale = 0;
-      physInfo->height = -0.0f;
-      s4c = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->chassisInfo;
-      s4c->count = 4;
-      s4c->parts[0] = sithThing_GetThingJointIndex(ent, 2);
-      s4c->parts[1] = sithThing_GetThingJointIndex(ent, 3);
-      s4c->parts[2] = sithThing_GetThingJointIndex(ent, 1);
-      s4c->parts[3] = sithThing_GetThingJointIndex(ent, 4);
+      exhaust->scatterX = 0.1f;
+      exhaust->scatterZ = 0.1f;
+      exhaust->dirZ = 0;
+      exhaust->dirX = -0.0f;
+      s4c = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->chassisInfo;
+      s4c->numNodes = 4;
+      s4c->aWheelNodeNums[0] = sithThing_GetThingJointIndex(ent, 2);
+      s4c->aWheelNodeNums[1] = sithThing_GetThingJointIndex(ent, 3);
+      s4c->aWheelNodeNums[2] = sithThing_GetThingJointIndex(ent, 1);
+      s4c->aWheelNodeNums[3] = sithThing_GetThingJointIndex(ent, 4);
       s4c->wheelRadius = 0.0375f;
       {
-        SithMineCarUserCfg *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
+        SithMineCarState *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->state;
         sithPhysics_InitMineCarUserBlockA(mineCarCfg0, ent);
         mineCarCfg0->trackBlendSpan = 0.2f;
         mineCarCfg0->trackBlendMaxLen = 0.3f;
         mineCarCfg0->bUpdateSparks = 0;
       }
-      (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarFxState.x = 0.05f;
-      (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarFxState.y = 0;
+      (F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->fxstate.engine.secUpdateInterval = 0.05f;
+      (F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->fxstate.engine.secUpdateTimer = 0;
     }
     else
       if (ent->mode_code_u8_field_9 == 0xF)
     {
-      SithPhysicsInfo *physInfo;
-      SithMineCarPartsList *s4c;
-      SithFaceBboxCenter *s8c;
-      cfg->kind = 2;
-      physInfo = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->exhaustInfo;
-      physInfo->flagsU.flags_b = 1;
-      physInfo->velocity.x = 0.008f;
-      physInfo->velocity.y = -0.09f;
-      physInfo->velocity.z = -0.034f;
-      physInfo->angularVelocity.x = -0.02f;
-      physInfo->angularVelocity.y = 0.15f;
-      physInfo->angularVelocity.z = 0.2f;
-      physInfo->thrust.x = 0.2f;
-      physInfo->thrust.y = 0.01f;
-      physInfo->thrust.z = 0.1f;
-      physInfo->rotThrust.x = 0.01f;
-      physInfo->rotThrust.y = 0.2f;
-      physInfo->rotThrust.z = 0;
-      physInfo->mass = 0.01f;
-      physInfo->airDrag = 0.1f;
-      physInfo->height = -0.1f;
-      physInfo->staticDrag = 0.1f;
-      physInfo->speedScale = 0;
-      s4c = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->chassisInfo;
-      s4c->count = 2;
-      s4c->parts[0] = sithThing_GetThingJointIndex(ent, 0);
-      s4c->parts[1] = sithThing_GetThingJointIndex(ent, 4);
+      SithVehicleExhaustInfo *exhaust;
+      SithVehicleChassisInfo *s4c;
+      SithMineCarFxState *s8c;
+      cfg->type = 2;
+      exhaust = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->exhaustInfo;
+      exhaust->bEnabled = 1;
+      exhaust->moveLength = 0.008f;
+      exhaust->offsetY = -0.09f;
+      exhaust->offsetZ = -0.034f;
+      exhaust->offsetX = -0.02f;
+      exhaust->velocity = 0.15f;
+      exhaust->velScale = 0.2f;
+      exhaust->smokeLifeScale = 0.2f;
+      exhaust->startMinSize = 0.01f;
+      exhaust->startMaxSize = 0.1f;
+      exhaust->startSizeScale = 0.01f;
+      exhaust->endMinSize = 0.2f;
+      exhaust->endMaxSize = 0;
+      exhaust->endSizeScale = 0.01f;
+      exhaust->scatterX = 0.1f;
+      exhaust->dirX = -0.1f;
+      exhaust->scatterZ = 0.1f;
+      exhaust->dirZ = 0;
+      s4c = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->chassisInfo;
+      s4c->numNodes = 2;
+      s4c->aWheelNodeNums[0] = sithThing_GetThingJointIndex(ent, 0);
+      s4c->aWheelNodeNums[1] = sithThing_GetThingJointIndex(ent, 4);
       s4c->wheelRadius = 0.015f;
-      s8c = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarFxState;
-      s8c->x = 0.2f;
-      s8c->y = 0;
-      s8c->max_z = 2.0f;
-      s8c->z = 2.0f;
+      s8c = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->fxstate;
+      s8c->engine.secUpdateInterval = 0.2f;
+      s8c->engine.secUpdateTimer = 0;
+      s8c->railClackDistance = 2.0f;
+      s8c->railClackState = 2.0f;
       {
-        SithMineCarUserCfg *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
+        SithMineCarState *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->state;
         sithPhysics_InitMineCarUserBlockB(mineCarCfg0, ent);
         mineCarCfg0->trackBlendSpan = 0.2f;
         mineCarCfg0->trackBlendMaxLen = 0.3f;
@@ -1524,11 +1520,11 @@ s32 sithPhysics_CreateMineCarUserBlock(SithThing *ent)
     else
       if (ent->mode_code_u8_field_9 == 4)
     {
-      cfg->kind = 5;
-      (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->exhaustInfo.active = 0;
-      (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->chassisInfo.count = 0;
+      cfg->type = 5;
+      (F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->exhaustInfo.bEnabled = 0;
+      (F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->chassisInfo.numNodes = 0;
       {
-        SithMineCarUserCfg *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
+        SithMineCarState *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->state;
         sithPhysics_InitMineCarUserBlockB(mineCarCfg0, ent);
         mineCarCfg0->trackBlendSpan = 0.2f;
         mineCarCfg0->trackBlendMaxLen = 0.3f;
@@ -1537,11 +1533,11 @@ s32 sithPhysics_CreateMineCarUserBlock(SithThing *ent)
     }
     else
     {
-      cfg->kind = 0;
-      (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->exhaustInfo.active = 0;
-      (F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->chassisInfo.count = 0;
+      cfg->type = 0;
+      (F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->exhaustInfo.bEnabled = 0;
+      (F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->chassisInfo.numNodes = 0;
       {
-        SithMineCarUserCfg *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, VehicleCfg))->mineCarState;
+        SithMineCarState *mineCarCfg0 = &(F5_PTR_LOAD(&ent->pUserBlock, SithMineCarUserBlock))->state;
         sithPhysics_InitMineCarUserBlockB(mineCarCfg0, ent);
         mineCarCfg0->trackBlendSpan = 0.2f;
         mineCarCfg0->trackBlendMaxLen = 0.3f;
@@ -1595,20 +1591,20 @@ void sithPhysics_UpdateJeepFx(void *pJeepThing, void *pFxState) {
     s32 unusedCondBit;
     s32 bUpdate;
     u8 thingTypeByte;
-    SithJeepWheelsArg *pFxElem;
+    SithJeepState *pFxElem;
     s32 tmp_prod_3;
 
     if (!(((SithThing *)pJeepThing)->flagsU.flags_s & SITH_TF_DYING)) {
-        pFxElem = (SithJeepWheelsArg *)(((SithThing *)pJeepThing)->pUserBlock + 0x64);
+        pFxElem = &F5_PTR(SithJeepUserBlock, ((SithThing *)pJeepThing)->pUserBlock)->state;
         speedFloat = math_scalar_util_2(&utilDirVec, &((SithThing *)pJeepThing)->physVelX);
         velLengthFloat = vec3_length(&((SithThing *)pJeepThing)->physThrustX);
-        fxTimerFloat = ((SithJeepFxTimer *)pFxState)->updateTimer - frame_dt;
+        fxTimerFloat = ((SithVehicleEngineFxState *)pFxState)->secUpdateTimer - frame_dt;
         bUpdate = 0;
-        fxActiveFlagWord = pFxElem->flag != 0;
-        ((SithJeepFxTimer *)pFxState)->updateTimer = fxTimerFloat;
+        fxActiveFlagWord = pFxElem->bWheelsLoose != 0;
+        ((SithVehicleEngineFxState *)pFxState)->secUpdateTimer = fxTimerFloat;
         if (fxTimerFloat < 0.0f) {
             bUpdate = 1;
-            ((SithJeepFxTimer *)pFxState)->updateTimer = ((SithJeepFxTimer *)pFxState)->updateInterval;
+            ((SithVehicleEngineFxState *)pFxState)->secUpdateTimer = ((SithVehicleEngineFxState *)pFxState)->secUpdateInterval;
         }
         thingTypeByte = ((SithThing *)pJeepThing)->moveStatusU.moveStatus;
         if ((thingTypeByte == 0x36) || (thingTypeByte == 0x55) || (thingTypeByte == 0x55)) {
@@ -1642,8 +1638,8 @@ void sithPhysics_UpdateJeepFx(void *pJeepThing, void *pFxState) {
                 rollVol = speedOffset * ((maxPitch - minPitch) / speedRange);
                 enginePitch = rollVol + minPitch;
                 enginePitch = (enginePitch < minPitch) ? minPitch : ((maxPitch < enginePitch) ? maxPitch : enginePitch);
-                if (pFxElem->flag != 0) {
-                    enginePitch = enginePitch + (pFxElem->timer * g_sithPhysics_jeepLooseWheelsPitchScale);
+                if (pFxElem->bWheelsLoose != 0) {
+                    enginePitch = enginePitch + (pFxElem->secWheelsLooseTime * g_sithPhysics_jeepLooseWheelsPitchScale);
                     if (enginePitch < sithPhysics_jeepWheelsLooseMinPitch) {
                         enginePitch = sithPhysics_jeepWheelsLooseMinPitch;
                     } else {
@@ -1683,7 +1679,7 @@ void sithPhysics_UpdateJeepFx(void *pJeepThing, void *pFxState) {
             hasCompressedWheel = 0;
             fxSpawnProbFloat = speedFloat * g_sithPhysics_jeepSkidSfxChanceScale;
             for (wheelIdx = 0; wheelIdx < 4; wheelIdx++) {
-                if (pFxElem->corners[wheelIdx].penetration < g_sithPhysics_jeepWheelSkidCompThresh) {
+                if (pFxElem->aWheels[wheelIdx].penetration < g_sithPhysics_jeepWheelSkidCompThresh) {
                     hasCompressedWheel = 1;
                     break;
                 }
@@ -1718,7 +1714,7 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
   SithVec3Padded vecBuf5;
   SithVec3Padded vecBuf6;
   SithPhysicsInfo *phys;
-  PhysCtx *ctx;
+  SithJeepState *ctx;
   f32 grip;
   f32 align_scale;
   f32 drag_scale;
@@ -1735,7 +1731,7 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
   }
   {
     vecBuf1.x = (vecBuf1.y = (vecBuf1.z = 0.0f));
-    ctx = (PhysCtx *) &F5_PTR(SithJeepPhysicsBlock, pThing->pUserBlock)->wheelOffset;
+    ctx = &F5_PTR(SithJeepUserBlock, pThing->pUserBlock)->state;
     pThing->flags3U.flags3 &= ~SITH_PF_SURFACE_STEP_RESET;
     ctx->bSkidding = 0;
     align_scale = grip;
@@ -2101,8 +2097,8 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
         }
       }
     }
-    sithPhysics_UpdateJeepFx(pThing, &F5_PTR(SithJeepPhysicsBlock, pThing->pUserBlock)->fxUpdateInterval);
-    sithPhysics_UpdateExhaustFx(pThing, &F5_PTR(SithJeepPhysicsBlock, pThing->pUserBlock)->sub);
+    sithPhysics_UpdateJeepFx(pThing, &F5_PTR(SithJeepUserBlock, pThing->pUserBlock)->fxstate);
+    sithPhysics_UpdateExhaustFx(pThing, &F5_PTR(SithJeepUserBlock, pThing->pUserBlock)->exhaustInfo);
   }
 }
 /* --- member 10: sithPhysics_UpdateMineCarPhysics --- */
@@ -2116,10 +2112,10 @@ void sithPhysics_UpdateMineCarPhysics(SithThing *ent)
   s32 distance;
   f32 dragFactor;
   f32 dt;
-  SithMineCarPhysState *phys;
-  SithMineCarSpeedCfg *sub64;
+  SithPhysicsInfo *phys;
+  SithMineCarState *sub64;
   dt = frame_dt;
-  phys = ((SithMineCarPhysState *)&ent->flags3U.flags3);
+  phys = ((SithPhysicsInfo *)&ent->flags3U.flags3);
   if (dt > 0.1f)
   {
     dt = 0.1f;
@@ -2130,29 +2126,29 @@ void sithPhysics_UpdateMineCarPhysics(SithThing *ent)
     f32 dt_s;
     f32 delta;
     f32 ry0;
-    EntityCfg *cfg;
+    SithMineCarUserBlock *cfg;
     ent->flags3U.flags3_s &= ~SITH_PF_SURFACE_STEP_RESET;
-    sub64 = &((EntityCfg *)ent->pUserBlock)->mineCarState;
+    sub64 = &((SithMineCarUserBlock *)ent->pUserBlock)->state;
     sithPhysics_GetAttachedSurfaceInfo(ent, &surfProbePosVec, &distance, &dragFactor);
     dragFactor = (dragFactor < 0.25f) ? (0.25f) : ((dragFactor > 1.0f) ? (1.0f) : (dragFactor));
-    if (((phys->vel_x != 0.0f) || (phys->vel_y != 0.0f)) || (phys->vel_z != 0.0f))
+    if (((phys->velocity.x != 0.0f) || (phys->velocity.y != 0.0f)) || (phys->velocity.z != 0.0f))
     {
-      if (phys->surf_drag != 0.0f)
+      if (phys->speedScale != 0.0f)
       {
-        if (phys->flags & 0x8000)
+        if (phys->flagsU.flags & 0x8000)
         {
-          phys->flags &= ~0x8000;
+          phys->flagsU.flags &= ~0x8000;
         }
         else
-          if (((((phys->acc_x == 0.0f) && (phys->acc_y == 0.0f)) && (phys->acc_z == 0.0f)) && (!((*F5_PTR(u16, ent->inSector.pInSector)) & 8))) && (dragFactor > 0.8f))
+          if (((((phys->thrust.x == 0.0f) && (phys->thrust.y == 0.0f)) && (phys->thrust.z == 0.0f)) && (!((*F5_PTR(u16, ent->inSector.pInSector)) & 8))) && (dragFactor > 0.8f))
         {
           if (ent->flagsU.flags_s & SITH_TF_DYING)
           {
-            sithPhysics_ApplyDrag((rdVector3 *) (&phys->vel_x), dragFactor * 3.0f, dragFactor * 0.3f, dt);
+            sithPhysics_ApplyDrag(&phys->velocity, dragFactor * 3.0f, dragFactor * 0.3f, dt);
           }
           else
           {
-            sithPhysics_ApplyDrag((rdVector3 *) (&phys->vel_x), phys->surf_drag * dragFactor, phys->staticDrag * dragFactor, dt);
+            sithPhysics_ApplyDrag(&phys->velocity, phys->speedScale * dragFactor, phys->staticDrag * dragFactor, dt);
           }
         }
         else
@@ -2165,7 +2161,7 @@ void sithPhysics_UpdateMineCarPhysics(SithThing *ent)
           f32 diff;
           f32 rate;
           f32 step;
-          if (phys->acc_y < 0.0f)
+          if (phys->thrust.y < 0.0f)
           {
             slope = -slope;
           }
@@ -2174,8 +2170,8 @@ void sithPhysics_UpdateMineCarPhysics(SithThing *ent)
           {
             boost = 0.0f;
           }
-          target = phys->surf_drag + boost;
-          diff = target - sub64->cur_speed;
+          target = phys->speedScale + boost;
+          diff = target - sub64->surfDrag;
           if (((slope < 0.0f) ? (-slope) : (slope)) < g_sithPhysics_mineCarFlatSlopeThresh)
           {
             if (diff >= 0.0f)
@@ -2206,29 +2202,29 @@ void sithPhysics_UpdateMineCarPhysics(SithThing *ent)
             if (diff < 0.0f)
             {
               f32 neg_s = -step;
-              target = sub64->cur_speed + neg_s;
+              target = sub64->surfDrag + neg_s;
             }
             else
             {
-              target = sub64->cur_speed + step;
+              target = sub64->surfDrag + step;
             }
           }
-          sub64->cur_speed = target;
-          sithPhysics_ApplyDrag((rdVector3 *) (&phys->vel_x), target * dragFactor, 0.0f, dt);
+          sub64->surfDrag = target;
+          sithPhysics_ApplyDrag(&phys->velocity, target * dragFactor, 0.0f, dt);
         }
       }
     }
-    curSpeed = vec3_length((rdVector3 *) (&phys->vel_x));
+    curSpeed = vec3_length(&phys->velocity);
     dt_s = dt * dragFactor;
-    if (((phys->vel_x != 0.0f) || (phys->vel_y != 0.0f)) || (phys->vel_z != 0.0f))
+    if (((phys->velocity.x != 0.0f) || (phys->velocity.y != 0.0f)) || (phys->velocity.z != 0.0f))
     {
       f32 ay;
       entMtxColVec.m[0] = ent->orient.rvec.y;
       entMtxColVec.m[1] = ent->orient.lvec.y;
       entMtxColVec.m[2] = ent->orient.uvec.y;
-      if ((((phys->vel_x * ent->orient.rvec.y) + (phys->vel_y * ent->orient.lvec.y)) + (phys->vel_z * ent->orient.uvec.y)) > 0.0f)
+      if ((((phys->velocity.x * ent->orient.rvec.y) + (phys->velocity.y * ent->orient.lvec.y)) + (phys->velocity.z * ent->orient.uvec.y)) > 0.0f)
       {
-        ay = phys->acc_y;
+        ay = phys->thrust.y;
         if (ay >= 0.0f)
         {
           delta = ((ay < 0.0f) ? (-ay) : (ay)) * dt_s;
@@ -2238,13 +2234,13 @@ void sithPhysics_UpdateMineCarPhysics(SithThing *ent)
           delta = ((ay < 0.0f) ? (ay) : (-ay)) * dt_s;
           if (curSpeed < ((delta < 0.0f) ? (-delta) : (delta)))
           {
-            delta = phys->vel_x = phys->vel_y = phys->vel_z = 0.0f;
+            delta = phys->velocity.x = phys->velocity.y = phys->velocity.z = 0.0f;
           }
         }
       }
       else
       {
-        ay = phys->acc_y;
+        ay = phys->thrust.y;
         if (ay < 0.0f)
         {
           delta = ((ay < 0.0f) ? (-ay) : (ay)) * dt_s;
@@ -2254,14 +2250,14 @@ void sithPhysics_UpdateMineCarPhysics(SithThing *ent)
           delta = (-ay) * dt_s;
           if (curSpeed < ((delta < 0.0f) ? (-delta) : (delta)))
           {
-            delta = phys->vel_x = phys->vel_y = phys->vel_z = 0.0f;
+            delta = phys->velocity.x = phys->velocity.y = phys->velocity.z = 0.0f;
           }
         }
       }
     }
     else
     {
-      f32 ay = phys->acc_y;
+      f32 ay = phys->thrust.y;
       delta = ((ay < 0.0f) ? (-ay) : (ay)) * dt_s;
     }
     delta = (((delta < 0.0f) ? (-delta) : (delta)) > 0.00001f) ? (delta) : (0.0f);
@@ -2271,42 +2267,42 @@ void sithPhysics_UpdateMineCarPhysics(SithThing *ent)
     {
       curSpeed = 1.25f;
     }
-    sithPhysics_ProcessMineCarTrackMove(ent, curSpeed, &phys->track_move_s32);
-    if (phys->rot_y != 0.0f || phys->rot_x != 0.0f)
+    sithPhysics_ProcessMineCarTrackMove(ent, curSpeed, &phys->disp);
+    if (phys->angularVelocity.y != 0.0f || phys->angularVelocity.x != 0.0f)
     {
-      entMtxColVec.m[0] = phys->rot_x * dt;
-      entMtxColVec.m[1] = phys->rot_y * dt;
-      entMtxColVec.m[2] = phys->rot_z * dt;
+      entMtxColVec.m[0] = phys->angularVelocity.x * dt;
+      entMtxColVec.m[1] = phys->angularVelocity.y * dt;
+      entMtxColVec.m[2] = phys->angularVelocity.z * dt;
       rs3d_forward_then_zero_trio(&rotOutVec, (rdVector3 *) (&entMtxColVec));
       sithCollision_RotateThing(ent, &rotOutVec);
       matrix34_orthonormalize(((f32 *)&ent->orient));
     }
     if (sub64->bUpdateSparks == 0)
     {
-      sithPhysics_UpdateVehicleChassis(ent, ((EntityCfg *)ent->pUserBlock)->vehicle_chassis_s32);
+      sithPhysics_UpdateVehicleChassis(ent, &((SithMineCarUserBlock *)ent->pUserBlock)->chassisInfo);
     }
-    cfg = ((EntityCfg *)ent->pUserBlock);
-    switch (cfg->kind)
+    cfg = ((SithMineCarUserBlock *)ent->pUserBlock);
+    switch (cfg->type)
     {
       case SITHMINECAR_PLAYER:
 
       case SITHMINECAR_DEFAULT:
-        sithPhysics_UpdateMineCarFx(ent, &cfg->car_fx_s32);
+        sithPhysics_UpdateMineCarFx(ent, &cfg->fxstate);
         break;
 
       case SITHMINECAR_JEEP_AI:
-        sithPhysics_UpdateTrackTruckFx(ent, &cfg->car_fx_s32);
+        sithPhysics_UpdateTrackTruckFx(ent, (f32 *)&cfg->fxstate);
         break;
 
       case SITHMINECAR_KILLTRUCK_AI:
 
       case SITHMINECAR_TRUCK_AI:
-        sithPhysics_UpdateTrackJeepFx(ent, &cfg->car_fx_s32);
+        sithPhysics_UpdateTrackJeepFx(ent, (f32 *)&cfg->fxstate);
         break;
 
     }
 
-    sithPhysics_UpdateExhaustFx(ent, ((EntityCfg *)ent->pUserBlock)->exhaust_fx_s32);
+    sithPhysics_UpdateExhaustFx(ent, &((SithMineCarUserBlock *)ent->pUserBlock)->exhaustInfo);
   }
 }
 /* --- member 11: sithPhysics_ProcessMineCarTrackMove --- */
@@ -2333,8 +2329,8 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
     f32 dt;
     F5_PTR_CELL(void) node1;
     F5_PTR_CELL(void) node2;
-    ActorSub *sub;
-    SithPlayerControlBlock *aux;
+    SithPhysicsInfo *sub;
+    SithMineCarState *aux;
     s32 rev;
     s32 done;
     s32 blend;
@@ -2349,8 +2345,8 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
     f32 pitch;
 
     rev = 0;
-    sub = ((ActorSub *)&pThing->flags3U.flags3);
-    aux = (SithPlayerControlBlock *)&((ActorAux *)pThing->pUserBlock)->state;
+    sub = ((SithPhysicsInfo *)&pThing->flags3U.flags3);
+    aux = &((SithMineCarUserBlock *)pThing->pUserBlock)->state;
     if (pThing->surfIdxU.surfIdx_s != -1) {
         v3.x = pThing->pos.x;
         v3.y = pThing->pos.y;
@@ -2368,7 +2364,7 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
         v3.z -= height_off;
         v4.z = v3.z;
         F5_PTR_SET(node1, void, (u8 *)&F5_PTR(SurfEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s]);
-        if (sub->thrustY < 0.0f) {
+        if (sub->thrust.y < 0.0f) {
             rev = 1;
             v1.x = -v1.x;
             v1.y = -v1.y;
@@ -2394,16 +2390,16 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
             if (dt == 0.0f) {
                 done = 1;
             } else {
-                sub->dir_x = -res1.dir.x;
-                sub->dir_y = -res1.dir.y;
-                sub->dir_z = -res1.dir.z;
+                sub->rotThrust.x = -res1.dir.x;
+                sub->rotThrust.y = -res1.dir.y;
+                sub->rotThrust.z = -res1.dir.z;
                 {
                     f32 c = -1.0f;
                     if (rev) {
-                        sub->buoyancy = c;
+                        sub->grav = c;
                     }
                     else {
-                        sub->buoyancy = 1.0f;
+                        sub->grav = 1.0f;
                     }
                 }
                 v4.x = v5.x;
@@ -2447,9 +2443,9 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
         CLAMP_EPS(pOutMoveDelta->z);
 
         blend = 1;
-        sub->v_x = v1.x * secDeltaTime;
-        sub->v_y = v1.y * secDeltaTime;
-        sub->v_z = v1.z * secDeltaTime;
+        sub->velocity.x = v1.x * secDeltaTime;
+        sub->velocity.y = v1.y * secDeltaTime;
+        sub->velocity.z = v1.z * secDeltaTime;
         dotA = -((res1.dir.x * (v5.x - res1.posA.x)) + (res1.dir.y * (v5.y - res1.posA.y)) + (res1.dir.z * (v5.z - res1.posA.z)));
         if (dotA < 0.0f) {
             dotA = 0.0f;
@@ -2461,10 +2457,10 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
         seg_len = (res1.dir.x * (res1.posA.x - res1.posB.x)) + (res1.dir.y * (res1.posA.y - res1.posB.y)) + (res1.dir.z * (res1.posA.z - res1.posB.z));
 
         if (dotB < dotA) {
-            if ((!rev || (sub->buoyancy < 0.0f)) && (rev || (sub->buoyancy > 0.0f))) {
-                res2.dir.x = sub->dir_x;
-                res2.dir.y = sub->dir_y;
-                res2.dir.z = sub->dir_z;
+            if ((!rev || (sub->grav < 0.0f)) && (rev || (sub->grav > 0.0f))) {
+                res2.dir.x = sub->rotThrust.x;
+                res2.dir.y = sub->rotThrust.y;
+                res2.dir.z = sub->rotThrust.z;
             } else {
                 v10.x = -res1.dir.x;
                 v10.y = -res1.dir.y;
@@ -2482,9 +2478,9 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
                     goto fail;
                 }
             }
-            if (aux->offset.x < seg_len) {
-                if (dotB <= (aux->offset.y * 0.5f)) {
-                    seg_len = aux->offset.y;
+            if (aux->trackBlendMaxLen < seg_len) {
+                if (dotB <= (aux->trackBlendSpan * 0.5f)) {
+                    seg_len = aux->trackBlendSpan;
                 } else {
                     blend = 0;
                 }
@@ -2518,9 +2514,9 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
             if (!sithPhysics_SolveTrackSegmentStep(pThing, F5_PTR_GET(node2, void), &res1.dir, &res1.right, &v6, &res2)) {
                 goto fail;
             }
-            if (aux->offset.x < seg_len) {
-                if (dotA <= (aux->offset.y * 0.5f)) {
-                    seg_len = aux->offset.y;
+            if (aux->trackBlendMaxLen < seg_len) {
+                if (dotA <= (aux->trackBlendSpan * 0.5f)) {
+                    seg_len = aux->trackBlendSpan;
                 } else {
                     blend = 0;
                 }
@@ -2575,47 +2571,47 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
         v14.z = 0.0f;
         pitch = dot_class_signed_result(&v13, &v12, &v14);
         if (frame_dt > 0.0f) {
-            sub->yaw_rate = yaw / frame_dt;
-            sub->sub_w = pitch / frame_dt;
+            sub->angularVelocity.y = yaw / frame_dt;
+            sub->angularVelocity.x = pitch / frame_dt;
         } else {
-            sub->yaw_rate = 0.0f;
-            sub->sub_w = 0.0f;
+            sub->angularVelocity.y = 0.0f;
+            sub->angularVelocity.x = 0.0f;
         }
-        switch (aux->mode) {
+        switch (aux->moveState) {
         case SITHMINECAR_TURN_STRAIGHT:
-            if (sub->yaw_rate > 20.0f) {
-                aux->mode = 1;
-            } else if (sub->yaw_rate < -20.0f) {
-                aux->mode = 3;
+            if (sub->angularVelocity.y > 20.0f) {
+                aux->moveState = 1;
+            } else if (sub->angularVelocity.y < -20.0f) {
+                aux->moveState = 3;
             }
             break;
         case SITHMINECAR_TURN_LEFT_START:
-            aux->mode = 2;
+            aux->moveState = 2;
             break;
         case SITHMINECAR_TURN_LEFT:
-            if (sub->yaw_rate < 20.0f) {
-                aux->mode = 5;
+            if (sub->angularVelocity.y < 20.0f) {
+                aux->moveState = 5;
             }
             break;
         case SITHMINECAR_TURN_RIGHT_START:
-            aux->mode = 4;
+            aux->moveState = 4;
             break;
         case SITHMINECAR_TURN_RIGHT:
-            if (sub->yaw_rate > -20.0f) {
-                aux->mode = 5;
+            if (sub->angularVelocity.y > -20.0f) {
+                aux->moveState = 5;
             }
             break;
         case SITHMINECAR_TURN_END:
         default:
-            aux->mode = 0;
+            aux->moveState = 0;
             break;
         }
         return;
 
 fail:
-        if (((pThing->aux90U.aux90 & 7) != 1) || ((F5_PTR(SithMineCarTrackActorDef, pThing->aux88U.aux88p)->flags & 0xFFF) != 0x6F2)) {
+        if (((pThing->aux90U.aux90 & 7) != 1) || ((F5_PTR(SithModelInfo, pThing->aux88U.aux88p)->id & 0xFFF) != 0x6F2)) {
             if (mode_cell_ptr != 1) {
-                pOutMoveDelta->x = pOutMoveDelta->y = pOutMoveDelta->z = sub->v_x = sub->v_y = sub->v_z = sub->sub_w = sub->yaw_rate = sub->angVelZ = sub->thrust_x = sub->thrustY = sub->thrustZ = 0.0f;
+                pOutMoveDelta->x = pOutMoveDelta->y = pOutMoveDelta->z = sub->velocity.x = sub->velocity.y = sub->velocity.z = sub->angularVelocity.x = sub->angularVelocity.y = sub->angularVelocity.z = sub->thrust.x = sub->thrust.y = sub->thrust.z = 0.0f;
             }
         }
     }
@@ -3308,7 +3304,7 @@ s32 sithPhysics_CheckForPointOnTrack(SithThing *pActor, F5Vec3f *pBasePos, F5_PT
     SithVec3Padded pos;
     SithVec3Padded dir;
     s32 r;
-    u8 *f64_ptr = (u8 *) &F5_PTR(SithJeepPhysicsBlock, pActor->pUserBlock)->wheelOffset;
+    SithMineCarState *pMineCarState = &F5_PTR(SithMineCarUserBlock, pActor->pUserBlock)->state;
 
     dir.x = 0.0f;
     dir.y = 0.0f;
@@ -3328,7 +3324,7 @@ s32 sithPhysics_CheckForPointOnTrack(SithThing *pActor, F5Vec3f *pBasePos, F5_PT
     while ((slot = sithCollision_PopStack()) != NULL) {
         if ((slot->hit_kind_view.kind & 2) && ((u32 *)slot->hit_surf_view.surf) != NULL && (*((u32 *)slot->hit_surf_view.surf) & 0x4000)) {
             if (hitFlagByte != 0) {
-                f64_ptr[4] = 0;
+                pMineCarState->bOnAdjoinTrack = 0;
             }
             found = 1;
             hit = ((u32 *)slot->hit_surf_view.surf);
@@ -3347,34 +3343,34 @@ s32 sithPhysics_CheckForPointOnTrack(SithThing *pActor, F5Vec3f *pBasePos, F5_PT
 
 #define FABSF(x) ((x) < 0.0f ? -(x) : (x))
 
-void sithPhysics_UpdateMineCarFx(SithThing *ent, SndCtx *ctx) {
+void sithPhysics_UpdateMineCarFx(SithThing *ent, SithMineCarFxState *ctx) {
     SithMtx4f fxOffsetVec;
-    SithMineCarFxPhysState *phys = ((SithMineCarFxPhysState *)&ent->flags3U.flags3);
-    SithMineCarFxState *sub = &((SithMineCarFxVehicleCfg *)ent->pUserBlock)->mineCarState;
-    f32 spd = vec3_length((rdVector3 *)&phys->vel_x);
+    SithPhysicsInfo *phys = ((SithPhysicsInfo *)&ent->flags3U.flags3);
+    SithMineCarState *sub = &((SithMineCarUserBlock *)ent->pUserBlock)->state;
+    f32 spd = vec3_length(&phys->velocity);
     s32 tick = 0;
 
-    ctx->secUpdateTimer -= frame_dt;
-    if (ctx->secUpdateTimer < 0.0f) {
+    ctx->engine.secUpdateTimer -= frame_dt;
+    if (ctx->engine.secUpdateTimer < 0.0f) {
         tick = 1;
-        ctx->secUpdateTimer = ctx->secUpdateInterval;
+        ctx->engine.secUpdateTimer = ctx->engine.secUpdateInterval;
     }
 
     if (ent->moveStatusU.moveStatus == SITHPLAYERMOVE_MINECAR_BOARDING) {
         sithSoundClass_StopMode(ent, SITHSOUNDCLASS_LWALKMETAL);
-        sub->if_flagged_s32 = 0;
+        sub->pEngineAnim = 0;
     } else if (ent->moveStatusU.moveStatus == SITHPLAYERMOVE_MINECAR_UNBOARDING_LEFT || ent->moveStatusU.moveStatus == SITHPLAYERMOVE_MINECAR_UNBOARDING_RIGHT) {
         sithSoundClass_StopMode(ent, SITHSOUNDCLASS_LWALKMETAL);
-        if (sub->if_flagged_s32 != 0 && sub->bEngineAnim != 0) {
-            sithAnimate_FinishAnim(sub->if_flagged_s32);
-            sub->if_flagged_s32 = 0;
+        if (sub->pEngineAnim != 0 && sub->bEngineAnim != 0) {
+            sithAnimate_FinishAnim(sub->pEngineAnim);
+            sub->pEngineAnim = 0;
         }
     } else {
         sithSoundClass_PlayModeFirstEx(ent, SITHSOUNDCLASS_LWALKMETAL, g_sithPhysics_mineCarEngineBaseVol);
         if (tick != 0) {
             f32 pitch;
             sithSoundClass_FadeModeVolume(ent, SITHSOUNDCLASS_LWALKMETAL, spd * g_sithPhysics_mineCarEngineSpeedVolScale + g_sithPhysics_mineCarEngineBaseVol, 0.02f);
-            pitch = spd * ((sithPhysics_mineCarMaxPitch - sithPhysics_mineCarMinPitch) / phys->max_spd) + sithPhysics_mineCarMinPitch;
+            pitch = spd * ((sithPhysics_mineCarMaxPitch - sithPhysics_mineCarMinPitch) / phys->maxForward) + sithPhysics_mineCarMinPitch;
             if (pitch < sithPhysics_mineCarMinPitch) {
                 pitch = sithPhysics_mineCarMinPitch;
             } else if (pitch > sithPhysics_mineCarMaxPitch) {
@@ -3395,21 +3391,21 @@ void sithPhysics_UpdateMineCarFx(SithThing *ent, SndCtx *ctx) {
 
     {
         f32 prob = spd * g_sithPhysics_mineCarSparksChanceScale;
-        if (sub->state == 3 || sub->state == 1) {
-        if (FABSF(phys->rot_y) > g_sithPhysics_mineCarSparksMinAngVel && spd > g_sithPhysics_mineCarSparksMinSpeed &&
+        if (sub->moveState == 3 || sub->moveState == 1) {
+        if (FABSF(phys->angularVelocity.y) > g_sithPhysics_mineCarSparksMinAngVel && spd > g_sithPhysics_mineCarSparksMinSpeed &&
             (f32)rand_next() * 0.00003051f < prob) {
             f32 vol = (spd - g_sithPhysics_mineCarSparksMinSpeed) * g_sithPhysics_mineCarSparksSpeedVolScale + g_sithPhysics_mineCarSparksBaseVolume;
             sithSoundClass_PlayModeRandom(ent, SITHSOUNDCLASS_RWALKHARD);
             sithSoundClass_FadeModeVolume(ent, SITHSOUNDCLASS_RWALKHARD, vol, 0.02f);
-            if (sub->state == 1) {
+            if (sub->moveState == 1) {
                 sub->bUpdateRightSparks = 1;
-                sub->timer14 = 0.0f;
-            } else if (sub->state == 3) {
+                sub->secTimeRightSparks = 0.0f;
+            } else if (sub->moveState == 3) {
                 sub->bUpdateLeftSparks = 1;
-                sub->timer18 = 0.0f;
+                sub->secTimeLeftSparks = 0.0f;
             }
         }
-        } else if (sub->state == 5) {
+        } else if (sub->moveState == 5) {
             sithSoundClass_FadeModeVolume(ent, SITHSOUNDCLASS_RWALKHARD, 0.0f, g_sithPhysics_mineCarSparksSndFadeTime);
             sub->bUpdateRightSparks = 0;
             sub->bUpdateLeftSparks = 0;
@@ -3419,57 +3415,57 @@ void sithPhysics_UpdateMineCarFx(SithThing *ent, SndCtx *ctx) {
     if (sub->bUpdateSparks != 0) {
         if (sub->bUpdateRightSparks == 0) {
             sub->bUpdateRightSparks = 1;
-            sub->timer14 = 0.0f;
+            sub->secTimeRightSparks = 0.0f;
         }
         if (sub->bUpdateSparks != 0 && sub->bUpdateLeftSparks == 0) {
             sub->bUpdateLeftSparks = 1;
-            sub->timer18 = 0.0f;
+            sub->secTimeLeftSparks = 0.0f;
         }
     }
 
     if (sub->bUpdateRightSparks != 0) {
-        sub->timer14 -= frame_dt;
-        if (sub->timer14 <= 0.0f) {
+        sub->secTimeRightSparks -= frame_dt;
+        if (sub->secTimeRightSparks <= 0.0f) {
             fxOffsetVec.m[0] = 0.05f;
             fxOffsetVec.m[1] = -0.04f;
             fxOffsetVec.m[2] = -0.09f;
             spawn_attached_fx_thing_at_offset(ent, (rdVector3 *)&fxOffsetVec);
-            sub->timer14 = 0.05f;
+            sub->secTimeRightSparks = 0.05f;
         }
     }
 
     if (sub->bUpdateLeftSparks != 0) {
-        sub->timer18 -= frame_dt;
-        if (sub->timer18 <= 0.0f) {
+        sub->secTimeLeftSparks -= frame_dt;
+        if (sub->secTimeLeftSparks <= 0.0f) {
             fxOffsetVec.m[0] = -0.05f;
             fxOffsetVec.m[1] = -0.04f;
             fxOffsetVec.m[2] = -0.09f;
             spawn_attached_fx_thing_at_offset(ent, (rdVector3 *)&fxOffsetVec);
-            sub->timer18 = 0.05f;
+            sub->secTimeLeftSparks = 0.05f;
         }
     }
 
-    if (sub->mode_code_u8 != 0 && spd != 0.0f) {
+    if (sub->bOnAdjoinTrack != 0 && spd != 0.0f) {
         sithSoundClass_PlayModeFirstEx(ent, SITHSOUNDCLASS_LRUNMETAL, spd + 0.1f);
     } else if (sithSoundClass_IsModeFadingVol(ent, SITHSOUNDCLASS_LRUNMETAL) == 0) {
         sithSoundClass_FadeModeVolume(ent, SITHSOUNDCLASS_LRUNMETAL, 0.0f, 0.5f);
     }
 
     if (spd != 0.0f) {
-        f32 prev = ctx->clackTimer;
-        f32 step = spd * ((g_sithPhysics_mineCarRailClackMaxRate - g_sithPhysics_mineCarRailClackMinRate) / phys->max_spd) + g_sithPhysics_mineCarRailClackMinRate;
+        f32 prev = ctx->railClackState;
+        f32 step = spd * ((g_sithPhysics_mineCarRailClackMaxRate - g_sithPhysics_mineCarRailClackMinRate) / phys->maxForward) + g_sithPhysics_mineCarRailClackMinRate;
         step *= frame_dt;
         if (prev > 0.0f) {
-            ctx->clackTimer = prev - step;
+            ctx->railClackState = prev - step;
         } else {
-            ctx->clackTimer = prev + step;
+            ctx->railClackState = prev + step;
         }
-        if (((ctx->clackTimer < 0.0f) ? -1.0f : 1.0f) != ((prev < 0.0f) ? -1.0f : 1.0f) || ctx->clackTimer == 0.0f) {
+        if (((ctx->railClackState < 0.0f) ? -1.0f : 1.0f) != ((prev < 0.0f) ? -1.0f : 1.0f) || ctx->railClackState == 0.0f) {
             f32 base_pitch;
             f32 vol;
             f32 pitch;
             f32 next_t;
-            sithSoundClass_PlayMode(ent, SITHSOUNDCLASS_LWALKHARD, (ctx->clackTimer >= 0.0f) ? 1.0f : 0.0f);
+            sithSoundClass_PlayMode(ent, SITHSOUNDCLASS_LWALKHARD, (ctx->railClackState >= 0.0f) ? 1.0f : 0.0f);
             if (ent->type == SITH_THING_PLAYER) {
                 track_idx_stream_acquire_gate(0xA, 1.0f);
             }
@@ -3478,14 +3474,14 @@ void sithPhysics_UpdateMineCarFx(SithThing *ent, SndCtx *ctx) {
             pitch = base_pitch + ((f32)rand_next() * 0.00003051f * 0.01f - 0.005f);
             sithSoundClass_FadeModeVolume(ent, SITHSOUNDCLASS_LWALKHARD, vol, 0.02f);
             sithSoundClass_SetModePitch(ent, SITHSOUNDCLASS_LWALKHARD, pitch);
-            next_t = ctx->clackInterval + (f32)rand_next() * 0.00003051f * 0.2f;
-            ctx->clackTimer = next_t;
+            next_t = ctx->railClackDistance + (f32)rand_next() * 0.00003051f * 0.2f;
+            ctx->railClackState = next_t;
             if (!(prev < 0.0f)) {
-                ctx->clackTimer = -next_t;
+                ctx->railClackState = -next_t;
             }
         }
     } else {
-        ctx->clackTimer = ctx->clackInterval;
+        ctx->railClackState = ctx->railClackDistance;
     }
 }
 /* --- member 15: sithPhysics_UpdateTrackTruckFx --- */
@@ -3581,11 +3577,11 @@ void sithPhysics_GetWaterThrust(SithThing *pThing, f32 *pPlaneNormalVec, f32 *pO
     else
       if (slot->hit_kind_view.kind & 2)
     {
-      if (((SithWaterHitFlags *)slot->hit_surf_view.surf)->flags_u32 & 0x20000)
+      if (((SithSurfRec *)slot->hit_surf_view.surf)->flags & 0x20000)
       {
-        if (!(F5_PTR(SithWaterSurfaceHit, slot->hit_id_view.id_0c)->flags_u16 & 2))
+        if (!(F5_PTR(SithSectorRec, slot->hit_id_view.id_0c)->flags & 2))
         {
-          hit = F5_PTR(SithWaterSurfaceHit, slot->hit_id_view.id_0c);
+          hit = F5_PTR(SithSectorRec, slot->hit_id_view.id_0c);
           break;
         }
       }
@@ -3682,10 +3678,9 @@ s32 sithPhysics_GetWaterNormalAtPos(SithThing *pThing, f32 *pOutDistanceFloat, f
     else
       if (f0 & 2)
     {
-      SithWaterSlotFlags *o;
-      if ((((SithWaterSlotFlags *) slot->hit_surf_view.surf)->flags_u32 & 0x20000) && (!((*F5_PTR(u16, slot->hit_id_view.id_0c)) & 2)))
+      if ((((SithSurfRec *) slot->hit_surf_view.surf)->flags & 0x20000) && (!((*F5_PTR(u16, slot->hit_id_view.id_0c)) & 2)))
       {
-        u32 idx = ((SithWaterSlotFlags *) slot->hit_surf_view.surf)->flags_u16 & 0x3FFF;
+        u32 idx = ((SithSurfRec *) slot->hit_surf_view.surf)->norm_idx & 0x3FFF;
         f32 z;
         pOutNormalArr[0] = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].x) * F5_INV_FX14_F;
         pOutNormalArr[1] = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].y) * F5_INV_FX14_F;
@@ -3701,7 +3696,7 @@ s32 sithPhysics_GetWaterNormalAtPos(SithThing *pThing, f32 *pOutDistanceFloat, f
       else
         if (flag != 0)
       {
-        u32 idx = ((SithWaterSlotFlags *) slot->hit_surf_view.surf)->flags_u16 & 0x3FFF;
+        u32 idx = ((SithSurfRec *) slot->hit_surf_view.surf)->norm_idx & 0x3FFF;
         f32 z;
         pOutNormalArr[0] = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].x) * F5_INV_FX14_F;
         pOutNormalArr[1] = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].y) * F5_INV_FX14_F;

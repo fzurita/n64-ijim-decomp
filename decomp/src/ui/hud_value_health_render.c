@@ -2470,13 +2470,8 @@ u32 hud_slot_item_get(InGameHudCtx *obj, s32 i_index)
 
 /* --- member 44: hud_primary_slot_is_item_flag_get --- */
 
-typedef struct HudPrimarySlotFlags {
-    u32 pad_00[2];
-    u32 flags;
-} HudPrimarySlotFlags;
-
-s32 hud_primary_slot_is_item_flag_get(HudPrimarySlotFlags *rec_ptr) {
-    return (rec_ptr->flags >> 0xF) & 1;
+s32 hud_primary_slot_is_item_flag_get(InGameHudCtx *rec_ptr) {
+    return ((u32)rec_ptr->hud_slots_view.slot_words[1] >> 0xF) & 1;
 }
 
 /* --- member 45: hud_quick_slot_find_item --- */

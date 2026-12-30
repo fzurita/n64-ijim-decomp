@@ -165,43 +165,43 @@
                  }
 --- a/sith/engine/sithVehiclePhysics.c
 +++ b/sith/engine/sithVehiclePhysics.c
-@@ -625,7 +625,7 @@
+@@ -623,7 +623,7 @@
                      f32 neg;
-                     dot *= (slip_reference_height_cell - pWheel->nrm.z);
+                     dot *= (slip_reference_height_cell - pWheel->contactNormal.z);
                      dot *= slip_response_gain_cell;
 -                    neg = -dot;
 +                    neg = -((pc_physics_fps_mode() >= 60) ? (dot * frame_dt * 30.0f) : dot);
                      pWheelSubBlock->velocity.x += _sf[1].x * neg;
                      pWheelSubBlock->velocity.y += _sf[1].y * neg;
                      pWheelSubBlock->velocity.z += _sf[1].z * neg;
-@@ -668,7 +668,7 @@
+@@ -666,7 +666,7 @@
                      f32 neg;
-                     dot *= (slip_reference_height_cell - pWheel->nrm.z);
+                     dot *= (slip_reference_height_cell - pWheel->contactNormal.z);
                      dot *= slip_response_gain_cell;
 -                    neg = -dot;
 +                    neg = -((pc_physics_fps_mode() >= 60) ? (dot * frame_dt * 30.0f) : dot);
                      pWheelSubBlock->velocity.x += _sf[1].x * neg;
                      pWheelSubBlock->velocity.y += _sf[1].y * neg;
                      pWheelSubBlock->velocity.z += _sf[1].z * neg;
-@@ -711,7 +711,7 @@
+@@ -709,7 +709,7 @@
                      f32 neg;
-                     dot *= (slip_reference_height_cell - pWheel->nrm.z);
+                     dot *= (slip_reference_height_cell - pWheel->contactNormal.z);
                      dot *= slip_response_gain_cell;
 -                    neg = -dot;
 +                    neg = -((pc_physics_fps_mode() >= 60) ? (dot * frame_dt * 30.0f) : dot);
                      pWheelSubBlock->velocity.x += _sf[1].x * neg;
                      pWheelSubBlock->velocity.y += _sf[1].y * neg;
                      pWheelSubBlock->velocity.z += _sf[1].z * neg;
-@@ -754,7 +754,7 @@
+@@ -752,7 +752,7 @@
                      f32 neg;
-                     dot *= (slip_reference_height_cell - pWheel->nrm.z);
+                     dot *= (slip_reference_height_cell - pWheel->contactNormal.z);
                      dot *= slip_response_gain_cell;
 -                    neg = -dot;
 +                    neg = -((pc_physics_fps_mode() >= 60) ? (dot * frame_dt * 30.0f) : dot);
                      pWheelSubBlock->velocity.x += _sf[1].x * neg;
                      pWheelSubBlock->velocity.y += _sf[1].y * neg;
                      pWheelSubBlock->velocity.z += _sf[1].z * neg;
-@@ -2097,7 +2097,8 @@
+@@ -2094,7 +2094,8 @@
          phys->disp.z += vecBuf5.z;
          if ((((ctx->numTorqueWheels >= 2) && (vecBuf5.z < 0.0f)) && (phys->velocity.z > 0.0f)) && (vec3_length(((rdVector3 *)&phys->velocity)) < (phys->maxForward * 0.95f)))
          {
@@ -211,7 +211,7 @@
          }
        }
      }
-@@ -3644,7 +3645,10 @@
+@@ -3640,7 +3641,10 @@
    Rs3dDrawSlot *slot;
    s32 flag;
    flag = 1;
@@ -316,29 +316,29 @@
          c = __cosf(ang);
          s = math_sin(ang);
 @@ -2516,12 +2524,22 @@
-         if (F5_PTR(AiInfo, pThing->pAIControl) == NULL) {
+         if (F5_PTR(SithAIControlBlock, pThing->pAIControl) == NULL) {
              return;
          }
--        if (F5_PTR(AiInfo, pThing->pAIControl)->count_u32 >= 0x1FU && (u16)(pThing->idx % 30U) != (sithTime_curFrame % 30)) {
+-        if (F5_PTR(SithAIControlBlock, pThing->pAIControl)->idleFrameCount >= 0x1FU && (u16)(pThing->idx % 30U) != (sithTime_curFrame % 30)) {
 -            return;
 -        }
--        if ((sithTime_curFrame - pThing->last_update_frame) >= 0xB && F5_PTR(AiInfo, pThing->pAIControl)->count_u32 >= 0x29U) {
--            F5_PTR(AiInfo, pThing->pAIControl)->flags |= 0x20001000;
+-        if ((sithTime_curFrame - pThing->last_update_frame) >= 0xB && F5_PTR(SithAIControlBlock, pThing->pAIControl)->idleFrameCount >= 0x29U) {
+-            F5_PTR(SithAIControlBlock, pThing->pAIControl)->modeU.mode |= 0x20001000;
 -            return;
 +        if (pc_physics_fps_mode() >= 60) {
-+            if (F5_PTR(AiInfo, pThing->pAIControl)->count_u32 >= 0x3EU && (u16)(pThing->idx % 30U) != ((sithTime_curFrame >> 1) % 30)) {
++            if (F5_PTR(SithAIControlBlock, pThing->pAIControl)->idleFrameCount >= 0x3EU && (u16)(pThing->idx % 30U) != ((sithTime_curFrame >> 1) % 30)) {
 +                return;
 +            }
-+            if ((sithTime_curFrame - pThing->last_update_frame) >= 0x16 && F5_PTR(AiInfo, pThing->pAIControl)->count_u32 >= 0x52U) {
-+                F5_PTR(AiInfo, pThing->pAIControl)->flags |= 0x20001000;
++            if ((sithTime_curFrame - pThing->last_update_frame) >= 0x16 && F5_PTR(SithAIControlBlock, pThing->pAIControl)->idleFrameCount >= 0x52U) {
++                F5_PTR(SithAIControlBlock, pThing->pAIControl)->modeU.mode |= 0x20001000;
 +                return;
 +            }
 +        } else {
-+            if (F5_PTR(AiInfo, pThing->pAIControl)->count_u32 >= 0x1FU && (u16)(pThing->idx % 30U) != (sithTime_curFrame % 30)) {
++            if (F5_PTR(SithAIControlBlock, pThing->pAIControl)->idleFrameCount >= 0x1FU && (u16)(pThing->idx % 30U) != (sithTime_curFrame % 30)) {
 +                return;
 +            }
-+            if ((sithTime_curFrame - pThing->last_update_frame) >= 0xB && F5_PTR(AiInfo, pThing->pAIControl)->count_u32 >= 0x29U) {
-+                F5_PTR(AiInfo, pThing->pAIControl)->flags |= 0x20001000;
++            if ((sithTime_curFrame - pThing->last_update_frame) >= 0xB && F5_PTR(SithAIControlBlock, pThing->pAIControl)->idleFrameCount >= 0x29U) {
++                F5_PTR(SithAIControlBlock, pThing->pAIControl)->modeU.mode |= 0x20001000;
 +                return;
 +            }
          }

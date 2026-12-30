@@ -266,7 +266,7 @@ typedef struct {
     u8 flag_byte;
     s8 pad_rec_type;
     u8 pad_5;
-} JoybusPadReplyRec;
+} PadReplyRecord;
 
 
 void pad_records_zero_and_event_service_spawn(void) {
@@ -279,7 +279,7 @@ void pad_records_zero_and_event_service_spawn(void) {
         p->pad_ready = 0;
         p->motor_active = 0;
         p++;
-        ((JoybusPadReplyRec *)joybus_pad_reply_records)[i].pad_rec_type = val;
+        ((PadReplyRecord *)joybus_pad_reply_records)[i].pad_rec_type = val;
     }
     event_service_thread_running_flag = 0;
     osCreateThread(((s32 *)(&event_gate_thread)), 0, &event_gate_service_daemon, 0, ((u8 *)(&event_gate_msgq)) + 0x5D0, 0x76);
@@ -288,15 +288,6 @@ void pad_records_zero_and_event_service_spawn(void) {
 }
 
 /* --- member 7: pad_records_pump --- */
-
-typedef struct {
-    u16 hdr_word;
-    u8 hdr_byte;
-    u8 flag_byte;
-    s8 pad_rec_type;
-    u8 pad_5;
-} PadReplyRecord;
-
 
 s32 pad_records_pump(void) {
     s32 i;

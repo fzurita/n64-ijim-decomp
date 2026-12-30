@@ -53,7 +53,7 @@ extern s32 sithSoundClass_PlayModeFirst(SithThing *arg0, u32 arg1);
 extern s32 sithSoundClass_PlayModeRandom();
 extern void math_scalar_util_5();
 extern u16 sithSurface_getDefaultMaterialIndex();
-extern s32 sithCollision_ThingCollisionHandler(SithThing *arg0, SithThing *arg1, SithWeaponImpactInfo *arg2, u8 arg3);
+extern s32 sithCollision_ThingCollisionHandler(SithThing *arg0, SithThing *arg1, SithCollSlot *arg2, u8 arg3);
 extern f32 sithThing_ScaleCombatDamage(SithThing *arg0, SithThing *arg1);
 extern u16 sith_weapon_surface_collision_table[];
 extern s32 rand_next(void);
@@ -114,7 +114,7 @@ extern F5Ptr32 sithPlayerControls_pStickyTargetThing;
 
 void sithWeapon_UpdateActorWeaponState(SithThing *pThing) {
     SithWeaponActorSub *weaponActorSub = ((SithWeaponActorSub *)&pThing->secWeaponActivationStartTime);
-    SithSoundAttachSlot *res;
+    SithInventoryType *res;
 
     if (pThing->type == SITH_THING_PLAYER) {
         if (obj_state171_w != -1) {
@@ -231,7 +231,7 @@ void sithWeapon_Update(SithThing *thingPtr) {
 
 void sithWeapon_ProcessWeaponControls(SithThing *pEntity) {
     s8 slot;
-    SithSoundAttachSlot *sub;
+    SithInventoryType *sub;
 
     if (sithWeapon_IsLocalPlayerUnableToUseWeapon() != 0) {
         return;
@@ -351,7 +351,7 @@ void sithWeapon_HandleImpact(SithThing *pWeapon) {
 /* --- member 4: sithWeapon_ThingCollisionHandler --- */
 
 
-s32 sithWeapon_ThingCollisionHandler(SithThing *pWeaponThing, SithThing *pCollidedThing, SithWeaponImpactInfo *pCollisionCtx, u8 secondIsSourceFlagWord) {
+s32 sithWeapon_ThingCollisionHandler(SithThing *pWeaponThing, SithThing *pCollidedThing, SithCollSlot *pCollisionCtx, u8 secondIsSourceFlagWord) {
     SithWorldVecPad hitOffsetVec;
     void *slotPtr = (((SithWeaponParams *)&pWeaponThing->flags2U)->explodeTemplateIdx != 0) ? sithTemplate_CacheLoadByIndex(((SithWeaponParams *)&pWeaponThing->flags2U)->explodeTemplateIdx - 1) : 0;
 
@@ -388,12 +388,12 @@ s32 sithWeapon_ThingCollisionHandler(SithThing *pWeaponThing, SithThing *pCollid
         if (pWeaponThing->flags2U.flags2 & SITH_WF_FACEHITEXPLODE) {
             if (((SithWeaponParams *)&pWeaponThing->flags2U)->explodeTemplateIdx != 0) {
                 void *p = sithTemplate_CacheLoadByIndex(((SithWeaponParams *)&pWeaponThing->flags2U)->explodeTemplateIdx - 1);
-                if (F5_PTR(void, pCollisionCtx->hit_surf) != 0) {
+                if (F5_PTR(void, pCollisionCtx->pSurfaceCollided) != 0) {
                     SithThing *res;
-                    math_scalar_util_5(&pCollidedThing->orient, &pCollisionCtx->util_5_u8, &hitOffsetVec);
+                    math_scalar_util_5(&pCollidedThing->orient, &pCollisionCtx->surfNormal, &hitOffsetVec);
                     res = sithWeapon_CreateWeaponExplosion(pWeaponThing, p, &hitOffsetVec, 1);
                     if (res != 0 && (res->flags2U.explosionFlags & 0x400)) {
-                        res->slotId = sithSurface_getDefaultMaterialIndex(F5_PTR(void, pCollisionCtx->hit_surf));
+                        res->slotId = sithSurface_getDefaultMaterialIndex(F5_PTR(void, pCollisionCtx->pSurfaceCollided));
                     }
                 } else {
                     sithWeapon_CreateWeaponExplosion(pWeaponThing, p, &rdroid_xVector3, 0);
@@ -430,7 +430,7 @@ s32 sithWeapon_SurfaceCollisionHandler(SithThing *pThing, Surface *pSurf, s32 pH
 {
   SithVec3Padded surfNormalVec;
   SithVec3Padded surfNormalVecB;
-  SithWeaponSurfCollisionState *surfCollState;
+  SithWeaponParams *surfCollState;
   F5_PTR_CELL(SithWpNorm) *ppWpCtxShort3;
   void *tgt;
   s32 flag;
@@ -439,20 +439,20 @@ s32 sithWeapon_SurfaceCollisionHandler(SithThing *pThing, Surface *pSurf, s32 pH
   {
     return 0;
   }
-  surfCollState = ((SithWeaponSurfCollisionState *)&pThing->flags2U.flags2);
-  if (surfCollState->by_id_u16 != 0)
+  surfCollState = ((SithWeaponParams *)&pThing->flags2U.flags2);
+  if (surfCollState->explodeTemplateIdx != 0)
   {
-    tgt = sithTemplate_CacheLoadByIndex(surfCollState->by_id_u16 - 1);
+    tgt = sithTemplate_CacheLoadByIndex(surfCollState->explodeTemplateIdx - 1);
   }
   else
   {
     tgt = 0;
   }
   flag = 0;
-  if ((pThing->aux88U.aux88 != 0) && (!(surfCollState->flags_u32 & 0x08000000)))
+  if ((pThing->aux88U.aux88 != 0) && (!(surfCollState->damageClassU.damageClass_u & 0x08000000)))
   {
     u32 mask = 0x80000;
-    u32 f0v = surfCollState->weapon_flags;
+    u32 f0v = surfCollState->typeflags;
     f0v &= mask;
     flag = f0v == 0;
   }
@@ -460,9 +460,9 @@ s32 sithWeapon_SurfaceCollisionHandler(SithThing *pThing, Surface *pSurf, s32 pH
   {
     sithSoundMixer_PlaySoundPos((u16) (sith_weapon_surface_collision_table[rand_next() & 3] + 1), ((f32 *)&pThing->pos), pThing->inSector.sectorIndex, 1.0f, 0.1f, 1.5f, 2);
   }
-  if (surfCollState->weapon_flags & 0x80000)
+  if (surfCollState->typeflags & 0x80000)
   {
-    if ((surfCollState->count_u8++) >= 6)
+    if ((surfCollState->ricochetCount++) >= 6)
     {
       pThing->flags3U.flags3 = (pThing->flags3U.flags3 & (~0x20)) | 0x40;
     }
@@ -473,9 +473,9 @@ s32 sithWeapon_SurfaceCollisionHandler(SithThing *pThing, Surface *pSurf, s32 pH
   }
   if (surfCollState->damage != 0.0f)
   {
-    sithSurface_HandleThingImpact(pSurf, pThing, surfCollState->damage, surfCollState->flags_u32);
+    sithSurface_HandleThingImpact(pSurf, pThing, surfCollState->damage, surfCollState->damageClassU.damageClass_u);
   }
-  if (surfCollState->weapon_flags & 4)
+  if (surfCollState->typeflags & 4)
   {
     SithWpNorm *nrm;
     SithThing *res;
@@ -501,7 +501,7 @@ s32 sithWeapon_SurfaceCollisionHandler(SithThing *pThing, Surface *pSurf, s32 pH
     }
     return 1;
   }
-  if (surfCollState->weapon_flags & 0x80)
+  if (surfCollState->typeflags & 0x80)
   {
     SithWpNorm *nrm;
     sithCollision_HandleThingHitSurface(pThing, pSurf, pHitCollisionWord);
@@ -705,7 +705,7 @@ SithThing *sithWeapon_CreateWeaponExplosion(SithThing *pWeapon, s32 pExplosionTe
         thing = sithThing_GetThingParent(pWeapon);
         ret = sithThing_CreateFromTemplate(val, &explosionPos, &orientMat, pWeapon->inSector.sectorIndex, thing);
         if (ret != 0) {
-            SithSoundAttachSlot *s = sithInventory_GetType(thing->curWeaponID);
+            SithInventoryType *s = sithInventory_GetType(thing->curWeaponID);
             if (F5_PTR(void, s->pCog) != 0) {
                 sithCog_SendMessageEx(F5_PTR(void, s->pCog), SITHCOG_MSG_CREATED, 3, ret->idx, 0, 0, 0, 0, 0, 0, 0);
             }
@@ -724,23 +724,23 @@ void sithWeapon_SetHolsterModel(SithThing *pThing, s32 slotKindIndex, s32 meshNu
     if (pThing->type == SITH_THING_PLAYER) {
         switch (slotKindIndex) {
             case SITHWEAPON_WHIP:
-                sithWeapon_playerWhipHolsterSwapRefNum = sithThing_AddSwapEntry(pThing, meshNumArg, F5_PTR(MeshBatchPoolHdr, ((WorldCtx *)world_ptr)->mesh_mgr)->count + ((u16 *)((MeshBatchPoolHdr *)((WorldCtx *)world_ptr)->mesh_mgr)->items)[((SithHolsterSlotDesc *)slot_desc_res_ptr)[slotKindIndex].slot_entry_s16], 0);
+                sithWeapon_playerWhipHolsterSwapRefNum = sithThing_AddSwapEntry(pThing, meshNumArg, F5_PTR(MeshBatchPoolHdr, ((WorldCtx *)world_ptr)->mesh_mgr)->count + ((u16 *)((MeshBatchPoolHdr *)((WorldCtx *)world_ptr)->mesh_mgr)->items)[((SithInventoryType *)slot_desc_res_ptr)[slotKindIndex].holster_mesh_idx], 0);
                 break;
             case SITHWEAPON_PISTOL:
             case SITHWEAPON_TOKAREV:
             case SITHWEAPON_MAUSER:
-                sithWeapon_playerPistolHolsterSwapRefNum = sithThing_AddSwapEntry(pThing, meshNumArg, F5_PTR(MeshBatchPoolHdr, ((WorldCtx *)world_ptr)->mesh_mgr)->count + ((u16 *)((MeshBatchPoolHdr *)((WorldCtx *)world_ptr)->mesh_mgr)->items)[((SithHolsterSlotDesc *)slot_desc_res_ptr)[slotKindIndex].slot_entry_s16], 0);
+                sithWeapon_playerPistolHolsterSwapRefNum = sithThing_AddSwapEntry(pThing, meshNumArg, F5_PTR(MeshBatchPoolHdr, ((WorldCtx *)world_ptr)->mesh_mgr)->count + ((u16 *)((MeshBatchPoolHdr *)((WorldCtx *)world_ptr)->mesh_mgr)->items)[((SithInventoryType *)slot_desc_res_ptr)[slotKindIndex].holster_mesh_idx], 0);
                 break;
             case SITHWEAPON_SIMONOV:
             case SITHWEAPON_MACHETE:
             case SITHWEAPON_SUBMACHINE:
             case SITHWEAPON_SHOTGUN:
             case SITHWEAPON_BAZOOKA:
-                sithWeapon_playerBackHolsterSwapRefNum = sithThing_AddSwapEntry(pThing, meshNumArg, F5_PTR(MeshBatchPoolHdr, ((WorldCtx *)world_ptr)->mesh_mgr)->count + ((u16 *)((MeshBatchPoolHdr *)((WorldCtx *)world_ptr)->mesh_mgr)->items)[((SithHolsterSlotDesc *)slot_desc_res_ptr)[slotKindIndex].slot_entry_s16], 0);
+                sithWeapon_playerBackHolsterSwapRefNum = sithThing_AddSwapEntry(pThing, meshNumArg, F5_PTR(MeshBatchPoolHdr, ((WorldCtx *)world_ptr)->mesh_mgr)->count + ((u16 *)((MeshBatchPoolHdr *)((WorldCtx *)world_ptr)->mesh_mgr)->items)[((SithInventoryType *)slot_desc_res_ptr)[slotKindIndex].holster_mesh_idx], 0);
                 break;
         }
     } else if (pThing->type == SITH_THING_ACTOR) {
-        sithThing_AddSwapEntry(pThing, meshNumArg, F5_PTR(MeshBatchPoolHdr, ((WorldCtx *)world_ptr)->mesh_mgr)->count + ((u16 *)((MeshBatchPoolHdr *)((WorldCtx *)world_ptr)->mesh_mgr)->items)[((SithHolsterSlotDesc *)slot_desc_res_ptr)[slotKindIndex].slot_entry_s16], 0);
+        sithThing_AddSwapEntry(pThing, meshNumArg, F5_PTR(MeshBatchPoolHdr, ((WorldCtx *)world_ptr)->mesh_mgr)->count + ((u16 *)((MeshBatchPoolHdr *)((WorldCtx *)world_ptr)->mesh_mgr)->items)[((SithInventoryType *)slot_desc_res_ptr)[slotKindIndex].holster_mesh_idx], 0);
     }
 }
 /* --- member 9: sithWeapon_WeaponFireProjectile --- */
@@ -1037,11 +1037,11 @@ void sithWeapon_FireProjectile(SithThing *pShooter, SithThing *pProjectileTempla
     SithMtx4f *pFireDirVec;
 
     if (pShooter->type == SITH_THING_ACTOR) {
-        SithAiTargetPosSub *pAiLocalSub;
+        SithAIControlBlock *pAiLocalSub;
         scratchFireVec.m[0] = pShooter->weaponVecX;
         scratchFireVec.m[1] = pShooter->weaponVecY;
         scratchFireVec.m[2] = pShooter->weaponVecZ;
-        pAiLocalSub = F5_PTR(SithAiTargetPosSub, pShooter->pAIControl);
+        pAiLocalSub = F5_PTR(SithAIControlBlock, pShooter->pAIControl);
 #ifdef PC_PORT
         /* On N64 a COG-triggered actor without pAIControl silently reads RDRAM physical 0;
          * on x86-64 dereferencing NULL faults. */
@@ -1049,9 +1049,9 @@ void sithWeapon_FireProjectile(SithThing *pShooter, SithThing *pProjectileTempla
             return NULL;
         }
 #endif
-        targetPosVec.m[0] = pAiLocalSub->targetPosX;
-        targetPosVec.m[1] = pAiLocalSub->targetPosY;
-        targetPosVec.m[2] = pAiLocalSub->targetPosZ;
+        targetPosVec.m[0] = pAiLocalSub->lastSightPos.x;
+        targetPosVec.m[1] = pAiLocalSub->lastSightPos.y;
+        targetPosVec.m[2] = pAiLocalSub->lastSightPos.z;
 #ifdef PC_PORT
         /* Propagate return pointer explicitly on x86-64 (see function header comment). */
         return sithWeapon_FireProjectileEx(pShooter, pProjectileTemplate, hFireSnd, submode, pFireOffset, &targetPosVec, extra, flags, autoAimFovX, autoAimFovZ, &scratchFireVec, 1);
@@ -1195,7 +1195,7 @@ static __inline__ u8 sithWeapon_IsActorBusyInline(void) {
 
 void sithWeapon_SendMessageAim(SithThing *pThing, u8 bAimByte) {
     s32 slot = pThing->curWeaponID;
-    SithSoundAttachSlot *sub = sithInventory_GetType(slot);
+    SithInventoryType *sub = sithInventory_GetType(slot);
 
     if (sub == 0 || ((s32)sub->pCog) == 0) {
         return;
@@ -1250,7 +1250,7 @@ void sithWeapon_SendMessageAim(SithThing *pThing, u8 bAimByte) {
                             goto do_call;
                         }
                     } else {
-                        SithSoundAttachSlot *soundAttachSlot = sithInventory_GetType(pThing->curWeaponID);
+                        SithInventoryType *soundAttachSlot = sithInventory_GetType(pThing->curWeaponID);
                         if (((s32)soundAttachSlot->pCog) != 0) {
                             sithCog_SendMessageEx(((s32)soundAttachSlot->pCog), SITHCOG_MSG_DEACTIVATED, 0, 0, 3, pThing->idx, 0, 0, 0, 0, 0);
                         }
@@ -1359,8 +1359,8 @@ void sithWeapon_DeactivateCurrentWeapon(void *pThingRecord) {
         }
     } else {
         pSlotDescEntry = sithInventory_GetType(((SithThing *)pThingRecord)->curWeaponID);
-        if ((s32)((SithSoundAttachSlot *)pSlotDescEntry)->pCog != 0) {
-            sithCog_SendMessageEx((s32)((SithSoundAttachSlot *)pSlotDescEntry)->pCog, SITHCOG_MSG_DEACTIVATED, 0, 0, 3, (s32) ((SithThing *)pThingRecord)->idx, 0, 0, 0, 0, 0);
+        if ((s32)((SithInventoryType *)pSlotDescEntry)->pCog != 0) {
+            sithCog_SendMessageEx((s32)((SithInventoryType *)pSlotDescEntry)->pCog, SITHCOG_MSG_DEACTIVATED, 0, 0, 3, (s32) ((SithThing *)pThingRecord)->idx, 0, 0, 0, 0, 0);
         }
     }
 }
@@ -1596,7 +1596,7 @@ void sithWeapon_SetWeaponModel(SithThing *entity, s32 slot_desc_idx)
 
   index_arg = sithModel_GetMeshIndex(entity, 8);
   meshMgr = F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr);
-  meshIdx = ((SlotDescRec *)slot_desc_res_ptr)[slot_desc_idx].mesh_idx;
+  meshIdx = ((SithInventoryType *)slot_desc_res_ptr)[slot_desc_idx].mesh_idx;
   stored_flag = sithThing_AddSwapEntry(entity, index_arg,
                              meshMgr->base + F5_PTR(u16, meshMgr->indices)[meshIdx], 0);
   entity->weaponSwapRefNum = (s8)stored_flag;
@@ -1606,10 +1606,10 @@ void sithWeapon_SetWeaponModel(SithThing *entity, s32 slot_desc_idx)
 
 void sithWeapon_SaveDeselectedWeapon(SithThing *rec)
 {
-  SlotDescRec *slotDesc;
+  SithInventoryType *slotDesc;
 
   if ((rec->curWeaponID != SITHWEAPON_NO_WEAPON) &&
-     (slotDesc = (SlotDescRec *)sithInventory_GetType((s32)rec->curWeaponID), (slotDesc->flags & 4) != 0)) {
+     (slotDesc = (SithInventoryType *)sithInventory_GetType((s32)rec->curWeaponID), (slotDesc->flags & 4) != 0)) {
     rec->selectedWeaponID = 0;
     rec->deselectedWeaponID = rec->curWeaponID;
   }

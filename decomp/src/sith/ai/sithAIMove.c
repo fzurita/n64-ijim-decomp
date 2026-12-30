@@ -609,16 +609,16 @@ f32 sithAIMove_GetGoalTolerance(SithAIControlBlock *pLocal, rdVector3 *pFromPosV
     SithVec3Padded vecBuf1;
     SithVec3Padded vecBuf2;
     SithVec3Padded vD0;
-    SithAiGoalMotionState *goalMotionState;
+    SithThing *goalMotionState;
     s32 val2;
     s32 val3;
     f32 valF;
     f32 norm;
     f32 val;
 
-    goalMotionState = F5_PTR(SithAiGoalMotionState, pLocal->pOwner);
-    if ((*F5_PTR(u16, goalMotionState->u16_ptr) & 2) || (goalMotionState->flags_u32 & 0x2000)) {
-        val = (f32)goalMotionState->val_u16 * F5_INV_FX12_F;
+    goalMotionState = F5_PTR(SithThing, pLocal->pOwner);
+    if ((*F5_PTR(u16, goalMotionState->inSector.pInSector) & 2) || (goalMotionState->flags3U.flags3 & 0x2000)) {
+        val = (f32)goalMotionState->movesizeU.movesize * F5_INV_FX12_F;
         if (val < 0.05f) {
             return val;
         }
@@ -628,14 +628,14 @@ f32 sithAIMove_GetGoalTolerance(SithAIControlBlock *pLocal, rdVector3 *pFromPosV
     if ((pLocal->modeU.mode) & SITHAI_MODE_WALLCRAWLING) {
         val2 = 0;
         val3 = 0;
-        val = (f32)goalMotionState->val_u16 * F5_INV_FX12_F;
+        val = (f32)goalMotionState->movesizeU.movesize * F5_INV_FX12_F;
         norm = 0.0f;
         if (!(val < 0.03f)) {
             valF = 0.03f;
         } else {
             valF = val;
         }
-        if (goalMotionState->mode_code_u8 == 0x14) {
+        if (goalMotionState->moveStatusU.moveStatus == 0x14) {
             return valF;
         }
 
@@ -659,11 +659,11 @@ f32 sithAIMove_GetGoalTolerance(SithAIControlBlock *pLocal, rdVector3 *pFromPosV
             pGoalPosVec->z = pFromPosVec->z;
         }
 
-        if (goalMotionState->flags_u16 & 1) {
+        if (goalMotionState->attachFlags & 1) {
             u32 idx;
             f32 dot;
             norm = vec3_normalize(&vecBuf1);
-            idx = F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[goalMotionState->idx_s32].norm_idx & 0x3FFF;
+            idx = F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[goalMotionState->surfIdxU.surfIdx_s].norm_idx & 0x3FFF;
             vecBuf0.x = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].x * 6.103515625e-05f;
             vecBuf0.y = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].y * 6.103515625e-05f;
             vecBuf0.z = (f32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].z * 6.103515625e-05f;
@@ -679,28 +679,28 @@ f32 sithAIMove_GetGoalTolerance(SithAIControlBlock *pLocal, rdVector3 *pFromPosV
         if (val2 == 2) {
             goto copy_vec;
         }
-        if (norm <= (f32)goalMotionState->val_u16 * F5_INV_FX12_F * 2.0f) {
+        if (norm <= (f32)goalMotionState->movesizeU.movesize * F5_INV_FX12_F * 2.0f) {
             goto copy_vec;
         }
         sithAIMove_Unreachable(pLocal);
         return valF;
     }
 
-    val = (f32)goalMotionState->val_u16 * F5_INV_FX12_F;
+    val = (f32)goalMotionState->movesizeU.movesize * F5_INV_FX12_F;
     if (!(val < 0.03f)) {
         valF = 0.03f;
     } else {
         valF = val;
     }
-    pFromPosVec->z = goalMotionState->posZ;
-    pGoalPosVec->z = goalMotionState->posZ;
+    pFromPosVec->z = goalMotionState->pos.z;
+    pGoalPosVec->z = goalMotionState->pos.z;
 
     if ((*(u32 *)&pLocal->submodeU.submode) & SITHAI_SUBMODE_LOOK_AT_MOVEPOS) {
         f32 d1;
         f32 d2;
-        vD0.x = goalMotionState->v_d_x;
-        vD0.y = goalMotionState->v_d_y;
-        vD0.z = goalMotionState->v_d_z;
+        vD0.x = goalMotionState->orient.rvec.x;
+        vD0.y = goalMotionState->orient.lvec.x;
+        vD0.z = goalMotionState->orient.uvec.x;
 
         vecBuf1.x = pFromPosVec->x + vD0.x * 0.05f;
         vecBuf1.y = pFromPosVec->y + vD0.y * 0.05f;
@@ -2106,14 +2106,14 @@ void sithAIMove_UpdateHeadTrackTarget(SithAIControlBlock *pLocal) {
 
     SithThing *actor = ((SithThing *)pLocal->pOwner);
     SithThing *target = ((SithThing *)pLocal->pTargetThing);
-    SithAiMoveTargetSub *sub = (SithAiMoveTargetSub *)&actor->flags2U;
+    SithActorSub *sub = (SithActorSub *)&actor->flags2U;
     u32 flags;
     f32 d;
 
-    headPYR.x = sub->sp_x;
-    headPYR.y = sub->sp_y;
+    headPYR.x = sub->headPyr.x;
+    headPYR.y = sub->headPyr.y;
     flags = actor->flags2U.flags2;
-    headPYR.z = sub->sp_z;
+    headPYR.z = sub->headPyr.z;
 
     if (flags & SITH_AF_IMMOBILE) {
         return;
@@ -2205,7 +2205,7 @@ void sithAIMove_UpdateHeadTrackTarget(SithAIControlBlock *pLocal) {
 
         if (target == NULL) {
             pLocal->submodeU.submode &= ~0x800;
-        } else if ((sub->flags & 0x10000) || (pLocal->modeU.mode & SITHAI_MODE_BLOCK)) {
+        } else if ((sub->flags2 & 0x10000) || (pLocal->modeU.mode & SITHAI_MODE_BLOCK)) {
             thresh = -1.0f;
             pLocal->submodeU.submode |= 0x800;
         } else {
@@ -2238,7 +2238,7 @@ void sithAIMove_UpdateHeadTrackTarget(SithAIControlBlock *pLocal) {
         }
 
         {
-            s16 rate = sub->max_head_vel;
+            s16 rate = sub->headMaxVel;
             dot = (actorLVec.x * aimDir.x) + (actorLVec.y * aimDir.y) + (actorLVec.z * aimDir.z);
             max_yaw = (f32)rate * frame_dt;
             max_pitch = (f32)((f64)rate * 0.5 * (f64)frame_dt);
@@ -2250,12 +2250,12 @@ void sithAIMove_UpdateHeadTrackTarget(SithAIControlBlock *pLocal) {
             yaw_target = 0.0f;
         }
 
-        diff = yaw_target - sub->sp_y;
+        diff = yaw_target - sub->headPyr.y;
         diff = (diff < -max_yaw) ? -max_yaw : ((diff > max_yaw) ? max_yaw : diff);
 
         headPYR.y += diff;
         {
-            s16 lim = sub->max_head_yaw;
+            s16 lim = sub->headYawMax;
             if ((headPYR.y <= (f32)(-lim)) || (headPYR.y >= (f32)lim)) {
                 f32 v = (f32)lim;
                 if (headPYR.y < 0.0f) {
@@ -2277,15 +2277,15 @@ void sithAIMove_UpdateHeadTrackTarget(SithAIControlBlock *pLocal) {
             pitch_target = 0.0f;
         }
 
-        diff = pitch_target - sub->sp_x;
+        diff = pitch_target - sub->headPyr.x;
         diff = (diff < -max_pitch) ? -max_pitch : ((diff > max_pitch) ? max_pitch : diff);
 
         {
             f32 val = headPYR.x + diff;
-            if (val < (f32)sub->val_s16) {
-                val = (f32)sub->val_s16;
-            } else if (val > (f32)sub->maxHeadPitch) {
-                val = (f32)sub->maxHeadPitch;
+            if (val < (f32)sub->headPitchMin) {
+                val = (f32)sub->headPitchMin;
+            } else if (val > (f32)sub->headPitchMax) {
+                val = (f32)sub->headPitchMax;
             }
             headPYR.x = val;
         }

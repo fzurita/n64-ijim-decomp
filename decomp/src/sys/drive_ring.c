@@ -39,17 +39,14 @@ extern u8 g_sithCamera_bUseRigCamera;
 
 void drive_register_movement(Rs3dDriveRingVec3Triad *pDriveObj) {
     F5Vec3fPadded vecBuf;
-    struct {
-        F5Vec3f v;
-        u8 pad[0x34];
-    } v50;
+    F5Vec3fPadded v50;
     u8 mat[0x40];
     f32 dt;
     f32 sx;
     f32 sy;
     f32 t;
 
-    v50.v = drive_register_movement_vec3;
+    *(F5Vec3f *)&v50 = drive_register_movement_vec3;
     dt = frame_dt;
 
     if (input_held_buttons(0) & A_BUTTON) {
@@ -103,7 +100,7 @@ void drive_register_movement(Rs3dDriveRingVec3Triad *pDriveObj) {
     quat_rotate_vector(mat, &pDriveObj->fwd, &pDriveObj->fwd);
     quat_rotate_vector(mat, &pDriveObj->util_6_f5_vec3f, &pDriveObj->util_6_f5_vec3f);
 
-    drive_trig_pair_step(mat, &v50.v, -sx * 8.5f * dt * 25.0f);
+    drive_trig_pair_step(mat, &v50, -sx * 8.5f * dt * 25.0f);
     quat_rotate_vector(mat, &pDriveObj->fwd, &pDriveObj->fwd);
     quat_rotate_vector(mat, &pDriveObj->util_6_f5_vec3f, &pDriveObj->util_6_f5_vec3f);
 }

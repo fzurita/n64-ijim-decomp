@@ -80,19 +80,19 @@ u16 *load_level_cog_link_tables(s32 levelNumWord) {
     gate_tick_clamp_calc(4, (void *)relay_one_coglink_table_entry_to_draw_entry, 0, 2);
     sixteen_cell_yield_sweep();
 
-    ((WorldCtx *)world_ptr)->cog_count = F5_PTR(SithCogWaypointRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->cog_count;
-    cogWpTriIndices = &((SithCogWpTriIndices *)((WorldCtx *)world_ptr)->cog_links)[F5_PTR(SithCogWaypointRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->surfLinkStartIdx];
-    for (i = 0; i < F5_PTR(SithCogWaypointRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->num_surf_links; i++, cogWpTriIndices++) {
+    ((WorldCtx *)world_ptr)->cog_count = F5_PTR(Rs3dWpHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->cog_count;
+    cogWpTriIndices = &((SithCogWpTriIndices *)((WorldCtx *)world_ptr)->cog_links)[F5_PTR(Rs3dWpHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->surfLinkStartIdx];
+    for (i = 0; i < F5_PTR(Rs3dWpHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->num_surf_links; i++, cogWpTriIndices++) {
         SithCogStateFlags *b = &F5_PTR(SithCogStateFlags, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portals)[F5_U32_LO16(&F5_PTR(SithCogWpEdgePair, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portal_lists)[cogWpTriIndices->link_idx])];
         b->flags_u8 |= 0x40;
     }
 
-    if (F5_PTR(SithCogWaypointRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->id_u16 != 0) {
+    if (F5_PTR(Rs3dWpHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->cog_remap_count != 0) {
         SithCogWpEdgePair *p;
         sprintf(pathBufArr, "level/l%02ld/cp2s", levelNumWord);
         ((WorldCtx *)world_ptr)->cog_remap = (u32)(SithCogWpEdgePair *)res_load_by_name(pathBufArr);
         p = F5_PTR(SithCogWpEdgePair, ((WorldCtx *)world_ptr)->cog_remap);
-        for (i = 0; i < F5_PTR_LOAD(&F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr, SithCogWaypointRec)->id_u16; i++, p++) {
+        for (i = 0; i < F5_PTR_LOAD(&F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr, Rs3dWpHdr)->cog_remap_count; i++, p++) {
             SithCogStateFlags *b = &F5_PTR(SithCogStateFlags, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portals)[F5_U32_LO16(&F5_PTR(SithCogWpEdgePair, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portal_lists)[p->source_id_word])];
             if (b->flags_u8 & 0x40) {
                 b->flags_u8 |= 0x80;
@@ -102,8 +102,8 @@ u16 *load_level_cog_link_tables(s32 levelNumWord) {
 
     prev = -1;
     val = 0;
-    cogWpTriIndices = &((SithCogWpTriIndices *)((WorldCtx *)world_ptr)->cog_links)[F5_PTR(SithCogWaypointRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->thingLinkStartIdx];
-    cnt = F5_PTR(SithCogWaypointRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->numThingLinks;
+    cogWpTriIndices = &((SithCogWpTriIndices *)((WorldCtx *)world_ptr)->cog_links)[F5_PTR(Rs3dWpHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->thingLinkStartIdx];
+    cnt = F5_PTR(Rs3dWpHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->numThingLinks;
     for (i = 0; i < cnt; i++) {
         u16 idx = cogWpTriIndices->link_idx;
         cogWpTriIndices++;
@@ -182,25 +182,25 @@ void sithCog_ProcessCog(SithCogMessageTarget *pCog) {
         }
         break;
     case SITHCOG_STATUS_WAITING_THING_TO_STOP:
-        if ((F5_PTR(SithCogTargetActor, pCog->target_ptr_view.p)->flags_u8 & 3) == 0) {
+        if ((F5_PTR(SithThing, pCog->target_ptr_view.p)->motionFlags & 3) == 0) {
             sithCogExec_Execute(pCog);
         }
         break;
     case SITHCOG_STATUS_WAITING_SOUND_TO_STOP:
-        if (sithSoundMixer_IsChannelActive(F5_PTR(SithCogTargetActor, pCog->target_ptr_view.p)) == 0) {
+        if (sithSoundMixer_IsChannelActive(F5_PTR(void, pCog->target_ptr_view.p)) == 0) {
             sithCogExec_Execute(pCog);
         }
         break;
     case SITHCOG_STATUS_WAITING_KEYFRAME_TO_STOP:
         {
         s32 fc = pCog->target_sig;
-        if (!(F5_PTR(SithCogTargetActor, pCog->target_ptr_view.p)->flags_u32 & 2) || F5_PTR(SithCogTargetActor, pCog->target_ptr_view.p)->keyframe_id != fc) {
+        if (!(F5_PTR(SithPuppetAnimTrack, pCog->target_ptr_view.p)->flags_u32 & 2) || (s32)F5_PTR(SithPuppetAnimTrack, pCog->target_ptr_view.p)->sub5_c_ptr != fc) {
             sithCogExec_Execute(pCog);
         }
         break;
     }
     case SITHCOG_STATUS_WAITING_ANIMATION_TO_STOP:
-        if (sithAnimate_GetAnim(F5_PTR(SithCogTargetActor, pCog->target_ptr_view.p)) == 0) {
+        if (sithAnimate_GetAnim(F5_PTR(void, pCog->target_ptr_view.p)) == 0) {
             sithCogExec_Execute(pCog);
         }
         break;
@@ -271,13 +271,13 @@ static inline s32 send_cog_msg(
             if (F5_PTR(u8, wp->portals)[off] & 0x80) {
                 u32 k;
                 SithCogWpEdgePair *p = F5_PTR(SithCogWpEdgePair, ((WorldCtx *)world_ptr)->cog_remap);
-                for (k = 0; k < F5_PTR(SithCogWpCountBlock, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->count; p++, k++) {
+                for (k = 0; k < F5_PTR(Rs3dWpHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->cog_remap_count; p++, k++) {
                     if (p->source_id_word == source_id) {
                         cog->source_id = p->linkOffset;
                         break;
                     }
                 }
-                if (k == F5_PTR(SithCogWpCountBlock, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->count) {
+                if (k == F5_PTR(Rs3dWpHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->cog_remap_count) {
                     return -9999;
                 }
             }
@@ -388,18 +388,18 @@ static inline s32 sithCog_SendMessageExInline(
         cog->ret = -0x270F;
 
         if (msg == SITHCOG_MSG_CROSSED) {
-            SithWpCtxView *wp = (SithWpCtxView *)F5_PTR_GET(wp_ctx_ptr, WpCtx);
+            WpCtx *wp = F5_PTR_GET(wp_ctx_ptr, WpCtx);
             u32 off = F5_U32_LO16(&F5_PTR(SithCogWpEdgePair, wp->portal_lists)[source_id]) << 1;
-            if (F5_PTR(u8, wp->u8_array)[off] & 0x80) {
+            if (F5_PTR(u8, wp->portals)[off] & 0x80) {
                 u32 k;
                 SithCogWpEdgePair *p = F5_PTR(SithCogWpEdgePair, ((WorldCtx *)world_ptr)->cog_remap);
-                for (k = 0; k < F5_PTR(SithCogResetWpBlock, ((SithWpCtxView *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->pSub0)->count10E; p++, k++) {
+                for (k = 0; k < F5_PTR(Rs3dWpHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->cog_remap_count; p++, k++) {
                     if (p->source_id_word == source_id) {
                         cog->source_id = p->linkOffset;
                         break;
                     }
                 }
-                if (k == F5_PTR(SithCogResetWpBlock, ((SithWpCtxView *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->pSub0)->count10E) {
+                if (k == F5_PTR(Rs3dWpHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->cog_remap_count) {
                     return -0x270F;
                 }
             }
@@ -430,14 +430,14 @@ void apply_level_reset_cog_message_kthg_sweep_and_actor_health_floor(SithCogMsgN
         sprintf(cogMsgBuf, "level/l%02ld/kthg", mode_cell_ptr);
         res = res_load_by_name(cogMsgBuf);
 
-        for (i = 0; i < F5_PTR(SithCogResetWpBlock, ((SithWpCtxView *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->pSub0)->count30; i++) {
+        for (i = 0; i < F5_PTR(Rs3dWpHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->kthg_count; i++) {
             if (((u32 *)(g_sith_checkpointFlagsBuf - 0x3A))[i >> 5] & (1 << (i & 0x1F))) {
                 ent = &F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[res[i]];
                 if (ent->flagsU.flags & SITH_TF_COGLINKED) {
                     s32 msg = SITHCOG_MSG_KILLED;
                     if ((F5_PTR(SithCogMsgNode, ent->pCaptureCog) != (void *)0) || (((SithCogMsgNode *)ent->pCog) != (void *)0) || (ent->cogLinkIdx != -1)) {
-                        SithCogResetWpBlock *wp = F5_PTR(SithCogResetWpBlock, ((SithWpCtxView *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->pSub0);
-                        cog_linked_send_by_target(&((SithLinkRec *)((WorldCtx *)world_ptr)->cog_links)[wp->idx_u16], wp->by_target_u16, ent->idx, 3, (void *)0, msg, 0, 0, 0, 0);
+                        Rs3dWpHdr *wp = F5_PTR(Rs3dWpHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr);
+                        cog_linked_send_by_target(&((SithLinkRec *)((WorldCtx *)world_ptr)->cog_links)[wp->thingLinkStartIdx], wp->numThingLinks, ent->idx, 3, (void *)0, msg, 0, 0, 0, 0);
                     }
                 }
                 sithThing_DestroyThing(ent);
@@ -451,7 +451,7 @@ void apply_level_reset_cog_message_kthg_sweep_and_actor_health_floor(SithCogMsgN
                 s32 bit = base_idx + i;
                 if ((pak_eeprom_staging_bytes[bit >> 3] >> (bit & 7)) & 1) {
                     SithThingMeshHeader *sub;
-                    ent = &F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[F5_PTR(SithCogResetWpBlock, ((SithWpCtxView *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->pSub0)->key_thing_indices[i]];
+                    ent = &F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[F5_PTR(Rs3dWpHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->key_thing_indices[i]];
                     sub = F5_PTR(SithThingMeshHeader, ent->aux88U.aux88p);
                     if ((mode_cell_ptr != 0x10 || (sub->masked_id_or_flag_word & 0xFFF) != 0x426) &&
                         (mode_cell_ptr != 9 || (sub->masked_id_or_flag_word & 0xFFF) != 0x196)) {
@@ -606,13 +606,13 @@ s32 sithCog_SendMessageEx(SithCogMsgNode *tileObj, s32 modeWord, s32 f12InitWord
             if (b14[off] & 0x80) {
                 u16 *p = F5_PTR(u16, ((WorldCtx *)world_ptr)->cog_remap);
                 u32 i;
-                for (i = 0; i < F5_PTR(SithCogWorldWpState, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->wp08ca0_or_res_count_ptr_word; i++, p += 2) {
+                for (i = 0; i < F5_PTR(Rs3dWpHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->cog_remap_count; i++, p += 2) {
                     if (p[0] == f14InitWord) {
                         tileObj->source_id = p[1];
                         break;
                     }
                 }
-                if (i == F5_PTR(SithCogWorldWpState, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->wp08ca0_or_res_count_ptr_word) {
+                if (i == F5_PTR(Rs3dWpHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->cog_remap_count) {
                     return -0x270F;
                 }
             }
@@ -654,13 +654,13 @@ void sithCog_BroadcastMessageEx(s32 cogModeWord, s32 f12InitByte, s32 f14InitWor
                     if (b14[off] & 0x80) {
                     u32 j;
                     SithCogWpEdgePair *p = F5_PTR(SithCogWpEdgePair, ((WorldCtx *)world_ptr)->cog_remap);
-                    for (j = 0; j < F5_PTR(SithCogWorldWpState, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->wp08ca0_or_res_count_ptr_word; p++, j++) {
+                    for (j = 0; j < F5_PTR(Rs3dWpHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->cog_remap_count; p++, j++) {
                         if (p->source_id_word == f14InitWord) {
                             cogMsgNode->source_id = p->linkOffset;
                             break;
                         }
                     }
-                    if (j != F5_PTR(SithCogWorldWpState, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->wp08ca0_or_res_count_ptr_word) {
+                    if (j != F5_PTR(Rs3dWpHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->cog_remap_count) {
                         goto call_proc3;
                     }
                     } else {
@@ -675,17 +675,8 @@ void sithCog_BroadcastMessageEx(s32 cogModeWord, s32 f12InitByte, s32 f14InitWor
     }
 }
 /* --- member 11: sithCog_ThingSendMessageEx --- */
-typedef struct CogSendObjRec {
-    u8 pad0[0xA];
-    u16 idx;
-    s16 cog_id;
-    u8 padE[0xC6];
-    s32 class_cog;
-    s32 capture_cog;
-} CogSendObjRec;
-
-u32 sithCog_ThingSendMessageEx(CogSendObjRec *obj_ptr, u32 arg_b, s32 kind, u32 result_val, u32 arg_e, u32 arg_f, u32 arg_g) {
-    if (obj_ptr->capture_cog == 0 && obj_ptr->class_cog == 0 && obj_ptr->cog_id == -1) {
+u32 sithCog_ThingSendMessageEx(SithThing *obj_ptr, u32 arg_b, s32 kind, u32 result_val, u32 arg_e, u32 arg_f, u32 arg_g) {
+    if (obj_ptr->pCaptureCog == 0 && obj_ptr->pCog == 0 && obj_ptr->cogLinkIdx == -1) {
         return result_val & -(u32)(kind == SITHCOG_MSG_DAMAGED);
     }
     return cog_linked_send_by_target(((WorldCtx *)world_ptr)->cog_links + (u32)F5_PTR_LOAD(F5_PTR_LOAD(&wp_ctx_ptr, F5_PTR_CELL(WpInner)), WpInner)->thing_cog_link_start * 6,

@@ -63,7 +63,7 @@ void sithCogFunction_SetWeaponModel(u32 unusedSender,int slot_index,SithThing *i
 {
   if (((interact_target != NULL) &&
       (interact_target->type == SITH_THING_PLAYER || interact_target->type == SITH_THING_ACTOR)) &&
-     (F5_PTR(SlotDescRec, slot_desc_res_ptr)[slot_index].mesh_idx != -1)) {
+     (F5_PTR(SithInventoryType, slot_desc_res_ptr)[slot_index].mesh_idx != -1)) {
     sithWeapon_SetWeaponModel(interact_target,slot_index);
   }
   return;

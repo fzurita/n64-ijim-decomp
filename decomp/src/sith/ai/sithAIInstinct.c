@@ -110,7 +110,7 @@ s32 sithAIInstinct_Listen(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Si
     f32 secondTargetDistFloat;
     s32 targetFoundFlagWord;
     SithThing *thing;
-    SithAiListenAlertState *listenAlertState;
+    SithAiPerceptionState *listenAlertState;
     f32 alertListenLevel;
 
     if (!(pLocal->modeU.mode & SITHAI_MODE_SEARCHING)) {
@@ -122,7 +122,7 @@ s32 sithAIInstinct_Listen(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Si
 
     thing = F5_PTR(SithThing, pLocal->pOwner);
     alertListenLevel = 0.0f;
-    listenAlertState = ((SithAiListenAlertState *)&pLocal->awareness);
+    listenAlertState = &pLocal->awareness;
 
     switch (eventType) {
     case SITHAI_EVENT_HIT_SECTOR:
@@ -203,12 +203,12 @@ s32 sithAIInstinct_Listen(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Si
         if (thing->flags2U.flags2 & SITH_AF_DEAF) {
             return 0;
         }
-        if (!(listenAlertState->processID & 1)) {
+        if (!(listenAlertState->eventMask & 1)) {
             return 0;
         }
         if ((f32)rand_next() * 0.00003051f < pInstinct->alignment) {
             s32 bFoundAlertPos = 0;
-            SithThing *thing3 = F5_PTR(SithThing, listenAlertState->target_ent_ptr);
+            SithThing *thing3 = F5_PTR(SithThing, listenAlertState->transmittingThings[0]);
             s32 bHasTargetPos = 0;
             s32 fp = 0;
             targetFoundFlagWord = 0;
@@ -217,7 +217,7 @@ s32 sithAIInstinct_Listen(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Si
             }
             {
                 rdVector3 *s3 = ((rdVector3 *)&thing->pos);
-                s32 dist = sithAIUtil_GetDistanceToTargetPos(thing, s3, &listenAlertState->alert_pos_x, -1.0f, F5_PTR(SithAIClass, pLocal->ai_class_or_instinct_recs_ptr)->maxStep, 0, &firstProbePosVec, &firstTargetDistFloat);
+                s32 dist = sithAIUtil_GetDistanceToTargetPos(thing, s3, &listenAlertState->pos[0], -1.0f, F5_PTR(SithAIClass, pLocal->ai_class_or_instinct_recs_ptr)->maxStep, 0, &firstProbePosVec, &firstTargetDistFloat);
                 if (firstTargetDistFloat <= F5_PTR(SithAIClass, pLocal->ai_class_or_instinct_recs_ptr)->sightDistance) {
                     s32 targetDistResult;
                     if (thing3 != 0 && thing3->type != SITH_THING_FREE) {
@@ -233,17 +233,17 @@ s32 sithAIInstinct_Listen(SithAIControlBlock *pLocal, SithAIClass *pInstinct, Si
                         pLocal->alertPos.z = thing3->pos.z;
                         bFoundAlertPos = 1;
                         bHasTargetPos = 1;
-                        alertListenLevel = listenAlertState->listenLevel;
+                        alertListenLevel = listenAlertState->level[0];
                     } else if (dist == 0) {
-                        pLocal->alertPos.x = listenAlertState->alert_pos_x.x;
-                        pLocal->alertPos.y = listenAlertState->alert_pos_x.y;
-                        pLocal->alertPos.z = listenAlertState->alert_pos_x.z;
+                        pLocal->alertPos.x = listenAlertState->pos[0].x;
+                        pLocal->alertPos.y = listenAlertState->pos[0].y;
+                        pLocal->alertPos.z = listenAlertState->pos[0].z;
                         bFoundAlertPos = 1;
                         bHasTargetPos = 1;
-                        alertListenLevel = listenAlertState->listenLevel;
+                        alertListenLevel = listenAlertState->level[0];
                     } else if (thing3 != 0) {
                         if (!(pLocal->modeU.mode & SITHAI_MODE_HUNTING)) {
-                            alertListenLevel = listenAlertState->listenLevel;
+                            alertListenLevel = listenAlertState->level[0];
                             fp = 1;
                             bHasTargetPos = 1;
                         }
@@ -401,7 +401,7 @@ s32 sithAIInstinct_SenseDanger(SithAIControlBlock *pLocal, SithAIClass *pInstinc
     f32 toTarget[16];
     u32 distance;
     SithThing *pOwner = F5_PTR(SithThing, pLocal->pOwner);
-    SithAiSenseDangerState *pAISector = ((SithAiSenseDangerState *)&pLocal->awareness);
+    SithAiPerceptionState *pAISector = &pLocal->awareness;
 
     if (event == 0 && pInstinct->nextUpdateDelayMsec != 0) {
         pState->msecNextUpdate = (u32)(gate_thresh_f + (f32)pInstinct->nextUpdateDelayMsec);
@@ -428,12 +428,12 @@ s32 sithAIInstinct_SenseDanger(SithAIControlBlock *pLocal, SithAIClass *pInstinc
     }
     case SITHAI_EVENT_SOUND:
         {
-        if (pAISector->flags & 4) {
+        if (pAISector->eventMask & 4) {
             SithThing *pDanger;
-            if (pAISector->dangerLevel <= pInstinct->rank) {
+            if (pAISector->level[2] <= pInstinct->rank) {
                 return 0;
             }
-            pDanger = F5_PTR(sSithAiDangerTarget, pAISector->danger_target);
+            pDanger = F5_PTR(SithThing, pAISector->transmittingThings[2]);
             if (pDanger == 0) {
                 return 0;
             }
@@ -2699,8 +2699,8 @@ s32 sithAIInstinct_SnakeMungeTestCheck(SithThing *pLocal, rdVector3 *pDirVec, f3
     SithVec3Padded vecBuf2;
 
     active_chain_node_record_table_build(p);
-    if (((sSithAiPushState *)p->pUserBlock)->mode_code_u8 != 0) {
-        valF = ((sSithAiPushState *)p->pUserBlock)->pushDist;
+    if (((SithQuetzUserBlock *)p->pUserBlock)->bPosFudged != 0) {
+        valF = ((SithQuetzUserBlock *)p->pUserBlock)->pushDist;
     }
 
     {
@@ -3169,7 +3169,7 @@ s32 sithAIInstinct_FearGunshot(SithAIControlBlock *pLocal, SithAIClass *pInstinc
     if (eventType != 2 || !(pLocal->awareness.eventMask & 8)) {
         return 0;
     }
-    tgt = F5_PTR(SithThing, sub->sith_thing_ptr);
+    tgt = F5_PTR(SithThing, sub->transmittingThings[3]);
     if (tgt == 0) {
         return 0;
     }

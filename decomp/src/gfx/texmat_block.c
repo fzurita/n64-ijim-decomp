@@ -281,7 +281,7 @@ void copy_bytes_0_to_8_to_offset_28(TextObjExt *dst, u8 *src) {
 
 void text_object_canvas_pos_set(void *textObjPtrWord, f32 canvasXFloat, f32 canvasYFloat) {
     ((LayerRec *)(textObjPtrWord))->scale_x = (f32) ((canvasXFloat * (f32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->w) / (320.0f));
-    ((LayerRec *)(textObjPtrWord))->scale_y = (f32) ((canvasYFloat * (f32) ((struct SithDisplayHeightView *)(&canvas_display_mode_cfg_block))->height) / (224.0f));
+    ((LayerRec *)(textObjPtrWord))->scale_y = (f32) ((canvasYFloat * (f32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->h) / (224.0f));
 }
 /* --- member 9: obj_scaled_float_pair_store --- */
 /* @rodata_f32 0x3f000000=kRodata_obj_scaled_float_pair_store_half_f32 0x43600000=kRodata_obj_scaled_float_pair_store_224_f32 0x44000000=kRodata_obj_scaled_float_pair_store_512_f32 */

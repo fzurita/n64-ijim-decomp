@@ -129,7 +129,7 @@ extern s32 matrix_scale_init(void *dst, f32 a, f32 b, f32 c);
 extern int input_held_buttons();
 extern s32 input_pressed_buttons();
 extern void inv_ring_instances_release();
-extern void inv_ring_item_render(CameraCtrlSlot *ctx, F5_PTR_CELL(Rs3dMatrixNodeObj) *head, s32 row, s32 col, f32 alpha_scale);
+extern void inv_ring_item_render(Rs3dCamSceneStepCtx *ctx, F5_PTR_CELL(Rs3dMatrixNodeObj) *head, s32 row, s32 col, f32 alpha_scale);
 extern void inv_menu_item_label_render();
 extern void inv_quick_slot_fly_anim_step();
 extern s32 options_menu_state_tick_and_render();
@@ -161,7 +161,7 @@ extern u16 menu_slot_action_table_first[];
 extern u16 menu_slot_action_table[];
 extern void sithWeapon_SelectWeapon(SithThing *, s32);
 extern void sithInventory_SetCurrentItem(s32);
-extern SithSoundAttachSlot *sithInventory_GetType(s32);
+extern SithInventoryType *sithInventory_GetType(s32);
 extern void sithCog_SendMessageEx(s32, s32, s32, s32, s32, u32, s32, s32, s32, s32, s32);
 extern s32 rand_next(void);
 extern s32 sithVoice_PlayThingVoice(SithThing *, u16, f32);
@@ -528,7 +528,7 @@ void inv_ring_rows_build(InvRingMenuCtx *ctx) {
     ctx->preview_alpha = 0;
     ctx->assigned_slot_id = 0xFF;
     ctx->fly_anim_t = -1.0f;
-    if ((*(F5_PTR_LOAD(&(F5_PTR_LOAD(F5_PTR_LOAD((&cur_actor_ptr), F5_PTR_CELL(sSithAiModelTargetEntry)), sSithAiModelTargetEntry))->in_sector, u16)) & 2) != 0 && inv_ring_item_is_available(ctx, 6) != 0) {
+    if ((*(F5_PTR_LOAD(&(F5_PTR_LOAD(F5_PTR_LOAD((&cur_actor_ptr), F5_PTR_CELL(SithThing)), SithThing))->inSector.pInSector, u16)) & 2) != 0 && inv_ring_item_is_available(ctx, 6) != 0) {
         while (ctx->item_ids[0][0] != 6) {
             inv_ring_row_rotate(ctx, 1);
         }
@@ -1093,32 +1093,32 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
 /* --- member 5: inv_ring_instances_release --- */
 
 
-void inv_ring_instances_release(CameraCtrlSlot *ctx) {
+void inv_ring_instances_release(Rs3dCamSceneStepCtx *ctx) {
     s32 mgr = F5_PTR(void, ((WorldCtx *)world_ptr)->mesh_mgr);
     s32 i;
-    CamSlotSlice *slot;
+    Rs3dCamLanePtrs *slot;
 
-    if (ctx->instance_release_s32 != 0) {
-        mgr_instance_release(mgr, ctx->instance_release_s32);
-        ctx->instance_release_s32 = 0;
+    if (ctx->preview_inst_ptr != 0) {
+        mgr_instance_release(mgr, ctx->preview_inst_ptr);
+        ctx->preview_inst_ptr = 0;
     }
-    slot = ctx->f3A8slice;
+    slot = ctx->slots;
     for (i = 0; i < 4; i++) {
         mgr_instance_release(mgr, slot[i].handles[0]);
         slot[i].handles[0] = 0;
     }
-    if (ctx->f3A8slice[ctx->cur_chan].handles[1] != 0) {
-        for (i = 1; i < ctx->counts[ctx->cur_chan]; i++) {
-            mgr_instance_release(mgr, ctx->f3A8slice[ctx->cur_chan].handles[i]);
-            ctx->f3A8slice[ctx->cur_chan].handles[i] = 0;
+    if (ctx->slots[ctx->chan_idx].handles[1] != 0) {
+        for (i = 1; i < ctx->counts[ctx->chan_idx]; i++) {
+            mgr_instance_release(mgr, ctx->slots[ctx->chan_idx].handles[i]);
+            ctx->slots[ctx->chan_idx].handles[i] = 0;
         }
     }
 }
 /* --- member 6: inv_ring_row_rotate --- */
 
 
-void inv_ring_row_rotate(CameraCtrlSlot *ctx, s32 direction) {
-    s32 chan = ctx->cur_chan;
+void inv_ring_row_rotate(Rs3dCamSceneStepCtx *ctx, s32 direction) {
+    s32 chan = ctx->chan_idx;
     u32 count = ctx->counts[chan];
     s32 save_w;
     s16 save_h;
@@ -1127,41 +1127,41 @@ void inv_ring_row_rotate(CameraCtrlSlot *ctx, s32 direction) {
     s32 i;
 
     if (direction < 0) {
-        save_w = ctx->item_dl_insts[chan][count - 1];
-        save_h = ctx->h[chan][count - 1];
-        save_f1 = ctx->item_spin_speeds[chan][count - 1];
-        save_f2 = ctx->item_rot_angles[chan][count - 1];
+        save_w = ctx->slots[chan].handles[count - 1];
+        save_h = ctx->ids[chan][count - 1];
+        save_f1 = ctx->speeds[chan][count - 1];
+        save_f2 = ctx->angles[chan][count - 1];
         for (i = count - 2; i >= 0; i--) {
-            ctx->item_dl_insts[chan][i + 1] = ctx->item_dl_insts[chan][i];
-            ctx->h[chan][i + 1] = ctx->h[chan][i];
-            ctx->item_spin_speeds[chan][i + 1] = ctx->item_spin_speeds[chan][i];
-            ctx->item_rot_angles[chan][i + 1] = ctx->item_rot_angles[chan][i];
+            ctx->slots[chan].handles[i + 1] = ctx->slots[chan].handles[i];
+            ctx->ids[chan][i + 1] = ctx->ids[chan][i];
+            ctx->speeds[chan][i + 1] = ctx->speeds[chan][i];
+            ctx->angles[chan][i + 1] = ctx->angles[chan][i];
         }
-        ctx->item_dl_insts[chan][0] = save_w;
-        ctx->h[chan][0] = save_h;
-        ctx->item_spin_speeds[chan][0] = save_f1;
-        ctx->item_rot_angles[chan][0] = save_f2;
+        ctx->slots[chan].handles[0] = save_w;
+        ctx->ids[chan][0] = save_h;
+        ctx->speeds[chan][0] = save_f1;
+        ctx->angles[chan][0] = save_f2;
     } else {
-        save_w = ctx->item_dl_insts[chan][0];
-        save_h = ctx->h[chan][0];
-        save_f1 = ctx->item_spin_speeds[chan][0];
-        save_f2 = ctx->item_rot_angles[chan][0];
+        save_w = ctx->slots[chan].handles[0];
+        save_h = ctx->ids[chan][0];
+        save_f1 = ctx->speeds[chan][0];
+        save_f2 = ctx->angles[chan][0];
         for (i = 0; i < (s32)count - 1; i++) {
-            ctx->item_dl_insts[chan][i] = ctx->item_dl_insts[chan][i + 1];
-            ctx->h[chan][i] = ctx->h[chan][i + 1];
-            ctx->item_spin_speeds[chan][i] = ctx->item_spin_speeds[chan][i + 1];
-            ctx->item_rot_angles[chan][i] = ctx->item_rot_angles[chan][i + 1];
+            ctx->slots[chan].handles[i] = ctx->slots[chan].handles[i + 1];
+            ctx->ids[chan][i] = ctx->ids[chan][i + 1];
+            ctx->speeds[chan][i] = ctx->speeds[chan][i + 1];
+            ctx->angles[chan][i] = ctx->angles[chan][i + 1];
         }
-        ctx->item_dl_insts[chan][count - 1] = save_w;
-        ctx->h[chan][count - 1] = save_h;
-        ctx->item_spin_speeds[chan][count - 1] = save_f1;
-        ctx->item_rot_angles[chan][count - 1] = save_f2;
+        ctx->slots[chan].handles[count - 1] = save_w;
+        ctx->ids[chan][count - 1] = save_h;
+        ctx->speeds[chan][count - 1] = save_f1;
+        ctx->angles[chan][count - 1] = save_f2;
     }
 }
 /* --- member 7: inv_ring_item_render --- */
 
 
-void inv_ring_item_render(CameraCtrlSlot *ctx, F5_PTR_CELL(Rs3dMatrixNodeObj) *head, s32 row, s32 col, f32 alpha_scale)
+void inv_ring_item_render(Rs3dCamSceneStepCtx *ctx, F5_PTR_CELL(Rs3dMatrixNodeObj) *head, s32 row, s32 col, f32 alpha_scale)
 {
   f32 delta[16];
   f32 pos[16];
@@ -1173,44 +1173,44 @@ void inv_ring_item_render(CameraCtrlSlot *ctx, F5_PTR_CELL(Rs3dMatrixNodeObj) *h
   F5_PTR_CELL(Rs3dMatrixNodeObj) *pDlInstance;
   f32 s;
   f32 e2;
-  if (((u32) (ctx->id_s32 - 3)) < 2)
+  if (((u32) (ctx->id_u32 - 3)) < 2)
   {
-    alpha = (col == 0) ? (ctx->row_expand_t) : (0.0f);
+    alpha = (col == 0) ? (ctx->menu_fade_t) : (0.0f);
   }
   else
-    if ((ctx->id_s32 == 0) || (ctx->id_s32 == 2))
+    if ((ctx->id_u32 == 0) || (ctx->id_u32 == 2))
   {
-    alpha = (col != 0) ? (ctx->col_expand_t) : (1.0f);
+    alpha = (col != 0) ? (ctx->ring_open_t) : (1.0f);
   }
   else
   {
     alpha = 1.0f;
   }
-  if ((row != 3) && (sithInventory_IsInventoryAvailable(F5_PTR(Rs3dSplitscreenCellId, ctx->inv_items_ptr)[ctx->h[row][col]].cmd_id) == 0))
+  if ((row != 3) && (sithInventory_IsInventoryAvailable(F5_PTR(Rs3dSplitscreenCellId, ctx->instance_release)[ctx->ids[row][col]].cmd_id) == 0))
   {
     alpha *= 0.5f;
   }
-  dl_inst = (F5_PTR_CELL(Rs3dMatrixNodeObj) *)(u32)ctx->item_dl_insts[row][col];
+  dl_inst = (F5_PTR_CELL(Rs3dMatrixNodeObj) *)(u32)ctx->slots[row].handles[col];
   node = F5_PTR_LOAD(dl_inst, Rs3dMatrixNodeObj);
   mtx = node->mtx;
-  tbl = &panel_texmat_menu_rows_wp_entry20_entries[ctx->h[row][col]];
+  tbl = &panel_texmat_menu_rows_wp_entry20_entries[ctx->ids[row][col]];
   pos[0] = (f32) ((s16)tbl->buf_x);
   pos[1] = (f32) ((s16)tbl->buf_y);
   pos[2] = (f32) ((s16)tbl->tex_idx);
   rs3d_forward_then_zero_trio(mtx, pos);
-  s = (math_ease_in_out_quad((ctx->item_spin_speeds[row][col] - 30.0f) / 370.0f) * 0.4f) + 1.0f;
+  s = (math_ease_in_out_quad((ctx->speeds[row][col] - 30.0f) / 370.0f) * 0.4f) + 1.0f;
   s *= (tbl->scale * 0.01f) * 0.9f;
   matrix_scale_mul(mtx, s, s, s);
   sincos_rotate_buffer_scaled(mtx, 90.0f);
-  rot_matrix_angle_neg_call(mtx, ctx->item_rot_angles[row][col]);
-  s = (((f32) col) + alpha_scale) * math_ease_in_out_quad(ctx->col_expand_t);
-  e2 = ((f32) row) * math_ease_in_out_quad(ctx->row_expand_t);
+  rot_matrix_angle_neg_call(mtx, ctx->angles[row][col]);
+  s = (((f32) col) + alpha_scale) * math_ease_in_out_quad(ctx->ring_open_t);
+  e2 = ((f32) row) * math_ease_in_out_quad(ctx->menu_fade_t);
   delta[0] = e2;
   delta[0] = (delta[0] * 0.0088f) - 0.0104f;
   delta[1] = (s * (-0.006f)) + 0.0085f;
   delta[2] = 1.0f;
   pDlInstance = dl_inst;
-  if (((row == ctx->cur_chan) & (col == 0)) && (ctx->cur_chan_flt[ctx->cur_chan] == 0.0f))
+  if (((row == ctx->chan_idx) & (col == 0)) && (ctx->ring_scroll_vel[ctx->chan_idx] == 0.0f))
   {
     group_entry_nodes_val_set_all(pDlInstance, ctx->val_all_u8);
     delta[2] -= 0.01f;
@@ -1222,7 +1222,7 @@ void inv_ring_item_render(CameraCtrlSlot *ctx, F5_PTR_CELL(Rs3dMatrixNodeObj) *h
   vec3_add_inplace(mtx, delta[0], delta[1], delta[2]);
   {
     s32 last_col = (row != 3) ? 3 : 2;
-    if ((col == last_col) || (col == (ctx->counts[ctx->cur_chan] - 1)))
+    if ((col == last_col) || (col == (ctx->counts[ctx->chan_idx] - 1)))
     {
       if (alpha_scale > 0.0f)
       {
@@ -1324,11 +1324,11 @@ void inv_menu_item_activate(HudCtx *ms, s32 slot) {
     }
     sithInventory_SetCurrentItem(cmd_id);
     if ((u32)(slot - 0x15) < 4 && (menuSlotFlags->health < menuSlotFlags->max_health || (a->flags2U.flags2 & SITH_AF_POISONED) != 0)) {
-        SithSoundAttachSlot *obj = sithInventory_GetType(cmd_id);
+        SithInventoryType *obj = sithInventory_GetType(cmd_id);
         sithCog_SendMessageEx(((s32)obj->pCog), SITHCOG_MSG_USER0, 1, cmd_id, 3, a->idx, 0, 0, 0, 0, 0);
         sithVoice_PlayThingVoice(a, (menu_slot_action_table_first[sithTime_curFrame & 3] + 1) | 0x800, 0.5f);
     } else if (slot == 0x19 && (menuSlotFlags->flags & 0x2000) != 0) {
-        SithSoundAttachSlot *obj = sithInventory_GetType(cmd_id);
+        SithInventoryType *obj = sithInventory_GetType(cmd_id);
         sithCog_SendMessageEx(((s32)obj->pCog), SITHCOG_MSG_USER0, 1, cmd_id, 3, a->idx, 0, 0, 0, 0, 0);
         sithVoice_PlayThingVoice(a, (menu_slot_action_table_first[rand_next() & 3] + 1) | 0x800, 0.5f);
     } else if (sithPlayerActions_Activate(a, 1) == 0 && (*F5_PTR(u16, a->inSector.pInSector) & 2) == 0) {

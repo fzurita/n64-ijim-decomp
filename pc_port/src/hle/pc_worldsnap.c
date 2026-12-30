@@ -158,7 +158,7 @@ extern u16 anim_next_id_counter;
 extern u32 g_sithAnimate_pActivePushPullAnim;
 
 /* SithCamera */
-extern SithCameraCtrlSlot camera_control_slot_table[8];
+extern SithCamera camera_control_slot_table[8];
 extern u32 player_ctrl_ptr;
 extern SithLogoOrientBasis sithCamera_camInfo;
 extern u8 sithCamera_bCutsceneCamActive;
@@ -775,10 +775,10 @@ static int32_t ptr_to_cam_slot_idx(u32 p)
         return -1;
     }
     u32 diff = p - base;
-    if ((diff % (u32)sizeof(SithCameraCtrlSlot)) != 0) {
+    if ((diff % (u32)sizeof(SithCamera)) != 0) {
         return -1;
     }
-    u32 idx = diff / (u32)sizeof(SithCameraCtrlSlot);
+    u32 idx = diff / (u32)sizeof(SithCamera);
     return (idx < 8u) ? (int32_t)idx : -1;
 }
 
@@ -1574,9 +1574,9 @@ static void write_chunk_CAMS(ws_buf_t *b)
     for (int i = 0; i < 8; i++) {
         u8 active_state[0x150];
         memcpy(active_state, &camera_control_slot_table[i], 0x150);
-        const SithCameraCtrlSlot *src = &camera_control_slot_table[i];
-        int32_t prim_idx = ptr_to_thing_idx((u32)src->primary_focus_thing);
-        int32_t sec_idx  = ptr_to_thing_idx((u32)src->secondary_focus_thing);
+        const SithCamera *src = &camera_control_slot_table[i];
+        int32_t prim_idx = ptr_to_thing_idx(src->pPrimaryFocusThing);
+        int32_t sec_idx  = ptr_to_thing_idx(src->pSecondaryFocusThing);
         u32 psec = 0, phdl = 0;
         memcpy(&psec, (const u8 *)src + 0x18, 4);
         memcpy(&phdl, (const u8 *)src + 0xC8, 4);
@@ -2645,8 +2645,8 @@ static int read_chunk_CAMS(ws_rd_t *r)
         int32_t cam_c8_idx  = wr_s32(r);
 
         memcpy(&camera_control_slot_table[i], active_state, 0x150);
-        camera_control_slot_table[i].primary_focus_thing   = (s32)thing_idx_to_ptr(prim_idx);
-        camera_control_slot_table[i].secondary_focus_thing = (s32)thing_idx_to_ptr(sec_idx);
+        camera_control_slot_table[i].pPrimaryFocusThing   = thing_idx_to_ptr(prim_idx);
+        camera_control_slot_table[i].pSecondaryFocusThing = thing_idx_to_ptr(sec_idx);
         u32 psec = sector_idx_to_ptr(cam_sec_idx);
         u32 phdl = sector_idx_to_ptr(cam_c8_idx);
         memcpy((u8 *)&camera_control_slot_table[i] + 0x18, &psec, 4);

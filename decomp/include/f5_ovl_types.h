@@ -538,65 +538,6 @@ typedef struct ParticleSlot {
     /* 0x100 */ F5Vec3f vel;
 } ParticleSlot; /* sizeof == 0x10c */
 
-/* CamSlotSlice (0x50 B): camera slot handles view at CameraCtrlSlot+0x3A8 (Rs3dLoCamSlot layout) */
-typedef struct CamSlotSlice {
-    /* 0x00 */ s32 handles[20];
-} CamSlotSlice; /* sizeof == 0x50 */
-
-/* CameraCtrlSlot (0x830 B): camera control slot union (CamCtrl + CtrlObj + Slot554 slices + camera_slot lane views 0x30c..0x82c); f144 s32 view RESIDUAL conflict */
-typedef struct CameraCtrlSlot {
-    /* 0x00 */ u32 flags;
-    /* 0x04 */ u8 pad_04[0xc];
-    /* 0x10 */ u32 primary_focus_thing;
-    /* 0x14 */ u8 pad_14[0x4];
-    /* 0x18 */ s32 sector;
-    /* 0x1c */ u8 pad_1c[0x48];
-    /* 0x64 */ F5Vec3f look_pos;
-    /* 0x70 */ u8 pad_70[0xc];
-    /* 0x7c */ s32 pos_interp_state;
-    /* 0x80 */ u8 pad_80[0x4];
-    /* 0x84 */ s32 focus_interp_state;
-    /* 0x88 */ u8 pad_88[0xc];
-    /* 0x94 */ F5Vec3f pos;
-    /* 0xa0 */ F5Vec3f focus_pos;
-    /* 0xac */ u8 pad_ac[0x14];
-    /* 0xc0 */ u32 cam_flags;
-    /* 0xc4 */ u32 follow_offset_mode;
-    /* 0xc8 */ s32 clip_sector;
-    /* 0xcc */ u8 pad_cc[0x30];
-    /* 0xfc */ f32 smooth_dist;
-    /* 0x100 */ u8 pad_100[0x8];
-    /* 0x108 */ f32 blend_weight;
-    /* 0x10c */ u8 pad_10c[0x4];
-    /* 0x110 */ f32 blend_scale;
-    /* 0x114 */ u8 pad_114[0xc];
-    /* 0x120 */ F5Vec3f smooth_cam_pos;
-    /* 0x12c */ f32 cur_yaw;
-    /* 0x130 */ u8 pad_130[0x4];
-    /* 0x134 */ f32 cur_pitch;
-    /* 0x138 */ u8 pad_138[0xc];
-    /* 0x144 */ f32 yaw_settle_timer;
-    /* 0x148 */ s32 recenter_timer;
-    /* 0x14C */ u8 pad_14c[0x1C0];
-    /* 0x30C */ u8 val_all_u8[0x50];
-    /* 0x35C */ u32 inv_items_ptr;
-    /* 0x360 */ s32 instance_release_s32;
-    /* 0x364 */ s16 cur_slot_id;
-    /* 0x368 */ s32 id_s32;
-    /* 0x36C */ f32 col_expand_t;
-    /* 0x370 */ u8 pad_370[0x34];
-    /* 0x3A4 */ u8 counts[4];
-    /* 0x3A8 */ CamSlotSlice f3A8slice[0];
-    /* 0x3A8 */ s32 item_dl_insts[4][20];
-    /* 0x4E8 */ s16 h[4][20];
-    /* 0x588 */ f32 item_spin_speeds[4][20];
-    /* 0x6C8 */ f32 item_rot_angles[4][20];
-    /* 0x808 */ s8 cur_chan;
-    /* 0x809 */ u8 pad_809[0x13];
-    /* 0x81C */ f32 cur_chan_flt[4];
-    /* 0x82C */ f32 row_expand_t;
-} CameraCtrlSlot; /* sizeof == 0x830 */
-
 /* AtlasCtx (0x20b4 B): texture atlas context union (atlas_tex_slot_manager slices) */
 typedef struct AtlasCtx {
     /* 0x00 */ u32 free_mask[12];
@@ -1469,26 +1410,6 @@ F5OVL_CHK_(o_ParticleSlot_fEC, F5OVL_OFF_(ParticleSlot, fEC) == 236);
 F5OVL_CHK_(o_ParticleSlot_fF0, F5OVL_OFF_(ParticleSlot, fF0) == 240);
 F5OVL_CHK_(o_ParticleSlot_pos, F5OVL_OFF_(ParticleSlot, pos) == 244);
 F5OVL_CHK_(o_ParticleSlot_vel, F5OVL_OFF_(ParticleSlot, vel) == 256);
-F5OVL_CHK_(sz_CameraCtrlSlot, sizeof(CameraCtrlSlot) == 2096);
-F5OVL_CHK_(o_CameraCtrlSlot_flags, F5OVL_OFF_(CameraCtrlSlot, flags) == 0);
-F5OVL_CHK_(o_CameraCtrlSlot_f_10, F5OVL_OFF_(CameraCtrlSlot, f_10) == 16);
-F5OVL_CHK_(o_CameraCtrlSlot_f_18, F5OVL_OFF_(CameraCtrlSlot, f_18) == 24);
-F5OVL_CHK_(o_CameraCtrlSlot_f_64, F5OVL_OFF_(CameraCtrlSlot, f_64) == 100);
-F5OVL_CHK_(o_CameraCtrlSlot_f_7c, F5OVL_OFF_(CameraCtrlSlot, f_7c) == 124);
-F5OVL_CHK_(o_CameraCtrlSlot_f_84, F5OVL_OFF_(CameraCtrlSlot, f_84) == 132);
-F5OVL_CHK_(o_CameraCtrlSlot_f_94, F5OVL_OFF_(CameraCtrlSlot, f_94) == 148);
-F5OVL_CHK_(o_CameraCtrlSlot_f_a0, F5OVL_OFF_(CameraCtrlSlot, f_a0) == 160);
-F5OVL_CHK_(o_CameraCtrlSlot_f_c0, F5OVL_OFF_(CameraCtrlSlot, f_c0) == 192);
-F5OVL_CHK_(o_CameraCtrlSlot_f_c4, F5OVL_OFF_(CameraCtrlSlot, f_c4) == 196);
-F5OVL_CHK_(o_CameraCtrlSlot_f_c8, F5OVL_OFF_(CameraCtrlSlot, f_c8) == 200);
-F5OVL_CHK_(o_CameraCtrlSlot_f_fc, F5OVL_OFF_(CameraCtrlSlot, f_fc) == 252);
-F5OVL_CHK_(o_CameraCtrlSlot_f_108, F5OVL_OFF_(CameraCtrlSlot, f_108) == 264);
-F5OVL_CHK_(o_CameraCtrlSlot_f_110, F5OVL_OFF_(CameraCtrlSlot, f_110) == 272);
-F5OVL_CHK_(o_CameraCtrlSlot_f_120, F5OVL_OFF_(CameraCtrlSlot, f_120) == 288);
-F5OVL_CHK_(o_CameraCtrlSlot_f_12c, F5OVL_OFF_(CameraCtrlSlot, f_12c) == 300);
-F5OVL_CHK_(o_CameraCtrlSlot_f_134, F5OVL_OFF_(CameraCtrlSlot, f_134) == 308);
-F5OVL_CHK_(o_CameraCtrlSlot_f_144, F5OVL_OFF_(CameraCtrlSlot, f_144) == 324);
-F5OVL_CHK_(o_CameraCtrlSlot_f_148, F5OVL_OFF_(CameraCtrlSlot, f_148) == 328);
 F5OVL_CHK_(sz_AtlasCtx, sizeof(AtlasCtx) == 12580);
 F5OVL_CHK_(o_AtlasCtx_free_mask, F5OVL_OFF_(AtlasCtx, free_mask) == 0);
 F5OVL_CHK_(o_AtlasCtx_cell_words, F5OVL_OFF_(AtlasCtx, cell_words) == 48);
@@ -1740,47 +1661,6 @@ typedef struct SithActiveAnimEntry {
     /* 0x59 */ u8 last_frame;
     /* 0x5A */ u16 key;
 } SithActiveAnimEntry; /* sizeof == 0x5c */
-
-/* SithCameraCtrlSlot (0x554 B): slot table at sithCamera_Startup_tbl[] */
-typedef struct SithCameraCtrlSlot {
-    /* 0x000 */ s32 camera_type;
-    /* 0x004 */ s32 camera_flags;
-    /* 0x008 */ f32 init_field_8;
-    /* 0x00C */ f32 fov;
-    /* 0x010 */ s32 primary_focus_thing;
-    /* 0x014 */ s32 secondary_focus_thing;
-    /* 0x018 */ u8 pad_18[0x04];
-    /* 0x01C */ F5Vec3f p_camera_f5_vec3f;
-    /* 0x028 */ F5Vec3f pos_offset;
-    /* 0x034 */ f32 orient_mtx[12];
-    /* 0x064 */ F5Vec3f init_pos_vec;
-    /* 0x070 */ F5Vec3f look_offset;
-    /* 0x07C */ s32 pos_interp_state;
-    /* 0x080 */ s32 cur_target_id;
-    /* 0x084 */ s32 focus_interp_state;
-    /* 0x088 */ u8 pad_88[0x0C];
-    /* 0x094 */ F5Vec3f camera_slot_base_ptr_f5_vec3f;
-    /* 0x0A0 */ F5Vec3f lat_w_40078da_x;
-    /* 0x0AC */ u8 pad_ac[0x0C];
-    /* 0x0B8 */ u8 b_pos_interp;
-    /* 0x0B9 */ u8 b_look_interp;
-    /* 0x0BC */ f32 slot_float_val;
-    /* 0x0C0 */ u8 pad_c0[0x18];
-    /* 0x0D8 */ s32 look_vec_x;
-    /* 0x0DC */ u8 pad_dc[0x74];
-    /* 0x150 */ F5Vec3f cam_tail_vec;
-    /* 0x15C */ u8 pad_15c[0x3F8];
-} SithCameraCtrlSlot; /* sizeof == 0x554 */
-
-/* SlotDescRec (0x10 B): slot descriptor at slot_desc_res_ptr */
-typedef struct SlotDescRec {
-    /* 0x00 */ u16 flags;
-    /* 0x02 */ u16 min_val;
-    /* 0x04 */ u16 max_val;
-    /* 0x06 */ s16 mesh_idx;
-    /* 0x08 */ s16 holster_mesh_idx;
-    /* 0x0C */ u32 pCog;
-} SlotDescRec; /* sizeof == 0x10 */
 
 /* PanelSlotRec (0x34 B), PanelLightDef (0x50 B), PanelCtxRec (0x42c B): item panel UI */
 typedef struct PanelSlotRec {
@@ -2566,33 +2446,23 @@ typedef struct Rs3dTextNode {
 
 } Rs3dTextNode;
 
-typedef struct LevelThngLoadRec {
-
-    u8 pad0[0xC];
-    s16 cog_link_idx;
-    u8 padE[5];
-    u8 kthg_idx;
-    u8 pad14[0xE];
-    u8 key_thing_idx;
-    u8 pad23[0x1D];
-    u8 orient_and_pos_x[0x34];
-    f32 pos_y;
-    f32 pos_z;
-    u8 pad7C[0x2C];
-    u32 self_ptr;
-    u8 padAC[0x150];
-
-} LevelThngLoadRec;
-
 typedef struct Rs3dWpHdr {
-
     u8 pad0[0x1E];
-    u16 thing_count;
-    u8 pad20[0x10];
-    u16 kthg_count;
-    u8 pad32[0xDE];
-    u16 key_thing_indices[10];
-
+    u16 thing_count;          /* 0x1E */
+    u8 pad20[0x06];
+    u16 cog_count;            /* 0x26 */
+    u8 pad28[0x08];
+    u16 kthg_count;           /* 0x30 */
+    u16 static_shadow_count;  /* 0x32 */
+    u8 pad34[0x1C];
+    u16 thingLinkStartIdx;    /* 0x50 */
+    u16 surfLinkStartIdx;     /* 0x52 */
+    u8 pad54[4];
+    u16 numThingLinks;        /* 0x58 */
+    u16 num_surf_links;       /* 0x5A */
+    u8 pad5C[0xB2];
+    u16 cog_remap_count;      /* 0x10E */
+    u16 key_thing_indices[10];/* 0x110 */
 } Rs3dWpHdr;
 
 typedef struct CanvasState {
@@ -2807,14 +2677,6 @@ typedef struct SithThingFlags2Sub {
   u32 linked_thing_or_deadline;
 
 } SithThingFlags2Sub;
-
-typedef struct SithThingSubFlagsView {
-
-
-    u8 pad0[2];
-    u16 flags_u16;
-
-} SithThingSubFlagsView;
 
 typedef struct TileSubMap {
 

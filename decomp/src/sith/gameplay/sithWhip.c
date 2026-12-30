@@ -73,16 +73,16 @@ extern s32 sith_whip_whip_climb_ptr_value;
 void sithWhip_UpdateWhipAim(SithThing *actorPtr) {
     s32 trackIdx;
     for (trackIdx = 0; trackIdx < 4; trackIdx++) {
-        u8 *base = (u8 *)F5_PTR(SithWhipAimTrackSlot, actorPtr->puppetEntriesU.pool7850_array);
+        u8 *base = (u8 *)F5_PTR(SithPuppetAnimTrack, actorPtr->puppetEntriesU.pool7850_array);
         s32 off = trackIdx * 0x64;
-        if (((SithWhipAimTrackSlot *)(base + off))->mode_code_u8 == 0x3E) {
+        if (((SithPuppetAnimTrack *)(base + off))->trackKey == 0x3E) {
             break;
         }
     }
     if (trackIdx != 4) {
-        u8 *base = (u8 *)F5_PTR(SithWhipAimTrackSlot, actorPtr->puppetEntriesU.pool7850_array);
+        u8 *base = (u8 *)F5_PTR(SithPuppetAnimTrack, actorPtr->puppetEntriesU.pool7850_array);
         s32 off = trackIdx * 0x64;
-        if (((SithWhipAimTrackSlot *)(base + off))->flags_u32 & 0x10) {
+        if (((SithPuppetAnimTrack *)(base + off))->flags_u32_field_4 & 0x10) {
         if (sithWhip_SearchWhipSwingThing(actorPtr)) {
             sithCamera_SetExtCameraOffset(&sithWhip_vecCameraOffsetWhipSwingAim);
             sithCamera_SetExtCameraLookOffset(&sithWhip_vecCameraLookOffsetWhipSwingAim);
@@ -339,7 +339,7 @@ s32 sithWhip_SearchWhipClimbThing(SithThing *pThing)
 {
     static const rdVector3 sith_whip_search_whip_vec3 = { 0.0f, 0.0f, 1.0f };
   F5Vec3fPadded moveNormVec;
-  SithActorHitSlot *slot;
+  SithCollSlot *slot;
   SithThing *cand;
   f32 searchRadius;
   void *nullClimbThing;
@@ -354,7 +354,7 @@ s32 sithWhip_SearchWhipClimbThing(SithThing *pThing)
     goto loop_cond;
     do
     {
-      if (((slot->flags & 1) && ((cand = F5_PTR(SithThing, slot->actor)) != pThing)) && (cand->flagsU.flags & SITH_TF_WHIPCLIMB))
+      if (((slot->hitType & 1) && ((cand = F5_PTR(SithThing, slot->pThingCollided)) != pThing)) && (cand->flagsU.flags & SITH_TF_WHIPCLIMB))
       {
         F5_PTR_STORE((&sithWhip_pClimbTargetThing), void, cand);
         if ((cand->pos.z - pThing->pos.z) < 0.3f)
@@ -367,7 +367,7 @@ s32 sithWhip_SearchWhipClimbThing(SithThing *pThing)
         }
       }
       loop_cond:
-      slot = (SithActorHitSlot *) sithCollision_PopStack();
+      slot = (SithCollSlot *) sithCollision_PopStack();
 
     }
     while (slot != NULL);

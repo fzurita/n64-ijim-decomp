@@ -46,7 +46,7 @@ void alloc_zero_candidate_buffer_2entries(void) {
     candidate_buf_pp = (u32)heap_alloc(0x3F8, 0);
     mem_zero_dcache((void *)candidate_buf_pp, 0x3F8);
     for (i = 0; i < 2; i++) {
-        ((sSithAiModelTargetEntry *)candidate_buf_pp)[i].flags_u8 = 8;
+        ((SithThing *)candidate_buf_pp)[i].type = 8;
     }
     g_thing_template_cand_count = 0;
     g_thing_template_active_flag = 0;

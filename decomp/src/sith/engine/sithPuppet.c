@@ -81,7 +81,7 @@ extern void sithPlayerActions_Crawl(SithThing *arg0);
 extern void sithPlayerActions_JumpForward(SithThing *arg0);
 extern s32 sithSoundClass_PlayModeFirst(SithThing *arg0, u32 arg1);
 extern s32 sithSoundClass_PlayModeRandom(SithThing *arg0, u32 arg1);
-extern SithSoundAttachSlot *sithInventory_GetType(s32 slot_idx);
+extern SithInventoryType *sithInventory_GetType(s32 slot_idx);
 extern u8 sithPuppet_bPlayerLeapForward;
 extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern u32 sithPuppet_GetModeTrack();
@@ -1463,7 +1463,7 @@ void sithPuppet_DefaultCallback(SithThing *pPuppetThing, s32 track, s32 markerTy
         break;
     case RDKEYMARKER_ATTACK:
         if (pPuppetThing->controlType == SITH_CT_AI && F5_PTR(SithAIControlBlock, pPuppetThing->pAIControl) != NULL) {
-            SithSoundAttachSlot *slot = sithInventory_GetType(pPuppetThing->curWeaponID);
+            SithInventoryType *slot = sithInventory_GetType(pPuppetThing->curWeaponID);
             if (F5_PTR(void, slot->pCog) == NULL) {
                 SithAIControlBlock *p = F5_PTR(SithAIControlBlock, pPuppetThing->pAIControl);
                 sithAIUtil_AIFire(p, p->minFireDist, p->maxFireDist, p->fireDot, p->aimError, p->fireWeaponNum, p->fireFlags, 1);
@@ -1471,7 +1471,7 @@ void sithPuppet_DefaultCallback(SithThing *pPuppetThing, s32 track, s32 markerTy
                 sithCog_SendMessageEx(F5_PTR(void, slot->pCog), SITHCOG_MSG_FIRE, 0, 0, 3, pPuppetThing->idx, 0, -1, 0, 0, 0);
             }
         } else if (pPuppetThing->controlType == SITH_CT_PLAYER) {
-            SithSoundAttachSlot *slot = sithInventory_GetType(pPuppetThing->curWeaponID);
+            SithInventoryType *slot = sithInventory_GetType(pPuppetThing->curWeaponID);
             if (F5_PTR(void, slot->pCog) != NULL) {
                 sithCog_SendMessageEx(F5_PTR(void, slot->pCog), SITHCOG_MSG_FIRE, 0, 0, 3, pPuppetThing->idx, 0, -1, 0, 0, 0);
             }

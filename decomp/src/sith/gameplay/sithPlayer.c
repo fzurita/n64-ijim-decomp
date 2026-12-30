@@ -152,17 +152,19 @@ void sithPlayer_Initialize(void)
 
 void sithPlayer_PlacePlayers(void)
 {
-  F5_PTR_CELL(ActorSlot) *out = (F5_PTR_CELL(ActorSlot) *)actor_rec_ptr_arr;
-  ActorSlot *p = F5_PTR(ActorSlot, ((WorldCtx *)world_ptr)->things);
+  F5_PTR_CELL(SithThing) *out = (F5_PTR_CELL(SithThing) *)actor_rec_ptr_arr;
+  SithThing *p = F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things);
+  s32 count = (F5_PTR_LOAD(F5_PTR_GET(wp_ctx_ptr, F5_PTR_CELL(WpInner)), WpInner))->thing_count;
   s32 n = 0;
   s32 i;
-  for (i = 0; i < (F5_PTR_LOAD(F5_PTR_GET(wp_ctx_ptr, F5_PTR_CELL(WpInner)), WpInner))->thing_count; i++, p++)
+  for (i = 0; i < count; i++, p++)
   {
-    if (p->kind == 0xA)
+    if (p->type == 0xA)
     {
-      F5_PTR_STORE(out++, ActorSlot, p);
+      u32 fl = p->flagsU.flags;
+      F5_PTR_STORE(out++, SithThing, p);
       n++;
-      p->flags |= 0x80000;
+      p->flagsU.flags = fl | 0x80000;
     }
   }
   sithPlayer_numPlayers = n;

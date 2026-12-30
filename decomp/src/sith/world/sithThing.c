@@ -411,15 +411,15 @@ void sithThing_UpdateThingPhysicsMove(u8 *obj_ptr) {
             } else {
                 SithThing *n34 = F5_PTR_LOAD(&((SithThing *)obj_ptr)->pAttachedThing, SithThing);
                 if (n34 != 0 && (n34->attachFlags & SITH_ATTACH_TAIL) != 0) {
-                    sSithAiPushState *n_f8;
+                    SithQuetzUserBlock *n_f8;
                     f32 push_dist;
                     active_chain_node_record_table_build(obj_ptr);
                     v_offs.x = ((SithThing *)obj_ptr)->orient.rvec.z;
                     v_offs.y = ((SithThing *)obj_ptr)->orient.lvec.z;
                     v_offs.z = ((SithThing *)obj_ptr)->orient.uvec.z;
-                    n_f8 = (sSithAiPushState *)F5_PTR_LOAD(&((SithThing *)obj_ptr)->pUserBlock, u8);
+                    n_f8 = (SithQuetzUserBlock *)F5_PTR_LOAD(&((SithThing *)obj_ptr)->pUserBlock, u8);
                     push_dist = 0.18f;
-                    n_f8->mode_code_u8 = 1;
+                    n_f8->bPosFudged = 1;
                     n_f8->pushDist = push_dist;
                     v_probe.x = ((SithThing *)obj_ptr)->pos.x + v_offs.x * push_dist;
                     v_probe.y = ((SithThing *)obj_ptr)->pos.y + v_offs.y * push_dist;
@@ -430,7 +430,7 @@ void sithThing_UpdateThingPhysicsMove(u8 *obj_ptr) {
                     v_probe.y = ((SithThing *)obj_ptr)->pos.y + v_offs.y * -0.18f;
                     v_probe.z = ((SithThing *)obj_ptr)->pos.z + v_offs.z * -0.18f;
                     sithThing_SetPos(obj_ptr, &v_probe);
-                    n_f8->mode_code_u8 = 0;
+                    n_f8->bPosFudged = 0;
                     sithPhysics_FindFloor(obj_ptr, 0);
                 } else {
                     flt_res = sithCollision_MoveThing(obj_ptr, &v_trace, trace_result, mode_bits);
@@ -1340,16 +1340,16 @@ void sithThing_ExitSector(SithThing *pThing) {
         return;
     }
 #endif
-    if (F5_PTR(NodeHdr, pThing->inSector.pInSector)->flags & 4) {
+    if (F5_PTR(SithSectorRec, pThing->inSector.pInSector)->flags & 4) {
         vec[0] = pThing->pos.x;
         vec[1] = pThing->pos.y;
         vec[2] = pThing->pos.z;
         if (!(pThing->flagsU.flags & SITH_TF_DISABLED)) {
-            sithCog_SectorSendMessageEx(F5_PTR(NodeHdr, pThing->inSector.pInSector), pThing, SITHCOG_MSG_EXITED, 0, 0, 0, 0);
+            sithCog_SectorSendMessageEx(F5_PTR(SithSectorRec, pThing->inSector.pInSector), pThing, SITHCOG_MSG_EXITED, 0, 0, 0, 0);
         }
     }
     if (F5_PTR(SithThing, pThing->pPrevThingInSector) == 0) {
-        F5_PTR(NodeHdr, pThing->inSector.pInSector)->firstThing = (u32)F5_PTR(SithThing, pThing->pNextThingInSector);
+        F5_PTR(SithSectorRec, pThing->inSector.pInSector)->pFirstThingInSector = (u32)F5_PTR(SithThing, pThing->pNextThingInSector);
         if (F5_PTR(SithThing, pThing->pNextThingInSector) != 0) {
             F5_PTR(SithThing, pThing->pNextThingInSector)->pPrevThingInSector = 0;
         }
@@ -1359,7 +1359,7 @@ void sithThing_ExitSector(SithThing *pThing) {
             F5_PTR(SithThing, pThing->pNextThingInSector)->pPrevThingInSector = (u32)F5_PTR(SithThing, pThing->pPrevThingInSector);
         }
     }
-    F5_PTR_STORE(&pThing->inSector.pInSector, NodeHdr, 0);
+    F5_PTR_STORE(&pThing->inSector.pInSector, SithSectorRec, 0);
     pThing->pPrevThingInSector = 0;
     pThing->pNextThingInSector = 0;
 }

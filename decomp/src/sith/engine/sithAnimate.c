@@ -97,15 +97,6 @@ void sithAnimate_Update(void) {
 }
 
 /* --- member 1: sithAnimate_UpdateLightAnim --- */
-
-
-typedef struct SithSectorTintBytes {
- u8 pad_0[0x8];
- s8 diff_x;
- s8 diff_y;
- s8 diff_z;
-} SithSectorTintBytes;
-
 void sithAnimate_UpdateLightAnim(SithActiveAnimEntry *pTintObj) {
     u8 *sub;
     f32 t;
@@ -125,10 +116,10 @@ void sithAnimate_UpdateLightAnim(SithActiveAnimEntry *pTintObj) {
         r = t * (pTintObj->end - pTintObj->start) + pTintObj->start;
         *(f32 *)(sub + 4) = r;
     } else {
-        SithSectorTintBytes *sectorTintBytes = F5_PTR(SithSectorTintBytes, pTintObj->control_ptr_view.sith_player_control_block_ptr);
-        sectorTintBytes->diff_x = (u32)r;
-        sectorTintBytes->diff_y = (u32)g;
-        sectorTintBytes->diff_z = (u32)b;
+        SithSectorRec *sectorRec = F5_PTR(SithSectorRec, pTintObj->control_ptr_view.sith_player_control_block_ptr);
+        sectorRec->extraTintRgb[0] = (u32)r;
+        sectorRec->extraTintRgb[1] = (u32)g;
+        sectorRec->extraTintRgb[2] = (u32)b;
     }
 
     if (t >= 1.0f) {
@@ -540,7 +531,7 @@ s32 sithAnimate_GetThingFloorSurface(void *pThing) {
     sithCollision_SearchForCollisions(((SithThing *)pThing)->inSector.sectorIndex, 0, (s8 *)&((SithThing *)pThing)->pos.x, &moveNormVec, moveSizeFloat * 4.0f * F5_INV_FX12_F, moveSizeFloat * 0.5f * F5_INV_FX12_F, 0x2812);
     while ((collisionSlotPtr = sithCollision_PopStack()) != NULL) {
         if (*(u8 *)collisionSlotPtr & 2) {
-            ret = ((SithFloorCollisionSlot *)collisionSlotPtr)->p_surface;
+            ret = ((SithCollSlot *)collisionSlotPtr)->pSurfaceCollided;
             rs3d_draw_slot_idx -= 1;
             return ret;
         }
@@ -657,17 +648,17 @@ void *sithAnimate_StartSectorLightAnim(void *pSector, F5Vec3f *pNewLight, f32 ti
     F5Vec3f diff;
     
     s32 flag = flags & 1;
-    diff.x = pNewLight->x - (f32)*(u8 *)&((SithSectorTintBytes *)pSector)->diff_x;
-    diff.y = pNewLight->y - (f32)*(u8 *)&((SithSectorTintBytes *)pSector)->diff_y;
-    diff.z = pNewLight->z - (f32)*(u8 *)&((SithSectorTintBytes *)pSector)->diff_z;
+    diff.x = pNewLight->x - (f32)((SithSectorRec *)pSector)->extraTintRgb[0];
+    diff.y = pNewLight->y - (f32)((SithSectorRec *)pSector)->extraTintRgb[1];
+    diff.z = pNewLight->z - (f32)((SithSectorRec *)pSector)->extraTintRgb[2];
     if (diff.x != 0.0f || diff.y != 0.0f || diff.z != 0.0f) {
         s8 *obj = (s8 *)sithAnimate_NewAnim();
         if (obj != NULL) {
             ((SithActiveAnimEntry *)obj)->flags = flag | 0x02400000;
             ((SithActiveAnimEntry *)obj)->control_ptr_view.sith_player_control_block_ptr = (u32)pSector;
-            ((SithActiveAnimEntry *)obj)->pos_x.x = (f32)*(u8 *)&((SithSectorTintBytes *)pSector)->diff_x;
-            ((SithActiveAnimEntry *)obj)->pos_x.y = (f32)*(u8 *)&((SithSectorTintBytes *)pSector)->diff_y;
-            ((SithActiveAnimEntry *)obj)->pos_x.z = (f32)*(u8 *)&((SithSectorTintBytes *)pSector)->diff_z;
+            ((SithActiveAnimEntry *)obj)->pos_x.x = (f32)((SithSectorRec *)pSector)->extraTintRgb[0];
+            ((SithActiveAnimEntry *)obj)->pos_x.y = (f32)((SithSectorRec *)pSector)->extraTintRgb[1];
+            ((SithActiveAnimEntry *)obj)->pos_x.z = (f32)((SithSectorRec *)pSector)->extraTintRgb[2];
             ((SithActiveAnimEntry *)obj)->dest_pos_vec.x = pNewLight->x;
             ((SithActiveAnimEntry *)obj)->dest_pos_vec.y = pNewLight->y;
             ((SithActiveAnimEntry *)obj)->dest_pos_vec.z = pNewLight->z;
@@ -1033,7 +1024,7 @@ void sithAnimate_FindAndEnterFloorSurface(SithThing *pThing, s32 pPrevSurfWord) 
     
     f32 moveSizeFloat;
     s32 *pSurface;
-    SithFloorCollisionSlot *pCollisionSlot;
+    SithCollSlot *pCollisionSlot;
     moveSizeFloat = (f32) pThing->movesizeU.movesize;
     pSurface = NULL;
     moveNormVec[0] = -(*(f32 *)(((f32 *)(&def_plane_nrm_x))));
@@ -1043,7 +1034,7 @@ void sithAnimate_FindAndEnterFloorSurface(SithThing *pThing, s32 pPrevSurfWord) 
 loop_1:
     pCollisionSlot = sithCollision_PopStack();
     if (pCollisionSlot != NULL) {
-        if (!(pCollisionSlot->flags_u8 & 2) || (pSurface = F5_PTR(s32, pCollisionSlot->p_surface), (pSurface == F5_PTR(s32, pPrevSurfWord)))) {
+        if (!(pCollisionSlot->hitType & 2) || (pSurface = F5_PTR(s32, pCollisionSlot->pSurfaceCollided), (pSurface == F5_PTR(s32, pPrevSurfWord)))) {
             goto loop_1;
         }
     }

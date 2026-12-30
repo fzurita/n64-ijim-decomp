@@ -322,10 +322,7 @@ void pulsed_glow_entry_emit(WorldGlowCtx *pGlowEntry) {
 void velocity_glow_trail_emit(WorldGlowCtx *ctx) {
     u8 c2[0x40];
     u8 c1[0x40];
-    struct {
-        F5Vec3f v;
-        u8 pad[0x34];
-    } trailPosHolder;
+    F5Vec3fPadded trailPosHolder;
     SithThing *actor;
     f32 velScale;
     s32 active;
@@ -358,13 +355,13 @@ void velocity_glow_trail_emit(WorldGlowCtx *ctx) {
         u32 val;
         u32 val2;
 
-        trailPosHolder.v.x = 0.0f;
-        trailPosHolder.v.y = 0.45f;
-        trailPosHolder.v.z = 0.03f;
-        math_scalar_util_4(((u8 *)&actor->orient), &trailPosHolder.v, &trailPosHolder.v);
-        trailPosHolder.v.x += actor->pos.x;
-        trailPosHolder.v.y += actor->pos.y;
-        trailPosHolder.v.z += actor->pos.z;
+        trailPosHolder.x = 0.0f;
+        trailPosHolder.y = 0.45f;
+        trailPosHolder.z = 0.03f;
+        math_scalar_util_4(((u8 *)&actor->orient), &trailPosHolder, &trailPosHolder);
+        trailPosHolder.x += actor->pos.x;
+        trailPosHolder.y += actor->pos.y;
+        trailPosHolder.z += actor->pos.z;
 
         val = (u32)(((velScale * 0.5f) + 0.5f) * 255.0f * ctx->trail_t);
         c1[2] = val;
@@ -377,13 +374,13 @@ void velocity_glow_trail_emit(WorldGlowCtx *ctx) {
         }
 
         if (active != 0) {
-            ctx->pos1.x = trailPosHolder.v.x;
-            ctx->pos1.y = trailPosHolder.v.y;
-            ctx->pos1.z = trailPosHolder.v.z;
+            ctx->pos1.x = trailPosHolder.x;
+            ctx->pos1.y = trailPosHolder.y;
+            ctx->pos1.z = trailPosHolder.z;
         } else {
-            trailPosHolder.v.x = ctx->pos1.x;
-            trailPosHolder.v.y = ctx->pos1.y;
-            trailPosHolder.v.z = ctx->pos1.z;
+            trailPosHolder.x = ctx->pos1.x;
+            trailPosHolder.y = ctx->pos1.y;
+            trailPosHolder.z = ctx->pos1.z;
         }
 
         {
@@ -391,7 +388,7 @@ void velocity_glow_trail_emit(WorldGlowCtx *ctx) {
             if (cnt < 0x17) {
                 if (size >= 0.01f && (c1[0] != 0 || c1[1] != 0 || c1[2] != 0)) {
                     WorldGlowEntry *e = ((WorldGlowEntry *)&ctx->items[cnt]);
-                e->pos = trailPosHolder.v;
+                e->pos = *(F5Vec3f *)&trailPosHolder;
                 e->col.rgb_u8 = *(F5ColorRGB *)c1;
                 e->rad = size;
                     ctx->count++;
@@ -399,13 +396,13 @@ void velocity_glow_trail_emit(WorldGlowCtx *ctx) {
             }
         }
 
-        trailPosHolder.v.x = 0.045f;
-        trailPosHolder.v.y = -0.08f;
-        trailPosHolder.v.z = 0.03f;
-        math_scalar_util_4(((u8 *)&actor->orient), &trailPosHolder.v, &trailPosHolder.v);
-        trailPosHolder.v.x += actor->pos.x;
-        trailPosHolder.v.y += actor->pos.y;
-        trailPosHolder.v.z += actor->pos.z;
+        trailPosHolder.x = 0.045f;
+        trailPosHolder.y = -0.08f;
+        trailPosHolder.z = 0.03f;
+        math_scalar_util_4(((u8 *)&actor->orient), &trailPosHolder, &trailPosHolder);
+        trailPosHolder.x += actor->pos.x;
+        trailPosHolder.y += actor->pos.y;
+        trailPosHolder.z += actor->pos.z;
 
         c2[0] = (u32)(ctx->trail_t * 255.0f);
         val2 = (u32)(velScale * 128.0f * ctx->trail_t);
@@ -418,13 +415,13 @@ void velocity_glow_trail_emit(WorldGlowCtx *ctx) {
         }
 
         if (active != 0) {
-            ctx->pos2.x = trailPosHolder.v.x;
-            ctx->pos2.y = trailPosHolder.v.y;
-            ctx->pos2.z = trailPosHolder.v.z;
+            ctx->pos2.x = trailPosHolder.x;
+            ctx->pos2.y = trailPosHolder.y;
+            ctx->pos2.z = trailPosHolder.z;
         } else {
-            trailPosHolder.v.x = ctx->pos2.x;
-            trailPosHolder.v.y = ctx->pos2.y;
-            trailPosHolder.v.z = ctx->pos2.z;
+            trailPosHolder.x = ctx->pos2.x;
+            trailPosHolder.y = ctx->pos2.y;
+            trailPosHolder.z = ctx->pos2.z;
         }
 
         {
@@ -433,7 +430,7 @@ void velocity_glow_trail_emit(WorldGlowCtx *ctx) {
             if (cnt < 0x17) {
                 if (size >= 0.01f && (p[0] != 0 || p[1] != 0 || p[2] != 0)) {
                     WorldGlowEntry *e = ((WorldGlowEntry *)&ctx->items[cnt]);
-                    e->pos = trailPosHolder.v;
+                    e->pos = *(F5Vec3f *)&trailPosHolder;
                     e->col.rgb_u8 = *(F5ColorRGB *)p;
                     e->rad = size;
                     ctx->count++;
@@ -499,19 +496,10 @@ void ambient_particle_orbit_emit_pump(void)
 
 void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
 {
-  struct {
-      F5Vec3f v;
-      u8 pad[0x34];
-  } srcPosVec;
-  struct {
-      F5Vec3f v;
-      u8 pad[0x34];
-  } deltaVec;
+  F5Vec3fPadded srcPosVec;
+  F5Vec3fPadded deltaVec;
   F5Vec3fPadded blendDeltaVec;
-  struct {
-      F5Vec3f v;
-      u8 pad[0x34];
-  } srcPosScaled;
+  F5Vec3fPadded srcPosScaled;
   F5Vec3fPadded dstPosVec;
   LightBlendTarget *entry = F5_PTR_IDX_LOAD((u32)pEntryTables->entry_ptrs, entryIdxWord, LightBlendTarget);
   f32 r = entry->color_r * 0.003921568f;
@@ -538,35 +526,35 @@ void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
   lightBlendRec = F5_PTR(Rs3dLightBlendRec, entry->light_blend_rec_ptr);
   if (lightBlendRec->flags_u16 & 0x400)
   {
-    srcPosScaled.v.x = lightBlendRec->sp_d_x * F5_INV_FX8_F;
-    srcPosScaled.v.y = lightBlendRec->sp_d_y * F5_INV_FX8_F;
-    srcPosScaled.v.z = lightBlendRec->sp_d_z * F5_INV_FX8_F;
-    deltaVec.v.x = srcPosScaled.v.x - dstPosVec.x;
-    deltaVec.v.y = srcPosScaled.v.y - dstPosVec.y;
-    deltaVec.v.z = srcPosScaled.v.z - dstPosVec.z;
-    outRec->src_pos_vec_f5_vec3f = srcPosScaled.v;
+    srcPosScaled.x = lightBlendRec->sp_d_x * F5_INV_FX8_F;
+    srcPosScaled.y = lightBlendRec->sp_d_y * F5_INV_FX8_F;
+    srcPosScaled.z = lightBlendRec->sp_d_z * F5_INV_FX8_F;
+    deltaVec.x = srcPosScaled.x - dstPosVec.x;
+    deltaVec.y = srcPosScaled.y - dstPosVec.y;
+    deltaVec.z = srcPosScaled.z - dstPosVec.z;
+    outRec->src_pos_vec_f5_vec3f = *(F5Vec3f *)&srcPosScaled;
     outRec->dir_light_mode = 0;
   }
   else
   {
-    srcPosVec.v.x = lightBlendRec->src_pos_vec_x * F5_INV_FX8_F;
-    srcPosVec.v.y = lightBlendRec->src_pos_vec_y * F5_INV_FX8_F;
-    srcPosVec.v.z = lightBlendRec->src_pos_vec_z * F5_INV_FX8_F;
-    deltaVec.v.x = srcPosVec.v.x - dstPosVec.x;
-    deltaVec.v.y = srcPosVec.v.y - dstPosVec.y;
-    deltaVec.v.z = 0.0f;
-    vec3_normalize(&deltaVec.v);
+    srcPosVec.x = lightBlendRec->src_pos_vec_x * F5_INV_FX8_F;
+    srcPosVec.y = lightBlendRec->src_pos_vec_y * F5_INV_FX8_F;
+    srcPosVec.z = lightBlendRec->src_pos_vec_z * F5_INV_FX8_F;
+    deltaVec.x = srcPosVec.x - dstPosVec.x;
+    deltaVec.y = srcPosVec.y - dstPosVec.y;
+    deltaVec.z = 0.0f;
+    vec3_normalize(&deltaVec);
     {
-      deltaVec.v.z = one;
+      deltaVec.z = one;
     }
-    outRec->src_pos_vec_f5_vec3f = srcPosVec.v;
+    outRec->src_pos_vec_f5_vec3f = *(F5Vec3f *)&srcPosVec;
     outRec->dir_light_mode = 1;
   }
-  vec3_normalize(&deltaVec.v);
-  blendDeltaVec.x = deltaVec.v.x - outRec->blend_delta_vec_x.x;
+  vec3_normalize(&deltaVec);
+  blendDeltaVec.x = deltaVec.x - outRec->blend_delta_vec_x.x;
   dt = frame_dt * 1.5f;
-  blendDeltaVec.y = deltaVec.v.y - outRec->blend_delta_vec_x.y;
-  blendDeltaVec.z = deltaVec.v.z - outRec->blend_delta_vec_x.z;
+  blendDeltaVec.y = deltaVec.y - outRec->blend_delta_vec_x.y;
+  blendDeltaVec.z = deltaVec.z - outRec->blend_delta_vec_x.z;
   blendDeltaVec.x = blendDeltaVec.x * dt;
   blendDeltaVec.y = blendDeltaVec.y * dt;
   blendDeltaVec.z = blendDeltaVec.z * dt;
@@ -583,10 +571,10 @@ void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
     LightBlendItem *item = ((struct Rs3dWorldGlowItemsView *)pEntryTables)->items;
     do
     {
-      deltaVec.v.x = item->delta_vec_x.x - dstPosVec.x;
-      deltaVec.v.y = item->delta_vec_x.y - dstPosVec.y;
-      deltaVec.v.z = item->delta_vec_x.z - dstPosVec.z;
-      dist = vec3_normalize(&deltaVec.v);
+      deltaVec.x = item->delta_vec_x.x - dstPosVec.x;
+      deltaVec.y = item->delta_vec_x.y - dstPosVec.y;
+      deltaVec.z = item->delta_vec_x.z - dstPosVec.z;
+      dist = vec3_normalize(&deltaVec);
       if (!(dist > 0.8f))
       {
         f32 w = 1.0f;
@@ -605,7 +593,7 @@ void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
           max_w = valF;
         }
         outRec->point_lights[val].next = &outRec->point_lights[val + 1];
-        outRec->point_lights[val].identity_mat_arr = deltaVec.v;
+        outRec->point_lights[val].identity_mat_arr = *(F5Vec3f *)&deltaVec;
         outRec->point_lights[val].light_rgb.x = ((struct Rs3dWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.x * dist;
         outRec->point_lights[val].light_rgb.y = ((struct Rs3dWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.y * dist;
         outRec->point_lights[val].light_rgb.z = ((struct Rs3dWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.z * dist;
@@ -818,23 +806,17 @@ void glow_pos_color_entry_append(WorldGlowCtx *pool, F5Vec3f *pos_in, f32 size_i
 typedef struct EntryPoolShadowElem {
     u8 data[0x194];
 } EntryPoolShadowElem;
-typedef struct EntryPoolWorldRec {
-    u8 pad0[0x950];
-    F5Ptr32 shadows;
-    F5Ptr32 chunks;
-    u16 count;
-} EntryPoolWorldRec;
 
-void entry_pool_light_shadow_update(EntryPoolWorldRec *world_rec) {
+void entry_pool_light_shadow_update(WorldGlowCtx *world_rec) {
     s32 i;
-    for (i = 0; i < world_rec->count; i++) {
+    for (i = 0; i < world_rec->out_count; i++) {
         SithThing *chunk_ptr;
         SithShadowNodeHdr *chunk_hdr;
         entry_light_blend_update(world_rec, i);
-        chunk_ptr = F5_PTR_AT(SithThing, world_rec->chunks, i);
+        chunk_ptr = F5_PTR_AT(SithThing, world_rec->entry_ptrs, i);
         chunk_hdr = F5_PTR(SithShadowNodeHdr, chunk_ptr->pShadowNodes);
         if (chunk_hdr != NULL && (chunk_hdr->flags & 8) != 0) {
-            thing_shadow_update((s32)chunk_ptr, &F5_PTR(EntryPoolShadowElem, world_rec->shadows)[i]);
+            thing_shadow_update((s32)chunk_ptr, &F5_PTR(EntryPoolShadowElem, world_rec->out_recs)[i]);
         }
     }
 }

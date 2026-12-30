@@ -17,13 +17,9 @@ extern void *res_load_by_name();
 extern void *paged_res_ctx_construct();
 extern s32 tile_ctx_construct();
 extern void world_view_params_init();
-typedef struct {
-    u8 pad0[0xB];
-    u8 alt_mode_flag;
-} GlobalCfg;
 extern void node_pending_pair_clear(void *ctx_ptr);
 extern void record_emit_driver(void *arg0);
-extern GlobalCfg g_engine_game_state;
+extern EngineGameState g_engine_game_state;
 extern u32 world_ptr;
 extern u32 mode_desc_tbl_pp;
 extern s32 wp_ctx_ptr;
@@ -183,18 +179,6 @@ typedef struct {
 } Node;
 
 typedef struct {
-    u16 flags;
-    u16 first_surf;
-    u8 surf_count;
-    u8 pad5[9];
-    u16 first_vtx;
-    u8 pad10[2];
-    u16 pnts_off_lo;
-    u16 vtx_cnt_flags;
-    u8 pad16[0x2A];
-} MeshEntry;
-
-typedef struct {
     u32 pad0[3];
     u32 color_uv_off_u16;
 } FileHeader;
@@ -235,7 +219,7 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
     Node *nodes[16];
     u8 flag0;
     u8 flag1;
-    MeshEntry *entry;
+    SithSectorRec *entry;
     u32 vtx_cnt;
     u32 vtx_idx_bytes;
     u32 vtx_bytes;
@@ -244,9 +228,9 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
     u32 slab;
     u32 slab2;
 
-    entry = &F5_PTR(MeshEntry, mgr->sectors)[idx];
-    vtx_cnt = entry->vtx_cnt_flags & 0x1FFF;
-    if ((vtx_cnt == 0) || (entry->surf_count == 0)) {
+    entry = &F5_PTR(SithSectorRec, mgr->sectors)[idx];
+    vtx_cnt = entry->cellSizeOffHi & 0x1FFF;
+    if ((vtx_cnt == 0) || (entry->numSurfs == 0)) {
         mgr->slots[idx] = 0xFFFF;
         return 1;
     }
@@ -294,16 +278,16 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
         mgr->free_cnt--;
     }
 
-    base_off = entry->pnts_off_lo | ((entry->vtx_cnt_flags & 0x8000) << 1);
+    base_off = entry->romOffWordsLo | ((entry->cellSizeOffHi & 0x8000) << 1);
     drive_ring_post_read(0, F5_PTR(StreamCtx, mgr->dyn_task_ctx)->pnts_handle, base_off * 2, vtx_idx_bytes, (void *)g_mesh_vtx_idx_buf);
     drive_ring_post_read(0, F5_PTR(StreamCtx, mgr->dyn_task_ctx)->pnts_handle, (F5_PTR(FileHeader, mgr->wrld_hdr)->color_uv_off_u16 + (base_off * 3)) * 2, vtx_bytes, (void *)g_mesh_vtx_color_uv_buf);
-    drive_ring_post_read(0, F5_PTR(StreamCtx, mgr->dyn_task_ctx)->gsrf_handle, entry->first_surf * 4, entry->surf_count * 4, thread_raw2_table);
+    drive_ring_post_read(0, F5_PTR(StreamCtx, mgr->dyn_task_ctx)->gsrf_handle, entry->surfBaseIdx * 4, entry->numSurfs * 4, thread_raw2_table);
 
     slab2 = slab;
     g_mesh_face_idx_cursor = 0;
     for (i = 0; i < 2; i++) {
         nodes[i] = &F5_PTR(Node, mgr->entry_slabs[slab2])[slots[i]];
-        nodes[i]->u.s.verts = (F5Ptr32)(u32)(F5_PTR(u8, mgr->verts) + (entry->first_vtx * 6));
+        nodes[i]->u.s.verts = (F5Ptr32)(u32)(F5_PTR(u8, mgr->verts) + (entry->idxRelocBase * 6));
         nodes[i]->u.s.mesh_chunk = (F5Ptr32)(u32)&info[i];
         nodes[i]->flags = (i == 0) ? 0x41088 : 0x1088;
         nodes[i]->render_flags = 0x1005;
@@ -322,10 +306,10 @@ s32 mesh_entry_vertex_load(MeshMgr *mgr, u16 idx) {
     flag1 = 0;
     flag0 = 0;
 
-    for (i = 0; i < entry->surf_count; i++) {
+    for (i = 0; i < entry->numSurfs; i++) {
         u32 face = thread_raw2_table[i];
         u32 pass = (face >> 11) & 1;
-        dl_face_packet_emit(mgr, &bufs[pass], face, &counts[pass], &flag0, &flag1, entry->first_surf + i);
+        dl_face_packet_emit(mgr, &bufs[pass], face, &counts[pass], &flag0, &flag1, entry->surfBaseIdx + i);
     }
 
     for (i = 0; i < 2; i++) {

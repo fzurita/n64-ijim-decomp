@@ -14,9 +14,7 @@ typedef struct sSithPathMove SithPathMove;
 typedef struct sSithPathFrameEntry SithPathFrameEntry;
 typedef struct SithPhysicsMoveState SithPhysicsMoveState;
 typedef union SithPhysicsUpdateFlags SithPhysicsUpdateFlags;
-typedef struct SithPhysicsAttachObj SithPhysicsAttachObj;
 typedef struct sSurfObj SurfObj;
-typedef struct sPhysBlock PhysBlock;
 /* wave19_w1 co-include dedup: Vec3s typedef suppressed when ui/rs3d included first
  * (their guarded copies already typedef Vec3s; identical s16x3 layout). */
 #if !defined(IJIM_F5_OVL_UI_TYPES_H) && !defined(IJIM_F5_OVL_RS3D_TYPES_H)
@@ -24,22 +22,14 @@ typedef struct sVec3s Vec3s;
 #endif
 typedef struct sSithAttachedSurfaceCell SithAttachedSurfaceCell;
 typedef struct sMtx4f Mtx4f;
-typedef struct sSectorInfo SectorInfo;
-typedef struct sSithCollisionHitSlot SithCollisionHitSlot;
-typedef struct ActorSlot ActorSlot;
 typedef struct sSithPlayerClimbMoveState SithPlayerClimbMoveState;
 typedef struct sSithPuppetTrackTable SithPuppetTrackTable;
-typedef struct sSithCollisionTargetThing SithCollisionTargetThing;
 typedef struct sSithMountWallSlot SithMountWallSlot;
 typedef struct sSithPlayerProbeVecBlock SithPlayerProbeVecBlock;
 typedef struct sSithPlayerCollSurfNode SithPlayerCollSurfNode;
-typedef struct sDrawSlot DrawSlot;
 typedef struct sObjSub ObjSub;
 typedef struct sHitObj HitObj;
-typedef struct sHitRec HitRec;
 typedef struct sSithPlayerProbeNode SithPlayerProbeNode;
-typedef struct sWorldObj WorldObj;
-typedef struct sWorld World;
 typedef struct SithPuppetTrackTable SithClimbMountTable;
 typedef struct sSithPuppetEventItem SithPuppetEventItem;
 typedef struct sSithPuppetEventTable SithPuppetEventTable;
@@ -59,37 +49,13 @@ typedef struct SithPlayerMotionSub SithPlayerMotionSub;
 typedef struct SithPlayerTurnThrustSub SithPlayerTurnThrustSub;
 typedef struct WaterSurfVecS16 WaterSurfVecS16;
 typedef struct sActorDef ActorDef;
-typedef struct AiInfo AiInfo;
 typedef struct TargetChainNode TargetChainNode;
 typedef struct SithClimbMountSlot SithClimbMountSlot;
 typedef struct SithClimbMountPuppet SithClimbMountPuppet;
 typedef struct sSithDriveThrustStepState SithDriveThrustStepState;
 typedef struct sSithFaceBboxCenter SithFaceBboxCenter;
 typedef struct sTriNorm TriNorm;
-typedef struct SithThingFlagsView SithThingFlagsView;
-typedef struct SithPuppetPlayKeySlotView SithPuppetPlayKeySlotView;
-typedef struct SithThingDirXView SithThingDirXView;
-typedef struct SithThingDirYView SithThingDirYView;
-typedef struct SithThingDirZView SithThingDirZView;
-typedef struct SithThingIdView SithThingIdView;
-typedef struct SithThingCmdTargetView SithThingCmdTargetView;
-typedef struct SithThingCmdParamView SithThingCmdParamView;
-typedef struct SithSlotOwnerPtrView SithSlotOwnerPtrView;
-typedef struct SithSlotActionDistView SithSlotActionDistView;
-typedef struct SithHitSurfacePtrView SithHitSurfacePtrView;
-typedef struct SithDisplayHeightView SithDisplayHeightView;
-typedef struct SithSurfaceTypeView SithSurfaceTypeView;
-typedef struct SithThingPosZView SithThingPosZView;
-typedef struct SithThingPosXView SithThingPosXView;
-typedef struct SithThingPosYView SithThingPosYView;
-typedef struct SithThingRightXView SithThingRightXView;
-typedef struct SithThingRightYView SithThingRightYView;
-typedef struct SithThingRightZView SithThingRightZView;
-typedef struct SithThingLookXView SithThingLookXView;
-typedef struct SithThingLookYView SithThingLookYView;
-typedef struct SithThingLookZView SithThingLookZView;
 typedef struct sSithFloorClearanceVec3s SithFloorClearanceVec3s;
-typedef struct sSithFloorClearanceFlags SithFloorClearanceFlags;
 typedef struct sChainNode ChainNode;
 typedef struct sSithClimbShimmyState SithClimbShimmyState;
 typedef struct sSithClimbChainItem SithClimbChainItem;
@@ -125,7 +91,6 @@ typedef struct sSithSectorPropHeader SithSectorPropHeader;
 typedef struct sSithSectorLightItem SithSectorLightItem;
 typedef struct sModelInfo ModelInfo;
 typedef sDrawRef DrawRef;
-typedef struct sSithVisSweepSector SithVisSweepSector;
 typedef struct sSithVisSweepCtx SithVisSweepCtx;
 typedef sPropInst PropInst;
 typedef struct sSithVisSweepProp SithVisSweepProp;
@@ -151,23 +116,14 @@ typedef struct sSurface Surface;
 typedef struct sSithWeaponActorSub SithWeaponActorSub;
 typedef struct SithWeaponUpdateSub SithWeaponUpdateSub;
 typedef struct SithWeaponImpactSub SithWeaponImpactSub;
-typedef struct SithCollisionTargetThing SithWeaponImpactTarget;
 typedef struct sSithWorldVecPad SithWorldVecPad;
-typedef struct SithWeaponImpactInfo SithWeaponImpactInfo;
-typedef struct sSithWeaponSurfCollisionState SithWeaponSurfCollisionState;
 typedef struct sSithWeaponExplosionMatPad SithWeaponExplosionMatPad;
-typedef struct SithHolsterSlotDesc SithHolsterSlotDesc;
-typedef struct SithAiTargetPosSub SithAiTargetPosSub;
-typedef struct SithWhipAimTrackSlot SithWhipAimTrackSlot;
-typedef struct sSithActiveChainNodeRec SithActiveChainNodeRec;
-typedef struct sSithActiveChainNodeTable SithActiveChainNodeTable;
 typedef struct SithSwimBubbleState SithSwimBubbleState;
 typedef struct SithAttachedFxSub SithAttachedFxSub;
 typedef struct sVec3s SithRaftRippleVec3s;
 typedef struct SithFxSectorSub SithFxSectorSub;
 typedef struct OptionsTexMatEntry OptionsTexMatEntry;
 typedef SithThing SithThingHandleAlias;
-typedef struct sSithTemplateSpawnWorld SithTemplateSpawnWorld;
 typedef struct SithMeshSwapPoolEntry SithMeshSwapPoolEntry;
 typedef struct SithMeshSwapRec SithMeshSwapRec;
 typedef struct SithMeshSwapModelHdr SithMeshSwapModelHdr;
@@ -175,55 +131,17 @@ typedef struct SithMeshSwapNode SithMeshSwapNode;
 typedef struct SithMeshSwapMgrSlot SithMeshSwapMgrSlot;
 typedef struct SithMeshSwapMgr SithMeshSwapMgr;
 typedef struct sSithSlotEntryTail SithSlotEntryTail;
-typedef struct sSithJeepWheelContactNorm SithJeepWheelContactNorm;
-typedef struct sSlotNode SlotNode;
-typedef struct sSithJeepWheelContactOut SithJeepWheelContactOut;
-typedef struct sCorner Corner;
-typedef struct sSithJeepWheelsArg SithJeepWheelsArg;
-typedef struct sCornerRec CornerRec;
-typedef struct sJointCtx JointCtx;
-typedef struct sBodyVel BodyVel;
-typedef struct sSithJeepWheelCoeff SithJeepWheelCoeff;
-typedef struct sSithJeepPhysicsBlock SithJeepPhysicsBlock;
-typedef struct sSithJeepWheelIdList SithJeepWheelIdList;
-typedef struct sSithExhaustFxVelState SithExhaustFxVelState;
-typedef struct sSithMineCarPartsList SithMineCarPartsList;
-typedef struct sSithMineCarUserCfg SithMineCarUserCfg;
-typedef struct sVehicleCfg VehicleCfg;
-typedef struct sPhysCtx PhysCtx;
-typedef struct sSithMineCarPhysState SithMineCarPhysState;
-typedef struct sSithMineCarSpeedCfg SithMineCarSpeedCfg;
-typedef struct sEntityCfg EntityCfg;
 typedef struct sSolverResult SolverResult;
-typedef struct sActorSub ActorSub;
-typedef struct sSithMineCarTrackActorDef SithMineCarTrackActorDef;
-typedef struct sActorAux ActorAux;
 typedef struct sSithTrackSegmentSolver SithTrackSegmentSolver;
-typedef struct sSithMineCarFxState SithMineCarFxState;
-typedef struct sSithMineCarFxVehicleCfg SithMineCarFxVehicleCfg;
-typedef struct sSithMineCarFxPhysState SithMineCarFxPhysState;
-typedef struct sSndCtx SndCtx;
-typedef struct sSithWaterSurfaceHit SithWaterSurfaceHit;
-typedef struct sSithWaterHitFlags SithWaterHitFlags;
-typedef struct sSithWaterSlotFlags SithWaterSlotFlags;
 typedef struct sVec3x4Pad Vec3x4Pad;
 typedef struct sS32x4Pad S32x4Pad;
 typedef struct sTriTbl TriTbl;
 typedef struct sSithRaftWallProbeResult SithRaftWallProbeResult;
 typedef struct sProbeRes ProbeRes;
-typedef struct sSlotSurf SlotSurf;
-typedef struct sSithVehicleExitMtxPad SithVehicleExitMtxPad;
-typedef struct sSithVehicleExitHeightSub SithVehicleExitHeightSub;
-typedef struct SithVehicleExitActor SithVehicleExitActor;
 typedef struct HangState HangState;
-typedef struct sMat3x3Pad Mat3x3Pad;
-typedef struct sSithMineCarAuxState SubAux;
-typedef struct sSithMineCarPlayerMoveSub SithMineCarPlayerMoveSub;
 typedef struct sMoveCtrl MoveCtrl;
 typedef struct sSndTbl SndTbl;
 typedef struct SndRec SithSoundPlayRec;
-typedef struct NodeHdr NodeHdr;
-typedef struct NodeObj NodeObj;
 
 /* Unified SithPathMove (0x70 B, embedded at SithThing + 0x184):
  * Replaces 6 overlapping sparse views (SithPathMoveState, SithPathVelState,
@@ -233,7 +151,7 @@ struct sSithPathMove {
         u32 u;
         s32 s;
         f32 f;
-    } aFrames;                   /* 0x00 (HANDLE of SithPathFrameEntry* / SithPathPyrElem*) */
+    } aFrames;                   /* 0x00 (HANDLE of SithPathFrameEntry*) */
     f32 deltaPos[3];             /* 0x04 */
     f32 time_remaining;          /* 0x10 */
     union {
@@ -285,15 +203,6 @@ union SithPhysicsUpdateFlags {
     u16 h;
 };
 
-
-struct SithPhysicsAttachObj {
-    u8 pad0[0x24];
-    u32 floor552_a8_ptr; /* HANDLE of SithFloorThrustSurface* f24 */
-    u8 pad28[0x18];
-    u8 util_5_u8[0x144];
-    SithPhysicsInfo sith_physics_info_sith_physics_info;
-};
-
 struct sSurfObj {
   union 
   {
@@ -304,25 +213,6 @@ struct sSurfObj {
   s16 thrustX;
   s16 thrustY;
   s16 thrustZ;
-};
-
-struct sPhysBlock {
-  u32 flags;
-  rdVector3 vel;
-  rdVector3 ang_vel;
-  rdVector3 accel;
-  u8 pad28[4];
-  f32 rotThrustY;
-  u8 pad30[4];
-  f32 mass;
-  u8 pad38[8];
-  f32 drag;
-  f32 drag2;
-  f32 max_ang;
-  u8 pad4c[4];
-  f32 orientSpeed;
-  u8 pad54[8];
-  rdVector3 disp;
 };
 
 #ifndef IJIM_F5_OVL_RS3D_TYPES_H
@@ -342,29 +232,6 @@ struct sMtx4f {
     f32 m[16]; 
 };
 
-struct sSectorInfo {
-    u16 flags;
-    u8 pad02[0x28];
-    s16 nrm_x;
-    s16 nrm_y;
-    s16 nrm_z; 
-};
-
-
-struct sSithCollisionHitSlot {
-    u8 flags_u8;
-    u8 pad1[3];
-    u16 idx_u16;
-    u8 pad6[0xE];
-    f32 hitDist;
-};
-
-struct ActorSlot {
-  u32 flags;
-  u8 kind;
-  u8 pad[0x1F7];
-};
-
 struct sSithPlayerClimbMoveState {
     u8 pad0[4];
     f32 x;
@@ -380,11 +247,6 @@ struct sSithPuppetTrackTable {
 };
 
 
-struct sSithCollisionTargetThing {
-    u8 pad0[4];
-    u8 thing_type_u8;
-};
-
 struct sSithMountWallSlot {
     u8 flags_u8;
 };
@@ -396,24 +258,8 @@ struct sSithPlayerProbeVecBlock {
 
 
 struct sSithPlayerCollSurfNode {
-    s32 flags;    /* was f0: SithSurfRec.flags@0 anchor (SearchForCollision assigns DrawSlot.f10 to SithSurfRec*) */
+    s32 flags;    /* was f0: SithSurfRec.flags@0 anchor */
     u16 norm_idx;
-};
-
-struct sDrawSlot {
-    u8 slot_flags_byte_a;
-    u8 pad1[7];
-    u32 hit_actor; /* HANDLE of s32* f8 */
-    u8 padC[4];
-    u32 node10_ptr; /* HANDLE of SithPlayerCollSurfNode* f10 */
-    f32 distance;
-    f32 hit_pos_x;
-    f32 hit_pos_y;
-    f32 hit_pos_z;
-    f32 hitNormX;
-    f32 hitNormY;
-    f32 hitNormZ;
-    u32 surf_flags;
 };
 
 
@@ -428,31 +274,10 @@ struct sHitObj {
 };
 
 
-struct sHitRec {
-    u8 kind;
-    u8 pad01[0xB];
-    s32 sectorId;
-    u32 surf; /* HANDLE of SithSurfRec* surf */
-    f32 dist;
-    u8 pad18[0xC];
-    F5Vec3f normal;
-    u32 surf_flags;
-};
-
-
 struct sSithPlayerProbeNode {
     u8 pad00[0x08];
 };
 
-
-struct sWorldObj {
-    u8 pad00[0x1FC];
-};
-
-struct sWorld {
-    u8 pad00[0x14];
-    u32 things; /* HANDLE of WorldObj* f14 */
-};
 
 struct SithPuppetTrackTable {
     SithPuppetAnimTrack items[1];
@@ -513,12 +338,6 @@ struct SurfEntry {
 };
 
 
-struct World {
-  u8 pad00[0x14];
-  u32 actors; /* HANDLE of SithGeneralMoveActor* actors */
-};
-
-
 #ifndef IJIM_F5_OVL_UI_TYPES_H
 struct F5Mtx4x4Buf {
     s32 d[16];
@@ -553,17 +372,6 @@ struct sActorDef {
   u16 modelFlags;
   u16 id;
 };
-
-
-struct AiInfo {
-    /* 0x000 */ u8 pad00[0x08];
-    /* 0x008 */ u32 flags;
-    /* 0x00C */ u8 pad0C[0x1DC];
-    /* 0x1E8 */ u32 target; /* HANDLE of struct SithThing* target */
-    /* 0x1EC */ u8 pad1EC[0x120];
-    /* 0x30C */ u32 count_u32;
-};
-
 
 struct TargetChainNode {
     /* 0x00 */ s32 distSq;
@@ -606,123 +414,8 @@ struct sTriNorm {
   s16 n[3];
 };
 
-struct SithThingFlagsView {
-  u8 _pad[260];
-  u32 flags_u32;
-};
-
-struct SithPuppetPlayKeySlotView {
-  u8 _pad[140];
-  u32 play_key_u32;
-};
-
-struct SithThingDirXView {
-  u8 _pad[68];
-  f32 actor_dir_vec_x;
-};
-
-struct SithThingDirYView {
-  u8 _pad[80];
-  f32 actor_dir_vec_y;
-};
-
-struct SithThingDirZView {
-  u8 _pad[92];
-  f32 actor_dir_vec_z;
-};
-
-struct SithThingIdView {
-  u8 _pad[188];
-  u16 id_u16;
-};
-
-struct SithThingCmdTargetView {
-  u8 _pad[36];
-  u32 cmd_submit_u32;
-};
-
-struct SithThingCmdParamView {
-  u8 _pad[180];
-  u16 cmd_submit_u16;
-};
-
-struct SithSlotOwnerPtrView {
-  u8 _pad[8];
-  u32 other_thing; /* HANDLE of u8* fld */
-};
-
-struct SithSlotActionDistView {
-  u8 _pad[20];
-  f32 hitDist;
-};
-
-struct SithHitSurfacePtrView {
-  u8 _pad[136];
-  u32 model_aux; /* HANDLE of u8* fld */
-};
-
-struct SithDisplayHeightView {
-  u8 _pad[10];
-  s16 height;
-};
-
-struct SithSurfaceTypeView {
-  u8 _pad[2];
-  u16 flags_u16;
-};
-
-struct SithThingPosZView {
-  u8 _pad[120];
-  f32 sp_a_z;
-};
-
-struct SithThingPosXView {
-  u8 _pad[112];
-  f32 sp_a_x;
-};
-
-struct SithThingPosYView {
-  u8 _pad[116];
-  f32 sp_a_y;
-};
-
-struct SithThingRightXView {
-  u8 _pad[64];
-  f32 actor_dir_vec_x;
-};
-
-struct SithThingRightYView {
-  u8 _pad[76];
-  f32 actor_dir_vec_y;
-};
-
-struct SithThingRightZView {
-  u8 _pad[88];
-  f32 actor_dir_vec_z;
-};
-
-struct SithThingLookXView {
-  u8 _pad[72];
-  f32 def_plane_nrm_x_x;
-};
-
-struct SithThingLookYView {
-  u8 _pad[84];
-  f32 def_plane_nrm_x_y;
-};
-
-struct SithThingLookZView {
-  u8 _pad[96];
-  f32 def_plane_nrm_x_z;
-};
-
 struct sSithFloorClearanceVec3s {
     s16 x, y, z;
-};
-
-struct sSithFloorClearanceFlags {
-    u8 pad0[2];
-    u16 flags_u16;
 };
 
 
@@ -863,17 +556,10 @@ struct sSithWorldMat4x3Pad {
 };
 
 
-struct sSithVisSweepSector {
-    u8 pad0[0x36];
-    u16 packed_props;
-    u32 actors; /* HANDLE of SithSectorActorNode* actors */
-    u8 pad3C[4];
-};
-
 struct sSithVisSweepCtx {
     u32 s_arg0_sub0_ptr; /* HANDLE of sSithSectorPropHeader* f0 */
     u8 pad4[0xC];
-    u32 sectors; /* HANDLE of SithVisSweepSector* sectors */
+    u32 sectors; /* HANDLE of SithSectorRec* sectors */
     u8 pad14[0x54];
     u32 s_sub68_item_array; /* HANDLE of sSithSectorLightItem* f68 */
     u8 pad6C[8];
@@ -1070,124 +756,13 @@ struct SithWeaponImpactSub {
     u16 by_id_u16;
 };
 
-struct SithCollisionTargetThing {
-    u8 pad0[5];
-    u8 moveType;
-};
-
-struct SithCollisionHitSlot {
-    u8 hitFlags;
-    u8 pad1[7];
-    u32 hitThing; /* HANDLE of SithWeaponImpactTarget* f8 */
-    u8 padC[4];
-    s32 hitSurface;
-    f32 hitDist;
-};
-
 struct sSithWorldVecPad {
     u8 pad0[0x40];
-};
-
-
-struct SithWeaponImpactInfo {
-    u8 pad0[0x10];
-    u32 hit_surf; /* HANDLE of void* f10 */
-    u8 pad14[0x10];
-    u8 util_5_u8[0x10];
-};
-
-
-struct sSithWeaponSurfCollisionState {
-  u32 weapon_flags;
-  u32 flags_u32;
-  f32 damage;
-  u8 pad0C[0x18];
-  u16 by_id_u16;
-  u8 count_u8;
 };
 
 struct sSithWeaponExplosionMatPad {
     f32 m[4][3];
     u8 pad[0x10];
-};
-
-struct SithHolsterSlotDesc {
-    u8 pad0[8];
-    s16 slot_entry_s16;
-    u8 padA[6];
-};
-
-
-struct SithAiTargetPosSub {
-    u8 pad0[0x1EC];
-    f32 targetPosX;
-    f32 targetPosY;
-    f32 targetPosZ;
-};
-
-
-struct SithWhipAimTrackSlot {
-    u8 pad0[4];
-    u32 flags_u32;
-    u8 pad8[7];
-    u8 mode_code_u8;
-    u8 pad10[0x54];
-};
-
-
-struct SithWhipSwingThing {
-    u32 flags;
-    u8 pad4[3];
-    u8 moveStatus;
-    u8 pad8[2];
-    u16 idx;
-    u8 padC[0x38];
-    f32 fwdX;
-    u8 pad48[8];
-    f32 fwdY;
-    u8 pad54[8];
-    f32 fwdZ;
-    u8 pad60[0x10];
-    f32 posX;
-    f32 posY;
-    f32 posZ;
-    f32 forceMoveStartX;
-    f32 forceMoveStartY;
-    f32 forceMoveStartZ;
-    u8 pad88[0x2C];
-    s16 movesize;
-    u8 padB6[0x4E];
-    u32 actorFlags;
-    u8 pad108[0x4D];
-    u8 bControlsDisabled;
-    u8 pad156[0x2E];
-    u32 physFlags;
-};
-
-struct sSithActiveChainNodeRec {
-    f32 prevAttachOffset;
-    f32 attach_off_z;
-    f32 nextAttachOffset;
-    f32 dir[3];
-    f32 nextDir[3];
-    f32 segmentDist;
-    f32 total_attach_off;
-    f32 table_x;
-    f32 table_y;
-    f32 table_z;
-    f32 probeUpOffset;
-};
-
-struct sSithActiveChainNodeTable {
-    SithActiveChainNodeRec entries[26];
-    s32 count;
-    s32 bNeedsHeadAlign;
-    s32 bPosFudged;
-    s32 tailPosOffset;
-    s32 strikeMode;
-    s32 strikeCurTime;
-    s32 strikeSnapShot;
-    u8 pad634[0x85C - 0x634];
 };
 
 struct SithSwimBubbleState {
@@ -1217,12 +792,6 @@ struct SithFxSectorSub {
 struct OptionsTexMatEntry {
     u16 flags;
     u16 texmat_table_word;
-};
-
-
-struct sSithTemplateSpawnWorld {
-    u8 pad0[0x14];
-    u32 things; /* HANDLE of SithThing* f14 */
 };
 
 
@@ -1271,177 +840,6 @@ struct sSithSlotEntryTail {
     u8 pad4[4];
 };
 
-
-struct sSithJeepWheelContactNorm {
-  u32 flags;
-  u16 norm_idx;
-};
-
-struct sSlotNode {
-  u8 pad00[0x10];
-  u32 sp_e_x; /* HANDLE of SithJeepWheelContactNorm* f10 */
-  f32 hitDist;
-};
-
-
-struct sSithJeepWheelContactOut {
-  s32 contactState;
-  f32 neg_penetration_float;
-  f32 maxImpulse;
-  rdVector3 p_wheel_pos_vec_rd_vector3;
-  rdVector3 penetration_depth_float_rd_vector3;
-  rdVector3 sp_e0_rd_vector3;
-  f32 wheelRadius;
-};
-
-struct sCorner {
-    s32 state;      /* 0x00 */
-    f32 penetration;        /* 0x04 */
-    f32 cap;        /* 0x08 */
-    u8 pad0C[0xC];  /* 0x0C */
-    rdVector3 pos;       /* 0x18 */
-    rdVector3 nrm;       /* 0x24 */
-    u32 pad30;      /* 0x30 */
-};
-
-struct sSithJeepWheelsArg {
-    rdVector3 dim;           /* 0x00 */
-    Corner corners[4];  /* 0x0C: [0]=0x0C, [1]=0x40, [2]=0x74, [3]=0xA8 */
-    rdVector3 avg_pos;       /* 0xDC */
-    u8 padE8[0xC];      /* 0xE8 */
-    rdVector3 avg_nrm;       /* 0xF4 */
-    s32 count;          /* 0x100 */
-    u8 flag;            /* 0x104 */
-    f32 timer;          /* 0x108 */
-};
-
-
-struct sJointCtx {
-    u8 pad0[8];
-    f32 scale;
-    sCornerRec c[4];
-    rdVector3 base_pos;
-    rdVector3 out_pos;
-    u8 padF4[0x10];
-    u8 bWheelsLoose;
-};
-
-struct sBodyVel {
-    s32 pad0;
-    rdVector3 vel;
-    s32 pad10;
-    f32 vel_w;
-};
-
-
-typedef struct sSithJeepFxTimer {
-  f32 updateInterval;
-  f32 updateTimer;
-} SithJeepFxTimer;
-
-struct sSithJeepPhysicsBlock {
-  s32 type;
-  SithVehicleExhaustSlot sub;
-  u8 pad4C[0x18];
-  rdVector3 wheelOffset;
-  u8 pad70[0x30];
-  sSithJeepWheelCoeff wheels[4];
-  u8 pad170[4];
-  f32 fxUpdateInterval;
-  s32 fxUpdateTimer;
-};
-
-struct sSithJeepWheelIdList {
-    u32 count_u32;
-    s32 idx_s32[4];
-    f32 wheelRadius;
-};
-
-struct sSithExhaustFxVelState {
-    u8 pad0[0x4];
-    rdVector3 vel;       /* 0x04 -> obj+0x188 */
-    u8 pad10[0x3C];
-    f32 maxVelocity;        /* 0x4C -> obj+0x1D0 */
-    u8 pad50[0xC];
-    rdVector3 off;       /* 0x5C -> obj+0x1E0 */
-};
-
-
-struct sSithMineCarPartsList {
-  s32 count;
-  s32 parts[4];
-  f32 wheelRadius;
-};
-
-struct sSithMineCarUserCfg {
-  s32 moveState;
-  u8 bOnAdjoinTrack;
-  f32 surfDrag;
-  s32 pEngineAnim;
-  u8 bEngineAnim;
-  u8 bUpdateRightSparks;
-  u8 bUpdateLeftSparks;
-  s32 rightSparksTimer;
-  f32 leftSparksTimer;
-  f32 trackBlendMaxLen;
-  f32 trackBlendSpan;
-  u8 bUpdateSparks;
-};
-
-
-struct sVehicleCfg {
-  s32 kind;
-  SithVehicleExhaustSlot exhaustInfo;
-  SithMineCarPartsList chassisInfo;
-  SithMineCarUserCfg mineCarState;
-  SithFaceBboxCenter mineCarFxState;
-};
-
-struct sPhysCtx {
-  u8 pad00[0xE8];
-  rdVector3 centerOfMass;
-  rdVector3 torque;
-  s32 numTorqueWheels;
-  u8 bWheelsLoose;
-  u8 pad105[7];
-  u8 bSkidding;
-};
-
-
-struct sSithMineCarPhysState {
-  s32 flags;
-  f32 vel_x;
-  f32 vel_y;
-  f32 vel_z;
-  f32 rot_x;
-  f32 rot_y;
-  f32 rot_z;
-  f32 acc_x;
-  f32 acc_y;
-  f32 acc_z;
-  u8 pad28[0x18];
-  f32 surf_drag;
-  f32 staticDrag;
-  u8 pad48[0x14];
-  s32 track_move_s32;
-};
-
-struct sSithMineCarSpeedCfg {
-  f32 moveState;
-  f32 bOnAdjoinTrack;
-  f32 cur_speed;
-  u8 pad0C[0x18];
-  u8 bUpdateSparks;
-};
-
-struct sEntityCfg {
-  s32 kind;
-  s32 exhaust_fx_s32[18];
-  s32 vehicle_chassis_s32[6];
-  SithMineCarSpeedCfg mineCarState;
-  s32 car_fx_s32;
-};
-
 struct sSolverResult {
     u8 pad00[0xE4];
     rdVector3 posA;
@@ -1452,38 +850,6 @@ struct sSolverResult {
     f32 segLen;
     u8 pad130[0x10];
 };
-
-struct sActorSub {
-    u8 pad00[0x04];
-    f32 v_x;
-    f32 v_y;
-    f32 v_z;
-    f32 sub_w;
-    f32 yaw_rate;
-    f32 angVelZ;
-    f32 thrust_x;
-    f32 thrustY;
-    f32 thrustZ;
-    f32 dir_x;
-    f32 dir_y;
-    f32 dir_z;
-    u8 pad34[0x20];
-    f32 buoyancy;
-};
-
-struct sSithMineCarTrackActorDef {
-    u16 headerFlags;
-    u16 flags;
-};
-
-struct sActorAux {
-    u8 pad00[0x64];
-    u32 state;
-    u8 pad68[0x18];
-    f32 trackBlendThreshold;
-    f32 trackBlendSpan;
-};
-
 
 struct sSithTrackSegmentSolver {
   rdVector3 pts[4];
@@ -1505,65 +871,6 @@ struct sSithTrackSegmentSolver {
   f32 distFromBack;
 };
 
-
-struct sSithMineCarFxState {
-    s32 state;
-    u8 mode_code_u8;
-    f32 surfDrag;
-    s32 if_flagged_s32;
-    u8 bEngineAnim;
-    u8 bUpdateRightSparks;
-    u8 bUpdateLeftSparks;
-    f32 timer14;
-    f32 timer18;
-    f32 trackBlendThreshold;
-    f32 trackBlendSpan;
-    u8 bUpdateSparks;
-};
-
-struct sSithMineCarFxVehicleCfg {
-    u8 pad00[0x64];
-    SithMineCarFxState mineCarState;
-};
-
-struct sSithMineCarFxPhysState {
-    s32 flags;
-    f32 vel_x;
-    f32 vel_y;
-    f32 vel_z;
-    f32 rot_x;
-    f32 rot_y;
-    f32 rot_z;
-    u8 pad1C[0x30];
-    f32 max_spd;
-};
-
-struct sSndCtx {
-    f32 secUpdateInterval;
-    f32 secUpdateTimer;
-    f32 clackTimer;
-    f32 clackInterval;
-};
-
-struct sSithWaterSurfaceHit {
-  u16 flags_u16;
-  u8 pad2[0x28];
-  s16 thrustX;
-  s16 thrustY;
-  s16 thrustZ;
-  u8 pad30[0x10];
-};
-
-struct sSithWaterHitFlags {
-  u32 flags_u32;
-};
-
-
-struct sSithWaterSlotFlags {
-  u32 flags_u32;
-  u16 flags_u16;
-};
-
 struct sVec3x4Pad {
   rdVector3 v[4];
   u8 pad30[0x10];
@@ -1573,7 +880,6 @@ struct sS32x4Pad {
   s32 v[4];
   u8 pad10[0x30];
 };
-
 
 struct sTriTbl {
   SithWpNorm items[1];
@@ -1591,57 +897,12 @@ struct sSithRaftWallProbeResult {
   f32 distance;
 };
 
-
 struct sProbeRes {
   s32 hit;
   f32 dist;
   rdVector3 dir;
   rdVector3 nrm;
   s32 pad20;
-};
-
-struct sSlotSurf {
-  u8 pad0[4];
-  u16 idx;
-};
-
-
-struct sSithVehicleExitMtxPad {
-    f32 m[3][3];
-    u8 _pad[0x1c];
-};
-
-struct sSithVehicleExitHeightSub {
-    u8 _pad0[0xA];
-    s16 height_scaled; /* was fA: *0.00390625f - GetThingHeight -> z_off (ExitVehicle) */
-};
-
-struct SithVehicleExitActor {
-    u32 flags_u32;
-    u8 _pad4[3];
-    u8 mode_code_u8;
-    u8 _pad8[0x1C];
-    s32 pInSector;
-    u8 _pad28[0xC];
-    u32 actor_sith_player_controls_exit_vehicle_ptr; /* HANDLE of SithVehicleExitActor* f34 */
-    u8 _pad38[0x8];
-    f32 mtx[3][3];
-    u8 _pad64[0xC];
-    rdVector3 pos;
-    u8 _pad7C[0xC];
-    u32 obj_sub88_ptr; /* HANDLE of SithVehicleExitHeightSub* f88 */
-    u8 _pad8C[0x13];
-    u8 alpha;
-    u8 _padA0[0x1C];
-    u16 attachFlags;
-    u8 _padBE[0x46];
-    union {
-        struct {
-            u32 carried_flags_u32;
-            f32 carried_float_f32;
-        } p;
-        u32 raw[2];
-    } paired_raw_view;
 };
 
 struct HangState { /* PC SithRaftControlState (sithVehicleControls_curRaftState), same field order */
@@ -1654,24 +915,6 @@ struct HangState { /* PC SithRaftControlState (sithVehicleControls_curRaftState)
     /* 0x28 */ u8 bRowing;
     /* 0x2C */ f32 secRowStartTime;
     /* 0x30 */ f32 secUnboardTime;
-};
-
-struct sMat3x3Pad {
-    f32 m[3][3];
-    u8 pad[0x1C];
-};
-
-struct sSithMineCarAuxState {
-    u8 pad_0[0x11];
-    s8 bUpdateRightSparks;
-    s8 bUpdateLeftSparks;
-    u8 pad_13[0x11];
-    u8 brake_active;
-};
-
-struct sSithMineCarPlayerMoveSub {
-    u8 pad_0[0x64];
-    SubAux aux;
 };
 
 struct sMoveCtrl {
@@ -1702,26 +945,6 @@ struct SndRec {
     u16 sound_ids[1];
 };
 
-struct NodeHdr {
-    u16 flags;
-    u8 pad2[0x36];
-    u32 firstThing; /* HANDLE of struct NodeObj* head */
-};
-
-struct NodeObj {
-    u32 flags;
-    u8 pad4[0x20];
-    u32 pInSector; /* HANDLE of NodeHdr* f24 */
-    u8 pad28[4];
-    u32 prev; /* HANDLE of struct NodeObj* prev */
-    u32 next; /* HANDLE of struct NodeObj* next */
-    u8 pad34[0x3C];
-    f32 x;
-    f32 y;
-    f32 z;
-};
-
-
 /* sithThing_ScaleCombatDamage (0x4106eea0) */
 
 typedef struct SithThingCombatDamageView {
@@ -1731,28 +954,5 @@ typedef struct SithThingCombatDamageView {
     u8 padC[0x18];
     f32 explosionDamage;
 } SithThingCombatDamageView;
-
-typedef struct sSithVehicleBoardActor SithVehicleBoardActor;
-struct sSithVehicleBoardActor {
-  u8 pad_0[0x7];
-  u8 state;
-  u8 pad_8[0x38];
-  f32 reverse_dir_vec_x;
-  f32 right_x;
-  u8 pad_48[0x4];
-  f32 reverse_dir_vec_y;
-  f32 right_y;
-  u8 pad_54[0x4];
-  f32 reverse_dir_vec_z;
-  f32 right_z;
-  u8 pad_60[0x40];
-  u32 rd_vector3_array; /* HANDLE of rdVector3* f_0xA0 */
-  u8 pad_A4[0x10];
-  s16 movesizeQ12;
-  u8 pad_B6[0x9F];
-  s8 bControlsDisabled;
-  u8 pad_156[0x2E];
-  SithPhysicsInfo sub;
-};
 
 #endif /* IJIM_SITH_WORLD_TYPES_H */

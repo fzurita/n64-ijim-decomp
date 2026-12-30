@@ -30,7 +30,7 @@ extern s32 sithSurface_GetSurfaceByPackedID(u32, SithSectorRec *, u32);
 extern s32 rs3d_draw_slot_idx;
 extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern s32 sithAIAwareness_CreateEvent(s32 arg0, rdVector3 *arg1, s32 arg2, f32 arg3, void *arg4);
-extern void sithPhysics_ApplyThrust(SithPhysicsAttachObj *pPhysicsObj, f32 deltaTimeFloat);
+extern void sithPhysics_ApplyThrust(SithThing *pPhysicsObj, f32 deltaTimeFloat);
 extern void sithPhysics_UpdateAttachedThingPhysics(SithThing *pThing, f32 secDeltaTime);
 extern void sithPhysics_UpdateThingPhysics(SithThing *ent, f32 dt);
 extern void sithPhysics_UpdateUnderwaterThingPhysics(SithThing *ent, f32 dt);
@@ -322,10 +322,10 @@ void sithPhysics_UpdateThing(SithThing *pThing, f32 secDeltaTime) {
 /* --- member 3: sithPhysics_ApplyThrust --- */
 
 
-void sithPhysics_ApplyThrust(SithPhysicsAttachObj *pPhysicsObj, f32 deltaTimeFloat) {
+void sithPhysics_ApplyThrust(SithThing *pPhysicsObj, f32 deltaTimeFloat) {
     SithVec3Padded thrustVelVec;
     SithVec3Padded thrustDirVec;
-    SithPhysicsInfo *physInfo = &pPhysicsObj->sith_physics_info_sith_physics_info;
+    SithPhysicsInfo *physInfo = (SithPhysicsInfo *)&pPhysicsObj->flags3U.flags3;
     f32 s;
 
     if (physInfo->thrust.x == 0.0f && physInfo->thrust.y == 0.0f && physInfo->thrust.z == 0.0f) {
@@ -342,13 +342,13 @@ void sithPhysics_ApplyThrust(SithPhysicsAttachObj *pPhysicsObj, f32 deltaTimeFlo
     thrustVelVec.z = ((thrustVelVec.z < 0.0f) ? (-thrustVelVec.z > 1e-5f) : (thrustVelVec.z > 1e-5f)) ? thrustVelVec.z : 0.0f;
 
     if (thrustVelVec.x != 0.0f || thrustVelVec.y != 0.0f || thrustVelVec.z != 0.0f) {
-        math_scalar_util_5(&pPhysicsObj->util_5_u8, &thrustVelVec, &thrustVelVec);
+        math_scalar_util_5(&pPhysicsObj->orient, &thrustVelVec, &thrustVelVec);
     }
 
-    if (physInfo->mass != 0.0f && (F5_PTR(SithFloorThrustSurface, pPhysicsObj->floor552_a8_ptr)->flags_u16 & 8) && !(physInfo->flagsU.flags_u & SITH_PF_NOTHRUST)) {
-        thrustDirVec.x = (f32)F5_PTR(SithFloorThrustSurface, pPhysicsObj->floor552_a8_ptr)->thrust_dir_vec_x * F5_INV_FX8_F;
-        thrustDirVec.y = (f32)F5_PTR(SithFloorThrustSurface, pPhysicsObj->floor552_a8_ptr)->thrust_dir_vec_y * F5_INV_FX8_F;
-        thrustDirVec.z = (f32)F5_PTR(SithFloorThrustSurface, pPhysicsObj->floor552_a8_ptr)->thrust_dir_vec_z * F5_INV_FX8_F;
+    if (physInfo->mass != 0.0f && (F5_PTR(SithSectorRec, pPhysicsObj->inSector.pInSector)->flags & SITH_SECTOR_USETHRUST) && !(physInfo->flagsU.flags_u & SITH_PF_NOTHRUST)) {
+        thrustDirVec.x = (f32)F5_PTR(SithSectorRec, pPhysicsObj->inSector.pInSector)->thrustX * F5_INV_FX8_F;
+        thrustDirVec.y = (f32)F5_PTR(SithSectorRec, pPhysicsObj->inSector.pInSector)->thrustY * F5_INV_FX8_F;
+        thrustDirVec.z = (f32)F5_PTR(SithSectorRec, pPhysicsObj->inSector.pInSector)->thrustZ * F5_INV_FX8_F;
         thrustVelVec.x += thrustDirVec.x * deltaTimeFloat;
         thrustVelVec.y += thrustDirVec.y * deltaTimeFloat;
         thrustVelVec.z += thrustDirVec.z * deltaTimeFloat;
@@ -924,9 +924,9 @@ void sithPhysics_UpdateUnderwaterThingPhysics(SithThing *ent, f32 dt) {
 
 #ifdef PC_PORT
     /* On N64 reading NULL pInSector reads RDRAM physical 0; on x86-64 it faults. */
-    if (ent->inSector.pInSector != 0 && (F5_PTR(SectorInfo, ent->inSector.pInSector)->flags & 0x100)) {
+    if (ent->inSector.pInSector != 0 && (F5_PTR(SithSectorRec, ent->inSector.pInSector)->flags & 0x100)) {
 #else
-    if (F5_PTR(SectorInfo, ent->inSector.pInSector)->flags & 0x100) {
+    if (F5_PTR(SithSectorRec, ent->inSector.pInSector)->flags & 0x100) {
 #endif
         max_spd = 0.3f;
     }
@@ -982,7 +982,7 @@ void sithPhysics_UpdateUnderwaterThingPhysics(SithThing *ent, f32 dt) {
     }
 
     if (phys->mass != 0.0f) {
-        SithSectorRec *sec = F5_PTR(SectorInfo, ent->inSector.pInSector);
+        SithSectorRec *sec = F5_PTR(SithSectorRec, ent->inSector.pInSector);
 #ifdef PC_PORT
         /* On N64 reading NULL pInSector reads RDRAM physical 0; on x86-64 it faults. */
         if (sec != NULL && (sec->flags & SITH_SECTOR_USETHRUST) && !(pflags & 0x400000)) {
@@ -1025,7 +1025,7 @@ void sithPhysics_UpdateUnderwaterThingPhysics(SithThing *ent, f32 dt) {
         phys->disp.z = phys->velocity.z * dt;
     }
 
-    if (ent->type == SITH_THING_PLAYER && ent->surfDistScaled < 0x199U && !(F5_PTR(SectorInfo, ent->inSector.pInSector)->flags & 0x100)) {
+    if (ent->type == SITH_THING_PLAYER && ent->surfDistScaled < 0x199U && !(F5_PTR(SithSectorRec, ent->inSector.pInSector)->flags & 0x100)) {
         if (!(phys->flagsU.flags & SITH_TF_WATERDESTROYED)) {
             sithPhysics_SetThingLook(ent, ((f32 *)(&def_plane_nrm_x)), 0);
         }
@@ -1226,13 +1226,13 @@ void sithPhysics_ApplyForce(SithThing *pThing, F5Vec3f *pImpulseVec) {
 
 
 void sithPhysics_FindWaterSurface(SithThing *probeActorPtr) {
-    SithCollisionHitSlot *slot;
+    SithCollSlot *slot;
 
     probeActorPtr->surfDistScaled = 0x199;
     sithCollision_SearchForCollisions(probeActorPtr->inSector.pInSector, probeActorPtr, &probeActorPtr->pos.x, ((f32 *)(&def_plane_nrm_x)), 0.1f, 0.0f, 1);
     while ((slot = sithCollision_PopStack()) != NULL) {
-        if ((slot->flags_u8 & 0x20) && !(F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[slot->idx_u16 & 0xFFF].flags & 2)) {
-            probeActorPtr->surfDistScaled = (u32)(slot->hitDist * 4096.0f);
+        if ((slot->hitType & 0x20) && !(F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[F5_U32_HI16(&slot->adjoinWord) & 0xFFF].flags & 2)) {
+            probeActorPtr->surfDistScaled = (u32)(slot->distance * 4096.0f);
             break;
         }
     }

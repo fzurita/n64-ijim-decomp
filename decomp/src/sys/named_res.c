@@ -398,7 +398,7 @@ void level_thng_load(s32 levelIndexWord) {
     ((WorldCtx *)world_ptr)->things = (u32)res_load_by_name(buf);
     sprintf(buf, &g_level_path_res_fmt, levelIndexWord);
     ((WorldCtx *)world_ptr)->path_recs = (s32)res_load_by_name(buf);
-    rec = F5_PTR(LevelThngLoadRec, ((WorldCtx *)world_ptr)->things);
+    rec = F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things);
     for (i = 0; i < ((Rs3dWpHdr *)(F5_PTR_LOAD(&((F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->wp08ca0_or_res_count_ptr), ResHdr)))->thing_count; i++, rec++) {
         rs3d_forward_then_zero_trio(((u8 *)&rec->orient), ((u8 *)&rec->orient));
         rec->message_ex_u8 = 0;
@@ -409,14 +409,14 @@ void level_thng_load(s32 levelIndexWord) {
     sprintf(buf, &g_level_kthg_path_fmt, levelIndexWord);
     tbl = res_load_by_name(buf);
     for (i = 0; i < ((Rs3dWpHdr *)(F5_PTR_LOAD(&((F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->wp08ca0_or_res_count_ptr), ResHdr)))->kthg_count; i++) {
-        F5_PTR(LevelThngLoadRec, ((WorldCtx *)world_ptr)->things)[tbl[i]].kthg_idx = i + 1;
+        F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[tbl[i]].message_ex_u8 = i + 1;
     }
     for (i = 0; i < 0xA; i++) {
-        F5_PTR(LevelThngLoadRec, ((WorldCtx *)world_ptr)->things)[((Rs3dWpHdr *)(F5_PTR_LOAD(&((F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->wp08ca0_or_res_count_ptr), ResHdr)))->key_thing_indices[i]].key_thing_idx = i + 1;
+        F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[((Rs3dWpHdr *)(F5_PTR_LOAD(&((F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->wp08ca0_or_res_count_ptr), ResHdr)))->key_thing_indices[i]].treasureId = i + 1;
     }
     if (levelIndexWord == 0xA) {
-        F5_PTR(LevelThngLoadRec, ((WorldCtx *)world_ptr)->things)[456].pos_y -= 0.05f;
-        F5_PTR(LevelThngLoadRec, ((WorldCtx *)world_ptr)->things)[456].pos_z += 0.01f;
+        F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[456].pos.y -= 0.05f;
+        F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[456].pos.z += 0.01f;
     }
     heap_free(tbl);
 }

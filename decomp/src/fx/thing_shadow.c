@@ -11,22 +11,6 @@
 /* MATCHING TIER-1 C FUNCTION: level_shadow_ctx_build (profile=gcc295_w32_o2_r4k_asn64) */
 typedef struct 
 {
-  f32 x;
-  f32 y;
-  f32 z;
-} Vec3f;
-typedef struct 
-{
-  u8 pad0[0x3F];
-  u8 shadow_idx;
-} WorldNode;
-typedef struct 
-{
-  u8 pad0[0x32];
-  u16 static_shadow_count;
-} ShadowWpCtxView;
-typedef struct 
-{
   u8 pad0[8];
   s32 dl_cmd;
   u8 padC[0x14];
@@ -103,37 +87,37 @@ extern F5_PTR_CELL(s32) cur_actor_ptr;
 ShadowCtx *level_shadow_ctx_build(s32 levelNum)
 {
   char buf[0x40];
-  Vec3f verts[4];
+  F5Vec3f verts[4];
   ShadowQuadDrawDesc primDesc;
   ShadowQuadMeshHdr meshDesc;
   ShadowCtx *ctx;
   s32 i;
   s32 off;
   s32 idx;
-  WorldNode *node;
+  SithSectorRec *node;
   ShadowQuadRenderNode *sub;
   ctx = (ShadowCtx *) heap_alloc(0xD8, 0U);
   mem_zero_dcache(ctx, 0xD8);
-  if ((F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(ShadowWpCtxView)), ShadowWpCtxView))->static_shadow_count != 0)
+  if ((F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(Rs3dWpHdr)), Rs3dWpHdr))->static_shadow_count != 0)
   {
-    void *p = heap_alloc((F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(ShadowWpCtxView)), ShadowWpCtxView))->static_shadow_count * 0x44, 0U);
-    s32 n = (F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(ShadowWpCtxView)), ShadowWpCtxView))->static_shadow_count * 0x44;
+    void *p = heap_alloc((F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(Rs3dWpHdr)), Rs3dWpHdr))->static_shadow_count * 0x44, 0U);
+    s32 n = (F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(Rs3dWpHdr)), Rs3dWpHdr))->static_shadow_count * 0x44;
     ctx->sector_shadows = (s32)p;
     mem_zero_dcache(p, n);
     sprintf(buf, "level/l%02ld/sshw", levelNum);
     idx = 0;
     i = 0;
     ctx->sshw_buf = (F5Ptr32)(u32)res_load_by_name(buf);
-    node = F5_PTR(WorldNode, (*F5_PTR(WorldCtx, world_ptr)).cells);
+    node = F5_PTR(SithSectorRec, (*F5_PTR(WorldCtx, world_ptr)).cells);
     if ((*F5_PTR(WorldCtx, world_ptr)).cell_count != 0)
     {
       off = 0;
  do {
      do {
-         if (node->shadow_idx != 0) {
+         if (node->shadowIdx != 0) {
              mesh_poly_stream_emit(ctx, node, ctx->sector_shadows + off);
              off += 0x44;
-             node->shadow_idx = idx;
+             node->shadowIdx = idx;
              idx++;
          }
          i++;

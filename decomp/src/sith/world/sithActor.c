@@ -66,7 +66,7 @@ extern s32 sithCollision_ThingCollisionHandler(void *, void *, s32, u8);
 extern s32 sithCollision_HandleThingHitSurface(s32, s32 *, s32);
 
 void sithActor_Update(SithThing *pThing, u32 msecDeltaTime) {
-    SithAiActorUpdateRec *actorUpdateRec = ((SithAiActorUpdateRec *)&pThing->flags2U.flags2);
+    SithActorSub *actorUpdateRec = ((SithActorSub *)&pThing->flags2U.flags2);
     SithThing *thing = ((SithThing *)&pThing->flags3U.flags3);
     u8 *aux88 = &pThing->aux88U.aux88b;
     SithThing *thing2;
@@ -79,12 +79,12 @@ void sithActor_Update(SithThing *pThing, u32 msecDeltaTime) {
         aux88[0x0B] = (u8)(u32)v;
     }
 
-    thing2 = F5_PTR(SithThing, actorUpdateRec->pJointCtx);
+    thing2 = F5_PTR(SithThing, actorUpdateRec->parent);
     if (thing2 != 0) {
         f32 x;
         f32 y;
         f32 z;
-        get_node_world_matrix_via_link_chain_to_dst(thing2, actorUpdateRec->to_dst_u8, ((u8 *)&pThing->orient));
+        get_node_world_matrix_via_link_chain_to_dst(thing2, actorUpdateRec->whipAttachIdx, ((u8 *)&pThing->orient));
         x = pThing->orient.dvec.x;
         y = pThing->orient.dvec.y;
         z = pThing->orient.dvec.z;
@@ -100,10 +100,10 @@ void sithActor_Update(SithThing *pThing, u32 msecDeltaTime) {
         sithThing_SetSector(pThing, (F5_PTR_LOAD(&thing2->inSector.pInSector, SithSectorRec)), 1);
     }
 
-    if (actorUpdateRec->voice_channel != -1) {
+    if (actorUpdateRec->voiceSndChan != -1) {
         sithVoice_UpdateLipSync(pThing);
     }
-    if ((actorUpdateRec->flags_u32 & 0x40) || (pThing->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING))) {
+    if ((actorUpdateRec->flags2 & 0x40) || (pThing->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING))) {
         return;
     }
 

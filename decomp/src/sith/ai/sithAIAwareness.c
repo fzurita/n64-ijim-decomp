@@ -75,11 +75,11 @@ s32 sithAIAwareness_Update(void) {
                         bit_slot_idx = key_record_table_cell[eventIdx].event_type;
                         slot_mask = actor->awareness.eventMask;
                         slot_bit = 1 << bit_slot_idx;
-                        if (!(slot_mask & slot_bit) || actor->awareness.bit_slot_idx_flt[bit_slot_idx] < rangeDist) {
-                            actor->awareness.bit_slot_idx_flt[bit_slot_idx] = rangeDist;
-                            actor->awareness.key_record_table_cell_rd_vector3[bit_slot_idx].x = key_record_table_cell[eventIdx].transmitting_range_rd_vector3.x;
-                            actor->awareness.key_record_table_cell_rd_vector3[bit_slot_idx].y = key_record_table_cell[eventIdx].transmitting_range_rd_vector3.y;
-                            actor->awareness.key_record_table_cell_rd_vector3[bit_slot_idx].z = key_record_table_cell[eventIdx].transmitting_range_rd_vector3.z;
+                        if (!(slot_mask & slot_bit) || actor->awareness.level[bit_slot_idx] < rangeDist) {
+                            actor->awareness.level[bit_slot_idx] = rangeDist;
+                            actor->awareness.pos[bit_slot_idx].x = key_record_table_cell[eventIdx].transmitting_range_rd_vector3.x;
+                            actor->awareness.pos[bit_slot_idx].y = key_record_table_cell[eventIdx].transmitting_range_rd_vector3.y;
+                            actor->awareness.pos[bit_slot_idx].z = key_record_table_cell[eventIdx].transmitting_range_rd_vector3.z;
                             {
                                 F5_PTR_CELL(void) *slot_pp = (F5_PTR_CELL(void) *)actor->awareness.transmittingThings;
                                 F5_PTR_SET(slot_pp[bit_slot_idx], void, F5_PTR(void, key_record_table_cell[eventIdx].thing));

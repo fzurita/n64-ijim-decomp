@@ -35,7 +35,7 @@ extern s32 sithSoundClass_PlayModeFirst();
 extern void sithSoundClass_StopMode(SithThing *a0, s32 a1);
 extern void sithInventory_SetInventory(SithThing *a0, s32 a1, f32 a2);
 extern void sithInventory_SetSwimmingInventory(s32, u8);
-extern SithAIControlBlock *sithInventory_GetType(s32 a0);
+extern SithInventoryType *sithInventory_GetType(s32 a0);
 extern int sithInventory_GetCurrentWeapon();
 extern F5_RET_ABI(s16, s32) sithInventory_GetCurrentItem(void);
 extern F5_RET_ABI(s16, s32) sithInventory_GetInventory(s32 a0);
@@ -116,7 +116,7 @@ s32 sithPlayerActions_Activate(SithThing *pPlayer, u8 activateFlagByte) {
     s32 did_act;
     s32 slot_type;
     s32 res_mask;
-    SithHitRec *hit;
+    SithCollSlot *hit;
 
     did_act = 0;
     slot_type = pPlayer->curWeaponID;
@@ -141,16 +141,16 @@ s32 sithPlayerActions_Activate(SithThing *pPlayer, u8 activateFlagByte) {
     if (sithInventory_GetCurrentItem() != 0x38) {
         sithCollision_SearchForCollisions(F5_PTR(SithSectorRec, pPlayer->inSector.pInSector), pPlayer, &pPlayer->pos, ((rdVector3 *)&v_30.x), (f32) pPlayer->movesizeU.movesize * F5_INV_FX12_F + 0.02f, 0.05f, 0xA00);
         while ((hit = sithCollision_PopStack()) != NULL) {
-            if (hit->flags & 2) {
+            if (hit->hitType & 2) {
                 if (activateFlagByte != 0) {
-                    if ((((F5_PTR(SithSurfRec, hit->surf)->flags >> 1) & 1) & ((u32) slot_type < 0xEU)) != 0) {
-                        sithCog_SurfaceSendMessageEx(F5_PTR(SithSurfRec, hit->surf), pPlayer, SITHCOG_MSG_ACTIVATE, 0, 0, 0, 0);
+                    if ((((F5_PTR(SithSurfRec, hit->pSurfaceCollided)->flags >> 1) & 1) & ((u32) slot_type < 0xEU)) != 0) {
+                        sithCog_SurfaceSendMessageEx(F5_PTR(SithSurfRec, hit->pSurfaceCollided), pPlayer, SITHCOG_MSG_ACTIVATE, 0, 0, 0, 0);
                         did_act = 1;
                         break;
                     }
                 }
-            } else if (hit->flags & 1) {
-                SithThing *other = F5_PTR(SithThing, hit->actor);
+            } else if (hit->hitType & 1) {
+                SithThing *other = F5_PTR(SithThing, hit->pThingCollided);
                 u8 okind = other->type;
                 s32 model_id = -1;
 
@@ -238,9 +238,9 @@ s32 sithPlayerActions_Activate(SithThing *pPlayer, u8 activateFlagByte) {
                             continue;
                         }
                         if ((F5_PTR(SithModelInfo, other->aux88U.aux88p)->id & 0xFFF) == 0x2C9) {
-                            SithAIControlBlock *info = sithInventory_GetType(slot_type);
-                            if (info->submodeU.submode_s != 0) {
-                                sithCog_SendMessageEx(info->submodeU.submode_s, SITHCOG_MSG_CHANGED, 3, pPlayer->idx, 3, other->idx, 0, 0, 0, 0, 0);
+                            SithInventoryType *info = sithInventory_GetType(slot_type);
+                            if (info->pCog != 0) {
+                                sithCog_SendMessageEx(info->pCog, SITHCOG_MSG_CHANGED, 3, pPlayer->idx, 3, other->idx, 0, 0, 0, 0, 0);
                             }
                         }
                     }
@@ -269,17 +269,17 @@ s32 sithPlayerActions_Activate(SithThing *pPlayer, u8 activateFlagByte) {
                 v_170.z = -def_plane_nrm_x.z;
                 sithCollision_SearchForCollisions(sec, pPlayer, ((rdVector3 *)&v_1b0.x), ((rdVector3 *)&v_170.x), 0.11f, 0.04f, 2);
                 while ((hit = sithCollision_PopStack()) != NULL) {
-                    if (hit->flags & 2) {
-                        if ((activateFlagByte != 0) && (F5_PTR(SithSurfRec, hit->surf)->flags & 2)) {
+                    if (hit->hitType & 2) {
+                        if ((activateFlagByte != 0) && (F5_PTR(SithSurfRec, hit->pSurfaceCollided)->flags & 2)) {
                             clear_last_dispatched_cog_msg_type();
-                            sithCog_SurfaceSendMessageEx(F5_PTR(SithSurfRec, hit->surf), pPlayer, SITHCOG_MSG_ACTIVATE, 0, 0, 0, 0);
+                            sithCog_SurfaceSendMessageEx(F5_PTR(SithSurfRec, hit->pSurfaceCollided), pPlayer, SITHCOG_MSG_ACTIVATE, 0, 0, 0, 0);
                             if (was_cog_msg_dispatched_since_clear() != 0) {
                                 did_act = 1;
                                 break;
                             }
                         }
-                    } else if (hit->flags & 1) {
-                        SithThing *other = F5_PTR(SithThing, hit->actor);
+                    } else if (hit->hitType & 1) {
+                        SithThing *other = F5_PTR(SithThing, hit->pThingCollided);
                         u8 okind = other->type;
 
                         if ((okind == 5) | (okind == 3)) {
@@ -371,16 +371,16 @@ check_place:
                                             sithCollision_SearchForCollisions(sec, NULL, ((rdVector3 *)&v_1b0.x), ((rdVector3 *)&v_170.x), sithPhysics_GetThingHeight(pPlayer) + 0.06f, sithPlayerActions_raftActivateSearchRadius, 1);
 
                                             while ((hit = sithCollision_PopStack()) != NULL) {
-                                                if (hit->flags & 0x20) {
-                                                    if (F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[hit->sector_idx & 0xFFF].flags & 2) {
-                                                        hit_dist = hit->dist;
+                                                if (hit->hitType & 0x20) {
+                                                    if (F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[F5_U32_HI16(&hit->adjoinWord) & 0xFFF].flags & 2) {
+                                                        hit_dist = hit->distance;
                                                         got_hit = 1;
                                                         break;
                                                     }
                                                 } else {
-                                                    if (hit->flags & 2) {
-                                                        if (hit->flags & 4) {
-                                                            SithSurfRec *hsurf = F5_PTR(SithSurfRec, hit->surf);
+                                                    if (hit->hitType & 2) {
+                                                        if (hit->hitType & 4) {
+                                                            SithSurfRec *hsurf = F5_PTR(SithSurfRec, hit->pSurfaceCollided);
                                                             if (hsurf->flags & SITH_SURFACE_WATER) {
                                                                 s32 hnidx = hsurf->norm_idx & SITH_SURF_NRM_IDX_MASK;
                                                                 v_130.x = (f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[hnidx].x * F5_INV_FX14_F;
@@ -388,7 +388,7 @@ check_place:
                                                                 v_130.z = (f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[hnidx].z * F5_INV_FX14_F;
                                                                 if (v_130.z > 0.99984f) {
                                                                     f32 h = sithPhysics_GetThingHeight(pPlayer);
-                                                                    f32 total_d = sithPlayerActions_raftActivateSearchRadius + hit->dist;
+                                                                    f32 total_d = sithPlayerActions_raftActivateSearchRadius + hit->distance;
                                                                     f32 delta_d = total_d - h;
                                                                     if ((delta_d >= 0.04f) & (delta_d <= 0.06f)) {
                                                                         hit_dist = total_d;
@@ -755,7 +755,7 @@ void sithPlayerActions_CanStandToCrawl(SithThing *pActor) {
             break;
         }
         if (slot->hit_kind_view.kind & 1) {
-            if (((SithCollisionTargetThing *)slot->hit_actor_view.actor)->thing_type_u8 == 5 || ((SithCollisionTargetThing *)slot->hit_actor_view.actor)->thing_type_u8 == 3) {
+            if (((SithThing *)slot->hit_actor_view.actor)->type == 5 || ((SithThing *)slot->hit_actor_view.actor)->type == 3) {
                 continue;
             }
             ok = 0;
@@ -834,7 +834,7 @@ f32 sithPlayerActions_SearchForCollision(SithThing *pThing, s32 unusedArg1Word, 
     u8 slotFlagsByteA;
     u8 slotFlagsByteB;
     SithSurfRec *pFaceNode;
-    DrawSlot *pDrawSlot;
+    SithCollSlot *pDrawSlot;
     void *pHitLedge;
 
     distance = 0.0f;
@@ -886,9 +886,9 @@ f32 sithPlayerActions_SearchForCollision(SithThing *pThing, s32 unusedArg1Word, 
             }
             sithCollision_SearchForCollisions(probeSector, pThing, (rdVector3 *)&probePointVec, &lookDirVec, 0.09f, 0.005f, 0xA00);
             while ((pDrawSlot = sithCollision_PopStack()) != NULL) {
-                slotFlagsByteA = pDrawSlot->slot_flags_byte_a;
+                slotFlagsByteA = pDrawSlot->hitType;
                 if (slotFlagsByteA & 2) {
-                    pFaceNode = F5_PTR(SithPlayerCollSurfNode, pDrawSlot->node10_ptr);
+                    pFaceNode = F5_PTR(SithPlayerCollSurfNode, pDrawSlot->pSurfaceCollided);
                     if ((pFaceNode != NULL) && (pFaceNode->flags & SITH_SURFACE_LEDGE)) {
                         f32 fx;
                         f32 fy;
@@ -919,7 +919,7 @@ f32 sithPlayerActions_SearchForCollision(SithThing *pThing, s32 unusedArg1Word, 
                         }
                     }
                 } else if (slotFlagsByteA & 1) {
-                    hitThingWord = pDrawSlot->surf_flags;
+                    hitThingWord = (u32)pDrawSlot->tri_meta_word;
                     if ((hitThingWord != (u32)sithPlayerActions_pCurCollidedModelFace) && (hitThingWord & 0x4000)) {
                         f32 fx = -pThing->orient.rvec.y;
                         f32 fy = -pThing->orient.lvec.y;
@@ -927,19 +927,19 @@ f32 sithPlayerActions_SearchForCollision(SithThing *pThing, s32 unusedArg1Word, 
                         probePosVec.x = fx;
                         probePosVec.y = fy;
                         probePosVec.z = fz;
-                        if ((((fx * pDrawSlot->hit_pos_x) + (fy * pDrawSlot->hit_pos_y) + (fz * pDrawSlot->hit_pos_z)) > 0.8f) && ((u32)sithPlayerActions_pCurCollidedModelFace != hitThingWord)) {
+                        if ((((fx * pDrawSlot->hitNormal.x) + (fy * pDrawSlot->hitNormal.y) + (fz * pDrawSlot->hitNormal.z)) > 0.8f) && ((u32)sithPlayerActions_pCurCollidedModelFace != hitThingWord)) {
                             distance = pDrawSlot->distance;
                             if (distance < 0.0f) {
                                 distance = 0.0f;
                             }
                             if (probeIdx == 2) {
-                                pHitNormalOut[0] = pDrawSlot->hitNormX;
-                                pHitNormalOut[1] = pDrawSlot->hitNormY;
-                                pHitNormalOut[2] = pDrawSlot->hitNormZ;
+                                pHitNormalOut[0] = pDrawSlot->surfNormal.x;
+                                pHitNormalOut[1] = pDrawSlot->surfNormal.y;
+                                pHitNormalOut[2] = pDrawSlot->surfNormal.z;
                                 F5_PTR_STORE(ppHitObj, void, (void *)hitThingWord);
                                 *pHitSectorEntryWord = (s32)&F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[(hitThingWord >> 0x10) & 0xFFF];
                             }
-                            pHitLedge = (void *)pDrawSlot->surf_flags;
+                            pHitLedge = (void *)pDrawSlot->tri_meta_word;
                         }
                     }
                     break;
@@ -963,13 +963,13 @@ f32 sithPlayerActions_SearchForCollision(SithThing *pThing, s32 unusedArg1Word, 
             probePosVec.z = sithPlayerActions_GetFaceTopZ((s32)pHitLedge, *pHitSectorEntryWord);
             sithCollision_SearchForCollisions(sithCollision_FindSectorAtThing(pThing->inSector.sectorIndex, ((rdVector3 *)&pThing->pos), (rdVector3 *)&probePosVec, 0.0f), NULL, (rdVector3 *)&probePosVec, &lookDirVec, 0.19f, 0.02f, 0xA00);
             while ((pDrawSlot = sithCollision_PopStack()) != NULL) {
-                slotFlagsByteB = pDrawSlot->slot_flags_byte_a;
+                slotFlagsByteB = pDrawSlot->hitType;
                 if (slotFlagsByteB & 2) {
-                    if (!(F5_PTR(SithPlayerCollSurfNode, pDrawSlot->node10_ptr)->flags & 0x200000)) {
+                    if (!(F5_PTR(SithPlayerCollSurfNode, pDrawSlot->pSurfaceCollided)->flags & 0x200000)) {
                         bFloorFound = 1;
                         break;
                     }
-                } else if ((slotFlagsByteB & 1) && ((pSlotWord8Ptr = F5_PTR(s32, pDrawSlot->hit_actor), (*pSlotWord8Ptr & 0x40) != 0)) && ((s32)pSlotWord8Ptr != *pHitSectorEntryWord)) {
+                } else if ((slotFlagsByteB & 1) && ((pSlotWord8Ptr = F5_PTR(s32, pDrawSlot->pThingCollided), (*pSlotWord8Ptr & 0x40) != 0)) && ((s32)pSlotWord8Ptr != *pHitSectorEntryWord)) {
                     bFloorFound = 1;
                     break;
                 }
@@ -1230,7 +1230,7 @@ s32 sithPlayerActions_SearchClimbSurface(SithThing *actor, F5Vec3f *dir) {
     s32 found_tall;
     s32 found_a;
     void *cmd;
-    HitRec *hit;
+    SithCollSlot *hit;
     f32 dot;
     s32 mask;
 
@@ -1262,24 +1262,24 @@ s32 sithPlayerActions_SearchClimbSurface(SithThing *actor, F5Vec3f *dir) {
     sithCollision_SearchForCollisions(cmd, NULL, (F5Vec3f *)&v_probe, (F5Vec3f *)&v_down, ((f32)actor->movesizeU.movesize * F5_INV_FX12_F) + 0.1f, 0.0f, mask);
 
     while ((hit = sithCollision_PopStack()) != NULL) {
-        if (hit->kind & 2) {
-            if (F5_PTR(SithSurfRec, hit->surf) == NULL) {
+        if (hit->hitType & 2) {
+            if (F5_PTR(SithSurfRec, hit->pSurfaceCollided) == NULL) {
                 rs3d_draw_slot_idx--;
                 return 0;
             }
-            if ((F5_PTR(SithSurfRec, hit->surf)->flags & 0x2000) && hit->normal.z > 0.1f) {
-                v_norm.x = hit->normal.x;
-                v_norm.y = hit->normal.y;
+            if ((F5_PTR(SithSurfRec, hit->pSurfaceCollided)->flags & 0x2000) && hit->surfNormal.z > 0.1f) {
+                v_norm.x = hit->surfNormal.x;
+                v_norm.y = hit->surfNormal.y;
                 v_norm.z = 0.0f;
                 vec3_normalize((F5Vec3f *)&v_norm);
                 dot = (dir->x * v_norm.x) + (dir->y * v_norm.y) + (dir->z * v_norm.z);
                 if (dot > 0.8f) {
-                    SithSurfRec *surf = F5_PTR(SithSurfRec, hit->surf);
-                    ground_plane_normal_w.x = hit->normal.x;
-                    ground_plane_normal_w.y = hit->normal.y;
-                    ground_plane_normal_w.z = hit->normal.z;
+                    SithSurfRec *surf = F5_PTR(SithSurfRec, hit->pSurfaceCollided);
+                    ground_plane_normal_w.x = hit->surfNormal.x;
+                    ground_plane_normal_w.y = hit->surfNormal.y;
+                    ground_plane_normal_w.z = hit->surfNormal.z;
                     sithPlayerActions_pCurClimbSurface = (u32)(surf);
-                    g_sithPlayer_climbHitSector = hit->sectorId;
+                    g_sithPlayer_climbHitSector = hit->collidedIdx;
                     sithPlayerActions_vecClimbWallNormal.x = -v_norm.x;
                     sithPlayerActions_vecClimbWallNormal.y = -v_norm.y;
                     sithPlayerActions_vecClimbWallNormal.z = -v_norm.z;
@@ -1311,7 +1311,7 @@ s32 sithPlayerActions_SearchClimbSurface(SithThing *actor, F5Vec3f *dir) {
                 rs3d_draw_slot_idx--;
                 return 0;
             }
-        } else if (hit->kind & 1) {
+        } else if (hit->hitType & 1) {
             rs3d_draw_slot_idx--;
             return 0;
         }
@@ -1327,24 +1327,24 @@ s32 sithPlayerActions_SearchClimbSurface(SithThing *actor, F5Vec3f *dir) {
     sithCollision_SearchForCollisions(cmd, NULL, (F5Vec3f *)&v_probe_end, (F5Vec3f *)&v_neg_dir, 0.046f, (f32)actor->movesizeU.movesize * F5_INV_FX12_F, mask);
 
     while ((hit = sithCollision_PopStack()) != NULL) {
-        if (hit->kind & 2) {
-            if (F5_PTR(SithSurfRec, hit->surf) != NULL && (F5_PTR(SithSurfRec, hit->surf)->flags & 0x01002000)) {
-                if (hit->normal.z > 0.1f) {
+        if (hit->hitType & 2) {
+            if (F5_PTR(SithSurfRec, hit->pSurfaceCollided) != NULL && (F5_PTR(SithSurfRec, hit->pSurfaceCollided)->flags & 0x01002000)) {
+                if (hit->surfNormal.z > 0.1f) {
                     found_tall = 1;
                 }
-                v_norm.x = hit->normal.x;
-                v_norm.y = hit->normal.y;
+                v_norm.x = hit->surfNormal.x;
+                v_norm.y = hit->surfNormal.y;
                 v_norm.z = 0.0f;
                 vec3_normalize((F5Vec3f *)&v_norm);
                 dot = (dir->x * v_norm.x) + (dir->y * v_norm.y) + (dir->z * v_norm.z);
                 if (dot > 0.8f) {
-                    SithSurfRec *surf = F5_PTR(SithSurfRec, hit->surf);
+                    SithSurfRec *surf = F5_PTR(SithSurfRec, hit->pSurfaceCollided);
                     if (surf->flags & SITH_SURFACE_LEDGE) {
                         f32 t;
-                        ground_plane_normal_w.x = hit->normal.x;
-                        ground_plane_normal_w.y = hit->normal.y;
-                        ground_plane_normal_w.z = hit->normal.z;
-                        g_sithPlayer_climbHitSector = hit->sectorId;
+                        ground_plane_normal_w.x = hit->surfNormal.x;
+                        ground_plane_normal_w.y = hit->surfNormal.y;
+                        ground_plane_normal_w.z = hit->surfNormal.z;
+                        g_sithPlayer_climbHitSector = hit->collidedIdx;
                         sithPlayerActions_pCurClimbSurface = (u32)(surf);
                         sithPlayerActions_vecClimbWallNormal.x = -v_norm.x;
                         sithPlayerActions_vecClimbWallNormal.y = -v_norm.y;
@@ -1359,10 +1359,10 @@ s32 sithPlayerActions_SearchClimbSurface(SithThing *actor, F5Vec3f *dir) {
                         found_b = 1;
                         break;
                     } else if (surf->flags & SITH_SURFACE_CLIMBABLE) {
-                        ground_plane_normal_w.x = hit->normal.x;
-                        ground_plane_normal_w.y = hit->normal.y;
-                        ground_plane_normal_w.z = hit->normal.z;
-                        g_sithPlayer_climbHitSector = hit->sectorId;
+                        ground_plane_normal_w.x = hit->surfNormal.x;
+                        ground_plane_normal_w.y = hit->surfNormal.y;
+                        ground_plane_normal_w.z = hit->surfNormal.z;
+                        g_sithPlayer_climbHitSector = hit->collidedIdx;
                         sithPlayerActions_pCurClimbSurface = (u32)(surf);
                         sithPlayerActions_vecClimbWallNormal.x = -v_norm.x;
                         sithPlayerActions_vecClimbWallNormal.y = -v_norm.y;
@@ -1390,22 +1390,22 @@ s32 sithPlayerActions_SearchClimbSurface(SithThing *actor, F5Vec3f *dir) {
                     }
                 }
             }
-        } else if ((hit->kind & 1) && (hit->surf_flags & 0x4000)) {
-            ground_plane_normal_w.x = hit->normal.x;
-            ground_plane_normal_w.y = hit->normal.y;
-            ground_plane_normal_w.z = hit->normal.z;
-            sithPlayerActions_vecClimbWallNormal.x = -hit->normal.x;
-            sithPlayerActions_vecClimbWallNormal.y = -hit->normal.y;
+        } else if ((hit->hitType & 1) && (hit->tri_meta_word & 0x4000)) {
+            ground_plane_normal_w.x = hit->surfNormal.x;
+            ground_plane_normal_w.y = hit->surfNormal.y;
+            ground_plane_normal_w.z = hit->surfNormal.z;
+            sithPlayerActions_vecClimbWallNormal.x = -hit->surfNormal.x;
+            sithPlayerActions_vecClimbWallNormal.y = -hit->surfNormal.y;
             sithPlayerActions_vecClimbWallNormal.z = 0.0f;
             vec3_normalize(&sithPlayerActions_vecClimbWallNormal);
-            dot = (hit->normal.x * dir->x) + (hit->normal.y * dir->y) + (hit->normal.z * dir->z);
+            dot = (hit->surfNormal.x * dir->x) + (hit->surfNormal.y * dir->y) + (hit->surfNormal.z * dir->z);
             if (dot > 0.8f) {
                 f32 off = 0.02f / dot;
-                sithCollision_vecPendingThingPos.x = actor->pos.x + (dir->x * ((0.046f - hit->dist) - off));
-                sithCollision_vecPendingThingPos.y = actor->pos.y + (dir->y * ((0.046f - hit->dist) - off));
-                sithCollision_vecPendingThingPos.z = actor->pos.z + (dir->z * ((0.046f - hit->dist) - off));
+                sithCollision_vecPendingThingPos.x = actor->pos.x + (dir->x * ((0.046f - hit->distance) - off));
+                sithCollision_vecPendingThingPos.y = actor->pos.y + (dir->y * ((0.046f - hit->distance) - off));
+                sithCollision_vecPendingThingPos.z = actor->pos.z + (dir->z * ((0.046f - hit->distance) - off));
                 found_b = 1;
-                sithPlayerActions_pCurClimbSurface = (u32)F5_PTR(SithSurfRec, hit->surf);
+                sithPlayerActions_pCurClimbSurface = (u32)F5_PTR(SithSurfRec, hit->pSurfaceCollided);
                 break;
             }
         }
@@ -1785,7 +1785,7 @@ s32 sithPlayerActions_ProbeClimbMove(SithThing *pThing, rdVector3 *pPointVec, u8
             }
             ret = 1;
             if (pHitFlagByte != 0) {
-                if ((pThing->attachFlags & SITH_ATTACH_THINGFACE) && &((WorldObj *)((World *)world_ptr)->things)[pThing->surfIdxU.surfIdx_h & 0xFFF] == (WorldObj *)thing) {
+                if ((pThing->attachFlags & SITH_ATTACH_THINGFACE) && &F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[pThing->surfIdxU.surfIdx_h & 0xFFF] == (SithThing *)thing) {
                     *pHitFlagByte = 0;
                 } else {
                     *pHitFlagByte = ret;

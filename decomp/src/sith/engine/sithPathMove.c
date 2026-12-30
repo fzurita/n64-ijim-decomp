@@ -38,7 +38,7 @@ void sithPathMove_FollowNextPath(SithThing *pActor) {
     f32 val;
 
     if (f6D == f6F) {
-        val = sithPathMove_MoveToPos(pActor, &F5_PTR(SithPathPyrElem, sub->aFrames.s)[f6D]);
+        val = sithPathMove_MoveToPos(pActor, &F5_PTR(SithPathFrameEntry, sub->aFrames.s)[f6D]);
         if (val == 0.0f) {
             sithPathMove_Finish(pActor);
             return;
@@ -56,13 +56,13 @@ void sithPathMove_FollowNextPath(SithThing *pActor) {
             }
         }
         sub->activeFrame = idx;
-        val = sithPathMove_MoveToPos(pActor, &F5_PTR(SithPathPyrElem, sub->aFrames.s)[idx]);
+        val = sithPathMove_MoveToPos(pActor, &F5_PTR(SithPathFrameEntry, sub->aFrames.s)[idx]);
     }
 
     if (val < 1.0f) {
         val = 1.0f;
     }
-    sithPathMove_RotateToPYR(pActor, &F5_PTR(SithPathPyrElem, sub->aFrames.s)[idx].to_pyr_rd_vector3, val);
+    sithPathMove_RotateToPYR(pActor, (rdVector3 *)F5_PTR(SithPathFrameEntry, sub->aFrames.s)[idx].pyr, val);
 }
 /* --- member 1: sithPathMove_RotateToPYR --- */
 
@@ -117,33 +117,33 @@ void sithPathMove_UpdateRotate(SithThing *pThing) {
     SithVec3Padded moveNorm;
     SithVec3Padded anchorOffsetVec;
     SithVec3Padded pathForwardVecB;
-    SithPathRotateState *rotState;
+    SithPathMove *rotState;
     f32 step;
     f32 t;
     f32 zero;
 
-    rotState = ((SithPathRotateState *)&pThing->flags3U.flags3);
-    step = rotState->rotSpeed * frame_dt;
-    t = rotState->rotProgress + step;
+    rotState = ((SithPathMove *)&pThing->flags3U.flags3);
+    step = rotState->invMoveSpeed * frame_dt;
+    t = rotState->elapsedTime.f + step;
     if (t > 1.0f) {
-        step = 1.0f - rotState->rotProgress;
+        step = 1.0f - rotState->elapsedTime.f;
         t = 1.0f;
     } else if (t < -1.0f) {
-        step = -1.0f - rotState->rotProgress;
+        step = -1.0f - rotState->elapsedTime.f;
         t = -1.0f;
     }
 
-    pathOffsetVec.x = rotState->path_offset_vec_x.x * t;
-    pathOffsetVec.y = rotState->path_offset_vec_x.y * t;
-    pathOffsetVec.z = rotState->path_offset_vec_x.z * t;
-    c_memcpy(&orientMtx, rotState->c_memcpy_u8, 0x30);
+    pathOffsetVec.x = rotState->rotDir.x * t;
+    pathOffsetVec.y = rotState->rotDir.y * t;
+    pathOffsetVec.z = rotState->rotDir.z * t;
+    c_memcpy(&orientMtx, &rotState->startOrient, 0x30);
     rs3d_forward_then_zero_trio(&pathForwardVec, &pathOffsetVec);
     math_scalar_util_3(&pathForwardVec, &orientMtx, &orientMtx);
 
-    if (rotState->flags_u8 & 0x10) {
-        anchorOffsetVec.x = (f32)rotState->anchor_offset_vec_x[0] * F5_INV_FX10_F;
-        anchorOffsetVec.y = (f32)rotState->anchor_offset_vec_x[1] * F5_INV_FX10_F;
-        anchorOffsetVec.z = (f32)rotState->anchor_offset_vec_x[2] * F5_INV_FX10_F;
+    if (rotState->moveFlags & 0x10) {
+        anchorOffsetVec.x = (f32)rotState->targetPosQ10[0] * F5_INV_FX10_F;
+        anchorOffsetVec.y = (f32)rotState->targetPosQ10[1] * F5_INV_FX10_F;
+        anchorOffsetVec.z = (f32)rotState->targetPosQ10[2] * F5_INV_FX10_F;
         moveNorm.x = anchorOffsetVec.x + orientMtx.pos.x;
         moveNorm.y = anchorOffsetVec.y + orientMtx.pos.y;
         moveNorm.z = anchorOffsetVec.z + orientMtx.pos.z;
@@ -156,11 +156,11 @@ void sithPathMove_UpdateRotate(SithThing *pThing) {
             if (clamped != 0.0f) {
                 f32 hit = sithCollision_MoveThing(pThing, &moveNorm, clamped, 0x8044);
                 if (hit < clamped) {
-                    t = rotState->rotProgress + step * (hit / clamped);
-                    pathOffsetVec.x = rotState->path_offset_vec_x.x * t;
-                    pathOffsetVec.y = rotState->path_offset_vec_x.y * t;
-                    pathOffsetVec.z = rotState->path_offset_vec_x.z * t;
-                    c_memcpy(&orientMtx, rotState->c_memcpy_u8, 0x30);
+                    t = rotState->elapsedTime.f + step * (hit / clamped);
+                    pathOffsetVec.x = rotState->rotDir.x * t;
+                    pathOffsetVec.y = rotState->rotDir.y * t;
+                    pathOffsetVec.z = rotState->rotDir.z * t;
+                    c_memcpy(&orientMtx, &rotState->startOrient, 0x30);
                     rs3d_forward_then_zero_trio(&pathForwardVecB, &pathOffsetVec);
                     math_scalar_util_3(&orientMtx, &pathForwardVecB, &orientMtx);
                 }
@@ -169,23 +169,23 @@ void sithPathMove_UpdateRotate(SithThing *pThing) {
     }
 
     zero = 0.0f;
-    rotState->rotProgress = t;
+    rotState->elapsedTime.f = t;
     pThing->orient.dvec.z = zero;
     pThing->orient.dvec.y = zero;
     pThing->orient.dvec.x = zero;
     sithCollision_ApplyThingOrient(pThing, &orientMtx);
-    if (rotState->rotProgress >= 1.0f || rotState->rotProgress <= -1.0f) {
-        if (!(rotState->flags_u8 & 0x10)) {
-            anchorOffsetVec.x = (f32)rotState->anchor_offset_vec_x_f5_e[0] * F5_INV_FX8_F;
-            anchorOffsetVec.y = (f32)rotState->anchor_offset_vec_x_f5_e[1] * F5_INV_FX8_F;
-            anchorOffsetVec.z = (f32)rotState->anchor_offset_vec_x_f5_e[2] * F5_INV_FX8_F;
+    if (rotState->elapsedTime.f >= 1.0f || rotState->elapsedTime.f <= -1.0f) {
+        if (!(rotState->moveFlags & 0x10)) {
+            anchorOffsetVec.x = (f32)rotState->goalPyrQ8[0] * F5_INV_FX8_F;
+            anchorOffsetVec.y = (f32)rotState->goalPyrQ8[1] * F5_INV_FX8_F;
+            anchorOffsetVec.z = (f32)rotState->goalPyrQ8[2] * F5_INV_FX8_F;
             rs3d_forward_then_zero_trio(&orientMtx, &anchorOffsetVec);
             pThing->orient.dvec.z = zero;
             pThing->orient.dvec.y = zero;
             pThing->orient.dvec.x = zero;
             sithCollision_ApplyThingOrient(pThing, &orientMtx);
         }
-        rotState->flags_u8 &= 0xED;
+        rotState->moveFlags &= 0xED;
     }
 }
 /* --- member 3: sithPathMove_UpdateMove --- */

@@ -111,7 +111,7 @@ void colored_rect_entry_append(ColoredRectBatchCtx *ctx, f32 ndcX0, f32 ndcY0, f
 
 void ndc_rect_to_pixels(void *outRectS16Ptr, f32 ndcX0Float, f32 ndcY0Float, f32 ndcX1Float, f32 ndcY1Float) {
     ((struct Rs3dRectS16X0View *)(outRectS16Ptr))->x0 = (s16) (s32) ((ndcX0Float + 1.0f) * (f32) (s32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->w * 0.5f);
-    ((struct Rs3dRectS16Y0View *)(outRectS16Ptr))->y0 = (s16) (s32) ((ndcY0Float + 1.0f) * (f32) (s32) ((struct SithDisplayHeightView *)(&canvas_display_mode_cfg_block))->height * 0.5f);
+    ((struct Rs3dRectS16Y0View *)(outRectS16Ptr))->y0 = (s16) (s32) ((ndcY0Float + 1.0f) * (f32) (s32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->h * 0.5f);
     ((struct Rs3dRectS16X1View *)(outRectS16Ptr))->x1 = (s16) (s32) ((ndcX1Float + 1.0f) * (f32) (s32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->w * 0.5f);
-    ((struct Rs3dRectS16Y1View *)(outRectS16Ptr))->y1 = (s16) (s32) ((ndcY1Float + 1.0f) * (f32) (s32) ((struct SithDisplayHeightView *)(&canvas_display_mode_cfg_block))->height * 0.5f);
+    ((struct Rs3dRectS16Y1View *)(outRectS16Ptr))->y1 = (s16) (s32) ((ndcY1Float + 1.0f) * (f32) (s32) (s16)((ModeGfxCfg *)&canvas_display_mode_cfg_block)->h * 0.5f);
 }

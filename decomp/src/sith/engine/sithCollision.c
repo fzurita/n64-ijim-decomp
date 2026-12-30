@@ -347,7 +347,7 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
         vA0.z = vE0.z;
         sithCollision_SearchForCollisions((F5_PTR_LOAD(&pThing->inSector.pInSector, s32)), pThing, ((rdVector3 *)&pThing->pos), &vE0, rangeLimitFloat, radius, flags);
         while (!hit && (slot = sithCollision_PopStack()) != NULL) {
-            stepDist = slot->dist;
+            stepDist = slot->distance;
             if (stepDist != 0.0f) {
                 pThing->pos.x = vecBuf0.x + vE0.x * stepDist;
                 pThing->pos.y = vecBuf0.y + vE0.y * stepDist;
@@ -369,8 +369,8 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
                 pThing->moveDir.x = pThing->moveDir.y = pThing->moveDir.z = 0.0f;
             }
 
-            if (slot->flags & 1) {
-                SithThing *other = F5_PTR(SithThing, slot->other);
+            if (slot->hitType & 1) {
+                SithThing *other = F5_PTR(SithThing, slot->pThingCollided);
                 u8 tA = pThing->type;
                 u8 tB = other->type;
                 if (tA == 0xA && (other->flags_u8_field_e & 8)) {
@@ -384,16 +384,16 @@ f32 sithCollision_MoveThing(SithThing *pThing, rdVector3 *pTargetPosVec, f32 ran
                 } else {
                     hit = F5_CALL_COLL_PAIR(sith_collision_collision_table[tA][tB].fn, pThing, other, slot, 0);
                 }
-            } else if (slot->flags & 0x20) {
+            } else if (slot->hitType & 0x20) {
                 u32 off;
                 collVecBuf.v.x = pThing->pos.x;
                 collVecBuf.v.y = pThing->pos.y;
                 collVecBuf.v.z = pThing->pos.z;
-                off = slot->portal_off * 2;
+                off = F5_U32_LO16(&slot->adjoinWord) * 2;
                 if (F5_PTR(u8, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portals)[off] & 0x40) {
-                    send_cog_message6_for_slot_to_thing(slot->to_thing_u16, pThing, SITHCOG_MSG_CROSSED);
+                    send_cog_message6_for_slot_to_thing((u16)slot->portalIdx, pThing, SITHCOG_MSG_CROSSED);
                 }
-                sithThing_SetSector(pThing, F5_PTR(u8, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors) + ((slot->flags_u16 & 0xFFF) << 6), 0);
+                sithThing_SetSector(pThing, F5_PTR(u8, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors) + ((F5_U32_HI16(&slot->adjoinWord) & 0xFFF) << 6), 0);
                 res = (collVecBuf.v.x == pThing->pos.x && collVecBuf.v.y == pThing->pos.y && collVecBuf.v.z == pThing->pos.z) ? 0 : 1;
                 hit = res;
             } else {
@@ -561,16 +561,16 @@ f32 sithCollision_SearchForCollisions(void *pRaycastCtx, s32 raycastAuxWord, s32
     }
     if (++rs3d_draw_slot_idx != 3) {
         u32 i;
-        SithCollCmdLatchItem *collCmdLatchItem;
+        SithCollSlot *collCmdLatchItem;
         sithCollision_ResetCurStack(pRayDirVec);
         dist = sithCollision_RaycastSector(pRaycastCtx, F5_PTR(void, raycastAuxWord), F5_PTR(void, pRayOriginVec), F5_PTR(void, pRayDirVec), dist, raycastEpsFloat, queryFlagsWord);
         i = 0;
-        collCmdLatchItem = (SithCollCmdLatchItem *)sithCollision_aCollisions[rs3d_draw_slot_idx].items;
+        collCmdLatchItem = sithCollision_aCollisions[rs3d_draw_slot_idx].items;
         if (((u32 *)sithCollision_aNumSearchedSectors)[rs3d_draw_slot_idx] != 0) {
             do {
-                if (collCmdLatchItem->mode_code_u8 == 0x40) {
+                if (collCmdLatchItem->hitType == 0x40) {
                     if ((queryFlagsWord & 0x400) || collCmdLatchItem->distance <= dist) {
-                        dist = sithCollision_RaycastSector(&F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[(collCmdLatchItem->flags_u32 & 0x0FFF0000) >> 16], F5_PTR(void, raycastAuxWord), F5_PTR(void, pRayOriginVec), F5_PTR(void, pRayDirVec), dist, raycastEpsFloat, queryFlagsWord);
+                        dist = sithCollision_RaycastSector(&F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[(collCmdLatchItem->adjoinWord & 0x0FFF0000) >> 16], F5_PTR(void, raycastAuxWord), F5_PTR(void, pRayOriginVec), F5_PTR(void, pRayDirVec), dist, raycastEpsFloat, queryFlagsWord);
                     }
                     collCmdLatchItem->bEnumerated = 1;
                 }
@@ -581,7 +581,7 @@ f32 sithCollision_SearchForCollisions(void *pRaycastCtx, s32 raycastAuxWord, s32
         if (dist != 0.0f && (queryFlagsWord & 0x800)) {
             u32 j = 0;
             u32 cnt = sithCollision_aNumStackEntries[rs3d_draw_slot_idx];
-            SithThing *ro = F5_PTR(SithCollRoItemView, collision_searched_sector_slots[rs3d_draw_slot_idx].items[0]);
+            SithThing *ro = F5_PTR(SithThing, collision_searched_sector_slots[rs3d_draw_slot_idx].items[0]);
             if (cnt != 0) {
                 do {
                     if (ro->from_template_u16 != 0xFFFF) {
@@ -598,7 +598,7 @@ f32 sithCollision_SearchForCollisions(void *pRaycastCtx, s32 raycastAuxWord, s32
                         } while (!(w & (1U << 31)));
                     }
                     j++;
-                    ro = F5_PTR(SithCollRoItemView, collision_searched_sector_slots[rs3d_draw_slot_idx].items[j]);
+                    ro = F5_PTR(SithThing, collision_searched_sector_slots[rs3d_draw_slot_idx].items[j]);
                 } while (j < cnt);
             }
         }
@@ -820,24 +820,24 @@ void sithCollision_PushSurfaceCollision(SithSurfRec *surfPtrArg, f32 hitDistFloa
   s32 count = sithCollision_aNumSearchedSectors[idx];
   if (count != 0x20)
   {
-    SithCollHitResultSlot *slot = &((SithCollHitResultSlot (*)[32])sithCollision_aCollisions)[idx][count];
+    SithCollSlot *slot = &sithCollision_aCollisions[idx].items[count];
     s16 *v;
     slot->bEnumerated = 0;
-    slot->coll_kind_byte_arg = (s8) collKindByteArg;
+    slot->hitType = (u8) collKindByteArg;
     ;
     sithCollision_aNumSearchedSectors[idx] = count + 1;
     slot->pThingCollided = 0;
-    slot->hit_dist_float = hitDistFloat;
-    slot->surf_ptr_arg = (s32) surfPtrArg;
-    slot->collided_idx_arg = collidedIdxArg;
-    slot->surf_ptr_arg_rd_vector3.x = ((f32) (((s16 *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void)) + ((surfPtrArg->norm_idx & SITH_SURF_NRM_IDX_MASK) * 3))[0]) * 6.103515625e-5f;
-    slot->surf_ptr_arg_rd_vector3.y = ((f32) (((s16 *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void)) + ((surfPtrArg->norm_idx & SITH_SURF_NRM_IDX_MASK) * 3))[1]) * 6.103515625e-5f;
-    slot->surf_ptr_arg_rd_vector3.z = ((f32) (((s16 *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void)) + ((surfPtrArg->norm_idx & SITH_SURF_NRM_IDX_MASK) * 3))[2]) * 6.103515625e-5f;
+    slot->distance = hitDistFloat;
+    slot->pSurfaceCollided = (s32) surfPtrArg;
+    slot->collidedIdx = collidedIdxArg;
+    slot->surfNormal.x = ((f32) (((s16 *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void)) + ((surfPtrArg->norm_idx & SITH_SURF_NRM_IDX_MASK) * 3))[0]) * 6.103515625e-5f;
+    slot->surfNormal.y = ((f32) (((s16 *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void)) + ((surfPtrArg->norm_idx & SITH_SURF_NRM_IDX_MASK) * 3))[1]) * 6.103515625e-5f;
+    slot->surfNormal.z = ((f32) (((s16 *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void)) + ((surfPtrArg->norm_idx & SITH_SURF_NRM_IDX_MASK) * 3))[2]) * 6.103515625e-5f;
     if (hitNormalPtr != ((SithVec3Padded *) 0))
     {
-      slot->hit_normal_ptr_rd_vector3.x = hitNormalPtr->x;
-      slot->hit_normal_ptr_rd_vector3.y = hitNormalPtr->y;
-      slot->hit_normal_ptr_rd_vector3.z = hitNormalPtr->z;
+      slot->hitNormal.x = hitNormalPtr->x;
+      slot->hitNormal.y = hitNormalPtr->y;
+      slot->hitNormal.z = hitNormalPtr->z;
     }
   }
 }
@@ -891,7 +891,7 @@ inline static void sithCollision_PushCollisionResultInline(u8 f0_val, u32 w, f32
   s32 cnt = sithCollision_aNumSearchedSectors[idx];
   if (cnt != 0x20)
   {
-    SithLatchItem *slot = &sithCollision_aCollisions[idx].items[cnt];
+    SithCollSlot *slot = &sithCollision_aCollisions[idx].items[cnt];
     slot->bEnumerated = 0;
     slot->hitType = f0_val;
     sithCollision_aNumSearchedSectors[idx] = cnt + 1;
@@ -1008,18 +1008,18 @@ void sithCollision_SearchForSurfaceCollisions(SithSectorRec *pCellRec, rdVector3
 /* --- member 10: sithCollision_PopClosest --- */
 
 
-SithCollBestSlotInfo *sithCollision_PopClosest(void)
+SithCollSlot *sithCollision_PopClosest(void)
 {
   f32 best_d = 1e30f;
-  SithCollBestSlotInfo *curSlotPtr;
+  SithCollSlot *curSlotPtr;
   u32 i;
-  SithCollBestSlotInfo *bestSlotAliasPtr;
-  SithCollBestSlotInfo *best = (SithCollBestSlotInfo *) 0;
-  SithCollBestSlotInfo *slot = ((SithCollBestSlotInfo (*)[32])sithCollision_aCollisions)[rs3d_draw_slot_idx];
+  SithCollSlot *bestSlotAliasPtr;
+  SithCollSlot *best = (SithCollSlot *) 0;
+  SithCollSlot *slot = sithCollision_aCollisions[rs3d_draw_slot_idx].items;
   for (i = 0; i < ((u32) sithCollision_aNumSearchedSectors[rs3d_draw_slot_idx]); i++, slot++)
   {
     curSlotPtr = slot;
-    if (curSlotPtr->mode_code_u8 == 0)
+    if (curSlotPtr->bEnumerated == 0)
     {
       f32 d = curSlotPtr->distance;
       if (d < best_d)
@@ -1030,10 +1030,10 @@ SithCollBestSlotInfo *sithCollision_PopClosest(void)
         best_d = d;
       }
       else
-        if ((d == best_d) && (0x18 & best->best_d_byte))
+        if ((d == best_d) && (0x18 & best->hitType))
       {
-        u8 idx = curSlotPtr->best_d_byte;
-        if ((idx & 4) || ((idx & 0x18) && ((((curSlotPtr->best_slot_alias_ptr_rd_vector3.x * sith_collision_vec3[rs3d_draw_slot_idx].x) + (curSlotPtr->best_slot_alias_ptr_rd_vector3.y * sith_collision_vec3[rs3d_draw_slot_idx].y)) + (curSlotPtr->best_slot_alias_ptr_rd_vector3.z * sith_collision_vec3[rs3d_draw_slot_idx].z)) < (((best->best_slot_alias_ptr_rd_vector3.x * sith_collision_vec3[rs3d_draw_slot_idx].x) + (best->best_slot_alias_ptr_rd_vector3.y * sith_collision_vec3[rs3d_draw_slot_idx].y)) + ((bestSlotAliasPtr = best)->best_slot_alias_ptr_rd_vector3.z * sith_collision_vec3[rs3d_draw_slot_idx].z)))))
+        u8 idx = curSlotPtr->hitType;
+        if ((idx & 4) || ((idx & 0x18) && ((((curSlotPtr->surfNormal.x * sith_collision_vec3[rs3d_draw_slot_idx].x) + (curSlotPtr->surfNormal.y * sith_collision_vec3[rs3d_draw_slot_idx].y)) + (curSlotPtr->surfNormal.z * sith_collision_vec3[rs3d_draw_slot_idx].z)) < (((best->surfNormal.x * sith_collision_vec3[rs3d_draw_slot_idx].x) + (best->surfNormal.y * sith_collision_vec3[rs3d_draw_slot_idx].y)) + ((bestSlotAliasPtr = best)->surfNormal.z * sith_collision_vec3[rs3d_draw_slot_idx].z)))))
         {
           best = curSlotPtr;
         }
@@ -1050,7 +1050,7 @@ void *sithCollision_PopStack(void) {
 
     drawSlotPtrWord = sithCollision_PopClosest();
     if (drawSlotPtrWord != NULL) {
-        ((SithCollSlot *)drawSlotPtrWord)->popped_flag = 1;
+        ((SithCollSlot *)drawSlotPtrWord)->bEnumerated = 1;
     } else {
         (((s32 *)sithCollision_aNumSearchedSectors))[rs3d_draw_slot_idx] = 0;
         sithCollision_aNumStackEntries[rs3d_draw_slot_idx] = 0;
@@ -1109,7 +1109,7 @@ void sithCollision_ApplyThingOrient(SithThing *pThing, f32 *pOrient) {
 /* --- member 13: sithCollision_HandleThingHitSurface --- */
 
 
-s32 sithCollision_HandleThingHitSurface(SithThing *pThing, u32 *pSurfaceFlagsWord, SithCollSurfaceHitArg *pHitContact) {
+s32 sithCollision_HandleThingHitSurface(SithThing *pThing, u32 *pSurfaceFlagsWord, SithCollSlot *pHitContact) {
     f32 hitNormalArr[16];
     SithCollDistBoundRec *sub;
     f32 abs_vy;
@@ -1117,12 +1117,12 @@ s32 sithCollision_HandleThingHitSurface(SithThing *pThing, u32 *pSurfaceFlagsWor
 
     if (pThing->state_5 == SITH_MT_PHYSICS) {
         sub = (SithCollDistBoundRec *)&pThing->flags3U.flags3;
-        dot = -(sub->velX * pHitContact->hitNormX + sub->velY * pHitContact->hitNormY + sub->velZ * pHitContact->hitNormZ);
+        dot = -(sub->velX * pHitContact->hitNormal.x + sub->velY * pHitContact->hitNormal.y + sub->velZ * pHitContact->hitNormal.z);
         abs_vy = fabsf(sub->velZ);
-        hitNormalArr[0] = pHitContact->hitNormX;
-        hitNormalArr[1] = pHitContact->hitNormY;
-        hitNormalArr[2] = pHitContact->hitNormZ;
-        if (pThing->type == SITH_THING_PLAYER && (pHitContact->flags_u8 & 8) && pHitContact->surfNormZ == 0.0f && hitNormalArr[2] != 0.0f) {
+        hitNormalArr[0] = pHitContact->hitNormal.x;
+        hitNormalArr[1] = pHitContact->hitNormal.y;
+        hitNormalArr[2] = pHitContact->hitNormal.z;
+        if (pThing->type == SITH_THING_PLAYER && (pHitContact->hitType & 8) && pHitContact->surfNormal.z == 0.0f && hitNormalArr[2] != 0.0f) {
             hitNormalArr[2] = 0.0f;
             vec3_normalize(hitNormalArr);
         }
@@ -1157,7 +1157,7 @@ s32 sithCollision_HandleThingHitSurface(SithThing *pThing, u32 *pSurfaceFlagsWor
             }
         }
         if (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_FALLING && !(pThing->flags3U.flags3 & SITH_PF_VEHICLE_MASK)) {
-            sithPlayerControls_GetClimbSurfaceCenter(pHitContact->bbox_center_s32);
+            sithPlayerControls_GetClimbSurfaceCenter(pHitContact->pSurfaceCollided);
             if (hitNormalArr[2] > 0.8f) {
                 if (pThing->pos.x > sithCollision_vecHitPos.x) {
                     pThing->physVelX = (f32)rand_next() * 3.051e-05f * 0.15f;
@@ -1363,22 +1363,10 @@ f32 sithCollision_CheckDistance(SithThing *pOwnerThing, s32 rayDirVecPtrWord) {
 }
 /* --- member 16: sithCollision_ThingCollisionHandler --- */
 /* MATCHING TIER-1 C FUNCTION: sithCollision_ThingCollisionHandler (profile=gcc295_w32_o2_r4k_asn64_fnoalias) */
-typedef struct 
-{
-  f32 x;
-  f32 y;
-  f32 z;
-} Vec3;
-typedef struct 
-{
-  u8 pad00[0x14];
-  f32 dist;
-  Vec3 normal;
-} HitInfo;
 s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v, u8 bSecondThingIsSource) {
     SithThing *pSrcThing = (SithThing *)arg0_v;
     SithThing *pThingCollided = (SithThing *)arg1_v;
-    HitInfo *pCollision = (HitInfo *)arg2_v;
+    SithCollSlot *pCollision = (SithCollSlot *)arg2_v;
   SithVec3Padded normal;
   SithVec3Padded imp_a;
   SithVec3Padded imp_b;
@@ -1393,9 +1381,9 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
   {
     return 0;
   }
-  normal.x = pCollision->normal.x;
-  normal.y = pCollision->normal.y;
-  normal.z = pCollision->normal.z;
+  normal.x = pCollision->hitNormal.x;
+  normal.y = pCollision->hitNormal.y;
+  normal.z = pCollision->hitNormal.z;
   if (bSecondThingIsSource != 0)
   {
     a = pThingCollided;
@@ -1464,7 +1452,7 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
         tmp_v1.x = -normal.x;
         tmp_v1.y = -normal.y;
         tmp_v1.z = -normal.z;
-        moved = sithCollision_MoveThing(b, (Vec3 *) (&tmp_v1), push, 0);
+        moved = sithCollision_MoveThing(b, (rdVector3 *) (&tmp_v1), push, 0);
         if (moved < push)
         {
           if (!(a->flagsU.flags & SITH_TF_NOCRUSH))
@@ -1514,7 +1502,7 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
     {
       return 0;
     }
-    if (sithCollision_CollideHurt(a, (Vec3 *) (&normal), pCollision->dist, (void *) 0) == 0)
+    if (sithCollision_CollideHurt(a, (rdVector3 *) (&normal), pCollision->distance, (void *) 0) == 0)
     {
       return 0;
     }
@@ -1602,12 +1590,12 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
     imp_b.z = -imp_a.z;
     if ((a->state_5 == 1) && (a->flags3U.flags3 & (SITH_PF_MINECAR | SITH_PF_JEEP)))
     {
-      sithCollision_VehicleCollisionHandler(a, b, (Vec3 *) (&imp_a), (Vec3 *) (&imp_b), &do_push, (Vec3 *) (&normal), va, vb);
+      sithCollision_VehicleCollisionHandler(a, b, (rdVector3 *) (&imp_a), (rdVector3 *) (&imp_b), &do_push, (rdVector3 *) (&normal), va, vb);
     }
     else
       if ((b->state_5 == 1) && (b->flags3U.flags3 & (SITH_PF_MINECAR | SITH_PF_JEEP)))
     {
-      sithCollision_VehicleCollisionHandler(a, b, (Vec3 *) (&imp_a), (Vec3 *) (&imp_b), &do_push, (Vec3 *) (&normal), va, vb);
+      sithCollision_VehicleCollisionHandler(a, b, (rdVector3 *) (&imp_a), (rdVector3 *) (&imp_b), &do_push, (rdVector3 *) (&normal), va, vb);
     }
     else
       if (((a->pAttachedThing != 0) && (0x40 & F5_PTR(SithThing, a->pAttachedThing)->attachFlags)) || (a->attachFlags & 0x40))
@@ -1664,11 +1652,11 @@ s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v
       imp_b.y = 0.0f;
       imp_b.x = 0.0f;
     }
-    sithPhysics_ApplyForce(a, (Vec3 *) (&imp_a));
-    sithPhysics_ApplyForce(b, (Vec3 *) (&imp_b));
+    sithPhysics_ApplyForce(a, (rdVector3 *) (&imp_a));
+    sithPhysics_ApplyForce(b, (rdVector3 *) (&imp_b));
     if (do_push != 0)
     {
-      return sithCollision_CollideHurt(a, (Vec3 *) (&normal), pCollision->dist, (void *) 0);
+      return sithCollision_CollideHurt(a, (rdVector3 *) (&normal), pCollision->distance, (void *) 0);
     }
     return 0;
   }
@@ -2258,22 +2246,22 @@ void sithCollision_PushThingCollision(SithThing *colliderThingPtr, f32 hitDistFl
   s32 count = sithCollision_aNumSearchedSectors[idx];
   if (count != 0x20)
   {
-    SithCollTriResultSlot *slot = &((SithCollTriResultSlot (*)[32])sithCollision_aCollisions)[rs3d_draw_slot_idx][count];
+    SithCollSlot *slot = &sithCollision_aCollisions[rs3d_draw_slot_idx].items[count];
     slot->bEnumerated = 0;
-    slot->result_kind_byte = (s8) resultKindByte;
-    slot->hit_dist_float = hitDistFloat;
-    slot->hit_pos_vec_ptr_rd_vector3.x = hitPosVecPtr->x;
+    slot->hitType = (u8) resultKindByte;
+    slot->distance = hitDistFloat;
+    slot->hitNormal.x = hitPosVecPtr->x;
     sithCollision_aNumSearchedSectors[rs3d_draw_slot_idx] = count + 1;
-    slot->collider_thing_ptr = (s32) colliderThingPtr;
-    slot->hit_pos_vec_ptr_rd_vector3.y = hitPosVecPtr->y;
+    slot->pThingCollided = F5_PTR_ADDR(colliderThingPtr);
+    slot->hitNormal.y = hitPosVecPtr->y;
     slot->tri_flags = staged_meta_u16_cell;
-    slot->hit_pos_vec_ptr_rd_vector3.z = hitPosVecPtr->z;
+    slot->hitNormal.z = hitPosVecPtr->z;
     flagsMaskWord = 0x0FFF0000;
     triMetaWord = accepted_tri_meta_w;
     slot->tri_meta_word = triMetaWord | ((colliderThingPtr->idx << 0x10) & flagsMaskWord);
-    slot->accepted_tri_nrm_x_rd_vector3.x = accepted_tri_nrm_x.x;
-    slot->accepted_tri_nrm_x_rd_vector3.y = accepted_tri_nrm_x.y;
-    slot->accepted_tri_nrm_x_rd_vector3.z = accepted_tri_nrm_x.z;
+    slot->surfNormal.x = accepted_tri_nrm_x.x;
+    slot->surfNormal.y = accepted_tri_nrm_x.y;
+    slot->surfNormal.z = accepted_tri_nrm_x.z;
   }
 }
 /* --- member 30: sithCollision_AddSearchedSector --- */

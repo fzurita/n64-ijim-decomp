@@ -226,7 +226,6 @@ typedef struct Rs3dFrustumVisTestObj Rs3dFrustumVisTestObj;
 typedef struct Rs3dDriveRingVec3Triad Rs3dDriveRingVec3Triad;
 typedef struct Rs3dScreenTintFlashObj Rs3dScreenTintFlashObj;
 typedef struct Rs3dTexQuadInstObj Rs3dTexQuadInstObj;
-typedef struct ParticleSpawnActorView ParticleSpawnActorView;
 typedef struct SaveSlotUnlockMask SaveSlotUnlockMask;
 typedef struct MeshDescRoot MeshDescRoot;
 typedef struct ThingShadowWrap ThingShadowWrap;
@@ -2187,14 +2186,6 @@ struct Rs3dTexQuadInstObj {
   u8 pad10[0x30];
   u8 node_data[0x44];
   u8 quad_prim[0x30];
-};
-
-struct ParticleSpawnActorView {
-    u8 pad0[0x24];
-    u32 rgb_tail_rec8_ptr;         /* 0x24 */
-    u8 pad28[0x1B8];
-    f32 vel_x;           /* 0x1E0 */
-    f32 vel_y;           /* 0x1E4 */
 };
 
 struct SaveSlotUnlockMask {

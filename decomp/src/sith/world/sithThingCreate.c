@@ -189,7 +189,7 @@ SithThing *sithThing_CreateFromTemplate(SithThing *pTemplateThing, s32 posWord, 
         if (idx < 0) {
             obj = NULL;
         } else {
-            SithThing *slot = &F5_PTR(SithThing, ((SithTemplateSpawnWorld *)world_ptr)->things)[idx];
+            SithThing *slot = &F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[idx];
             sithThing_zeroInitSlotAndRenderData(slot);
             slot->idx = idx;
             slot->type = thingType;
@@ -223,7 +223,7 @@ SithThing *sithThing_CreateFromTemplate(SithThing *pTemplateThing, s32 posWord, 
         }
         {
             SithThing *base;
-            base = F5_PTR(SithThing, ((SithTemplateSpawnWorld *)world_ptr)->things);
+            base = F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things);
             F5_PTR_STORE(&obj->pSelf, void, obj);
             obj->cogLinkIdx = -1;
             obj->mode_code_u8 = 0xFF;

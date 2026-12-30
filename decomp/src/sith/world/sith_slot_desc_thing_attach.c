@@ -27,10 +27,10 @@ s16 sithInventory_ChangeInventory(SithThing *pThing, s32 slotIdx, f32 deltaFloat
     u16 bound;
     s32 clampedValue;
     u8 slotFlagsByte;
-    SlotDescRec *pSlotDesc;
+    SithInventoryType *pSlotDesc;
     SlotEntry *pSlotState;
 
-    pSlotDesc = &((SlotDescRec *)slot_desc_res_ptr)[slotIdx];
+    pSlotDesc = &((SithInventoryType *)slot_desc_res_ptr)[slotIdx];
     if ((slot_state_tbl_ptr == 0) || (!(pSlotDesc->flags & 1))) {
         return 0;
     }
@@ -71,7 +71,7 @@ set_bound:
 
 s16 sithInventory_SetInventory(SithThing *pSlotOwnerObj, s32 slotIdx, f32 slotValFloat)
 {
-    SlotDescRec *desc = &((SlotDescRec *)slot_desc_res_ptr)[slotIdx];
+    SithInventoryType *desc = &((SithInventoryType *)slot_desc_res_ptr)[slotIdx];
     SlotState *state;
     f32 old_f;
     s32 val;
@@ -105,7 +105,7 @@ s16 sithInventory_SetInventory(SithThing *pSlotOwnerObj, s32 slotIdx, f32 slotVa
 
 
 static inline void sithInventory_SetInventoryDisabledInline(u32 idx, u8 enable) {
-    SlotDescRec *desc = &((SlotDescRec *)slot_desc_res_ptr)[idx];
+    SithInventoryType *desc = &((SithInventoryType *)slot_desc_res_ptr)[idx];
     SithInventorySlotTable *tbl = (F5_PTR_LOAD((&slot_state_tbl_ptr), SithInventorySlotTable));
     if (tbl != NULL && (desc->flags & 1)) {
         SlotEntry *entry = &tbl->entries[idx];
@@ -216,7 +216,7 @@ void sithInventory_SetCurrentItem(u16 state_val)
 
 
 s16 sithInventory_GetInventory(s32 slot_idx) {
-    SlotDescRec *desc = &((SlotDescRec *)slot_desc_res_ptr)[slot_idx];
+    SithInventoryType *desc = &((SithInventoryType *)slot_desc_res_ptr)[slot_idx];
     if (((F5_PTR_LOAD((&slot_state_tbl_ptr), SithInventorySlotTable)) == NULL) || !(desc->flags & 1)) {
         return 0;
     }
@@ -227,7 +227,7 @@ s16 sithInventory_GetInventory(s32 slot_idx) {
 
 
 void sithInventory_SetInventoryAvailable(s32 slot_idx, u8 set_flag) {
-    SlotDescRec *desc = &((SlotDescRec *)slot_desc_res_ptr)[slot_idx];
+    SithInventoryType *desc = &((SithInventoryType *)slot_desc_res_ptr)[slot_idx];
     if (((F5_PTR_LOAD((&slot_state_tbl_ptr), SithInventorySlotTable)) != NULL) && (desc->flags & 1)) {
         SlotEntry *e = &(F5_PTR_LOAD((&slot_state_tbl_ptr), SithInventorySlotTable))->entries[slot_idx];
         if (set_flag != 0) {
@@ -242,9 +242,9 @@ void sithInventory_SetInventoryAvailable(s32 slot_idx, u8 set_flag) {
 s32 sithInventory_IsInventoryActivated(s32 slotIdxWord)
 {
   s8 *slotStateBytePtr;
-  SlotDescRec *slotDescPtr;
+  SithInventoryType *slotDescPtr;
   int slotStateFlag2MaskedWord;
-  slotDescPtr = &((SlotDescRec *)slot_desc_res_ptr)[slotIdxWord];
+  slotDescPtr = &((SithInventoryType *)slot_desc_res_ptr)[slotIdxWord];
   if ((slot_state_tbl_ptr == 0) || (!(slotDescPtr->flags & 1)))
   {
     return 0;
@@ -257,7 +257,7 @@ s32 sithInventory_IsInventoryActivated(s32 slotIdxWord)
 /* --- member 12: sithInventory_IsInventoryAvailable --- */
 
 s32 sithInventory_IsInventoryAvailable(s32 slotIndexValue) {
-    SlotDescRec *desc = &((SlotDescRec *)slot_desc_res_ptr)[slotIndexValue];
+    SithInventoryType *desc = &((SithInventoryType *)slot_desc_res_ptr)[slotIndexValue];
     if ((slot_state_tbl_ptr == 0) || !(desc->flags & 1)) {
         return 0;
     }
@@ -268,7 +268,7 @@ s32 sithInventory_IsInventoryAvailable(s32 slotIndexValue) {
 
 
 void sithInventory_SetInventoryDisabled(s32 slot_idx, u8 set_flag) {
-    SlotDescRec *desc = &((SlotDescRec *)slot_desc_res_ptr)[slot_idx];
+    SithInventoryType *desc = &((SithInventoryType *)slot_desc_res_ptr)[slot_idx];
     if (((F5_PTR_LOAD((&slot_state_tbl_ptr), SithInventorySlotTable)) != NULL) && (desc->flags & 1)) {
         SlotEntry *e = &(F5_PTR_LOAD((&slot_state_tbl_ptr), SithInventorySlotTable))->entries[slot_idx];
         if (set_flag != 0) {
@@ -291,16 +291,8 @@ s32 sithInventory_IsWeapon(int slot_idx)
 }
 
 /* --- member 15: sithInventory_GetInventoryMinimum --- */
-typedef struct SlotDescMinValEntry {
-    u32 flags_min_u32;
-    u16 max_val;
-    u16 mesh_idx;
-    u32 holster_pad_u32;
-    u32 pCog;
-} SlotDescMinValEntry;
-
 f32 sithInventory_GetInventoryMinimum(s32 slot_idx) {
-    return (f32)(F5_PTR_LOAD((&slot_desc_res_ptr), SlotDescMinValEntry))[slot_idx].max_val;
+    return (f32)(F5_PTR_LOAD((&slot_desc_res_ptr), SithInventoryType))[slot_idx].max_val;
 }
 
 /* --- member 16: sithInventory_SetInventoryFlags --- */
@@ -314,7 +306,7 @@ void sithInventory_SetInventoryFlags(s32 slot_idx, s32 flags_to_or) {
 
 /* --- member 17: sithInventory_GetInventoryFlags --- */
 u16 sithInventory_GetInventoryFlags(s32 slot_idx) {
-    return ((SlotDescRec *)slot_desc_res_ptr)[slot_idx].flags;
+    return ((SithInventoryType *)slot_desc_res_ptr)[slot_idx].flags;
 }
 
 /* --- member 18: sithInventory_ClearInventoryFlags --- */
@@ -330,7 +322,7 @@ void sithInventory_ClearInventoryFlags(s32 slotIndex, s32 flagsMaskWord) {
 
 void sithInventory_InitInventory(u32 resetAllSlotsForwardArg)
 {
-  SlotDescRec *slotDescWalk;
+  SithInventoryType *slotDescWalk;
   s32 slotDescCountdownRemaining;
   u8 slotDescNameBuffer[64];
   u16 *state_tbl_ptr;
@@ -339,7 +331,7 @@ void sithInventory_InitInventory(u32 resetAllSlotsForwardArg)
   fmt_snprintf(slotDescNameBuffer, &sithInventory_szLevelInvPathFmt, mode_cell_ptr);
   slot_desc_res_ptr = (u32)(res_load_by_name(slotDescNameBuffer));
   world = (WorldCtx *)world_ptr;
-  slotDescWalk = (SlotDescRec *)slot_desc_res_ptr;
+  slotDescWalk = (SithInventoryType *)slot_desc_res_ptr;
   slotDescCountdownRemaining = 0x7f;
   do {
     if (slotDescWalk->pCog != 0) {
@@ -358,7 +350,7 @@ void sithInventory_InitInventory(u32 resetAllSlotsForwardArg)
 
 
 SlotEntry *sithInventory_GetSlotEntry(s32 slot_idx) {
-    SlotDescRec *desc = &((SlotDescRec *)slot_desc_res_ptr)[slot_idx];
+    SithInventoryType *desc = &((SithInventoryType *)slot_desc_res_ptr)[slot_idx];
     if (((F5_PTR_LOAD((&slot_state_tbl_ptr), SithInventorySlotTable)) == NULL) || !(desc->flags & 1)) {
         return NULL;
     }

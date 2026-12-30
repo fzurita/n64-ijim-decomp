@@ -36,7 +36,7 @@ extern u8 sithVehicleControls_bMineCarLeftExitOpen;
 extern u8 sithVehicleControls_bMineCarRightExitOpen;
 extern f32 vec3_length();
 extern f32 stdMath_NormalizeAngle(f32 x);
-extern s32 sithThing_GetThingJointIndex(SithVehicleBoardActor *actor, u32 idx);
+extern s32 sithThing_GetThingJointIndex(SithThing *actor, u32 idx);
 extern u8 sithVehicleControls_CanMoveInDirection();
 extern void sithVehicleControls_sendActivateMessage();
 extern void sithVehicleControls_FadeJeepMoveSounds();
@@ -81,8 +81,8 @@ extern void sithPlayer_SetLocalPlayer();
 extern void sithPlayer_HidePlayer();
 extern void sithPlayer_ShowPlayer();
 extern void sithPuppet_SetArmedMode();
-extern void sithThing_AttachThingToThing(SithVehicleExitActor *a, SithVehicleExitActor *b);
-extern void sithThing_DetachThing(SithVehicleExitActor *a);
+extern void sithThing_AttachThingToThing(SithThing *a, SithThing *b);
+extern void sithThing_DetachThing(SithThing *a);
 extern void sithThing_EnterSector();
 extern void sithThing_ExitSector();
 extern f32 sithThing_SetPosAndOrient();
@@ -368,11 +368,11 @@ ret_zero:
 /* --- member 2: sithVehicleControls_ProcessJeepPlayerMove --- */
 
 
-void sithVehicleControls_ProcessJeepPlayerMove(SithVehicleBoardActor *actor, f32 dt)
+void sithVehicleControls_ProcessJeepPlayerMove(SithThing *actor, f32 dt)
 {
   SithVec3Padded right;
   SithVec3Padded reverseDirVec;
-  SithPhysicsInfo *sub = &actor->sub;
+  SithPhysicsInfo *sub = ((SithPhysicsInfo *)&actor->flags3U.flags3);
   f32 speed_mul;
   f32 rightY;
   f32 rightX;
@@ -388,30 +388,42 @@ void sithVehicleControls_ProcessJeepPlayerMove(SithVehicleBoardActor *actor, f32
   f32 dv_g;
   f32 z0;
   f32 step_g;
-  if ((actor->state == SITHPLAYERMOVE_JEEP_BOARDING) || (actor->state == SITHPLAYERMOVE_JEEP_UNBOARDING))
+  if ((actor->moveStatusU.moveStatus == SITHPLAYERMOVE_JEEP_BOARDING) || (actor->moveStatusU.moveStatus == SITHPLAYERMOVE_JEEP_UNBOARDING))
   {
     return;
   }
-  if (actor->state == SITHPLAYERMOVE_JEEP_ROLLOVER_DEATH)
+  if (actor->moveStatusU.moveStatus == SITHPLAYERMOVE_JEEP_ROLLOVER_DEATH)
   {
     return;
   }
-  if (actor->state == SITHPLAYERMOVE_JEEP_FALL_DEATH)
+  if (actor->moveStatusU.moveStatus == SITHPLAYERMOVE_JEEP_FALL_DEATH)
   {
     return;
   }
-  if (actor->state == SITHPLAYERMOVE_JEEP_IMPACT)
+  if (actor->moveStatusU.moveStatus == SITHPLAYERMOVE_JEEP_IMPACT)
   {
     return;
   }
-  tmp = sithVehicleControls_jeepMoveSize * 4096.0f;
-  sub->height = sithVehicleControls_jeepHeight;
-  actor->movesizeQ12 = (s16) ((u32) tmp);
-  sub->speedScale = sithVehicleControls_jeepSurfDrag;
-  sub->staticDrag = sithVehicleControls_jeepStaticDrag;
-  sub->maxForward = sithVehicleControls_jeepMaxVelocity;
-  sub->maxRotationVelocity = sithVehicleControls_jeepMaxRotVelocity;
-  (*(s32 *)&sub->flagsU.flags) |= SITH_TF_CLIMB_1M_OVERRIDE;
+  {
+    s16 ms;
+    f32 sd;
+    f32 st;
+    f32 mv;
+    f32 mr;
+    tmp = sithVehicleControls_jeepMoveSize * 4096.0f;
+    sub->height = sithVehicleControls_jeepHeight;
+    ms = (s16) ((u32) tmp);
+    sd = sithVehicleControls_jeepSurfDrag;
+    st = sithVehicleControls_jeepStaticDrag;
+    mv = sithVehicleControls_jeepMaxVelocity;
+    mr = sithVehicleControls_jeepMaxRotVelocity;
+    *(s16 *)&actor->movesizeU.movesize_s = ms;
+    sub->speedScale = sd;
+    sub->staticDrag = st;
+    sub->maxForward = mv;
+    sub->maxRotationVelocity = mr;
+    (*(s32 *)&sub->flagsU.flags) |= SITH_TF_CLIMB_1M_OVERRIDE;
+  }
   if (sithVehicleControls_bJeepDismountBlocked != 0)
   {
     sub->speedScale = sithVehicleControls_jeepForceStopSurfDrag;
@@ -420,17 +432,17 @@ void sithVehicleControls_ProcessJeepPlayerMove(SithVehicleBoardActor *actor, f32
   if ((((sub->velocity.x != 0.0f) || (sub->velocity.y != 0.0f)) || (sub->velocity.z != 0.0f)) && (sithVehicleControls_bJeepDismountBlocked == 0))
   {
     f32 spin = stdMath_NormalizeAngle(((vec3_length(((rdVector3 *)&sub->velocity)) * 4.2441354f) * 360.0f) * dt);
-    right.x = actor->right_x;
-    right.y = actor->right_y;
-    right.z = actor->right_z;
+    right.x = actor->orient.rvec.y;
+    right.y = actor->orient.lvec.y;
+    right.z = actor->orient.uvec.y;
     if ((((sub->velocity.x * right.x) + (sub->velocity.y * right.y)) + (sub->velocity.z * right.z)) < 0.0f)
     {
       spin = -spin;
     }
-    F5_PTR(rdVector3, actor->rd_vector3_array)[sithThing_GetThingJointIndex(actor, 2)].x -= spin;
-    F5_PTR(rdVector3, actor->rd_vector3_array)[sithThing_GetThingJointIndex(actor, 1)].x -= spin;
-    F5_PTR(rdVector3, actor->rd_vector3_array)[sithThing_GetThingJointIndex(actor, 4)].x -= spin;
-    F5_PTR(rdVector3, actor->rd_vector3_array)[sithThing_GetThingJointIndex(actor, 3)].x -= spin;
+    F5_PTR(rdVector3, actor->quetz_v1_or_vec3_array_ptr)[sithThing_GetThingJointIndex(actor, 2)].x -= spin;
+    F5_PTR(rdVector3, actor->quetz_v1_or_vec3_array_ptr)[sithThing_GetThingJointIndex(actor, 1)].x -= spin;
+    F5_PTR(rdVector3, actor->quetz_v1_or_vec3_array_ptr)[sithThing_GetThingJointIndex(actor, 4)].x -= spin;
+    F5_PTR(rdVector3, actor->quetz_v1_or_vec3_array_ptr)[sithThing_GetThingJointIndex(actor, 3)].x -= spin;
   }
   if ((input_held_buttons(0) & A_BUTTON) && (vec3_length(((rdVector3 *)&sub->velocity)) > 0.9f))
   {
@@ -470,11 +482,11 @@ void sithVehicleControls_ProcessJeepPlayerMove(SithVehicleBoardActor *actor, f32
   }
   if (((sub->velocity.x != 0.0f) || (sub->velocity.y != 0.0f)) || (sub->velocity.z != 0.0f))
   {
-    rightX = actor->right_x;
+    rightX = actor->orient.rvec.y;
     right.x = rightX;
-    rightY = actor->right_y;
+    rightY = actor->orient.lvec.y;
     right.y = rightY;
-    right.z = actor->right_z;
+    right.z = actor->orient.uvec.y;
     dot = ((rightX * sub->velocity.x) + (rightY * sub->velocity.y)) + (right.z * sub->velocity.z);
   }
   else
@@ -514,16 +526,16 @@ void sithVehicleControls_ProcessJeepPlayerMove(SithVehicleBoardActor *actor, f32
     if (((((((sub->velocity.x == 0.0f) && (sub->velocity.y == 0.0f)) && (sub->velocity.z == 0.0f)) && (sub->angularVelocity.x == 0.0f)) && (sub->angularVelocity.y == 0.0f)) && (sub->angularVelocity.z == 0.0f)) && (sithVehicleControls_bJeepDismountBlocked == 0))
     {
       sithPlayerControls_bActionHeld = 1;
-      reverseDirVec.x = -actor->reverse_dir_vec_x;
-      reverseDirVec.y = -actor->reverse_dir_vec_y;
-      reverseDirVec.z = -actor->reverse_dir_vec_z;
+      reverseDirVec.x = -actor->orient.rvec.x;
+      reverseDirVec.y = -actor->orient.lvec.x;
+      reverseDirVec.z = -actor->orient.uvec.x;
       if (sithVehicleControls_CanMoveInDirection(actor, &reverseDirVec) != 0)
       {
         sithVehicleControls_FadeJeepMoveSounds(actor);
         sithSoundClass_PlayModeFirst(actor, SITHSOUNDCLASS_STOPMOVE);
-        actor->bControlsDisabled = 1;
+        actor->puppet_mode_view.p_thing_sbyte = 1;
         sithPuppet_PlayMode(actor, SITHPUPPETSUBMODE_PULLITEM, (void *) (&sithVehicleControls_PuppetCallback), 0.0f);
-        actor->state = SITHPLAYERMOVE_JEEP_UNBOARDING;
+        actor->moveStatusU.moveStatus = SITHPLAYERMOVE_JEEP_UNBOARDING;
         sithVehicleControls_sendActivateMessage(actor);
         return;
       }
@@ -607,15 +619,15 @@ void sithVehicleControls_ProcessJeepPlayerMove(SithVehicleBoardActor *actor, f32
     }
     jeep_move_state_byte_b = 0;
   }
-  if (actor->state != SITHPLAYERMOVE_JEEP_AIRBORNE)
+  if (actor->moveStatusU.moveStatus != SITHPLAYERMOVE_JEEP_AIRBORNE)
   {
     if (((sub->velocity.x != 0.0f) || (sub->velocity.y != 0.0f)) || (sub->velocity.z != 0.0f))
     {
-      dv_g = actor->right_x;
+      dv_g = actor->orient.rvec.y;
       right.x = dv_g;
-      rightY = actor->right_y;
+      rightY = actor->orient.lvec.y;
       right.y = rightY;
-      rightX = actor->right_z;
+      rightX = actor->orient.uvec.y;
       right.z = rightX;
       if (cached_dot_vec_x_f > 0.2f)
       {
@@ -769,7 +781,7 @@ u8 sithVehicleControls_CanMoveInDirection(SithThing *pThing, rdVector3 *pDirVec)
     else
       if (flags & 2)
     {
-      u32 idx = ((SlotSurf *)slot->hit_surf_view.surf)->idx & 0x3FFF;
+      u32 idx = ((SithSurfRec *)slot->hit_surf_view.surf)->norm_idx & 0x3FFF;
       SithWpNorm *tri = (SithWpNorm *)((idx * 6) + (u32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals));
       hit_norm.x = ((f32) tri->x) * 6.1035156e-05f;
       hit_norm.y = ((f32) tri->y) * 6.1035156e-05f;
@@ -795,15 +807,15 @@ u8 sithVehicleControls_CanMoveInDirection(SithThing *pThing, rdVector3 *pDirVec)
 /* --- member 4: sithPlayerControls_ExitVehicle --- */
 
 
-void sithPlayerControls_ExitVehicle(SithVehicleExitActor *pThing) {
+void sithPlayerControls_ExitVehicle(SithThing *pThing) {
     SithVec3Padded pos;
-    SithVehicleExitMtxPad mtx;
+    SithMat3Slot mtx;
     SithVec3Padded vA;
     SithVec3Padded vE;
     SithVec3Padded vecBuf0;
     SithVec3Padded vecBuf1;
     f32 z_off;
-    SithVehicleExitActor *act;
+    SithThing *act;
     s32 cmd;
     s32 old_f24;
     s32 diff;
@@ -816,18 +828,18 @@ void sithPlayerControls_ExitVehicle(SithVehicleExitActor *pThing) {
     pos.y = pThing->pos.y;
     pos.z = pThing->pos.z;
 
-    if (pThing->mode_code_u8 == 0x31) {
-        vA.x = pThing->mtx[0][2];
-        vA.y = pThing->mtx[1][2];
-        vA.z = pThing->mtx[2][2];
+    if (pThing->moveStatusU.moveStatus == 0x31) {
+        vA.x = pThing->orient.rvec.z;
+        vA.y = pThing->orient.lvec.z;
+        vA.z = pThing->orient.uvec.z;
 
-        vE.x = pThing->mtx[0][1];
-        vE.y = pThing->mtx[1][1];
-        vE.z = pThing->mtx[2][1];
+        vE.x = pThing->orient.rvec.y;
+        vE.y = pThing->orient.lvec.y;
+        vE.z = pThing->orient.uvec.y;
 
-        vecBuf0.x = pThing->mtx[0][0];
-        vecBuf0.y = pThing->mtx[1][0];
-        vecBuf0.z = pThing->mtx[2][0];
+        vecBuf0.x = pThing->orient.rvec.x;
+        vecBuf0.y = pThing->orient.lvec.x;
+        vecBuf0.z = pThing->orient.uvec.x;
 
         pos.x += vecBuf0.x * -0.08f;
         pos.y += vecBuf0.y * -0.08f;
@@ -849,19 +861,19 @@ void sithPlayerControls_ExitVehicle(SithVehicleExitActor *pThing) {
         mtx.m[1][0] = vE.y;
         mtx.m[2][0] = vE.z;
 
-        z_off = ((f32)(s32)F5_PTR(SithVehicleExitHeightSub, ((SithVehicleExitActor *)g_sithPlayerControls_pBoardedVehicleThing)->obj_sub88_ptr)->height_scaled * F5_INV_FX8_F) - sithPhysics_GetThingHeight(pThing);
-    } else if (pThing->mode_code_u8 == 0x32) {
-        vecBuf0.x = pThing->mtx[0][2];
-        vecBuf0.y = pThing->mtx[1][2];
-        vecBuf0.z = pThing->mtx[2][2];
+        z_off = ((f32)(s32)F5_PTR(SithModelInfo, ((SithThing *)g_sithPlayerControls_pBoardedVehicleThing)->aux88U.aux88p)->height * F5_INV_FX8_F) - sithPhysics_GetThingHeight(pThing);
+    } else if (pThing->moveStatusU.moveStatus == 0x32) {
+        vecBuf0.x = pThing->orient.rvec.z;
+        vecBuf0.y = pThing->orient.lvec.z;
+        vecBuf0.z = pThing->orient.uvec.z;
 
-        vE.x = pThing->mtx[0][1];
-        vE.y = pThing->mtx[1][1];
-        vE.z = pThing->mtx[2][1];
+        vE.x = pThing->orient.rvec.y;
+        vE.y = pThing->orient.lvec.y;
+        vE.z = pThing->orient.uvec.y;
 
-        vA.x = -pThing->mtx[0][0];
-        vA.y = -pThing->mtx[1][0];
-        vA.z = -pThing->mtx[2][0];
+        vA.x = -pThing->orient.rvec.x;
+        vA.y = -pThing->orient.lvec.x;
+        vA.z = -pThing->orient.uvec.x;
 
         mtx.m[0][2] = vecBuf0.x;
         mtx.m[1][2] = vecBuf0.y;
@@ -875,18 +887,18 @@ void sithPlayerControls_ExitVehicle(SithVehicleExitActor *pThing) {
         mtx.m[1][1] = vA.y;
         mtx.m[2][1] = vA.z;
 
-        pos.x += pThing->mtx[0][0] * 0.08f;
-        pos.y += pThing->mtx[1][0] * 0.08f;
-        pos.z += pThing->mtx[2][0] * 0.08f;
-        z_off = ((f32)(s32)F5_PTR(SithVehicleExitHeightSub, ((SithVehicleExitActor *)g_sithPlayerControls_pBoardedVehicleThing)->obj_sub88_ptr)->height_scaled * F5_INV_FX8_F) - sithPhysics_GetThingHeight(pThing);
+        pos.x += pThing->orient.rvec.x * 0.08f;
+        pos.y += pThing->orient.lvec.x * 0.08f;
+        pos.z += pThing->orient.uvec.x * 0.08f;
+        z_off = ((f32)(s32)F5_PTR(SithModelInfo, ((SithThing *)g_sithPlayerControls_pBoardedVehicleThing)->aux88U.aux88p)->height * F5_INV_FX8_F) - sithPhysics_GetThingHeight(pThing);
     } else {
-        vecBuf1.x = pThing->mtx[0][0];
-        vecBuf1.y = pThing->mtx[1][0];
-        vecBuf1.z = pThing->mtx[2][0];
+        vecBuf1.x = pThing->orient.rvec.x;
+        vecBuf1.y = pThing->orient.lvec.x;
+        vecBuf1.z = pThing->orient.uvec.x;
 
-        vA.x = pThing->mtx[0][1];
-        vA.y = pThing->mtx[1][1];
-        vA.z = pThing->mtx[2][1];
+        vA.x = pThing->orient.rvec.y;
+        vA.y = pThing->orient.lvec.y;
+        vA.z = pThing->orient.uvec.y;
 
         pos.x += vecBuf1.x * -0.12f;
         pos.y += vecBuf1.y * -0.12f;
@@ -916,59 +928,59 @@ void sithPlayerControls_ExitVehicle(SithVehicleExitActor *pThing) {
         mtx.m[1][0] = vE.y;
         mtx.m[2][0] = vE.z;
 
-        while (F5_PTR(SithVehicleExitActor, pThing->actor_sith_player_controls_exit_vehicle_ptr) != NULL) {
-            SithVehicleExitActor *child = F5_PTR(SithVehicleExitActor, pThing->actor_sith_player_controls_exit_vehicle_ptr);
+        while (F5_PTR(SithThing, pThing->pAttachedThing) != NULL) {
+            SithThing *child = F5_PTR(SithThing, pThing->pAttachedThing);
             u16 flags = child->attachFlags;
             sithThing_DetachThing(child);
-            sithThing_AttachThingToThing(child, (SithVehicleExitActor *)g_sithPlayerControls_pBoardedVehicleThing);
+            sithThing_AttachThingToThing(child, (SithThing *)g_sithPlayerControls_pBoardedVehicleThing);
             flags = (flags >> 3) & 1;
             child->attachFlags |= flags;
         }
     }
 
-    act = (SithVehicleExitActor *)actor_rec_ptr_arr[0];
+    act = (SithThing *)actor_rec_ptr_arr[0];
     act->alpha = 0xFF;
-    cmd = sithCollision_FindSectorAtThing(F5_PTR(void, pThing->pInSector), &pThing->pos, &pos, 0.0f);
-    old_f24 = pThing->pInSector;
+    cmd = sithCollision_FindSectorAtThing(F5_PTR(void, pThing->inSector.pInSector), &pThing->pos, &pos, 0.0f);
+    old_f24 = pThing->inSector.sectorIndex;
     diff = (cmd != old_f24);
     saved_accum = sithPlayer_curActorSlotIdx;
     if (diff) {
         sithCog_SectorSendMessageEx(old_f24, pThing, SITHCOG_MSG_EXITED, 0, 0, 0, 0);
     }
     sithPlayer_HidePlayer(saved_accum);
-    act->paired_raw_view.p.carried_float_f32 = pThing->paired_raw_view.p.carried_float_f32;
-    if (pThing->paired_raw_view.p.carried_flags_u32 & 8) {
-        act->paired_raw_view.p.carried_flags_u32 |= 8;
+    act->health = pThing->health;
+    if (pThing->flags2U.flags2 & 8) {
+        act->flags2U.flags2 |= 8;
     } else {
-        act->paired_raw_view.p.carried_flags_u32 &= ~8;
+        act->flags2U.flags2 &= ~8;
     }
-    if (pThing->paired_raw_view.p.carried_flags_u32 & 0x2000) {
-        act->paired_raw_view.p.carried_flags_u32 |= 0x2000;
+    if (pThing->flags2U.flags2 & 0x2000) {
+        act->flags2U.flags2 |= 0x2000;
     } else {
-        act->paired_raw_view.p.carried_flags_u32 &= ~0x2000;
+        act->flags2U.flags2 &= ~0x2000;
     }
     sithThing_ExitSector(act);
     sithPlayer_SetLocalPlayer(0);
     sithPlayer_ShowPlayer(0);
     sithThing_SetPosAndOrient(act, &pos, &mtx);
-    sithCog_ThingSendMessageEx((SithVehicleExitActor *)g_sithPlayerControls_pBoardedVehicleThing, pThing, SITHCOG_MSG_UNBOARDED, 0, 0, 0, 0);
+    sithCog_ThingSendMessageEx((SithThing *)g_sithPlayerControls_pBoardedVehicleThing, pThing, SITHCOG_MSG_UNBOARDED, 0, 0, 0, 0);
     sithThing_EnterSector(act, cmd, 1, !diff);
-    act->mode_code_u8 = 0;
+    act->moveStatusU.moveStatus = 0;
     sithPuppet_SetArmedMode(act, 0);
     sithCamera_SetCameraFocus(&player_camera_records_base, act, 0);
     sithCamera_SetCameraFocus(&player_camera_records_base - 0x7FE, act, 0);
     sithPhysics_FindFloor(act, 1);
     act->alpha = 0xFF;
-    sithThing_ExitSector((SithVehicleExitActor *)g_sithPlayerControls_pBoardedVehicleThing);
+    sithThing_ExitSector((SithThing *)g_sithPlayerControls_pBoardedVehicleThing);
     pos.x = pThing->pos.x;
     pos.y = pThing->pos.y;
     pos.z = pThing->pos.z + z_off;
-    sithThing_SetPosAndOrient((SithVehicleExitActor *)g_sithPlayerControls_pBoardedVehicleThing, &pos, pThing->mtx);
-    sithThing_EnterSector((SithVehicleExitActor *)g_sithPlayerControls_pBoardedVehicleThing, old_f24, 1, 1);
+    sithThing_SetPosAndOrient((SithThing *)g_sithPlayerControls_pBoardedVehicleThing, &pos, &pThing->orient);
+    sithThing_EnterSector((SithThing *)g_sithPlayerControls_pBoardedVehicleThing, old_f24, 1, 1);
     {
-        SithVehicleExitActor *obj = (SithVehicleExitActor *)g_sithPlayerControls_pBoardedVehicleThing;
+        SithThing *obj = (SithThing *)g_sithPlayerControls_pBoardedVehicleThing;
         g_sithPlayerControls_pBoardedVehicleThing = 0;
-        obj->flags_u32 &= ~0x80000;
+        *(u32 *)&obj->flagsU.flags &= ~0x80000;
     }
 }
 /* --- member 5: sithVehicleControls_ProcessRaftPlayerMove --- */
@@ -1409,7 +1421,7 @@ void sithVehicleControls_ProcessRaftPlayerMove(SithThing *pThing, f32 secDeltaTi
 
 void sithVehicleControls_ExitRaft(SithThing *pRaftPlayer) {
     F5Vec3fPadded vecBuf0;
-    Mat3x3Pad mat60;
+    SithMat3Slot mat60;
     F5Vec3fPadded vA0;
     F5Vec3fPadded vE0;
     F5Vec3fPadded vecBuf1;
@@ -1538,7 +1550,7 @@ void sithVehicleControls_ProcessMineCarPlayerMove(SithThing *pThing, f32 secDelt
     s32 has_input;
     s32 is_accel;
     SithPhysicsInfo *phys;
-    SubAux *aux;
+    SithMineCarState *aux;
 
     is_accel = 0;
     phys = ((SithPhysicsInfo *)&pThing->flags3U.flags3);
@@ -1546,7 +1558,7 @@ void sithVehicleControls_ProcessMineCarPlayerMove(SithThing *pThing, f32 secDelt
         return;
     }
 
-    aux = &((SithMineCarPlayerMoveSub *)pThing->pUserBlock)->aux;
+    aux = &((SithMineCarUserBlock *)pThing->pUserBlock)->state;
     if (((pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_MINECAR_BOARDING) | (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_MINECAR_UNBOARDING_RIGHT)) || (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_MINECAR_UNBOARDING_LEFT)) {
         sithVehicleControls_mineCarMoveCtrl.state = 0;
         sithVehicleControls_mineCarMoveCtrl.lean_state = 0;
@@ -1801,7 +1813,7 @@ void sithVehicleControls_ProcessMineCarPlayerMove(SithThing *pThing, f32 secDelt
             sithVehicleControls_mineCarMoveCtrl.brake_timer += secDeltaTime;
             if ((sithVehicleControls_mineCarMoveCtrl.brake_timer > sithVehicleControls_mineCarBreakSoundDelay) && (sithVehicleControls_mineCarMoveCtrl.brake_snd == 0)) {
                 sithVehicleControls_mineCarMoveCtrl.brake_snd = sithSoundClass_PlayModeFirst(pThing, SITHSOUNDCLASS_RRUNMETAL);
-                aux->brake_active = 1;
+                aux->bUpdateSparks = 1;
             }
             cur_v = phys->thrust.y;
             if (FABS(cur_v) < FABS(delta_v)) {
@@ -1824,10 +1836,10 @@ void sithVehicleControls_ProcessMineCarPlayerMove(SithThing *pThing, f32 secDelt
     if ((sithVehicleControls_mineCarMoveCtrl.brake_timer == 0.0f) && (sithVehicleControls_mineCarMoveCtrl.brake_snd != 0)) {
         sithSoundClass_FadeModeVolume(pThing, SITHSOUNDCLASS_RRUNMETAL, 0.0f, 0.6f);
         sithVehicleControls_mineCarMoveCtrl.brake_snd = 0;
-        if (aux->brake_active != 0) {
+        if (aux->bUpdateSparks != 0) {
             aux->bUpdateLeftSparks = 0;
             aux->bUpdateRightSparks = 0;
-            aux->brake_active = 0;
+            aux->bUpdateSparks = 0;
         }
     }
 }

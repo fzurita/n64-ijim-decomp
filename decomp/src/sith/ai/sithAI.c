@@ -244,7 +244,7 @@ void sithAI_EmitEvent(SithAIControlBlock *pEntPtr, u32 eventTypeWord, u32 eventA
     case SITHAI_EVENT_HIT_SECTOR:
       if (eventArgWord != 0)
     {
-      val2 = ((SithAISenseTargetSlot *) eventArgWord)->sith_ai_arg2_c12_word;
+      val2 = ((SithThing *) eventArgWord)->idx;
     }
       val = 1;
       break;
@@ -256,7 +256,7 @@ void sithAI_EmitEvent(SithAIControlBlock *pEntPtr, u32 eventTypeWord, u32 eventA
     case SITHAI_EVENT_FIRE:
       if (eventArgWord != 0)
     {
-      val2 = ((SithAISenseTargetSlot *) eventArgWord)->sith_ai_arg2_c12_word;
+      val2 = ((SithThing *) eventArgWord)->idx;
       val = 1;
     }
       break;
