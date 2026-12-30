@@ -1533,7 +1533,7 @@ s32 sithCogFunctionThing_PlayKeyEx(s32 followerRec, u8 linkFlag, s32 trackArg2, 
 /* --- member 89: sithCogFunctionThing_PlayMode --- */
 
 
-s32 sithCogFunctionThing_PlayMode(FollowerRec *follower_rec, u8 follow_flag, s32 cell_key, SithThing *owner_rec_p) {
+s32 sithCogFunctionThing_PlayMode(SithCogWaitRecord *follower_rec, u8 follow_flag, s32 cell_key, SithThing *owner_rec_p) {
     GlyphDesc *cell_rec;
     s32 spawn_res;
 
@@ -1548,10 +1548,10 @@ s32 sithCogFunctionThing_PlayMode(FollowerRec *follower_rec, u8 follow_flag, s32
         if (follow_flag != 0 && spawn_res >= 0) {
             s32 slotByteOffset = spawn_res * (s32)sizeof(RdPuppetTrack);
             u8 *slotBase;
-            follower_rec->slot_kind_5 = 5;
+            follower_rec->wait_mode = 5;
             slotBase = (u8 *)F5_PTR(RdPuppet, owner_rec_p->puppetEntriesU.pool7850_array);
-            F5_PTR_STORE(&follower_rec->slot_cell_ptr, void, &slotBase[slotByteOffset + 4]);
-            follower_rec->track_data_ptr = ((RdPuppet *)(slotBase + slotByteOffset))->aTracks[0].pKFTrack;
+            F5_PTR_STORE(&follower_rec->target_ptr, void, &slotBase[slotByteOffset + 4]);
+            follower_rec->track_key = ((RdPuppet *)(slotBase + slotByteOffset))->aTracks[0].pKFTrack;
         }
 
         return spawn_res;
@@ -1993,7 +1993,7 @@ apply_pos:
 /* --- member 123: sithCogFunctionThing_SetThingTimer --- */
 
 
-void sithCogFunctionThing_SetThingTimer(s32 unusedArg0, f32 delaySeconds, SithThingTimerRec *timerObjPtr) {
+void sithCogFunctionThing_SetThingTimer(s32 unusedArg0, f32 delaySeconds, SithCogTimerRec *timerObjPtr) {
     f32 clampedDelaySec;
 
     clampedDelaySec = delaySeconds;
@@ -2003,11 +2003,11 @@ void sithCogFunctionThing_SetThingTimer(s32 unusedArg0, f32 delaySeconds, SithTh
     if (timerObjPtr != 0) {
         if (clampedDelaySec != 0.0f) {
             timerObjPtr->timer_flags_s32 |= 0x20000;
-            timerObjPtr->delay_msec_s16 = (s16)(clampedDelaySec * 1000.0f);
-            timerObjPtr->deadline_msec_s32 = (s32)(gate_thresh_f + (f32)timerObjPtr->delay_msec_s16);
+            timerObjPtr->timer_delay_msec = (s16)(clampedDelaySec * 1000.0f);
+            timerObjPtr->timer_deadline_msec = (s32)(gate_thresh_f + (f32)timerObjPtr->timer_delay_msec);
         } else {
-            timerObjPtr->deadline_msec_s32 = 0;
-            timerObjPtr->delay_msec_s16 = 0;
+            timerObjPtr->timer_deadline_msec = 0;
+            timerObjPtr->timer_delay_msec = 0;
             timerObjPtr->timer_flags_s32 &= 0xFFFDFFFF;
         }
     }

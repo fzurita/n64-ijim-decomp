@@ -515,7 +515,7 @@ s32 credits_scroll_lines_update(CaptionStepObj *pSpriteCtx, f32 frameDeltaFloat)
                     lineBufPtrArr[i][lineLenArr[i]] = 0;
                 }
             }
-            cur_y += (f32)(F5_PTR(CaptionCtx, g_caption_ctx_table[3])->line_h + F5_PTR(CreditsLineMetricsSub, F5_PTR(CaptionCtx, g_caption_ctx_table[3])->font_obj_or_cap_entry_ptr)->line_height_pad) * 0.5f;
+            cur_y += (f32)(F5_PTR(CaptionCtx, g_caption_ctx_table[3])->line_h + F5_PTR(FontObj, F5_PTR(CaptionCtx, g_caption_ctx_table[3])->font_obj_or_cap_entry_ptr)->line_spacing) * 0.5f;
             col = 0;
             if (-170.0f <= cur_y && cur_y <= 170.0f) {
                 on_screen = 1;

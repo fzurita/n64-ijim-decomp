@@ -10,7 +10,6 @@
 
 typedef void (*ColdCallback)(void);
 
-struct JoybusPadReply;
 struct TaskArg;
 struct PakCfg;
 struct MeshPart;
@@ -18,7 +17,6 @@ struct XformCtx;
 struct MeshChunk;
 struct ProjMtx;
 struct ColdTblSpriteRec;
-struct ColdTblSpriteObj;
 struct SpriteDesc;
 struct TexChan;
 struct TexRelayArg;
@@ -30,10 +28,6 @@ struct KEYMAP;
 struct NOTE;
 struct ADSR_N64;
 
-
-typedef struct JoybusPadReply {
-    u8 pad0[6];
-} JoybusPadReply;
 
 typedef struct TaskArg {
 #if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
@@ -103,15 +97,6 @@ typedef struct ColdTblSpriteRec {
     u8 pad16[0x12];
     u32 next;
 } ColdTblSpriteRec;
-
-typedef struct ColdTblSpriteObj {
-    u8 pad0[0x20];
-    union {
-        u32 first_rec;
-        u16 h;
-    } rec_head_u;
-} ColdTblSpriteObj;
-
 
 typedef struct SpriteDesc {
     f32 width;

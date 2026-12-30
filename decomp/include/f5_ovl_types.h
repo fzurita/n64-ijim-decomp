@@ -204,8 +204,7 @@ typedef struct HobModel {
     /* 0x00 */ u8 name[0x10];
     /* 0x10 */ u32 root_node;
     /* 0x14 */ u32 joint_table;
-    /* 0x18 */ u32 part_lists;
-    /* 0x1c */ u8 pad_1c[0xc];
+    /* 0x18 */ u32 part_lists[4];
     /* 0x28 */ u32 submesh_names;
     /* 0x2c */ u32 reloc_chain;
     /* 0x30 */ u32 geom_data;
@@ -229,7 +228,7 @@ typedef struct GlyphDesc {
 
 /* FontObj (0x30 B): font object (font_loader) */
 typedef struct FontObj {
-    /* 0x00 */ u8 pad_00[0x20];
+    /* 0x00 */ char name[0x20];
     /* 0x20 */ s32 flags;
     /* 0x24 */ u32 glyphs;
     /* 0x28 */ s32 tex_bytes;
@@ -739,9 +738,15 @@ typedef struct WorldSurfaceRec {
 
 /* KtrkEntry (0x38 B): puppet keyframe track entry in WorldCtx.puppet_tracks */
 typedef struct KtrkEntry {
-    /* 0x00 */ u8 pad_00[3];
+    /* 0x00 */ u8 pad_00;
+    /* 0x01 */ u8 mode_code_u8;
+    /* 0x02 */ u8 marker_count;
     /* 0x03 */ u8 fps;
-    /* 0x04 */ u8 pad_04[0x34];
+    /* 0x04 */ u16 duration_frames;
+    /* 0x06 */ u8 pad_06[0x10];
+    /* 0x16 */ u8 marker_frames[0x0E];
+    /* 0x24 */ u8 marker_events[0x10];
+    /* 0x34 */ u8 pad_34[0x04];
 } KtrkEntry; /* sizeof == 0x38 */
 
 /* SithMeshSubEntry (0x16 B): submesh mount entry at SithThingMeshHeader + 0x22 */
@@ -1061,16 +1066,6 @@ typedef struct ParticlePoolBlock {
 } ParticlePoolBlock; /* sizeof == 0x86C */
 
 /* WpViewCtx merged into CanvasCtx */
-
-/* WorldCellPosQ8 (0x0C B): mesh-mgr entry with Q8 fixed-point position at +6..+10 */
-typedef struct WorldCellPosQ8 {
-    /* 0x00 */ u16 pad_00;
-    /* 0x02 */ u16 id;
-    /* 0x04 */ u16 pad_04;
-    /* 0x06 */ s16 pos_x_q8;
-    /* 0x08 */ s16 pos_y_q8;
-    /* 0x0A */ s16 pos_z_q8;
-} WorldCellPosQ8; /* sizeof == 0x0C */
 
 /* WorldVthgEntry (0x0E B): compact template spawn record in WorldCtx.vthg_table */
 typedef struct WorldVthgEntry {
@@ -1549,14 +1544,6 @@ F5OVL_CHK_(o_WpCtx_free_cnt, F5OVL_OFF_(WpCtx, free_cnt) == 4794);
 #undef F5OVL_CHK_
 #endif
 
-/* rdPuppet_AddTrack (0x4102858c) */
-typedef struct RdKeyframeHdr {
-    u8 pad0[1];
-    u8 mode_code_u8;
-    u8 pad2[1];
-    u8 fps;
-} RdKeyframeHdr;
-
 /* Rs3dBoneNode (0x16 B) & Rs3dAnimHdr (0x22 B + bones[]): N64 mesh/anim joint header. */
 typedef struct Rs3dBoneNode {
     u16 pad0;
@@ -1699,7 +1686,7 @@ typedef struct WpInner {
     /* 0x034 */ u16 sprite_count;
     /* 0x036 */ u16 box_count;
     /* 0x038 */ u16 wrld_count_38;
-    /* 0x03A */ u16 pad_3a;
+    /* 0x03A */ u16 max_tex_id;
     /* 0x03C */ f32 fov_scale;
     /* 0x040 */ u8 pad_40[0x0C];
     /* 0x04C */ u16 cog_link_start;
@@ -2046,16 +2033,6 @@ typedef struct ActorInputModeLatch {
 } ActorInputModeLatch; /* sizeof == 0x06 */
 
 
-/* Rs3dGroupMeshEntry (0x84 B): RS3D group mesh entry */
-typedef struct Rs3dGroupMeshEntry {
-    /* 0x00 */ u32 pad_00;
-    /* 0x04 */ s32 parent_node;
-    /* 0x08 */ u32 node_list_ptr;
-    /* 0x0C */ u32 node_head;
-    /* 0x10 */ u8 pad_10[0x30];
-    /* 0x40 */ RenderNode render_node;
-} Rs3dGroupMeshEntry; /* sizeof == 0x84 */
-
 /* F5Vec4fPadded: promoted to f5_shared_types.h canon */
 
 /* F5Vec3sPadded (0x40 B): 64-byte-strided 3-s16 keyframe slot */
@@ -2341,15 +2318,6 @@ typedef struct Rs3dMuzzleItem {
 
 } Rs3dMuzzleItem;
 
-typedef struct Rs3dItemMetric {
-
-    u8 pad00[2];
-    s16 h;
-
-} Rs3dItemMetric;
-
-/* Rs3dTaggedNode moved above StickyLockCtx */
-
 typedef struct Rs3dNodeBlk {
 
     u32 node_head;
@@ -2364,33 +2332,6 @@ typedef struct MeshDescMid {
     u32 sub_pp;
 
 } MeshDescMid;
-
-typedef struct Rs3dResHdr {
-
-    u8 pad_0[0x16];
-    u16 tex_count;
-    u8 pad_18[0x22];
-    u16 max_id;
-
-} Rs3dResHdr;
-
-
-typedef struct Rs3dThingStateSub {
-
-    u8 pad0[6];
-    u8 color_r;
-    u8 color_g;
-    u8 color_b;
-
-} Rs3dThingStateSub;
-
-typedef struct CreditsLineMetricsSub {
-
-
-    u8 pad0[0x2F];
-    s8 line_height_pad;
-
-} CreditsLineMetricsSub;
 
 typedef struct GearObj {
 
@@ -2469,37 +2410,6 @@ typedef struct UiParticleStateSlot {
     /* 0x48 */ u32 emitter;
 } UiParticleStateSlot; /* sizeof == 0x4C */
 
-
-typedef struct SithThingFlags2Sub {
-
-
-  u16 flags_u16;
-  u8 pad2[0xE];
-  u32 blast_deadline;
-  u8 pad14[0xC];
-  u32 linked_thing_or_deadline;
-
-} SithThingFlags2Sub;
-
-typedef struct TileSubMap {
-
-
-  u8 pad0[8];
-  s16 w;
-  s16 h;
-  u8 padC[0xB0 - 0xC];
-  u32 tiles;
-
-} TileSubMap;
-
-/* Rs3dLoInner2: DELETED as separate def->f10 to MeshDescMid and derefs sub_pp@8; mesh_sector_cmd_sort_emit reaches same @8 through Inner1.f10->f8) and DELETED as alias. rs3d header's Rs3dLoInner2_V1 alias must repoint directly to MeshDescMid (atomic-landing note in wave17_w1 VERDICT; no store fn used either spelling). */
-
-typedef struct Rs3dHashEntry {
-
-    u8 pad0[0x10];
-    u32 c_memcpy_u32; /* wave16_w1: was Rs3dLoInner2* (same object, see alias note above) */
-
-} Rs3dHashEntry;
 
 typedef struct UiNode {
 

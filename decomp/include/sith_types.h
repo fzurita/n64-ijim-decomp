@@ -18,6 +18,7 @@
 #define IJIM_SITH_TYPES_H
 
 #include "types.h"
+#include "f5_shared_types.h"
 
 typedef struct srdVector2 {
     f32 x; /* 0x00 */
@@ -72,13 +73,8 @@ typedef struct srdFace {
 } rdFace; /* size 0x3C (PC-order tail) */
 
 /* 0x40-stride scratch vector buffer used pervasively on the N64 overlay
- * (local VecBuf/VecPad40/Pos64 definitions: first vec3 live, rest stride pad). */
-typedef struct SithVec3Padded {
-    f32 x;           /* 0x00 */
-    f32 y;           /* 0x04 */
-    f32 z;           /* 0x08 */
-    u8 pad_0C[0x34]; /* 0x0C stride to next slot */
-} SithVec3Padded; /* size 0x40 */
+ * (canonical F5Vec3fPadded from f5_shared_types.h). */
+typedef F5Vec3fPadded SithVec3Padded; /* size 0x40 */
 
 typedef struct sSithSector SithSector;
 typedef struct sSithSurface SithSurface;
@@ -1009,28 +1005,6 @@ typedef struct sSithMineCarUserBlock {
     SithMineCarState state;             /* 0x64 */
     SithMineCarFxState fxstate;         /* 0x8C */
 } SithMineCarUserBlock; /* 0x9C */
-
-typedef struct SithClimbMountSlotSub {
-
-    u8 pad0[4];
-    u16 climb_markers_u16;
-
-} SithClimbMountSlotSub;
-
-
-typedef struct sSithClimbShimmyState {
-
-  u8 pad0[0x4];
-  s16 frameCount;
-
-} sSithClimbShimmyState;
-
-typedef struct sMultiSub {
-
-    u8 pad00[0x04];
-    s16 dir_code_u16;
-
-} sMultiSub;
 
 typedef struct sSithThingInterpVec {
 

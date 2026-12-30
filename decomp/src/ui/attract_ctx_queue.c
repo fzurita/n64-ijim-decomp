@@ -44,7 +44,7 @@ extern u32 world_ptr;
 extern u32 ctx_queue_slot_ptr;
 extern Rs3dKeyPair g_audio_seq_group_map[];
 extern char g_audio_seq_path_fmt;
-extern Rs3dQueueMsg *blocking_acquire_wrapper(void *);
+extern AudioSeqReq *blocking_acquire_wrapper(void *);
 extern void heap_free(void *);
 extern s32 sprintf(char *, const char *, ...);
 extern void audio_seq_group_push();
@@ -135,10 +135,10 @@ void audio_seq_stream_worker(void) {
         qctx = (AudioMusicCtx *)ctx_queue_slot_ptr;
     }
     while (1) {
-        Rs3dQueueMsg *msg = blocking_acquire_wrapper(F5_PTR(void, qctx->req_queue));
-        s32 key = msg->key;
-        u8 extra = msg->extra;
-        u8 *flag_ptr = F5_PTR(u8, msg->flag_ptr);
+        AudioSeqReq *msg = blocking_acquire_wrapper(F5_PTR(void, qctx->req_queue));
+        s32 key = msg->key_id;
+        u8 extra = msg->flag_byte;
+        u8 *flag_ptr = F5_PTR(u8, msg->param_val);
         s32 found;
         s32 i;
 

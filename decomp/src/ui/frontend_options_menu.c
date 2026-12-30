@@ -1039,7 +1039,7 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, HudCtx *pCamCtx)
       pCamCtx->preview_alpha = 0.0f;
     }
     {
-      Rs3dCamSceneDrawNode *inst = (Rs3dCamSceneDrawNode *) F5_PTR(Rs3dInstLinkNode, F5_PTR(Rs3dDlInst, pCamCtx->preview_inst)->nodes);
+      Rs3dCamSceneDrawNode *inst = (Rs3dCamSceneDrawNode *) F5_PTR(RenderNode, F5_PTR(Rs3dDlInst, pCamCtx->preview_inst)->nodes);
       u8 *dst = &F5_PTR(u8, inst->u8_array)[4];
       Rs3dCamSceneDrawNode *prev;
       c_memcpy(dst, &((u8 *) F5_PTR(void, F5_PTR(InvModelSlotHandle, pCamCtx->item_dl_insts[chan][0])->c_memcpy_u32))[0x10], 0x30);
@@ -1920,7 +1920,7 @@ s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
     if (ctx->slider_t != 0.0f) {
         u8 idx = ctx->slider_idx;
         LayerRec *item = F5_PTR(LayerRec, ctx->row_objs[idx]);
-        options_volume_slider_render(ctx, rctx, ctx->slider_t, ((f32)F5_PTR(Rs3dItemMetric, item->coords)->h * item->scale_y) + 1.0f, g_audio_gain_volumes[idx]);
+        options_volume_slider_render(ctx, rctx, ctx->slider_t, ((f32)F5_PTR(GlyphPos2s, item->coords)->y * item->scale_y) + 1.0f, g_audio_gain_volumes[idx]);
     }
 
     return -1;

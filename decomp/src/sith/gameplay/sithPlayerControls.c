@@ -698,7 +698,7 @@ void sithPlayerControls_Process(SithThing *pActor, f32 secDeltaTimeFloat) {
         if (g_sithPlayerControls_pPushPullPuppetTrack != 0) {
             if (!(input_held_buttons(0) & B_BUTTON) || (cached_dot_vec_x_f.y > 0.0f)) {
                 ((RdPuppetTrack *)g_sithPlayerControls_pPushPullPuppetTrack)->status = (((RdPuppetTrack *)g_sithPlayerControls_pPushPullPuppetTrack)->status & ~0x50) | 0x20;
-                F5_PTR(sMultiSub, ((RdPuppetTrack *)g_sithPlayerControls_pPushPullPuppetTrack)->pKFTrack)->dir_code_u16 = 0xA8;
+                F5_PTR(KtrkEntry, ((RdPuppetTrack *)g_sithPlayerControls_pPushPullPuppetTrack)->pKFTrack)->duration_frames = 0xA8;
             } else if (cached_dot_vec_x_f.y < -0.0f) {
                 g_sithPlayerControls_pPushPullPuppetTrack = 0;
                 vecBuf2.x = -pActor->orient.rvec.y;
@@ -712,7 +712,7 @@ void sithPlayerControls_Process(SithThing *pActor, f32 secDeltaTimeFloat) {
         if (g_sithPlayerControls_pPushPullPuppetTrack != 0) {
             if (!(input_held_buttons(0) & B_BUTTON) || (cached_dot_vec_x_f.y < -0.0f)) {
                 ((RdPuppetTrack *)g_sithPlayerControls_pPushPullPuppetTrack)->status = (((RdPuppetTrack *)g_sithPlayerControls_pPushPullPuppetTrack)->status & ~0x50) | 0x20;
-                F5_PTR(sMultiSub, ((RdPuppetTrack *)g_sithPlayerControls_pPushPullPuppetTrack)->pKFTrack)->dir_code_u16 = 0x96;
+                F5_PTR(KtrkEntry, ((RdPuppetTrack *)g_sithPlayerControls_pPushPullPuppetTrack)->pKFTrack)->duration_frames = 0x96;
             } else if (cached_dot_vec_x_f.y > 0.0f) {
                 g_sithPlayerControls_pPushPullPuppetTrack = 0;
                 vecBuf2.x = pActor->orient.rvec.y;
@@ -2837,7 +2837,7 @@ void sithPlayerControls_FinishClimbMount(s32 mountFlagWord) {
 
     do {
         if (slot->status & 0x400) {
-            f32 frac = slot->curFrame / (f32)F5_PTR(SithClimbMountSlotSub, slot->pKFTrack)->climb_markers_u16;
+            f32 frac = slot->curFrame / (f32)F5_PTR(KtrkEntry, slot->pKFTrack)->duration_frames;
             s32 idx;
             slot->pfCallback = 0;
             sithPuppet_StopKey((F5_PTR_LOAD(&actor->puppetEntriesU.puppetEntries, RdPuppet)), i, 0);
@@ -2863,7 +2863,7 @@ void sithPlayerControls_FinishClimbMount(s32 mountFlagWord) {
                 s32 off = idx * (s32)sizeof(RdPuppetTrack);
                 RdPuppet *rec = (F5_PTR_LOAD(&actor->puppetEntriesU.puppetEntries, RdPuppet));
                 slot = (RdPuppetTrack *)((u8 *)&rec->aTracks[0] + off);
-                anim_entry_tick_flags_pushpull_climb_markers(rec, idx, (f32)F5_PTR(SithClimbMountSlotSub, slot->pKFTrack)->climb_markers_u16 * (1.0f - frac));
+                anim_entry_tick_flags_pushpull_climb_markers(rec, idx, (f32)F5_PTR(KtrkEntry, slot->pKFTrack)->duration_frames * (1.0f - frac));
             }
             return;
         }
@@ -4004,7 +4004,7 @@ s32 sithPlayerControls_UpdateClimbShimmy(s32 itemIndex)
       }
     }
   }
-  if ((dir != (-1)) && (F5_PTR(SithClimbShimmyState, item->pKFTrack) != (SithClimbShimmyState *)sithPuppet_pClimbUpAnim))
+  if ((dir != (-1)) && (F5_PTR(KtrkEntry, item->pKFTrack) != (KtrkEntry *)sithPuppet_pClimbUpAnim))
   {
     f32 scale;
     orientVec.x = act->orient.rvec.z;
@@ -4030,7 +4030,7 @@ s32 sithPlayerControls_UpdateClimbShimmy(s32 itemIndex)
       act->pos.x = offsetPos.x;
       act->pos.y = offsetPos.y;
       act->pos.z = offsetPos.z;
-      F5_PTR(SithClimbShimmyState, item->pKFTrack)->frameCount = 0x16;
+      F5_PTR(KtrkEntry, item->pKFTrack)->duration_frames = 0x16;
       item->status |= 0x1000;
       return 1;
     }

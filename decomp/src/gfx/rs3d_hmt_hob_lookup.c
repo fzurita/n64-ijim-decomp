@@ -167,9 +167,9 @@ void walk_hmt_member_records(char *nameBaseStr, u8 includeHobFlagByte, s32 walkF
                 }
             }
         }
-        if (hob->objs[i].part_lists != 0) {
-            StrOffList *slist = (StrOffList *)((u8 *)hob->objs[i].part_lists + (u32)hob);
-            hob->objs[i].part_lists = slist;
+        if (hob->objs[i].part_lists[0] != 0) {
+            StrOffList *slist = (StrOffList *)((u8 *)hob->objs[i].part_lists[0] + (u32)hob);
+            hob->objs[i].part_lists[0] = (u32)slist;
             for (k = 0, j = 0; k < (s32)slist->count; k++) {
                 if (slist->items[j] != 0) {
                     do {
@@ -253,7 +253,7 @@ void *rs3d_name_hash_lookup(u8 *pNameStr) {
             u32 sizeB;
             HobModel *hdr = F5_PTR(HobModel, rs3d_hmt_member_entries[idx].ctx);
             sub14 = F5_PTR(Rs3dHobEntryTableSub, hdr->joint_table);
-            p18 = (F5_PTR_CELL(Part) *)(u32)hdr->part_lists + 1;
+            p18 = (F5_PTR_CELL(Part) *)(u32)hdr->part_lists[0] + 1;
 
             sizeA = sub14->countA * sizeof(Rs3dTransformTreeNode);
             sizeB = sub14->countB * sizeof(Rs3dHashLookupSub) + sizeof(Rs3dInstHdr);
@@ -587,10 +587,10 @@ void descendant_flags_set_clear_walk(void *rootNodePtr, s32 setFlagBits, s32 cle
 /* --- member 10: node_list_flags_walk --- */
 
 
-void node_list_flags_walk(Rs3dDescendantWalkObj *nodeListPtr) {
+void node_list_flags_walk(HobModel *nodeListPtr) {
     s32 i;
-    for (i = 0; i < 4 && F5_PTR(LruRing, nodeListPtr->arr[i]) != 0; i++) {
-        LruRing *sub = F5_PTR(LruRing, nodeListPtr->arr[i]);
+    for (i = 0; i < 4 && F5_PTR(LruRing, nodeListPtr->part_lists[i]) != 0; i++) {
+        LruRing *sub = F5_PTR(LruRing, nodeListPtr->part_lists[i]);
         s32 n = ((u16)sub->count);
         F5_PTR_CELL(SithWpNode) *p = (F5_PTR_CELL(SithWpNode) *)&sub->items;
         while (n > 0) {

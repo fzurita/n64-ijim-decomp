@@ -99,9 +99,9 @@ void rgb_eased_anim_step(Rs3dDriveRingStrObj *pAnimObj) {
             pAnimObj->ease_t = 1.0f;
         }
         e = math_ease_in_out_quad(pAnimObj->ease_t);
-        pAnimObj->cur_r = (u32)(e * (f32)(pAnimObj->target_r - pAnimObj->start_r) + (f32)pAnimObj->start_r);
-        pAnimObj->cur_g = (u32)(e * (f32)(pAnimObj->target_g - pAnimObj->start_g) + (f32)pAnimObj->start_g);
-        pAnimObj->cur_b = (u32)(e * (f32)(pAnimObj->target_b - pAnimObj->start_b) + (f32)pAnimObj->start_b);
+        pAnimObj->cur_color.r = (u32)(e * (f32)(pAnimObj->target_color.r - pAnimObj->start_color.r) + (f32)pAnimObj->start_color.r);
+        pAnimObj->cur_color.g = (u32)(e * (f32)(pAnimObj->target_color.g - pAnimObj->start_color.g) + (f32)pAnimObj->start_color.g);
+        pAnimObj->cur_color.b = (u32)(e * (f32)(pAnimObj->target_color.b - pAnimObj->start_color.b) + (f32)pAnimObj->start_color.b);
         pAnimObj->cur_fog_near = e * (pAnimObj->target_fog_near - pAnimObj->start_fog_near) + pAnimObj->start_fog_near;
         pAnimObj->cur_fog_far = e * (pAnimObj->target_fog_far - pAnimObj->start_fog_far) + pAnimObj->start_fog_far;
     }
@@ -116,9 +116,9 @@ void rgb_eased_anim_step(Rs3dDriveRingStrObj *pAnimObj) {
         f32 d = F5_PTR_GET(wp_ctx_ptr, WpCtx)->v_z;
         f32 a = pAnimObj->cur_fog_near / (d * 32.0f);
         f32 c = pAnimObj->cur_fog_far / (d * 24.0f);
-        r = (f32)pAnimObj->cur_r;
-        g = (f32)pAnimObj->cur_g;
-        b = (f32)pAnimObj->cur_b;
+        r = (f32)pAnimObj->cur_color.r;
+        g = (f32)pAnimObj->cur_color.g;
+        b = (f32)pAnimObj->cur_color.b;
         coldtbl_gradient_range_set(a, c);
     }
 
@@ -127,15 +127,15 @@ void rgb_eased_anim_step(Rs3dDriveRingStrObj *pAnimObj) {
     g *= mul;
     b *= mul;
     dl_color_bytes_store((u32)r, (u32)g, (u32)b);
-    if (pAnimObj->mode_code_u8 != 0) {
+    if ((u8)pAnimObj->mode_code_u8 != 0) {
         coldtbl_gradient_range_set(100.0f, 120.0f);
     }
 }
 /* --- member 4: record_clone_from_static --- */
 
 
-Rs3dCloneObj *record_clone_from_static(s32 staticRecIndex) {
-    Rs3dCloneObj *obj = heap_alloc(0x34, 0);
+Rs3dDriveRingStrObj *record_clone_from_static(s32 staticRecIndex) {
+    Rs3dDriveRingStrObj *obj = heap_alloc(0x34, 0);
     LevelFogPreset *src;
     s32 b1, b2, b3;
     f32 one;
@@ -147,52 +147,47 @@ Rs3dCloneObj *record_clone_from_static(s32 staticRecIndex) {
     b1 = src->fog_r;
     b2 = src->fog_g;
     b3 = src->fog_b;
-    obj->fog_r = b1;
-    obj->fog_g = b2;
-    obj->fog_b = b3;
-    obj->fog_near = src->fog_near;
-    obj->fog_far = src->fog_far;
-    obj->fog_scale = one;
+    obj->cur_color.r = b1;
+    obj->cur_color.g = b2;
+    obj->cur_color.b = b3;
+    obj->cur_fog_near = src->fog_near;
+    obj->cur_fog_far = src->fog_far;
+    obj->ease_t = one;
     tex_alt_state_flag_set(obj->alt_state);
     return obj;
 }
 /* --- member 5: color_ramp_state_retarget --- */
 
 
-void color_ramp_state_retarget(Rs3dRamp *rampStatePtr, Rs3dColor *targetColorPtr, f32 rampValF8Arg, f32 rampValFCArg, f32 rampDurationFArg) {
-    if (rampStatePtr->mode_code_u8 != 0) {
-        if (rampStatePtr->blend_t == 1.0f) {
-            if (targetColorPtr->r != rampStatePtr->c3.r ||
-                targetColorPtr->g != rampStatePtr->c3.g ||
-                targetColorPtr->b != rampStatePtr->c3.b ||
-                rampValF8Arg != rampStatePtr->fog_near ||
-                rampValFCArg != rampStatePtr->fog_far) {
-                rampStatePtr->ramp_state_ptr = rampStatePtr->fog_near;
-                rampStatePtr->ramp_val_f8_arg = rampValF8Arg;
-                rampStatePtr->ramp_val_fc_arg = rampValFCArg;
-                rampStatePtr->start_fog_far = rampStatePtr->fog_far;
-                rampStatePtr->start_color = rampStatePtr->c3;
+void color_ramp_state_retarget(Rs3dDriveRingStrObj *rampStatePtr, Rs3dColor *targetColorPtr, f32 rampValF8Arg, f32 rampValFCArg, f32 rampDurationFArg) {
+    if (rampStatePtr->ramp_active != 0) {
+        if (rampStatePtr->ease_t == 1.0f) {
+            if (targetColorPtr->r != rampStatePtr->cur_color.r ||
+                targetColorPtr->g != rampStatePtr->cur_color.g ||
+                targetColorPtr->b != rampStatePtr->cur_color.b ||
+                rampValF8Arg != rampStatePtr->cur_fog_near ||
+                rampValFCArg != rampStatePtr->cur_fog_far) {
+                rampStatePtr->start_fog_near = rampStatePtr->cur_fog_near;
+                rampStatePtr->target_fog_near = rampValF8Arg;
+                rampStatePtr->target_fog_far = rampValFCArg;
+                rampStatePtr->start_fog_far = rampStatePtr->cur_fog_far;
+                rampStatePtr->start_color = rampStatePtr->cur_color;
                 rampStatePtr->target_color = *targetColorPtr;
-                rampStatePtr->blend_t = 0.0f;
-                rampStatePtr->blend_rate = 1.0f / rampDurationFArg;
+                rampStatePtr->ease_t = 0.0f;
+                rampStatePtr->ease_rate = 1.0f / rampDurationFArg;
             }
         }
     } else {
-        rampStatePtr->c3 = *targetColorPtr;
-        rampStatePtr->fog_near = rampValF8Arg;
-        rampStatePtr->fog_far = rampValFCArg;
-        rampStatePtr->mode_code_u8 = 1;
+        rampStatePtr->cur_color = *targetColorPtr;
+        rampStatePtr->cur_fog_near = rampValF8Arg;
+        rampStatePtr->cur_fog_far = rampValFCArg;
+        rampStatePtr->ramp_active = 1;
     }
 }
 /* --- member 6: obj_flag1_set_inverted --- */
 
-typedef struct ObjFlagPair {
-    u8 active;
-    s8 flag1;
-} ObjFlagPair;
-
-void obj_flag1_set_inverted(ObjFlagPair *obj_ptr, s32 flag_value_to_invert) {
-    obj_ptr->flag1 = (s8) ((flag_value_to_invert & 0xFF) == 0);
+void obj_flag1_set_inverted(Rs3dDriveRingStrObj *obj_ptr, s32 flag_value_to_invert) {
+    obj_ptr->mode_code_u8 = (s8) ((flag_value_to_invert & 0xFF) == 0);
 }
 
 /* --- member 7: color_ramp_underwater_mode_set --- */

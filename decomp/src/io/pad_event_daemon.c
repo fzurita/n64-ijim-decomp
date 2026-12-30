@@ -26,7 +26,7 @@ extern s32 g_pad_eeprom_probe_result;
 extern s32 event_gate_msgq;
 extern s32 event_gate_msgq_buf_second;
 extern volatile u8 event_service_thread_running_flag;
-extern JoybusPadReply joybus_pad_reply_records[4];
+extern PadReplyRecord joybus_pad_reply_records[4];
 extern void osCreateMesgQueue();
 extern void osSetEventMesg(s32, void *, s32);
 extern void osContInit(void *, void *, void *);
@@ -258,16 +258,6 @@ void event_gate_service_daemon(void) {
 }
 
 /* --- member 6: pad_records_zero_and_event_service_spawn --- */
-
-
-typedef struct {
-    u16 hdr_word;
-    u8 hdr_byte;
-    u8 flag_byte;
-    s8 pad_rec_type;
-    u8 pad_5;
-} PadReplyRecord;
-
 
 void pad_records_zero_and_event_service_spawn(void) {
     s32 val = 8;

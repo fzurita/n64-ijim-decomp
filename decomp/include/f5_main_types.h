@@ -300,10 +300,21 @@ typedef struct PadRecord {
     /* 0x84 */ s32 sync_latch_id;
 } PadRecord; /* sizeof == 0x88 */
 
+/* PadType (0x04 B): libultra OSContStatus layout at pad_type_entries[4] */
 typedef struct PadType {
-    /* 0x00 */ u8 pad_0[3];
+    /* 0x00 */ u16 type;
+    /* 0x02 */ u8 status;
     /* 0x03 */ u8 type_byte;
 } PadType; /* sizeof == 0x04 */
+
+/* PadReplyRecord (0x06 B): libultra OSContPad reply at joybus_pad_reply_records[4] */
+typedef struct PadReplyRecord {
+    /* 0x00 */ u16 hdr_word;
+    /* 0x02 */ u8 hdr_byte;
+    /* 0x03 */ u8 flag_byte;
+    /* 0x04 */ s8 pad_rec_type;
+    /* 0x05 */ u8 pad_5;
+} PadReplyRecord; /* sizeof == 0x06 */
 
 /* ---- Cold table / screen (dl_renderer.c, coldtbl_tex.c, vi_fb_mode.c) ---- */
 

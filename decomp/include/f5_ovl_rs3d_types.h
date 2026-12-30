@@ -41,26 +41,19 @@ typedef struct Rs3dMenuSlotFlags Rs3dMenuSlotFlags;
 typedef struct Rs3dAnimClip Rs3dAnimClip;
 typedef struct Rs3dAtlasTexConsumerArg Rs3dAtlasTexConsumerArg;
 typedef struct Rs3dAuxLinkInitArg Rs3dAuxLinkInitArg;
-typedef struct Rs3dAnimPauseTaskArg Rs3dAnimPauseTaskArg;
 typedef struct Rs3dMeshPolyEmitArg Rs3dMeshPolyEmitArg;
-typedef struct Rs3dTexmatGlyphArg Rs3dTexmatGlyphArg;
-typedef struct Rs3dTexmatBlockArg Rs3dTexmatBlockArg;
-typedef struct TexmatBlockCtx TexmatBlockCtx;
 typedef struct TexmatBlockEntry TexmatBlockEntry;
 typedef struct Rs3dShadowMatrixBuf Rs3dShadowMatrixBuf;
 typedef struct Rs3dPalItem Rs3dPalItem;
-typedef struct Rs3dCapGlyph Rs3dCapGlyph;
 typedef struct Rs3dSliderCtx Rs3dSliderCtx;
 typedef struct Rs3dMtx3x4 Rs3dMtx3x4;
 typedef struct Rs3dCloneDst Rs3dCloneDst;
-typedef struct Rs3dCloneObj Rs3dCloneObj;
 typedef struct Rs3dCloneSrc Rs3dCloneSrc;
 typedef struct ColorRgbaU8 ColorRgbaU8;
 typedef struct DlFaceUvColor DlFaceUvColor;
 typedef struct Rs3dColorScale Rs3dColorScale;
 typedef struct Rs3dColor Rs3dColor;
-typedef struct Rs3dPagedResConsumerArg Rs3dPagedResConsumerArg;
-typedef struct Rs3dMuzzleDiscCtx Rs3dMuzzleDiscCtx;
+typedef struct Rs3dPolyBatchCtx Rs3dPolyBatchCtx;
 typedef struct Rs3dCursorCtrl Rs3dCursorCtrl;
 typedef struct Rs3dRigSpawnVec3i Rs3dRigSpawnVec3i;
 typedef struct Rs3dCursorRec Rs3dCursorRec;
@@ -85,7 +78,6 @@ typedef struct Rs3dHitRec Rs3dHitRec;
 typedef struct Rs3dHobGeomNode Rs3dHobGeomNode;
 typedef struct Rs3dJointIdxPad Rs3dJointIdxPad;
 typedef struct Rs3dInstHdr Rs3dInstHdr;
-typedef struct Rs3dInstLinkNode Rs3dInstLinkNode;
 typedef struct Rs3dDlInstNode Rs3dDlInstNode;
 typedef struct Rs3dInstOwner Rs3dInstOwner;
 typedef struct Rs3dAgeSweepInst Rs3dAgeSweepInst;
@@ -97,11 +89,6 @@ typedef struct Rs3dKeyPair Rs3dKeyPair;
 typedef struct Rs3dLayerSortRec Rs3dLayerSortRec;
 typedef struct Rs3dLayerTableHdr Rs3dLayerTableHdr;
 typedef struct Rs3dWorldLinkIdxPair Rs3dWorldLinkIdxPair;
-typedef struct Rs3dGroupFlagsLinkNode Rs3dGroupFlagsLinkNode;
-typedef struct Rs3dGroupValLinkNode Rs3dGroupValLinkNode;
-typedef struct Rs3dDlTintLinkNode Rs3dDlTintLinkNode;
-typedef struct Rs3dDlAlphaLinkNode Rs3dDlAlphaLinkNode;
-typedef struct PolyStreamLocalCtx PolyStreamLocalCtx;
 typedef struct DlInstMaskArg DlInstMaskArg;
 typedef struct ShadowOrientMat ShadowOrientMat;
 typedef struct Rs3dMeshCache Rs3dMeshCache;
@@ -109,14 +96,12 @@ typedef struct Rs3dMeshHdr Rs3dMeshHdr;
 typedef struct Rs3dMeshRec Rs3dMeshRec;
 typedef struct Rs3dPagedAnimCacheMgr Rs3dPagedAnimCacheMgr;
 typedef struct Rs3dModeDesc Rs3dModeDesc;
-typedef struct Rs3dSectorResModeEntry Rs3dSectorResModeEntry;
 typedef struct DlInstPartRec DlInstPartRec;
 typedef struct Rs3dDlInstModelHdr Rs3dDlInstModelHdr;
 typedef struct Rs3dMtx4x3 Rs3dMtx4x3;
 typedef struct Rs3dMtxF Rs3dMtxF;
 typedef struct Rs3dTexAtlasAnimNode Rs3dTexAtlasAnimNode;
 typedef struct Rs3dTransformTreeNode Rs3dTransformTreeNode;
-typedef struct Rs3dBoneTransformNode Rs3dBoneTransformNode;
 typedef struct Rs3dMatrixNodeObj Rs3dMatrixNodeObj;
 typedef struct Rs3dMatrixNode Rs3dMatrixNode;
 typedef struct Rs3dMuzzleDiscHolder Rs3dMuzzleDiscHolder;
@@ -125,7 +110,6 @@ typedef struct Rs3dAuxZeroInitObj Rs3dAuxZeroInitObj;
 typedef struct Rs3dFrustumVisTestObj Rs3dFrustumVisTestObj;
 typedef struct Rs3dDriveRingVec3Triad Rs3dDriveRingVec3Triad;
 typedef struct Rs3dScreenTintFlashObj Rs3dScreenTintFlashObj;
-typedef struct MeshDescRoot MeshDescRoot;
 typedef struct ThingShadowWrap ThingShadowWrap;
 typedef struct Rs3dOmodCtx Rs3dOmodCtx;
 typedef struct Rs3dOmodHdr Rs3dOmodHdr;
@@ -151,15 +135,12 @@ typedef struct GlyphPos2s GlyphPos2s;
 typedef struct Rs3dMuzzleDiscPrim Rs3dMuzzleDiscPrim;
 typedef struct Rs3dTexLayerQuadRec Rs3dTexLayerQuadRec;
 typedef struct Rs3dQuat Rs3dQuat;
-typedef struct Rs3dQueueMsg Rs3dQueueMsg;
-typedef struct Rs3dRamp Rs3dRamp;
 typedef struct Rs3dLightBlendRec Rs3dLightBlendRec;
 typedef struct HudTimedBitsWord HudTimedBitsWord;
 typedef struct InvRingItemRec InvRingItemRec;
 typedef struct Rs3dGlowArcEmitRec Rs3dGlowArcEmitRec;
 typedef struct SceneShort4 SceneShort4;
 typedef struct Rs3dScenePool Rs3dScenePool;
-typedef struct Rs3dScratch Rs3dScratch;
 typedef struct Rs3dShadowOutMat34 Rs3dShadowOutMat34;
 typedef struct Rs3dShadowSrcPosVec2 Rs3dShadowSrcPosVec2;
 typedef struct InvModelSlotHandle InvModelSlotHandle;
@@ -177,11 +158,8 @@ typedef struct Rs3dTrailAllocSub Rs3dTrailAllocSub;
 typedef struct Rs3dTargetQuadBuildSub Rs3dTargetQuadBuildSub;
 typedef struct Rs3dHashLookupSub Rs3dHashLookupSub;
 typedef struct Rs3dTrailHandleSub Rs3dTrailHandleSub;
-typedef struct Rs3dAnimMarkerSub Rs3dAnimMarkerSub;
 typedef struct Rs3dHobSpriteStagerSub Rs3dHobSpriteStagerSub;
 typedef struct Rs3dParticleQuadNodeSub Rs3dParticleQuadNodeSub;
-typedef struct Rs3dShadowGroupSub Rs3dShadowGroupSub;
-typedef struct Rs3dPulsedGlowEmitterSub Rs3dPulsedGlowEmitterSub;
 typedef struct Rs3dTrailEmitterSub Rs3dTrailEmitterSub;
 typedef struct AudioSeqFadeCfg AudioSeqFadeCfg;
 typedef struct Rs3dSubMesh Rs3dSubMesh;
@@ -194,7 +172,6 @@ typedef struct Rs3dHobLookupSlot Rs3dHobLookupSlot;
 typedef struct Rs3dTexEventLayerCtx Rs3dTexEventLayerCtx;
 typedef struct Rs3dTexEntry Rs3dTexEntry;
 typedef struct Rs3dTexHdr Rs3dTexHdr;
-typedef struct Rs3dTexRec Rs3dTexRec;
 typedef struct Rs3dTexmatResHeader Rs3dTexmatResHeader;
 typedef struct Rs3dTexRes Rs3dTexRes;
 typedef struct Rs3dTileArg Rs3dTileArg;
@@ -208,10 +185,8 @@ typedef struct Rs3dTriIdx Rs3dTriIdx;
 typedef struct Rs3dOrbitEmitVecPad Rs3dOrbitEmitVecPad;
 typedef struct Rs3dClimbMarkerVecPad Rs3dClimbMarkerVecPad;
 typedef struct Rs3dVert Rs3dVert;
-typedef struct Rs3dDescendantWalkObj Rs3dDescendantWalkObj;
 typedef struct Rs3dWpBoundsS16 Rs3dWpBoundsS16;
 typedef struct Rs3dParticleSysWpEntry Rs3dParticleSysWpEntry;
-typedef struct Rs3dMeshPolyWpEntry Rs3dMeshPolyWpEntry;
 typedef struct Rs3dAnimWeightPad Rs3dAnimWeightPad;
 
 
@@ -271,46 +246,11 @@ struct Rs3dAuxLinkInitArg {
 
 
 
-struct Rs3dAnimPauseTaskArg {
-    u8 pad0[0x1E];
-    u8 idx;
-};
-
-
 struct Rs3dMeshPolyEmitArg {
     u8 pad0[0x3C];
     u16 idx_u16;
     u8 pad3E;
     u8 poly_count;
-};
-
-
-struct Rs3dTexmatGlyphArg {
-    u8 pad0[0x24];
-    u32 glyphs_ptr;
-    u8 pad28[0x4];
-    u16 out_idx_word;
-    s8 char_spacing;
-    s8 line_spacing;
-};
-
-struct Rs3dTexmatBlockArg {
-    u8 pad0[0x4];
-    u16 count;
-    u8 pad6[0x3A];
-    u32 out_pos;
-    u32 out_idx;
-};
-
-
-
-
-
-struct TexmatBlockCtx {
-    u8 pad0[0x24];
-    u32 subs;
-    u8 pad28[4];
-    u16 base_idx;
 };
 
 struct TexmatBlockEntry {
@@ -345,15 +285,6 @@ struct Rs3dPalItem {
 
 
 
-struct Rs3dCapGlyph {
-    u8 pad0[4];
-    s8 glyph_valid;
-    s8 char_advance;
-    u8 tile_delta;
-    u8 pad7;
-};
-
-
 struct Rs3dSliderCtx {
     u8 pad0[2];
     s16 slider_tex_id;
@@ -376,18 +307,6 @@ struct Rs3dCloneDst {
   f32 fov;
   u8 pad1C[8];
   Rs3dMtx3x4 mtx;
-};
-
-struct Rs3dCloneObj {
-    volatile u8 alt_state;
-    u8 pad1[2];
-    s8 fog_r;
-    s8 fog_g;
-    s8 fog_b;
-    f32 fog_near;
-    f32 fog_far;
-    f32 fog_scale;
-    u8 pad14[0x20];
 };
 
 struct Rs3dCloneSrc {
@@ -424,18 +343,11 @@ struct Rs3dColor {
     u8 r, g, b;
 };
 
-struct Rs3dPagedResConsumerArg {
-    u32 hdr;
-    u8 pad_4[0x1C];
-    u32 entries;
-    u32 id_map;
-};
-
-
-struct Rs3dMuzzleDiscCtx {
+/* Local 0x40-byte stack batch header for poly/muzzle/glow DL emission */
+struct Rs3dPolyBatchCtx {
     u32 next;
     u32 reserved;
-    u32 prims;
+    u32 items;
     s32 count;
     u8 pad10[0x30];
 };
@@ -663,19 +575,16 @@ struct Rs3dInstHdr {
     s8 sub_state_b;
 };
 
-struct Rs3dInstLinkNode {
-  u32 next;
-  u32 pad4;
-  u32 sub_ptr;
+struct Rs3dMtx4x3 {
+  F5Vec3f rows[4];
 };
-
 
 struct Rs3dDlInstNode {
     s32 sibling_node;
     s32 vis_flags;
     u32 dl_head;
     u32 render_node_ptr;
-    u8 mat[0x30];
+    Rs3dMtx4x3 mtx;
     RenderNode sub;
 };
 
@@ -767,42 +676,6 @@ struct Rs3dWorldLinkIdxPair {
   u8 pad6[0x10];
 };
 
-struct Rs3dGroupFlagsLinkNode {
-    u32 next;
-    u32 pad4[2];
-    u32 flags;
-};
-
-struct Rs3dGroupValLinkNode {
-    u32 next;
-    u32 pad4[3];
-    s32 val;
-};
-
-struct Rs3dDlTintLinkNode {
-    u32 next;
-    u32 pad4[4];
-    u8 tint[3];
-};
-
-struct Rs3dDlAlphaLinkNode {
-    u32 next;
-    u32 pad4[2];
-    u32 flags;
-    u32 pad10;
-    u8 pad14[3];
-    u8 alpha;
-};
-
-struct PolyStreamLocalCtx {
-    s32 next;
-    s32 reserved;
-    u32 out_buf;
-    u32 count;
-    u8 pad10[0x30];
-};
-
-
 struct DlInstMaskArg {
     u8 pad_0[0xC];
     u32 mask[1];
@@ -876,12 +749,6 @@ struct Rs3dModeDesc {
 };
 
 
-struct Rs3dSectorResModeEntry {
-  u8 pad00[0x10];
-  u8 flags;
-  u8 pad11[3];
-};
-
 struct DlInstPartRec {
     u16 flags;
     u8 pad_2[8];
@@ -893,10 +760,6 @@ struct Rs3dDlInstModelHdr {
     u16 header;
     u8 pad_2[0x20];
     DlInstPartRec parts[1];
-};
-
-struct Rs3dMtx4x3 {
-  F5Vec3f rows[4];
 };
 
 struct Rs3dMtxF {
@@ -916,14 +779,6 @@ struct Rs3dTransformTreeNode {
     u32 sub;
     u8 mat[0x30];
 };
-
-struct Rs3dBoneTransformNode {
-  u8 pad0[0x10];
-  Rs3dMtx4x3 mtx;
-  u8 pad40[0x44];
-};
-
-
 
 struct Rs3dMatrixNodeObj {
   u32 next;
@@ -945,26 +800,21 @@ struct Rs3dMuzzleDiscHolder {
 
 
 struct Rs3dDriveRingStrObj {
-    u8 pad0;
-    u8 mode_code_u8;
+    volatile u8 alt_state;
+    s8 mode_code_u8;
     u8 underwater_mode;
-    u8 cur_r;
-    u8 cur_g;
-    u8 cur_b;
+    Rs3dColor cur_color;
     f32 cur_fog_near;
     f32 cur_fog_far;
     f32 ease_t;
     f32 ease_rate;
-    u8 start_r;
-    u8 start_g;
-    u8 start_b;
-    u8 target_r;
-    u8 target_g;
-    u8 target_b;
+    Rs3dColor start_color;
+    Rs3dColor target_color;
     f32 start_fog_near;
     f32 start_fog_far;
     f32 target_fog_near;
     f32 target_fog_far;
+    u8 ramp_active;
 };
 
 
@@ -1006,12 +856,6 @@ struct Rs3dScreenTintFlashObj {
     u16 entry_count;
     RectCmd entries[16];
     u8 mode_code_u8;
-};
-
-
-struct MeshDescRoot {
-    u8 pad0[0x10];
-    u32 mid;
 };
 
 
@@ -1289,25 +1133,6 @@ struct Rs3dQuat {
 };
 
 
-struct Rs3dQueueMsg {
-    u8 pad0[0xC];
-    u32 flag_ptr;
-    u16 key;
-    u8 extra;
-};
-
-
-struct Rs3dRamp {
-    u8 pad0[3];
-    Rs3dColor c3;
-    f32 fog_near, fog_far, blend_t, blend_rate;
-    Rs3dColor start_color;
-    Rs3dColor target_color;
-    f32 ramp_state_ptr, start_fog_far, ramp_val_f8_arg, ramp_val_fc_arg;
-    u8 mode_code_u8;
-};
-
-
 struct Rs3dLightBlendRec {
   u16 flags_u16;
   u8 pad2[0x22];
@@ -1401,13 +1226,6 @@ struct Rs3dScenePool {
   f32 radii[0x18];
   F5Vec3f centers[0x18];
   s32 box_count;
-};
-
-struct Rs3dScratch {
-    u8 pad0[8];
-    u32 cmd_ptr;
-    s32 count;
-    u8 pad10[0x30];
 };
 
 struct Rs3dShadowOutMat34 {
@@ -1567,15 +1385,6 @@ struct Rs3dTrailHandleSub {
   u8 pad28[0x2C];
 };
 
-struct Rs3dAnimMarkerSub {
-    u8 pad0[2];
-    u8 marker_count;
-    u16 duration_frames;
-    u8 pad6[0x10];
-    u8 count_u8[0xE];
-    u8 f60_u8[0x10];
-};
-
 struct Rs3dHobSpriteStagerSub {
     u32 next;
     u32 id_u32;
@@ -1592,31 +1401,6 @@ struct Rs3dParticleQuadNodeSub {
     s32 next;
     u8 pad64[0xC];
     f32 mtx[12];
-};
-
-struct Rs3dShadowGroupSub {
-    u32 next;
-    u32 pad4;
-    u32 mat_ptr;
-    u8 padC[0x4B];
-    u8 p_thing;
-};
-
-
-
-
-struct Rs3dPulsedGlowKeySub {
-    u8 pad0[0x22];
-    s16 intensity_q8;
-};
-
-struct Rs3dPulsedGlowEmitterSub {
-    u8 pad0[0x24];
-    u32 intensity_ptr;
-    u8 pad28[0x70 - 0x28];
-    F5Vec3f glow_pos;
-    u8 pad7C[0x104 - 0x7C];
-    Rs3dThingStateSub sith_thing_sub104_rs3d_lo_sub104;
 };
 
 struct Rs3dTrailEmitterSub {
@@ -1760,14 +1544,6 @@ struct Rs3dTexHdr {
     char name[0x3C];
 };
 
-struct Rs3dTexRec {
-    s32 flags;
-    u8 pad0[0x16 - 4];
-    u16 comp_size;
-    u8 pad1[0x22 - 0x18];
-    u16 entry_idx;
-};
-
 struct Rs3dTexmatResHeader {
     s32 flags;
     u8 pad4[4];
@@ -1877,11 +1653,6 @@ struct Rs3dVert {
 };
 
 
-struct Rs3dDescendantWalkObj {
-    u8 pad0[0x18];
-    u32 arr[4];
-};
-
 struct Rs3dWpBoundsS16 {
   s16 min_x;
   s16 min_y;
@@ -1897,12 +1668,6 @@ struct Rs3dParticleSysWpEntry {
     s32 color_dims_word;
     u16 tex_idx;
     u16 extra_word;
-};
-
-struct Rs3dMeshPolyWpEntry {
-    u8 pad0[8];
-    u16 poly_cnt_word;
-    u16 reserved;
 };
 
 struct Rs3dAnimWeightPad {

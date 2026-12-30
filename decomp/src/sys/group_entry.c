@@ -110,9 +110,9 @@ Rs3dDlInst *dl_instance_create(DlInstMaskArg *pInstanceMask, Rs3dDlCtx *ctx, u16
             rot.x = (f32)v->x * 0.087890625f;
             rot.y = (f32)v->y * 0.087890625f;
             rot.z = (f32)v->z * 0.087890625f;
-            rs3d_forward_then_store_trio(node->mat, &rot, &pos);
+            rs3d_forward_then_store_trio(&node->mtx, &rot, &pos);
         } else {
-            c_memcpy(node->mat, &F5_PTR(u8, ctx->mat_base)[id * 0x30], 0x30);
+            c_memcpy(&node->mtx, &F5_PTR(u8, ctx->mat_base)[id * 0x30], 0x30);
         }
     }
 
@@ -238,7 +238,7 @@ s32 mesh_omod_record_build(WorldMeshMgr *pSrcRec, Rs3dGroupRec *pGroupRec, Rs3dO
             heap_free(decomp);
             decomp = 0;
         }
-        ent = &F5_PTR(Rs3dGroupMeshEntry, pGroupRec->entries)[i];
+        ent = &F5_PTR(Rs3dDlInstNode, pGroupRec->entries)[i];
         sub = ((Rs3dGroupEntrySub *)&ent->pos);
         node_pending_pair_clear(sub);
         sub->dl_cmd = F5_RNODE_CMD_GROUP_SUB_B;
@@ -426,10 +426,10 @@ s32 mgr_instance_release(WorldMeshMgr *pInstMgr, Rs3dAgeSweepInst *pInstToReleas
             owner->inst_ptr = (u32)pInstToRelease;
             n_bits = *F5_PTR(u16, owner->count_ptr.p) & 0x3F;
             {
-                Rs3dGroupMeshEntry *sub = F5_PTR(Rs3dGroupMeshEntry, pInstToRelease->subs);
+                Rs3dDlInstNode *sub = F5_PTR(Rs3dDlInstNode, pInstToRelease->subs);
                 for (j = 0; j < n_bits; j++) {
                     if (owner->bits[j >> 5] & (1 << (j & 0x1F))) {
-                        sub[j].parent_node = 0;
+                        sub[j].vis_flags = 0;
                     }
                 }
             }
@@ -443,10 +443,10 @@ s32 mgr_instance_release(WorldMeshMgr *pInstMgr, Rs3dAgeSweepInst *pInstToReleas
 
     if (--pInstMgr->refcnt[id] == 0) {
         for (i = 0; i < n_sub; i++) {
-            if (F5_PTR(Rs3dGroupMeshEntry, pInstToRelease->subs)[i].node_head != 0) {
-                desc_chunk_list_append(&F5_PTR(Rs3dGroupMeshEntry, pInstToRelease->subs)[i].render_node);
-                if (F5_PTR_LOAD((u32)(F5_PTR(Rs3dGroupMeshEntry, pInstToRelease->subs)[i].node_head), void) != NULL) {
-                    heap_free(F5_PTR_LOAD((u32)(F5_PTR(Rs3dGroupMeshEntry, pInstToRelease->subs)[i].node_head), void));
+            if (F5_PTR(Rs3dDlInstNode, pInstToRelease->subs)[i].render_node_ptr != 0) {
+                desc_chunk_list_append(&F5_PTR(Rs3dDlInstNode, pInstToRelease->subs)[i].sub);
+                if (F5_PTR_LOAD((u32)(F5_PTR(Rs3dDlInstNode, pInstToRelease->subs)[i].render_node_ptr), void) != NULL) {
+                    heap_free(F5_PTR_LOAD((u32)(F5_PTR(Rs3dDlInstNode, pInstToRelease->subs)[i].render_node_ptr), void));
                 }
             }
         }
@@ -616,7 +616,7 @@ void instance_age_sweep_release(WorldMeshMgr *pInstPool) {
             obj = NULL;
             goto release;
         }
-        pos = ((F5_PTR_LOAD(&obj->thing, void)) != NULL) ? &((u8 *)(F5_PTR_LOAD(&obj->thing, void)))[0x70] : &((u8 *)((u32)F5_PTR(Rs3dGroupMeshEntry, inst->subs)))[0x34];
+        pos = ((F5_PTR_LOAD(&obj->thing, void)) != NULL) ? &((u8 *)(F5_PTR_LOAD(&obj->thing, void)))[0x70] : &((u8 *)((u32)F5_PTR(Rs3dDlInstNode, inst->subs)))[0x34];
         if (g_sys_bLowMemForceEvict == 0) {
             distance_fade_alpha_update(obj, pos);
             if (obj->alpha != 0) {
@@ -696,19 +696,19 @@ void sub40_entry_link_bind(s32 *srcEntryTablePtr, s32 srcEntryIdxWord, s32 *dstE
 
 
 void proxy_node_author(Rs3dGroupRec *dstGroupPtr, s32 dstEntryIdx, Rs3dGroupRec *srcGroupPtr, s32 srcEntryIdx) {
-    Rs3dGroupMeshEntry *e = &F5_PTR(Rs3dGroupMeshEntry, dstGroupPtr->entries)[dstEntryIdx];
-    RenderNode *dst = &e->render_node;
-    RenderNode *node = F5_PTR(RenderNode, e->render_node.next);
-    Rs3dGroupMeshEntry *src_e;
+    Rs3dDlInstNode *e = &F5_PTR(Rs3dDlInstNode, dstGroupPtr->entries)[dstEntryIdx];
+    RenderNode *dst = &e->sub;
+    RenderNode *node = F5_PTR(RenderNode, e->sub.next);
+    Rs3dDlInstNode *src_e;
     RenderNode *src;
     if (node == 0) {
         node = (RenderNode *)heap_alloc(0x44, 0);
         mem_zero_dcache((s32)node, 0x44);
         node_pending_pair_clear((s32)node);
-        F5_PTR_STORE(&e->render_node.next, RenderNode, node);
+        F5_PTR_STORE(&e->sub.next, RenderNode, node);
     }
-    src_e = &F5_PTR(Rs3dGroupMeshEntry, srcGroupPtr->entries)[srcEntryIdx];
-    src = &src_e->render_node;
+    src_e = &F5_PTR(Rs3dDlInstNode, srcGroupPtr->entries)[srcEntryIdx];
+    src = &src_e->sub;
     node->dl_cmd = src->dl_cmd | 4;
     F5_PTR_STORE(&(node->inst_sub), F5_PTR_CELL(void), src);
     node->flags = src->flags;
@@ -722,8 +722,8 @@ void proxy_node_author(Rs3dGroupRec *dstGroupPtr, s32 dstEntryIdx, Rs3dGroupRec 
 
 void group_entry_ptr_rebind(Rs3dGroupRec *group_rec, s32 idx) {
     WorldMeshMgr *sub68 = F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr);
-    Rs3dGroupMeshEntry *e = &(F5_PTR_LOAD(&group_rec->entries, Rs3dGroupMeshEntry))[idx];
-    RenderNode *s = &e->render_node;
+    Rs3dDlInstNode *e = &(F5_PTR_LOAD(&group_rec->entries, Rs3dDlInstNode))[idx];
+    RenderNode *s = &e->sub;
     Rs3dGroupRec *ref;
     if (F5_PTR(void, s->next) != 0) {
         heap_free(F5_PTR(void, s->next));
@@ -735,7 +735,7 @@ void group_entry_ptr_rebind(Rs3dGroupRec *group_rec, s32 idx) {
         s->dl_cmd &= ~4U;
     } else {
         s->dl_cmd |= 4;
-        s->inst_sub = (u32)&(F5_PTR_LOAD(&ref->entries, Rs3dGroupMeshEntry))[idx].render_node;
+        s->inst_sub = (u32)&(F5_PTR_LOAD(&ref->entries, Rs3dDlInstNode))[idx].sub;
     }
 }
 /* --- member 12: group_entry_nodes_flag8_set_clear --- */
@@ -745,14 +745,14 @@ void group_entry_nodes_flag8_set_clear(Rs3dGroupRec *group_rec, u8 clearFlag8Sel
     s32 count = *(u16 *)(F5_PTR(u8, F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr)->base) + F5_PTR(u16, ((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->indices)[group_rec->idx]) & 0x3F;
     s32 i;
     for (i = 0; i < count; i++) {
-        Rs3dGroupFlagsLinkNode *node = (F5_PTR_LOAD(&group_rec->entries, Rs3dGroupMeshEntry))[i].node_head;
+        RenderNode *node = F5_PTR(RenderNode, (F5_PTR_LOAD(&group_rec->entries, Rs3dDlInstNode))[i].render_node_ptr);
         while (node != 0) {
             if (clearFlag8Select != 0) {
                 node->flags &= ~8U;
             } else {
                 node->flags |= 8;
             }
-            node = F5_PTR(struct Rs3dGroupFlagsLinkNode, node->next);
+            node = F5_PTR(RenderNode, node->next);
         }
     }
 }
@@ -764,12 +764,12 @@ void dl_instance_set_tint(Rs3dGroupRec *group_rec, u8 *tint) {
     s32 count = *(u16 *)(F5_PTR(u8, F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr)->base) + F5_PTR(u16, ((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->indices)[group_rec->idx]) & 0x3F;
     s32 i;
     for (i = 0; i < count; i++) {
-        Rs3dDlTintLinkNode *node = F5_PTR(Rs3dGroupMeshEntry, group_rec->entries)[i].node_head;
+        RenderNode *node = F5_PTR(RenderNode, F5_PTR(Rs3dDlInstNode, group_rec->entries)[i].render_node_ptr);
         while (node != 0) {
-            node->tint[0] = tint[0];
-            node->tint[1] = tint[1];
-            node->tint[2] = tint[2];
-            node = F5_PTR(struct Rs3dDlTintLinkNode, node->next);
+            node->color.r = tint[0];
+            node->color.g = tint[1];
+            node->color.b = tint[2];
+            node = F5_PTR(RenderNode, node->next);
         }
     }
     group_rec->tint[0] = tint[0];
@@ -784,16 +784,16 @@ void dl_instance_set_alpha(PropInstHeader *group_rec, s32 alpha) {
     s32 count = *(u16 *)(F5_PTR(u8, ((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->base) + F5_PTR(u16, ((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->indices)[((u16)group_rec->id)]) & 0x3F;
     s32 i;
     for (i = 0; i < count; i++) {
-        Rs3dDlAlphaLinkNode *node = F5_PTR(Rs3dGroupMeshEntry, group_rec->node84_or_entry84_array_ptr)[i].node_head;
+        RenderNode *node = F5_PTR(RenderNode, F5_PTR(Rs3dDlInstNode, group_rec->node84_or_entry84_array_ptr)[i].render_node_ptr);
         while (node != 0) {
             if (alpha < 0xFF) {
-                node->alpha = alpha;
+                node->color.a = alpha;
                 node->flags |= 0x10;
             } else {
                 node->flags &= ~0x10U;
-                node->alpha = 0xFF;
+                node->color.a = 0xFF;
             }
-            node = F5_PTR(struct Rs3dDlAlphaLinkNode, node->next);
+            node = F5_PTR(RenderNode, node->next);
         }
     }
     group_rec->alpha = alpha;
@@ -805,10 +805,10 @@ void group_entry_nodes_val_set_all(PropInstHeader *group_rec, s32 payload_int) {
     s32 count = *(u16 *)(F5_PTR(u8, ((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->base) + F5_PTR(u16, ((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->indices)[((u16)group_rec->id)]) & 0x3F;
     s32 i;
     for (i = 0; i < count; i++) {
-        Rs3dGroupValLinkNode *node = ((Rs3dGroupMeshEntry *)(F5_PTR_LOAD(&(group_rec->node84_or_entry84_array_ptr), void)))[i].node_head;
+        RenderNode *node = F5_PTR(RenderNode, ((Rs3dDlInstNode *)(F5_PTR_LOAD(&(group_rec->node84_or_entry84_array_ptr), void)))[i].render_node_ptr);
         while (node != 0) {
-            node->val = payload_int;
-            node = F5_PTR(struct Rs3dGroupValLinkNode, node->next);
+            node->draw_enable = payload_int;
+            node = F5_PTR(RenderNode, node->next);
         }
     }
 }

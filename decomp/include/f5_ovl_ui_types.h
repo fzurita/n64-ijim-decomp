@@ -407,22 +407,6 @@ typedef struct AttractGearFlagArray {
     u8 a[10];
 } AttractGearFlagArray;
 
-/* FollowerRec: first seen 0x41092ee4 */
-typedef struct FollowerRec {
-
-    u8 pad0[5];
-    u8 slot_kind_5;
-    u32 slot_cell_ptr;
-    u32 track_data_ptr;
-} FollowerRec;
-
-/* FontGridNode: first seen 0x4109e168 */
-typedef struct FontGridNode {
-
-    u8 pad_0[0x14];
-    u32 next;
-} FontGridNode;
-
 /* FontGridCtx: first seen 0x4109e168 */
 typedef struct FontGridCtx {
 
@@ -554,14 +538,6 @@ typedef struct InstNode {
 
 /* PageGridItemColor: first seen 0x410ab45c */
 
-/* JpegInfo: first seen 0x41096ec0 */
-typedef struct JpegInfo {
-
-    u8 pad_0[0x2C];
-    u16 w;
-    u16 h;
-} JpegInfo;
-
 /* JpegOpenCfg_410aaa78: first seen 0x410aaa78 */
 
 /* LayerHolder: first seen 0x410a647c */
@@ -618,13 +594,14 @@ typedef struct SithTemplateSwapSlot {
   s8 entry_code_s8;
 } SithTemplateSwapSlot;
 
-/* SithTimerDeadlineRec: first seen 0x4108cf04 */
-typedef struct SithTimerDeadlineRec {
-
-  s32 timer_flags_s32;
-  u8 pad_0[0x14];
-  s32 deadline_msec_s32;
-} SithTimerDeadlineRec;
+/* SithCogTimerRec: merged pulse (+0x18) and timer (+0x1C/+0x20) COG instance view */
+typedef struct SithCogTimerRec {
+    s32 timer_flags_s32;
+    u8 pad_04[0x14];
+    s32 pulse_deadline_msec;
+    s32 timer_deadline_msec;
+    s16 timer_delay_msec;
+} SithCogTimerRec;
 
 /* MatWrap: first seen 0x410a25ac */
 typedef TextPageObj MatWrap;
@@ -786,23 +763,11 @@ typedef struct NodePart {
 
 /* Obj: first seen 0x41092bf0 */
 
-/* SithThingFlags2Alias: first seen 0x41089670 */
-typedef SithThingFlags2Sub SithThingFlags2Alias;
-
 /* Obj8ee60: first seen 0x4108ee60 */
 
 /* Sub1F8: first seen 0x410928d8 */
 
 /* Obj928: first seen 0x410928d8 */
-
-/* SithThingTimerRec: first seen 0x41093a90 */
-typedef struct SithThingTimerRec {
-
-    s32 timer_flags_s32;
-    u8 pad_0[0x18];
-    s32 deadline_msec_s32;
-    s16 delay_msec_s16;
-} SithThingTimerRec;
 
 /* ObjA4d4c: first seen 0x410a4d4c */
 
@@ -909,14 +874,6 @@ typedef struct CaptionDualSlotToggle {
     s16 float_arg_c;
     F5S32Long saved_state_word;
 } CaptionDualSlotToggle;
-
-/* SithSoundPlaySlot: first seen 0x410904a0 */
-typedef struct SithSoundPlaySlot {
-
-    u8 pad0[5];
-    u8 sound_kind_6;
-    s32 play_handle;
-} SithSoundPlaySlot;
 
 /* OutObj: first seen 0x41090120 */
 

@@ -133,7 +133,7 @@ void get_node_world_matrix_via_link_chain_to_dst(SithThing *ctx, s32 vtx_idx, Rs
     goto fallback;
   }
   links_base = F5_PTR(u8, ctx->aux88U.aux88p);
-  if ((F5_PTR_CELL(Rs3dBoneTransformNode) *)(u32)(*(u32 *)(sub + 0x1C)) == 0)
+  if ((F5_PTR_CELL(Rs3dDlInstNode) *)(u32)(*(u32 *)(sub + 0x1C)) == 0)
   {
     fallback:
     matrix_scale_init(dst, ctx->pos.x, ctx->pos.y, ctx->pos.z);
@@ -146,7 +146,7 @@ void get_node_world_matrix_via_link_chain_to_dst(SithThing *ctx, s32 vtx_idx, Rs
     do
     {
       Rs3dWorldLinkIdxPair *lk = (Rs3dWorldLinkIdxPair *) (tbl + (vtx_idx * 0x16));
-      chain[count] = &(F5_PTR_LOAD((u32)(*(u32 *)(sub + 0x1C)), Rs3dBoneTransformNode))[vtx_idx].mtx;
+      chain[count] = &(F5_PTR_LOAD((u32)(*(u32 *)(sub + 0x1C)), Rs3dDlInstNode))[vtx_idx].mtx;
       vtx_idx = (lk->to_dst >> 11) * 2;
       vtx_idx += (lk->vtx_idx_word >> 6) & 1;
       count++;
@@ -250,11 +250,11 @@ s32 world_tag_record_find(u32 tag_lookup)
 void world_cell_vec3_read_scaled(s32 cell_idx, f32 *vec_out)
 {
   WorldMeshMgr *mgr = F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr);
-  WorldCellPosQ8 *cell;
+  SithThingMeshHeader *cell;
   f32 scale = F5_INV_FX8_F;
 
-  cell = (WorldCellPosQ8 *)(F5_PTR(u8, mgr->base) + F5_PTR(u16, mgr->indices)[cell_idx]);
-  vec_out[0] = (f32)cell->pos_x_q8 * F5_INV_FX8_F;
-  vec_out[1] = (f32)cell->pos_y_q8 * scale;
-  vec_out[2] = (f32)cell->pos_z_q8 * scale;
+  cell = (SithThingMeshHeader *)(F5_PTR(u8, mgr->base) + F5_PTR(u16, mgr->indices)[cell_idx]);
+  vec_out[0] = (f32)cell->insert_x_q8 * F5_INV_FX8_F;
+  vec_out[1] = (f32)cell->vec_y_flags_view.f8_h * scale;
+  vec_out[2] = (f32)cell->insert_z_q8 * scale;
 }

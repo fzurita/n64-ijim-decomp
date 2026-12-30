@@ -32,7 +32,7 @@ extern f32 frame_dt;
 Rs3dMuzzleDiscHolder *weapon_muzzle_disc_build(void) {
     F5Vec3f verts[16];
     Rs3dMuzzleDiscPrim prims[10];
-    Rs3dMuzzleDiscCtx ctx;
+    Rs3dPolyBatchCtx ctx;
     s32 i;
     f32 angle;
     Rs3dMuzzleDiscHolder *obj;
@@ -45,7 +45,7 @@ Rs3dMuzzleDiscHolder *weapon_muzzle_disc_build(void) {
     tail->dl_cmd = 0x09130009;
     tail->owner = (u32)(&ctx);
     tail->verts = (u32)verts;
-    ctx.prims = (u32)prims;
+    ctx.items = (u32)prims;
     ctx.count = 0xA;
     verts[0].x = 0.0f;
     verts[0].y = 0.0f;

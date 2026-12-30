@@ -29,7 +29,7 @@ extern void math_scalar_util_4(Rs3dMtxF *arg0, SithVec3Padded *arg1, SithVec3Pad
 extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern s32 sprintf(u8 *, void *, ...);
 extern void walk_hmt_member_records(u8 *, u32, s32, void *);
-extern F5_PTR_CELL(Rs3dHashEntry) *rs3d_name_hash_lookup(void *);
+extern F5_PTR_CELL(HobModel) *rs3d_name_hash_lookup(void *);
 extern void *jitter_fx_geom_build(void);
 extern void hmt_member_tex_rgb_expand_if_mode();
 extern SectorGlowAnimRow rs3d_lo_table_row_table[];
@@ -51,7 +51,7 @@ void mesh_sector_cmd_sort_emit(CanvasCtx *pSectorParams, SectorGlowEntryRec *pSe
     u16 *bins[16];
     u16 counts[32];
     s16 mid[32];
-    Rs3dScratch batchCtx;
+    Rs3dPolyBatchCtx batchCtx;
     void *buf;
     RenderNode *mesh;
     MeshBatchPoolHdr *sub20;
@@ -61,7 +61,7 @@ void mesh_sector_cmd_sort_emit(CanvasCtx *pSectorParams, SectorGlowEntryRec *pSe
     s32 i;
     s32 j;
 
-    mesh = F5_PTR_LOAD((u32)F5_PTR(MeshDescMid, (F5_PTR_LOAD((u32)pSectorRecs->obj, Rs3dHashEntry))->c_memcpy_u32)->sub_pp, RenderNode);
+    mesh = F5_PTR_LOAD((u32)F5_PTR(MeshDescMid, (F5_PTR_LOAD((u32)pSectorRecs->obj, HobModel))->root_node)->sub_pp, RenderNode);
     sub20 = mesh->owner;
     verts = mesh->verts;
 
@@ -92,11 +92,11 @@ void mesh_sector_cmd_sort_emit(CanvasCtx *pSectorParams, SectorGlowEntryRec *pSe
 
     for (i = 0; i < 8; i++) {
         RenderNode *rec = &pSectorRecs->recs[i];
-        c_memcpy(rec, F5_PTR_LOAD((u32)F5_PTR(MeshDescMid, (F5_PTR_LOAD((u32)pSectorRecs->obj, Rs3dHashEntry))->c_memcpy_u32)->sub_pp, RenderNode), 0x44);
+        c_memcpy(rec, F5_PTR_LOAD((u32)F5_PTR(MeshDescMid, (F5_PTR_LOAD((u32)pSectorRecs->obj, HobModel))->root_node)->sub_pp, RenderNode), 0x44);
         rec->dl_cmd = F5_RNODE_CMD_SECTOR_GLOW;
         rec->owner = (u32)&batchCtx;
         rec->sector_recs_end = (u32)&pSectorRecs->recs[8];
-        batchCtx.cmd_ptr = cmd;
+        batchCtx.items = cmd;
         batchCtx.count = counts[i];
         for (j = 0; j < counts[i]; j++) {
             Rs3dGlowBatchCmd *src = (Rs3dGlowBatchCmd *)&((u8 *)buf)[bins[i][j]];
@@ -198,7 +198,7 @@ SectorGlowEntryRec *entry_record_construct(s32 entryIdxArgCls, s32 meshSortCtxAr
     SectorGlowEntryRec *rec;
     u8 hmtId;
     SectorGlowAnimRow *row;
-    F5_PTR_CELL(Rs3dHashEntry) *obj;
+    F5_PTR_CELL(HobModel) *obj;
 
     rec = (SectorGlowEntryRec *)heap_alloc(0x240, 0);
     mem_zero_dcache(rec, 0x240);
@@ -212,8 +212,8 @@ SectorGlowEntryRec *entry_record_construct(s32 entryIdxArgCls, s32 meshSortCtxAr
         sprintf(stk_buf, &g_sky_hmt_path_fmt, hmtId);
         walk_hmt_member_records(stk_buf, 0, 0x3D0000, hmt_member_tex_rgb_expand_if_mode);
         obj = rs3d_name_hash_lookup(&g_sky_model_name);
-        F5_PTR_STORE(&(rec->obj), F5_PTR_CELL(F5_PTR_CELL(MeshDescRoot)), obj);
-        (F5_PTR_LOAD((u32)((MeshDescMid *)(F5_PTR_LOAD(obj, Rs3dHashEntry))->c_memcpy_u32)->sub_pp, RenderNode))->flags |= 1;
+        F5_PTR_STORE(&(rec->obj), F5_PTR_CELL(F5_PTR_CELL(HobModel)), obj);
+        (F5_PTR_LOAD((u32)((MeshDescMid *)(F5_PTR_LOAD(obj, HobModel))->root_node)->sub_pp, RenderNode))->flags |= 1;
         mesh_sector_cmd_sort_emit(F5_PTR(void, meshSortCtxArg), rec);
     }
     if (row->flags & 2) {

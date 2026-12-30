@@ -1843,11 +1843,11 @@ void title_tile_streamer(void)
           cfg.h = cfgHeightWord;
         {
           void *sub_ctx = jpeg_open(msg->stream_name, &cfg, &ctxOutSlotWord);
-          for (y = 0; y < F5_PTR(TileSubMap, msg->sub_map_ptr)->h; y++)
+          for (y = 0; y < F5_PTR(GridNode, msg->sub_map_ptr)->rows; y++)
           {
-            for (x = 0; x < F5_PTR(TileSubMap, msg->sub_map_ptr)->w; x++)
+            for (x = 0; x < F5_PTR(GridNode, msg->sub_map_ptr)->cols; x++)
             {
-              idx = ((TexMatEntry *)texmat_table)[F5_PTR(u16, F5_PTR(TileSubMap, msg->sub_map_ptr)->tiles)[x + (y * F5_PTR(TileSubMap, msg->sub_map_ptr)->w)]].mat_id;
+              idx = ((TexMatEntry *)texmat_table)[F5_PTR(u16, F5_PTR(GridNode, msg->sub_map_ptr)->tile_ids)[x + (y * F5_PTR(GridNode, msg->sub_map_ptr)->cols)]].mat_id;
               off = idx * 0x28;
               rec = &((InstRec *)inst_rec_tbl)[idx];
               jpeg_decode_tile(sub_ctx, rec->tex_off, 1);
@@ -1904,9 +1904,9 @@ FontGridCtx *title_save_slots_grids_create(void) {
         ctx->nodes[i] = (u32)(grid_node_constructor(tex_name, grid_name, 0x08000000, 0xC0, 0x80, 0x20, 0x20, 0));
     }
     ctx->tail = (u32)(ctx->slot_nodes_buf);
-    ctx->node_list_head = (u32)(&F5_PTR(FontGridNode, ctx->nodes[0])->next);
-    F5_PTR_STORE(&F5_PTR(FontGridNode, ctx->nodes[0])->next, void, &F5_PTR(FontGridNode, ctx->nodes[1])->next);
-    F5_PTR_STORE(&F5_PTR(FontGridNode, ctx->nodes[1])->next, void, &F5_PTR(FontGridNode, ctx->nodes[2])->next);
+    ctx->node_list_head = (u32)(&F5_PTR(GridNode, ctx->nodes[0])->mtx_list_node.next);
+    F5_PTR_STORE(&F5_PTR(GridNode, ctx->nodes[0])->mtx_list_node.next, void, &F5_PTR(GridNode, ctx->nodes[1])->mtx_list_node.next);
+    F5_PTR_STORE(&F5_PTR(GridNode, ctx->nodes[1])->mtx_list_node.next, void, &F5_PTR(GridNode, ctx->nodes[2])->mtx_list_node.next);
     return ctx;
 }
 

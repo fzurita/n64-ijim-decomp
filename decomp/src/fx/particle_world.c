@@ -257,16 +257,16 @@ void pulsed_glow_entry_emit(WorldGlowCtx *pGlowEntry) {
     }
 
     if (pGlowEntry->mode_code_u8 == 0) {
-        if (((Rs3dPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr) == 0) {
+        if (F5_PTR(SithThing, pGlowEntry->glow_emitter_ptr) == 0) {
             return;
         }
         pGlowEntry->mode_code_u8 = 1;
-        pGlowEntry->glow_entry = (f32)F5_PTR(struct Rs3dPulsedGlowKeySub, ((Rs3dPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr)->intensity_ptr)->intensity_q8 * F5_INV_FX8_F * 2.35f;
+        pGlowEntry->glow_entry = (f32)F5_PTR(SithSectorRec, F5_PTR(SithThing, pGlowEntry->glow_emitter_ptr)->inSector.pInSector)->radius * F5_INV_FX8_F * 2.35f;
         pGlowEntry->glow_entry = (pGlowEntry->glow_entry < 1.0f) ? 1.0f : ((pGlowEntry->glow_entry > cap) ? cap : pGlowEntry->glow_entry);
         pGlowEntry->rgb[1] = rand_next() | 0xC0;
         pGlowEntry->rgb[2] = (rand_next() & 0x1F) - 0x60;
     } else {
-        if (((Rs3dPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr) == 0) {
+        if (F5_PTR(SithThing, pGlowEntry->glow_emitter_ptr) == 0) {
             pGlowEntry->mode_code_u8 = 0;
             return;
         }
@@ -283,14 +283,14 @@ void pulsed_glow_entry_emit(WorldGlowCtx *pGlowEntry) {
     pGlowEntry->rgb[0] = (u8)(t * 90.0f + 165.0f);
 
     if (pGlowEntry->pulse_active != 0) {
-        SithActorCombatState *sub = &((Rs3dPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr)->sith_thing_sub104_rs3d_lo_sub104;
+        SithActorCombatState *sub = (SithActorCombatState *)&F5_PTR(SithThing, pGlowEntry->glow_emitter_ptr)->flags2U;
         f32 s = math_sin(time_accum_f * 1.6f) * 0.2f + 0.5f;
         pGlowEntry->rgb[0] = (u8)((f32)sub->color_bytes_view.b.b6 * s);
         pGlowEntry->rgb[1] = (u8)((f32)sub->color_bytes_view.b.b7 * s);
         pGlowEntry->rgb[2] = (u8)((f32)sub->timer_color_view.b.b8 * s);
     }
 
-    tmp = (f32)F5_PTR(struct Rs3dPulsedGlowKeySub, ((Rs3dPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr)->intensity_ptr)->intensity_q8 * F5_INV_FX8_F;
+    tmp = (f32)F5_PTR(SithSectorRec, F5_PTR(SithThing, pGlowEntry->glow_emitter_ptr)->inSector.pInSector)->radius * F5_INV_FX8_F;
     tmp *= 2.35f;
     if (tmp < 1.0f) {
         tmp = 1.0f;
@@ -301,7 +301,7 @@ void pulsed_glow_entry_emit(WorldGlowCtx *pGlowEntry) {
     {
         f32 val = pGlowEntry->glow_entry * 0.35f * pGlowEntry->glow_fade_t;
         s16 n = pGlowEntry->count;
-        F5Vec3f *v = &((Rs3dPulsedGlowEmitterSub *)pGlowEntry->glow_emitter_ptr)->glow_pos;
+        F5Vec3f *v = (F5Vec3f *)&F5_PTR(SithThing, pGlowEntry->glow_emitter_ptr)->pos;
         u8 *uc = pGlowEntry->rgb;
         if (n < 0x17) {
             if (val >= 0.01f) {

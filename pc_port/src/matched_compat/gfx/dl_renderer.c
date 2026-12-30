@@ -5989,7 +5989,7 @@ void walk_sprite_rec_chain(HobNode *obj, Rs3dMtxF *mtx, u8 *pOutFlag2Byte, u8 *p
     *pOutMinIdxWord = 0xFFFF;
     *pOutMaxIdxWord = 0;
 
-    for (rec = ((ColdTblSpriteObj *)obj)->rec_head_u.first_rec; rec != 0; rec = F5_PTR(struct ColdTblSpriteRec, rec->next)) {
+    for (rec = F5_PTR(ColdTblSpriteRec, ((union { u32 p; u16 h; } *)&obj->desc)->p); rec != 0; rec = F5_PTR(struct ColdTblSpriteRec, rec->next)) {
         u16 flags = rec->flags;
         s32 idx;
         StampBucketLink *link;

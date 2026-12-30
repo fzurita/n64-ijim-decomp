@@ -24,7 +24,6 @@ typedef struct F5Mtx4x4Buf F5Mtx4x4Buf;
 #endif
 typedef struct sSithFaceBboxCenter SithFaceBboxCenter;
 typedef struct sChainNode ChainNode;
-typedef struct sSithClimbShimmyState SithClimbShimmyState;
 typedef struct sSithClimbShimmyPadSample SithClimbShimmyPadSample;
 typedef struct sSithPuppetAnimGains SithPuppetAnimGains;
 typedef struct sGainSlot GainSlot;

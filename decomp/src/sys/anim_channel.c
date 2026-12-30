@@ -632,10 +632,10 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
             pos1.x += ((f32) ((s32) bn->px)) * F5_INV_FX8_F;
             pos1.y += ((f32) ((s32) bn->py)) * F5_INV_FX8_F;
             pos1.z += ((f32) ((s32) bn->pz)) * F5_INV_FX8_F;
-            quat_to_matrix_convert(&q1, &F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx);
-            F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx.rows[3].x = pos1.x;
-            F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx.rows[3].y = pos1.y;
-            F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx.rows[3].z = pos1.z;
+            quat_to_matrix_convert(&q1, &F5_PTR(Rs3dDlInstNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx);
+            F5_PTR(Rs3dDlInstNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx.rows[3].x = pos1.x;
+            F5_PTR(Rs3dDlInstNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx.rows[3].y = pos1.y;
+            F5_PTR(Rs3dDlInstNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx.rows[3].z = pos1.z;
           }
           else
           {
@@ -680,22 +680,22 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
             rot1.x += ((f32) ((s32) bn->rx)) * 0.087890625f;
             rot1.y += ((f32) ((s32) bn->ry)) * 0.087890625f;
             rot1.z += ((f32) ((s32) bn->rz)) * 0.087890625f;
-            rs3d_forward_then_store_trio(&F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx, &rot1, &pos1);
+            rs3d_forward_then_store_trio(&F5_PTR(Rs3dDlInstNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx, &rot1, &pos1);
           }
           if ((F5_PTR(F5Vec3f, pEntry->f5_vec3f_array) != NULL) && (((F5_PTR(F5Vec3f, pEntry->f5_vec3f_array)[bone_idx].x != 0.0f) || (F5_PTR(F5Vec3f, pEntry->f5_vec3f_array)[bone_idx].y != 0.0f)) || (F5_PTR(F5Vec3f, pEntry->f5_vec3f_array)[bone_idx].z != 0.0f)))
           {
             rs3d_forward_then_zero_trio(&mat_tmp, &F5_PTR(F5Vec3f, pEntry->f5_vec3f_array)[bone_idx]);
-            math_scalar_util_3(&F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx, &mat_tmp, &F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx);
+            math_scalar_util_3(&F5_PTR(Rs3dDlInstNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx, &mat_tmp, &F5_PTR(Rs3dDlInstNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx);
           }
         }
 
       }
       else
       {
-        c_memcpy(&F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)->mtx, F5_PTR(u8, F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr)->node_xforms) + (((u16)out_node->id) * 0x30), 0x30);
+        c_memcpy(&F5_PTR(Rs3dDlInstNode, out_node->node84_or_entry84_array_ptr)->mtx, F5_PTR(u8, F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr)->node_xforms) + (((u16)out_node->id) * 0x30), 0x30);
       }
       {
-        Rs3dMtx4x3 *m0 = &F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)->mtx;
+        Rs3dMtx4x3 *m0 = &F5_PTR(Rs3dDlInstNode, out_node->node84_or_entry84_array_ptr)->mtx;
         matrix_scale_mul(m0, 0.0625f, 0.0625f, 0.0625f);
         math_scalar_util_3(pBaseMtx, m0, m0);
       }
@@ -785,7 +785,7 @@ void anim_entry_tick_flags_pushpull_climb_markers(RdPuppet *pCtx, s32 entryIdxWo
     }
 
     t = e->prevFrame + timeAdvanceFloat;
-    dur = (f32)F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->duration_frames;
+    dur = (f32)F5_PTR(KtrkEntry, e->pKFTrack)->duration_frames;
     e->curFrame = t;
     if (t >= dur) {
         if (flags & 0x4000) {
@@ -796,7 +796,7 @@ void anim_entry_tick_flags_pushpull_climb_markers(RdPuppet *pCtx, s32 entryIdxWo
                 sithPuppet_PlayForceMoveMode(act, SITHPUPPETSUBMODE_RUN, 0, 0.25f);
             }
             val = 1;
-            e->curFrame = (f32)F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->duration_frames;
+            e->curFrame = (f32)F5_PTR(KtrkEntry, e->pKFTrack)->duration_frames;
         } else if (flags & 0x1000) {
             SithThing *act = F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32);
             u8 byteVal = act->moveStatusU.moveStatus;
@@ -838,7 +838,7 @@ void anim_entry_tick_flags_pushpull_climb_markers(RdPuppet *pCtx, s32 entryIdxWo
                     act->pos.z = actorRefPosVec.z;
                 }
                 if (sithPlayerControls_stickTiltMag == 0.0f) {
-                    u16 halfVal = F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->duration_frames;
+                    u16 halfVal = F5_PTR(KtrkEntry, e->pKFTrack)->duration_frames;
                     e->status |= 0x10;
                     e->curFrame = (f32)halfVal;
                     sithPuppet_StopForceMove(act, 1);
@@ -849,7 +849,7 @@ void anim_entry_tick_flags_pushpull_climb_markers(RdPuppet *pCtx, s32 entryIdxWo
                 } else {
                     sithPlayerControls_bClimbHandToggle ^= 1;
                     e->status &= ~0x1000;
-                    F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->duration_frames *= 2;
+                    F5_PTR(KtrkEntry, e->pKFTrack)->duration_frames *= 2;
                 }
             }
         } else if (flags & 0x2000) {
@@ -868,7 +868,7 @@ void anim_entry_tick_flags_pushpull_climb_markers(RdPuppet *pCtx, s32 entryIdxWo
                 mem_zero_dcache(&e->aCurKfNodeEntryNums, *F5_PTR(u16, F5_PTR(SithWpNode, pCtx->pThing)->node_hdr_view.flags_u32) & 0x3F);
             } else {
                 val = 1;
-                e->curFrame = (f32)F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->duration_frames;
+                e->curFrame = (f32)F5_PTR(KtrkEntry, e->pKFTrack)->duration_frames;
             }
         } else if (flags & 0x40) {
             SithThing *act = F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32);
@@ -886,12 +886,12 @@ void anim_entry_tick_flags_pushpull_climb_markers(RdPuppet *pCtx, s32 entryIdxWo
                 if (!(*((s32 *)claimed_actor_pp) & 0x40000000) || (act->flags2U.flags2_s & SITH_AF_CONTROLSDISABLED) || !(input_held_buttons(0) & B_BUTTON) || sithPlayerControls_CheckClimbForwardClearance(&actorRefPosVec) == 0) {
                     e->status = (e->status & ~0x50) | 0x20;
                     if (act->moveStatusU.moveStatus == SITHPLAYERMOVE_PULLING) {
-                        F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->duration_frames = 0xA8;
+                        F5_PTR(KtrkEntry, e->pKFTrack)->duration_frames = 0xA8;
                     } else {
-                        F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->duration_frames = 0x96;
+                        F5_PTR(KtrkEntry, e->pKFTrack)->duration_frames = 0x96;
                     }
                 } else {
-                    u16 halfVal = F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->duration_frames;
+                    u16 halfVal = F5_PTR(KtrkEntry, e->pKFTrack)->duration_frames;
                     g_sithPlayerControls_pPushPullPuppetTrack = (u32)e;
                     e->status |= 0x10;
                     e->curFrame = (f32)halfVal;
@@ -915,26 +915,26 @@ void anim_entry_tick_flags_pushpull_climb_markers(RdPuppet *pCtx, s32 entryIdxWo
 
     post_cb:
     if (e->pfCallback != 0) {
-        Rs3dAnimMarkerSub *s5c = F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack);
+        KtrkEntry *s5c = F5_PTR(KtrkEntry, e->pKFTrack);
         u8 cnt = s5c->marker_count;
         if (cnt != 0) {
             u32 i = 0;
             if (val2 == 0) {
-                while (((e->pKFTrack != 0) & (i < cnt)) && !(e->curFrame < (f32)F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->count_u8[i])) {
-                    if (e->prevFrame < (f32)F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->count_u8[i] || e->prevFrame == 0.0f) {
-                        F5_CALL_ANIM_CB(e->pfCallback, F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->f60_u8[i]);
+                while (((e->pKFTrack != 0) & (i < cnt)) && !(e->curFrame < (f32)F5_PTR(KtrkEntry, e->pKFTrack)->marker_frames[i])) {
+                    if (e->prevFrame < (f32)F5_PTR(KtrkEntry, e->pKFTrack)->marker_frames[i] || e->prevFrame == 0.0f) {
+                        F5_CALL_ANIM_CB(e->pfCallback, F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32), entryIdxWord, F5_PTR(KtrkEntry, e->pKFTrack)->marker_events[i]);
                     }
                     i++;
                 }
             } else if (val2 >= 2) {
                 while ((e->pKFTrack != 0) & (i < cnt)) {
-                    F5_CALL_ANIM_CB(e->pfCallback, F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->f60_u8[i]);
+                    F5_CALL_ANIM_CB(e->pfCallback, F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32), entryIdxWord, F5_PTR(KtrkEntry, e->pKFTrack)->marker_events[i]);
                     i++;
                 }
             } else {
                 while ((e->pKFTrack != 0) & (i < cnt)) {
-                    if (e->prevFrame < (f32)F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->count_u8[i] || (f32)F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->count_u8[i] <= e->curFrame) {
-                        F5_CALL_ANIM_CB(e->pfCallback, F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->f60_u8[i]);
+                    if (e->prevFrame < (f32)F5_PTR(KtrkEntry, e->pKFTrack)->marker_frames[i] || (f32)F5_PTR(KtrkEntry, e->pKFTrack)->marker_frames[i] <= e->curFrame) {
+                        F5_CALL_ANIM_CB(e->pfCallback, F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32), entryIdxWord, F5_PTR(KtrkEntry, e->pKFTrack)->marker_events[i]);
                     }
                     i++;
                 }
@@ -950,7 +950,7 @@ void anim_entry_tick_flags_pushpull_climb_markers(RdPuppet *pCtx, s32 entryIdxWo
 }
 /* --- member 3: rdPuppet_AddTrack --- */
 
-s32 rdPuppet_AddTrack(RdPuppet *puppet, RdKeyframeHdr *keyframe, s32 low_pri, s32 high_pri) {
+s32 rdPuppet_AddTrack(RdPuppet *puppet, KtrkEntry *keyframe, s32 low_pri, s32 high_pri) {
     u32 i;
     RdPuppetTrack *tr;
 

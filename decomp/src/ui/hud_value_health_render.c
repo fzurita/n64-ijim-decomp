@@ -20,7 +20,7 @@ extern void instance_notify_ctx_ptr_store();
 extern void mem_zero_dcache();
 extern void mem_fill_byte_fast();
 extern s32 sprintf(char *, const char *, ...);
-extern void tex_atlas_level_textures_load(Rs3dPagedResConsumerArg *pConsumerCtx, AtlasCtx *pPagedCtx, u8 archiveIdxByte);
+extern void tex_atlas_level_textures_load(WpCtx *pConsumerCtx, AtlasCtx *pPagedCtx, u8 archiveIdxByte);
 extern void tex_atlas_refcount_update();
 extern s32 texture_res_load_upload(s32 texDestHandleArg, s32 resNamePtrArg, u8 uploadFlagArg);
 extern s32 drive_ring_active_slot;
@@ -180,7 +180,7 @@ AtlasCtx *paged_res_ctx_construct(s32 consumerWordA, s32 consumerWordB, s32 size
 /* --- member 1: tex_atlas_level_textures_load --- */
 
 
-void tex_atlas_level_textures_load(Rs3dPagedResConsumerArg *pConsumerCtx, AtlasCtx *pPagedCtx, u8 archiveIdxByte) {
+void tex_atlas_level_textures_load(WpCtx *pConsumerCtx, AtlasCtx *pPagedCtx, u8 archiveIdxByte) {
     u8 anim_frame;
     char path[0x40];
     TexDesc desc;
@@ -192,16 +192,16 @@ void tex_atlas_level_textures_load(Rs3dPagedResConsumerArg *pConsumerCtx, AtlasC
 
     sprintf(path, g_level_trlc_path_fmt, archiveIdxByte);
     pPagedCtx->id_list = (u32)res_load_by_name(path);
-    pConsumerCtx->id_map = (u32)(u16 *)heap_alloc((F5_PTR_LOAD(&pConsumerCtx->hdr, Rs3dResHdr))->max_id * 2, 0);
+    pConsumerCtx->mat_indices = (u32)(u16 *)heap_alloc((F5_PTR_LOAD(&pConsumerCtx->wp08ca0_or_res_count_ptr, WpInner))->max_tex_id * 2, 0);
     anim_idx = 0xFF;
-    mem_fill_byte_fast(F5_PTR(u16, pConsumerCtx->id_map), 0xFF, (F5_PTR_LOAD(&pConsumerCtx->hdr, Rs3dResHdr))->max_id * 2);
+    mem_fill_byte_fast(F5_PTR(u16, pConsumerCtx->mat_indices), 0xFF, (F5_PTR_LOAD(&pConsumerCtx->wp08ca0_or_res_count_ptr, WpInner))->max_tex_id * 2);
     mem_zero_dcache(&hdr, 0x14);
     mem_zero_dcache(&desc, 0x38);
 
     anim_rem = 0;
     anim_frame = 0xFF;
     buf = &pPagedCtx->read_buf;
-    for (i = 0; i < (F5_PTR_LOAD(&pConsumerCtx->hdr, Rs3dResHdr))->tex_count; i++) {
+    for (i = 0; i < (F5_PTR_LOAD(&pConsumerCtx->wp08ca0_or_res_count_ptr, WpInner))->render_entry_count; i++) {
         u16 row_id = F5_PTR(u16, pPagedCtx->id_list)[i];
         u32 w0;
         u16 w1_hi;
@@ -215,8 +215,8 @@ void tex_atlas_level_textures_load(Rs3dPagedResConsumerArg *pConsumerCtx, AtlasC
         InstRec *inst;
 
         rom_block_read_wait(pPagedCtx->rom_handle, archive_row_toff_fetch(pPagedCtx, row_id), 0x4C, buf);
-        F5_PTR(u16, pConsumerCtx->id_map)[row_id] = i;
-        F5_COPY_TEX_HDR8(&F5_PTR(Rs3dTexEntry, pConsumerCtx->entries)[i], buf);
+        F5_PTR(u16, pConsumerCtx->mat_indices)[row_id] = i;
+        F5_COPY_TEX_HDR8(&F5_PTR(Rs3dTexEntry, pConsumerCtx->render_entries)[i], buf);
 
         w1_hi = (u16)buf->tex_hdr_word1_u32;
         w0 = buf->tex_hdr_word0_u32;
@@ -271,7 +271,7 @@ void tex_atlas_level_textures_load(Rs3dPagedResConsumerArg *pConsumerCtx, AtlasC
 
         sprintf(hdr.name, "w%03ld", i);
         relay_id = tex_desc_relay(&hdr, &desc);
-        F5_PTR(Rs3dTexEntry, pConsumerCtx->entries)[i].tex_id = relay_id;
+        F5_PTR(Rs3dTexEntry, pConsumerCtx->render_entries)[i].tex_id = relay_id;
         mat_id = ((TexMatEntry *)texmat_table)[relay_id].mat_id;
 
         if (w0 & 0xF8000000) {
@@ -1083,8 +1083,8 @@ void tex_atlas_reload_pump(AtlasCtx *pAtlasCtx) {
 /* --- member 12: anim_task_register --- */
 
 
-void anim_task_register(Rs3dTexAtlasAnimNode *animNodePtr, Rs3dAnimPauseTaskArg *taskHolderPtr, f32 delayFloat, s32 taskFlagsWord) {
-    u8 idx = taskHolderPtr->idx;
+void anim_task_register(Rs3dTexAtlasAnimNode *animNodePtr, InstRec *taskHolderPtr, f32 delayFloat, s32 taskFlagsWord) {
+    u8 idx = taskHolderPtr->anim_idx;
     AtlasCtx *sub = F5_PTR(AtlasCtx, ((WorldCtx *)world_ptr)->atlas_ctx);
     u32 word_idx;
     osRecvMesg(F5_PTR(void, sub->mutex), 0, 1);
@@ -1166,9 +1166,9 @@ u8 wp_entry_tex_frame_count_get(u16 idx) {
 /* --- member 17: anim_task_pause_frame_set --- */
 
 
-s32 anim_task_pause_frame_set(Rs3dAnimPauseTaskArg *animObjPtr, u32 frameValueArg) {
+s32 anim_task_pause_frame_set(InstRec *animObjPtr, u32 frameValueArg) {
     AtlasCtx *sub = ((AtlasCtx *)((WorldCtx *)world_ptr)->atlas_ctx);
-    u8 idx = animObjPtr->idx;
+    u8 idx = animObjPtr->anim_idx;
     if (frameValueArg < sub->max_frames[idx]) {
         u8 old;
         u32 bit;
@@ -1271,8 +1271,8 @@ s32 texture_res_load_upload(s32 texDestHandleArg, s32 resNamePtrArg, u8 uploadFl
 /* --- member 22: paged_tex_record_load --- */
 
 
-void paged_tex_record_load(AtlasCtx *ctx, Rs3dTexRec *rec, void *dst) {
-    u16 idx = rec->entry_idx;
+void paged_tex_record_load(AtlasCtx *ctx, InstRec *rec, void *dst) {
+    u16 idx = rec->row_id;
     u32 base;
     u32 offset;
     drive_ring_post_read(0, ctx->idx_handle, idx << 2, 4, ((u32 *)&ctx->read_offset));
@@ -1280,12 +1280,12 @@ void paged_tex_record_load(AtlasCtx *ctx, Rs3dTexRec *rec, void *dst) {
     offset = base + 8;
     if ((rec->flags & 7) == 0) {
         offset = base + 0x38;
-        if (rec->flags < 0) {
+        if ((s32)rec->flags < 0) {
             offset = base + 0x48;
         }
     }
-    if (rec->comp_size != 0) {
-        drive_ring_post_read(0, ctx->rom_handle, offset + 4, (rec->comp_size + 3) & 0xFFFC, &g_hud_tex_decomp_scratch_buf);
+    if (rec->inst_word != 0) {
+        drive_ring_post_read(0, ctx->rom_handle, offset + 4, (rec->inst_word + 3) & 0xFFFC, &g_hud_tex_decomp_scratch_buf);
         codec_backref_decompress(&g_hud_tex_decomp_scratch_buf, dst);
     } else {
         drive_ring_post_read(0, ctx->idx_handle, (idx + 1) << 2, 4, ((u32 *)&ctx->read_offset));

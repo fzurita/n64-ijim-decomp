@@ -55,7 +55,7 @@ extern u32 mesh_stream_buf_base;
 extern u8 g_shadow_joint_probe_indices[];
 extern u8 sithThing_GetThingJointIndex(s32, u8);
 extern u8 g_sys_bLowMemSkipFx;
-extern F5_PTR_CELL(F5_PTR_CELL(Rs3dShadowGroupSub)) g_sithRender_pActiveCameraCtx;
+extern F5_PTR_CELL(F5_PTR_CELL(Rs3dDlInstNode)) g_sithRender_pActiveCameraCtx;
 extern s32 shadow_surface_cast(SithThing *pEnt, f32 *pOutNormalArr, f32 *pOutVertPosArr, f32 extraDistFloat);
 extern void math_scalar_util_6();
 extern f32 sithPhysics_GetThingHeight();
@@ -193,7 +193,7 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
 
 
 void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dMeshPolyEmitArg *pMeshDesc, RenderNode *pEmitCtx) {
-    PolyStreamLocalCtx local;
+    Rs3dPolyBatchCtx local;
     u32 *out;
     u8 *p;
     u32 i;
@@ -206,7 +206,7 @@ void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dMeshPolyEmitArg *pMeshDe
     ((union { u32 f20; u32 f20_h; } *)&pEmitCtx->owner)->f20_h = (u32)((u8 *)&local);
     local.reserved = 0;
     local.next = 0;
-    local.out_buf = (u32)buf;
+    local.items = (u32)buf;
     local.count = count;
     pEmitCtx->dl_cmd = F5_RNODE_CMD_SHADOW_EMIT;
     pEmitCtx->flags = 0x1000;
@@ -218,12 +218,12 @@ void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dMeshPolyEmitArg *pMeshDe
     p = &F5_PTR(u8, pMeshBase->mq)[pMeshDesc->idx_u16];
     i = 0;
     if (local.count != 0) {
-        Rs3dMeshPolyWpEntry *wp_entries = F5_PTR(Rs3dMeshPolyWpEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->render_entries);
+        WpRenderEntry *wp_entries = F5_PTR(WpRenderEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->render_entries);
         do {
             u16 tex_idx = *(u16 *)(p + 2);
             u16 poly_cnt = *(u16 *)p;
             Rs3dSrcTri *src = (Rs3dSrcTri *)(p + 4);
-            Rs3dMeshPolyWpEntry *entry;
+            WpRenderEntry *entry;
             u32 n_words;
             u32 total_words;
             u32 hdr;
@@ -238,7 +238,7 @@ void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dMeshPolyEmitArg *pMeshDe
             hdr = n_words | 0x100000;
             out[1] = hdr | (total_words << 24) | 0x3000;
             out[3] = -1;
-            out[2] = F5_PACK_MAT_NVERTS(entry->poly_cnt_word, poly_cnt - 2);
+            out[2] = F5_PACK_MAT_NVERTS(entry->tex_idx, poly_cnt - 2);
             dst1 = (u16 *)(out + 4);
             dst2 = (u16 *)(out + n_words);
             for (j = 0; j < poly_cnt; j++) {
@@ -268,14 +268,14 @@ Rs3dGroupRec *group_rec_alloc_init(s32 basePtrWord, s32 probeKeyWord, s32 modeFl
     s32 sz = n * 0x84 + 0xC;
     Rs3dGroupRec *rec = (Rs3dGroupRec *)heap_alloc(sz, 0);
     s32 i;
-    Rs3dGroupMeshEntry *elems;
+    Rs3dDlInstNode *elems;
     mem_zero_dcache(rec, sz);
-    elems = (Rs3dGroupMeshEntry *)rec->elems_base;
+    elems = (Rs3dDlInstNode *)rec->elems_base;
     for (i = 0; i < n; i++) {
-        RenderNode *s = &elems[i].render_node;
-        u8 *p8 = (u8 *)&elems[i].node_head;
-        elems[i].node_list_ptr = (u32)p8;
-        elems[i].node_head = (u32)s;
+        RenderNode *s = &elems[i].sub;
+        u8 *p8 = (u8 *)&elems[i].render_node_ptr;
+        elems[i].dl_head = (u32)p8;
+        elems[i].render_node_ptr = (u32)s;
         s->dl_cmd = 4;
         s->flags = 1;
         if (modeFlagWord & 1) {
@@ -311,7 +311,7 @@ void thing_shadow_quad_build(SithThing *pThing, ThingShadowWrap *pShadowWrap, f3
     F5Vec3fPadded vecBuf2;
     F5Vec3fPadded vD0;
     f32 valF;
-    Rs3dShadowGroupSub *p1;
+    Rs3dDlInstNode *p1;
     f32 *m;
     f32 dot;
     f32 sc;
@@ -334,8 +334,8 @@ void thing_shadow_quad_build(SithThing *pThing, ThingShadowWrap *pShadowWrap, f3
     }
 
     }
-    p1 = F5_PTR(Rs3dShadowGroupSub, pShadowWrap->shadow_group_ptr);
-    m = F5_PTR(ShadowOrientMat, p1->mat_ptr)->m;
+    p1 = F5_PTR(Rs3dDlInstNode, pShadowWrap->shadow_group_ptr);
+    m = F5_PTR(ShadowOrientMat, p1->dl_head)->m;
     vecBuf2.x = pThing->orient.rvec.y;
     vecBuf2.y = pThing->orient.lvec.y;
     vecBuf2.z = pThing->orient.uvec.y;
@@ -383,11 +383,11 @@ void thing_shadow_quad_build(SithThing *pThing, ThingShadowWrap *pShadowWrap, f3
     m[5] = vD0.y;
     m[8] = vD0.z;
 
-    F5_PTR(Rs3dShadowGroupSub, pShadowWrap->shadow_group_ptr)->p_thing = (u8)(u32)((f32)pThing->alpha * 0.65f * valF * (f32)pThing->shadowAlpha * F5_INV_U8_F);
-    if (F5_PTR(Rs3dShadowGroupSub, pShadowWrap->shadow_group_ptr)->p_thing != 0) {
-        Rs3dShadowGroupSub *old = F5_PTR_LOAD(F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dShadowGroupSub)), Rs3dShadowGroupSub);
-        F5_PTR_STORE(F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dShadowGroupSub)), Rs3dShadowGroupSub, p1);
-        p1->next = old;
+    F5_PTR(Rs3dDlInstNode, pShadowWrap->shadow_group_ptr)->sub.color.a = (u8)(u32)((f32)pThing->alpha * 0.65f * valF * (f32)pThing->shadowAlpha * F5_INV_U8_F);
+    if (F5_PTR(Rs3dDlInstNode, pShadowWrap->shadow_group_ptr)->sub.color.a != 0) {
+        Rs3dDlInstNode *old = F5_PTR_LOAD(F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dDlInstNode)), Rs3dDlInstNode);
+        F5_PTR_STORE(F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dDlInstNode)), Rs3dDlInstNode, p1);
+        p1->sibling_node = (s32)old;
     }
     }
 }
@@ -484,7 +484,7 @@ void walk_shadow_pair_build(SithThing *pThing, s32 *pRecTableBase, Rs3dShadowSrc
                         shadowFadeFloat = fadeRange * 2.22f;
                         tintByteFloat = ((1.0f - shadowFadeFloat) * 0.65f * (f32) (s32) pThing->alpha * clampedBlend * (f32) (s32) pThing->shadowAlpha) / 255.0f;
                         pShadowRec = F5_PTR(void, footIdx * 0x84 + *pRecTableBase);
-                        ((Rs3dGroupMeshEntry *)pShadowRec)->render_node.color.a = (u8) (u32) tintByteFloat;
+                        ((Rs3dDlInstNode *)pShadowRec)->sub.color.a = (u8) (u32) tintByteFloat;
                         pShadowOutRec->proj_pos_x = (f32) (nodeMatrixVec.x - (shadowFadeFloat * deltaDirVec.x * 0.03f));
                         pShadowOutRec->proj_pos_y = (f32) (nodeMatrixVec.y - (shadowFadeFloat * deltaDirVec.y * 0.03f));
                         if ((F5_PTR(u8, footIdx * 0x84 + *pRecTableBase)[0x57]) != 0) {

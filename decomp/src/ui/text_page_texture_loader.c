@@ -4,6 +4,7 @@
 #include "f5_ovl_ui_types.h"
 #include "types.h"
 #include "f5_shared_types.h"
+#include "f5jpeg_types.h"
 
 /* --- member 0 (head): text_page_record_formatter --- */
 /* @rodata_f32 0x3f800000=kRodata_text_page_record_formatter_one_f32 */
@@ -45,7 +46,7 @@ void text_page_record_formatter(TextPageObj *obj, TextPageBuildCtx *req, s32 pag
     char path[64];
     JpegOpenCfg cfg;
     u32 info_buf;
-    JpegInfo *res;
+    JpegCtx *res;
     u32 i;
     LayerRec *layer;
 
@@ -64,8 +65,8 @@ void text_page_record_formatter(TextPageObj *obj, TextPageBuildCtx *req, s32 pag
     res = jpeg_open(path, &cfg, (u8 *)&info_buf);
     F5_PTR_STORE(&req->tex_desc.jpeg_ctx, void, res);
     if (F5_PTR(TextPageDim, obj->dim)->w == 0) {
-        F5_PTR(TextPageDim, obj->dim)->w = (cfg.mode & 0x20) ? obj->dim_w : res->w;
-        F5_PTR(TextPageDim, obj->dim)->h = (cfg.mode & 0x20) ? obj->dim_h : F5_PTR(JpegInfo, req->tex_desc.jpeg_ctx)->h;
+        F5_PTR(TextPageDim, obj->dim)->w = (cfg.mode & 0x20) ? obj->dim_w : res->width;
+        F5_PTR(TextPageDim, obj->dim)->h = (cfg.mode & 0x20) ? obj->dim_h : F5_PTR(JpegCtx, req->tex_desc.jpeg_ctx)->height;
         switch (((u32)F5_PTR(TextPageDim, obj->dim)->flags)) {
         case F5_TEX_FMT_RGBA16:
             obj->bpp = 4;

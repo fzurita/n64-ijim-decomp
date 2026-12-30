@@ -425,7 +425,7 @@ void sithCogFunction_KillTimerEx(SithCogMsgNode *keyRecord, s32 purgeKeyArg) {
 /* --- member 30: sithCogFunctionThing_SetThingPulse --- */
 
 
-void sithCogFunctionThing_SetThingPulse(s32 unusedArg0, f32 timerSecArg, SithTimerDeadlineRec *timerRecPtrArg)
+void sithCogFunctionThing_SetThingPulse(s32 unusedArg0, f32 timerSecArg, SithCogTimerRec *timerRecPtrArg)
 {
   f32 timerMsecFVal;
   f32 clampedSec;
@@ -437,12 +437,12 @@ void sithCogFunctionThing_SetThingPulse(s32 unusedArg0, f32 timerSecArg, SithTim
     {
       timerMsecFVal = clampedSec * 1000.0f;
       durationMs = (u32) timerMsecFVal;
-      timerRecPtrArg->deadline_msec_s32 = (s32) (gate_thresh_f + ((f32) ((f64) durationMs)));
+      timerRecPtrArg->pulse_deadline_msec = (s32) (gate_thresh_f + ((f32) ((f64) durationMs)));
       timerRecPtrArg->timer_flags_s32 = (s32) (timerRecPtrArg->timer_flags_s32 | 0x40000);
     }
     else
     {
-      timerRecPtrArg->deadline_msec_s32 = 0;
+      timerRecPtrArg->pulse_deadline_msec = 0;
       timerRecPtrArg->timer_flags_s32 = (s32) (timerRecPtrArg->timer_flags_s32 & 0xFFFBFFFF);
     }
   }

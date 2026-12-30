@@ -78,7 +78,7 @@ FontObj *font_loader(char *name, u8 lang, s32 flags) {
 /* --- member 1: texmat_block_entries_instantiate --- */
 
 
-s32 texmat_block_entries_instantiate(TexmatBlockCtx *texBlockPtr, s32 texOffsetWord) {
+s32 texmat_block_entries_instantiate(FontObj *texBlockPtr, s32 texOffsetWord) {
     s16 s;
     F5Ptr32 ptr;
     s32 val;
@@ -91,9 +91,9 @@ s32 texmat_block_entries_instantiate(TexmatBlockCtx *texBlockPtr, s32 texOffsetW
         TexmatBlockEntry *entry = (TexmatBlockEntry *)(res + i * 8);
         if (entry->flag != -1) {
             InstRec *rec;
-            RgbTailRecord *subs = &F5_PTR(RgbTailRecord, texBlockPtr->subs)[i];
+            RgbTailRecord *subs = &F5_PTR(RgbTailRecord, texBlockPtr->glyphs)[i];
             ptr = (F5Ptr32)(u32)(res + (entry->off + 0x80A));
-            rec = &((InstRec *)inst_rec_tbl)[((TexMatSlot *)texmat_table)[(u16)(subs->g + texBlockPtr->base_idx)].inst_idx];
+            rec = &((InstRec *)inst_rec_tbl)[((TexMatSlot *)texmat_table)[(u16)(subs->g + (u16)texBlockPtr->base_tex)].inst_idx];
             rec->tex_off = texOffsetWord;
             texOffsetWord = texture_upload_mip_levels_swizzled(texOffsetWord, 4, entry->w, entry->h, 1, &ptr, 0);
             if (F5_PTR(void, rec->dl_ptr) != 0) {
@@ -112,7 +112,7 @@ s32 texmat_block_entries_instantiate(TexmatBlockCtx *texBlockPtr, s32 texOffsetW
 /* --- member 2: text_string_layout_build --- */
 
 
-f32 text_string_layout_build(u8 *pStringBytes, f32 xPosFracFloat, f32 yPosFracFloat, Rs3dTexmatGlyphArg *pGlyphCtx, Rs3dTexmatBlockArg *pOutCtx, s32 layoutFlagsWord) {
+f32 text_string_layout_build(u8 *pStringBytes, f32 xPosFracFloat, f32 yPosFracFloat, FontObj *pGlyphCtx, TextObjExt *pOutCtx, s32 layoutFlagsWord) {
     Rs3dGlyph *glyphs;
     s16 *out_idx;
     GlyphPos2s *out_base;
@@ -128,9 +128,9 @@ f32 text_string_layout_build(u8 *pStringBytes, f32 xPosFracFloat, f32 yPosFracFl
     s16 ishift;
     Rs3dGlyph *g;
 
-    glyphs = F5_PTR(Rs3dGlyph, pGlyphCtx->glyphs_ptr);
-    out_idx = F5_PTR(s16, pOutCtx->out_idx);
-    out_base = F5_PTR(GlyphPos2s, pOutCtx->out_pos);
+    glyphs = F5_PTR(Rs3dGlyph, pGlyphCtx->glyphs);
+    out_idx = F5_PTR(s16, pOutCtx->tile_buf);
+    out_base = F5_PTR(GlyphPos2s, pOutCtx->coord_buf);
 
     if (!(layoutFlagsWord & 0x10)) {
         x = (xPosFracFloat - 0.5f) * 512.0f;
@@ -168,7 +168,7 @@ f32 text_string_layout_build(u8 *pStringBytes, f32 xPosFracFloat, f32 yPosFracFl
         } else {
             g = &glyphs[ch];
             if (g->y_offset != -1) {
-                out_idx[count] = g->tile_delta + pGlyphCtx->out_idx_word;
+                out_idx[count] = g->tile_delta + (u16)pGlyphCtx->base_tex;
                 if (layoutFlagsWord & 0x20) {
                     out_base[count].x = (s16)(s32)(x + (f32)(pGlyphCtx->char_spacing - g->width) * 0.5f);
                 } else {
@@ -192,7 +192,7 @@ f32 text_string_layout_build(u8 *pStringBytes, f32 xPosFracFloat, f32 yPosFracFl
         }
     }
 
-    pOutCtx->count = count;
+    pOutCtx->w = count;
     return x;
 }
 /* --- member 3: font_desc_constructor --- */
@@ -322,9 +322,9 @@ int caption_advance_for_char(int caption_res_blk_ptr,u32 glyph_char_code)
 s32 caption_advance_for_tile_id(CaptionCtx *captionCtxPtr, u16 tileIdWord) {
     u32 i;
     for (i = 0; i < 0x100; i++) {
-        Rs3dCapGlyph *rec = &F5_PTR(Rs3dCapGlyph, captionCtxPtr->font_obj_or_cap_entry_ptr)[i];
-        if (rec->glyph_valid != -1 && (rec->tile_delta + captionCtxPtr->tile_base) == tileIdWord) {
-            return rec->char_advance;
+        GlyphDesc *rec = &F5_PTR(GlyphDesc, captionCtxPtr->font_obj_or_cap_entry_ptr)[i];
+        if (rec->advance != -1 && ((u8)rec->tex_delta + captionCtxPtr->tile_base) == tileIdWord) {
+            return (s8)rec->y_offset;
         }
     }
     return 0;

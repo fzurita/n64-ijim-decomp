@@ -6,7 +6,7 @@
 
 /* --- member 0 (head): sithCogFunctionSound_PlaySoundLocal --- */
 
-extern s32 sithCogFunctionSound_PlaySoundGlobal(SithSoundPlaySlot *outRec, u8 storeFlag, s32 flagsArg, s32 unusedArg3, f32 panValue, f32 volumeArg, u16 soundId);
+extern s32 sithCogFunctionSound_PlaySoundGlobal(SithCogWaitRecord *outRec, u8 storeFlag, s32 flagsArg, s32 unusedArg3, f32 panValue, f32 volumeArg, u16 soundId);
 
 extern s32 sithSoundMixer_PlayFlagsToChannelFlags();
 extern s32 sithSoundMixer_PlaySound(u16, s32, void *, f32, f32, f32, f32, f32, u8);
@@ -29,7 +29,7 @@ s32 sithCogFunctionSound_PlaySoundLocal(s32 fwd_a, u8 fwd_b, s32 fwd_c, s32 fwd_
 /* @rodata_f32 0xbf800000=kRodata_play_sound_with_pan_store_handle_neg_one_f32 0x3f800000=kRodata_play_sound_with_pan_store_handle_one_f32 */
 
 
-s32 sithCogFunctionSound_PlaySoundGlobal(SithSoundPlaySlot *outRec, u8 storeFlag, s32 flagsArg, s32 unusedArg3, f32 panValue, f32 volumeArg, u16 soundId) {
+s32 sithCogFunctionSound_PlaySoundGlobal(SithCogWaitRecord *outRec, u8 storeFlag, s32 flagsArg, s32 unusedArg3, f32 panValue, f32 volumeArg, u16 soundId) {
     if (soundId != 0 && soundId != 0xFFFF) {
         s32 playHandle;
         if (panValue < -1.0f) {
@@ -40,8 +40,8 @@ s32 sithCogFunctionSound_PlaySoundGlobal(SithSoundPlaySlot *outRec, u8 storeFlag
         playHandle = sithSoundMixer_PlaySound(soundId, 0, 0, volumeArg, panValue, 0, 0, 0, (u8)sithSoundMixer_PlayFlagsToChannelFlags(flagsArg & ~6));
         if (playHandle != -1) {
             if (storeFlag == 1) {
-                outRec->sound_kind_6 = 6;
-                outRec->play_handle = playHandle;
+                outRec->wait_mode = 6;
+                outRec->target_ptr = playHandle;
             }
             return playHandle;
         }

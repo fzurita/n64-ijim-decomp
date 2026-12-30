@@ -67,7 +67,7 @@ extern s32 sector_queue_slot_alloc(void);
 extern void sector_portal_chain_build(WpCtx *, u16, s32, s32);
 extern void sithCog_SectorSendMessageEx(SithSectorRec *, s32, s32, s32, s32, s32, s32);
 extern ModeGfxCfg canvas_display_mode_cfg_block;
-extern Rs3dSectorResModeEntry rs3d_lo_table_row_table[];
+extern SectorGlowAnimRow rs3d_lo_table_row_table[];
 extern s32 g_sector_portal_queue[];
 extern f32 sector_resolution_float_table[];
 extern u64 sector_resolution_table[];
@@ -914,7 +914,7 @@ void *select_sector_resolution(WpCtx *ctx, CanvasCtx *cam, F5Vec3f *camPos)
   camOut->glow_active = (u8) hasSky;
   if (hasSky != 0)
   {
-    Rs3dSectorResModeEntry *me = rs3d_lo_table_row_table;
+    SectorGlowAnimRow *me = rs3d_lo_table_row_table;
     u8 mflags = me[mode_cell_ptr].flags;
     if (mflags & 1)
     {
