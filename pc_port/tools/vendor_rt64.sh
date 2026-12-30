@@ -8,7 +8,7 @@ set -euo pipefail
 
 RT64_REPO="${RT64_REPO:-https://github.com/fzurita/rt64.git}"
 RT64_BRANCH="${RT64_BRANCH:-f5-pc-port}"
-RT64_SHA=fbdada36482a27f2dd3d8af5d0d0e34e86aebfbf
+RT64_SHA=af1ba0c212ea6a597630da3e462d27674c0ede7c
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEST="${1:-$ROOT/third_party/rt64}"
 TMP="$(mktemp -d)"
@@ -43,14 +43,6 @@ rm -f "$DEST/src/contrib/dxc/bin/x64/dxc.exe" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.cpp" \
       "$DEST/src/imgui/imgui_impl_sdl2_custom.h"
 find "$DEST/src/contrib" \( -name premake5 -o -name premake5.exe \) -delete
-
-if [ -d "$ROOT/patches/rt64" ]; then
-    for pf in "$ROOT/patches/rt64"/*.patch; do
-        [ -f "$pf" ] || continue
-        patch -d "$DEST" -p1 < "$pf"
-        echo "applied RT64 patch: $(basename "$pf")"
-    done
-fi
 
 echo "vendored fzurita/rt64 @ $RT64_SHA into $DEST"
 du -sh "$DEST"
