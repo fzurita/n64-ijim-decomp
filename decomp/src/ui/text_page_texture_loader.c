@@ -26,8 +26,8 @@ extern u8 g_text_page_next_id;
 extern u32 texture_load_pending_w;
 extern const u8 g_text_grad1_name_template[20];
 extern const u8 g_text_grad2_name_template[20];
-extern const TexDescGradReq g_text_grad1_horiz_tex_req;
-extern const TexDescGradReq g_text_grad1_vert_tex_req;
+extern const TexDesc g_text_grad1_horiz_tex_req;
+extern const TexDesc g_text_grad1_vert_tex_req;
 extern s16 tex_desc_res_a;
 extern s16 tex_desc_res_b;
 extern f32 math_ease_in_out_quad(f32);
@@ -165,7 +165,7 @@ TextPageObj *texture_loader_main(s32 resourceIdxWord, s32 tile_w, s32 tile_h, u8
     name_table_entry_walk(name_rec.name, tag);
     req.tile_w = page->tile_w;
     req.tile_h = page->tile_h;
-    req.mips = 1;
+    req.mip_count = 1;
     req.flags = F5_PTR(TextPageDim, page->dim)->flags;
     F5_PTR_STORE(&(req.name_ptr), char, name_rec.name);
     if (flag_hi) {
@@ -222,8 +222,8 @@ void text_grad_textures_build(f32 fadeClampMaxFloat) {
     u8 buf2[0x200];
     u8 name1[0x40];
     u8 name2[0x40];
-    TexDescGradReq req1;
-    TexDescGradReq req2;
+    TexDesc req1;
+    TexDesc req2;
     u32 y;
     u32 x;
 
@@ -246,9 +246,9 @@ void text_grad_textures_build(f32 fadeClampMaxFloat) {
     }
 
     req2.pixels = (u32)(buf0);
-    req2.palette = (u32)(buf1);
+    req2.aux_pixels = (u32)(buf1);
     req1.pixels = (u32)(buf0);
-    req1.palette = (u32)(buf2);
+    req1.aux_pixels = (u32)(buf2);
     tex_desc_res_a = tex_desc_relay(name1, &req1);
     tex_desc_res_b = tex_desc_relay(name2, &req2);
 }

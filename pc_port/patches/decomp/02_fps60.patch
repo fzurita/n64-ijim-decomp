@@ -137,20 +137,20 @@
 +++ b/sith/engine/sithPuppet.c
 @@ -225,7 +225,8 @@
          (((SithThing *)puppetThingBytesPtr)->controlType != SITH_CT_AI || (s8 *)((SithThing *)puppetThingBytesPtr)->pAIControl == 0 || !(F5_PTR(SithAIControlBlock, ((SithThing *)puppetThingBytesPtr)->pAIControl)->modeU.mode_s & SITHAI_MODE_BLOCK))) {
-         u8 kind = F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->event_slot_id_word;
-         if ((u32)(kind - 0x16) >= 2U && F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->byte_val_word == 0) {
--            u32 val = F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->flags_u16 + 1;
+         u8 kind = F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->submode;
+         if ((u32)(kind - 0x16) >= 2U && F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->moveMode == 0) {
+-            u32 val = F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->fidgetTimer + 1;
 +            u32 inc = (pc_physics_fps_mode() >= 60 && (sithTime_curFrame & 1) != 0) ? 0U : 1U;
-+            u32 val = F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->flags_u16 + inc;
-             F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->flags_u16 = val;
++            u32 val = F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->fidgetTimer + inc;
+             F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->fidgetTimer = val;
              if ((s8)kind == 1 && (u32)(val & 0x7FFF) >= 0x191U) {
-                 F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->flags_u16 = val & 0x8000;
+                 F5_PTR(SithPuppetSubSlot, ((SithThing *)puppetThingBytesPtr)->pSubE0)->fidgetTimer = val & 0x8000;
 @@ -679,7 +680,7 @@
              }
              if (moveSpeed < -0.04f) {
                  next_anim = 4;
--                if (F5_PTR(ActorInfo, actor->pSubE0)->submode != 4 || (!((sithTime_curFrame + actor->idx) & 7) && ((f32)rand_next() * 3.051e-05f) < 0.4f)) {
-+                if (F5_PTR(ActorInfo, actor->pSubE0)->submode != 4 || (!((sithTime_curFrame + actor->idx) & (pc_physics_fps_mode() >= 60 ? 0xF : 7)) && ((f32)rand_next() * 3.051e-05f) < 0.4f)) {
+-                if (F5_PTR(SithPuppetSubSlot, actor->pSubE0)->submode != 4 || (!((sithTime_curFrame + actor->idx) & 7) && ((f32)rand_next() * 3.051e-05f) < 0.4f)) {
++                if (F5_PTR(SithPuppetSubSlot, actor->pSubE0)->submode != 4 || (!((sithTime_curFrame + actor->idx) & (pc_physics_fps_mode() >= 60 ? 0xF : 7)) && ((f32)rand_next() * 3.051e-05f) < 0.4f)) {
                      sithFX_CreateWaterRipple(actor);
                  }
              } else if (moveSpeed > 0.04f) {
@@ -158,8 +158,8 @@
                      next_anim = 3;
                  } else {
                      next_anim = 2;
--                    if (F5_PTR(ActorInfo, actor->pSubE0)->submode != 2 || (!((sithTime_curFrame + actor->idx) & 7) && ((f32)rand_next() * 3.051e-05f) < 0.3f)) {
-+                    if (F5_PTR(ActorInfo, actor->pSubE0)->submode != 2 || (!((sithTime_curFrame + actor->idx) & (pc_physics_fps_mode() >= 60 ? 0xF : 7)) && ((f32)rand_next() * 3.051e-05f) < 0.3f)) {
+-                    if (F5_PTR(SithPuppetSubSlot, actor->pSubE0)->submode != 2 || (!((sithTime_curFrame + actor->idx) & 7) && ((f32)rand_next() * 3.051e-05f) < 0.3f)) {
++                    if (F5_PTR(SithPuppetSubSlot, actor->pSubE0)->submode != 2 || (!((sithTime_curFrame + actor->idx) & (pc_physics_fps_mode() >= 60 ? 0xF : 7)) && ((f32)rand_next() * 3.051e-05f) < 0.3f)) {
                          sithFX_CreateWaterRipple(actor);
                      }
                  }
@@ -212,7 +212,7 @@
        }
      }
 @@ -3640,7 +3641,10 @@
-   Rs3dDrawSlot *slot;
+   SithCollSlot *slot;
    s32 flag;
    flag = 1;
 -  dist = g_sithPhysics_waterNormalProbeSpeedScale * frame_dt;
@@ -285,17 +285,17 @@
  
      if (FABS(cached_dot_vec_x_f.x) < cached_dot_vec_x_f.y * 0.5f) {
          if (can_up != 0) {
--            sub->sec_delta_time_flt = secDeltaTime * 4.0f;
+-            sub->thrust.z = secDeltaTime * 4.0f;
 +            f32 baseDt = (pc_physics_fps_mode() >= 60) ? (1.0f / 30.0f) : secDeltaTime;
-+            sub->sec_delta_time_flt = baseDt * 4.0f;
++            sub->thrust.z = baseDt * 4.0f;
          } else {
              sithPhysics_ResetThingMovement(ent);
          }
      } else if (-FABS(cached_dot_vec_x_f.x) > cached_dot_vec_x_f.y * 0.5f) {
          if (can_down != 0) {
--            sub->sec_delta_time_flt = secDeltaTime * -4.0f;
+-            sub->thrust.z = secDeltaTime * -4.0f;
 +            f32 baseDt = (pc_physics_fps_mode() >= 60) ? (1.0f / 30.0f) : secDeltaTime;
-+            sub->sec_delta_time_flt = baseDt * -4.0f;
++            sub->thrust.z = baseDt * -4.0f;
          } else {
              sithPhysics_ResetThingMovement(ent);
          }
@@ -305,13 +305,13 @@
          if ((vec.x * c0 + (vec.y * c1)) > zero) {
 +            f32 turnDt = (pc_physics_fps_mode() >= 60) ? (1.0f / 30.0f) : frame_dt;
              ang = frame_dt * -0.2f * F5_DEG2RAD_F;
--            playerMotionSub->turn_rate_deg = -actorState->turnRate * 1.5f * frame_dt;
-+            playerMotionSub->turn_rate_deg = -actorState->turnRate * 1.5f * turnDt;
+-            playerMotionSub->angularVelocity.y = -actorState->maxRotVelocity * 1.5f * frame_dt;
++            playerMotionSub->angularVelocity.y = -actorState->maxRotVelocity * 1.5f * turnDt;
          } else {
 +            f32 turnDt = (pc_physics_fps_mode() >= 60) ? (1.0f / 30.0f) : frame_dt;
              ang = frame_dt * 0.2f * F5_DEG2RAD_F;
--            playerMotionSub->turn_rate_deg = actorState->turnRate * 1.5f * frame_dt;
-+            playerMotionSub->turn_rate_deg = actorState->turnRate * 1.5f * turnDt;
+-            playerMotionSub->angularVelocity.y = actorState->maxRotVelocity * 1.5f * frame_dt;
++            playerMotionSub->angularVelocity.y = actorState->maxRotVelocity * 1.5f * turnDt;
          }
          c = __cosf(ang);
          s = math_sin(ang);
@@ -378,8 +378,8 @@
                  if (sithPlayerControls_bUseActionUsed == 0 && sithPlayerActions_ProbeClimbMove(pActor, &thrustPosVec, &hitInfoArr) == 0) {
                      return;
                  }
--                camCtrl->offset.y = (actorState->pos.z + actorState->pos.y) * 50.0f * frame_dt * 30.0f;
-+                camCtrl->offset.y = (actorState->pos.z + actorState->pos.y) * 50.0f * ((pc_physics_fps_mode() >= 60) ? 1.0f : (frame_dt * 30.0f));
+-                phys->thrust.y = (actorState->maxThrust + actorState->extraThrust) * 50.0f * frame_dt * 30.0f;
++                phys->thrust.y = (actorState->maxThrust + actorState->extraThrust) * 50.0f * ((pc_physics_fps_mode() >= 60) ? 1.0f : (frame_dt * 30.0f));
                  if (sithPlayerControls_bUseActionUsed != 0) {
                      pActor->moveStatusU.moveStatus = SITHPLAYERMOVE_RUNNING;
                      sithPuppet_PlayMode(pActor, SITHPUPPETSUBMODE_RUN, 0, 0.25f);
@@ -387,8 +387,8 @@
              break;
          case SITHPLAYERMOVE_WALKING:
              if (sithPlayerControls_bSlideProbeActive != 0) {
--                camCtrl->offset.y = (actorState->pos.z + actorState->pos.y) * 50.0f * frame_dt * 30.0f;
-+                camCtrl->offset.y = (actorState->pos.z + actorState->pos.y) * 50.0f * ((pc_physics_fps_mode() >= 60) ? 1.0f : (frame_dt * 30.0f));
+-                phys->thrust.y = (actorState->maxThrust + actorState->extraThrust) * 50.0f * frame_dt * 30.0f;
++                phys->thrust.y = (actorState->maxThrust + actorState->extraThrust) * 50.0f * ((pc_physics_fps_mode() >= 60) ? 1.0f : (frame_dt * 30.0f));
                  if (sithPlayerControls_bUseActionUsed != 0) {
                      pActor->moveStatusU.moveStatus = SITHPLAYERMOVE_RUNNING;
                      sithPuppet_PlayMode(pActor, SITHPUPPETSUBMODE_RUN, 0, 0.25f);
@@ -396,8 +396,8 @@
                  sithPuppet_PlayMode(pActor, SITHPUPPETSUBMODE_WALK, 0, 0.25f);
              }
          case SITHPLAYERMOVE_LEAPFWD:
--            camCtrl->offset.y = (actorState->pos.z + actorState->pos.y) * 50.0f * frame_dt * 30.0f;
-+            camCtrl->offset.y = (actorState->pos.z + actorState->pos.y) * 50.0f * ((pc_physics_fps_mode() >= 60) ? 1.0f : (frame_dt * 30.0f));
+-            phys->thrust.y = (actorState->maxThrust + actorState->extraThrust) * 50.0f * frame_dt * 30.0f;
++            phys->thrust.y = (actorState->maxThrust + actorState->extraThrust) * 50.0f * ((pc_physics_fps_mode() >= 60) ? 1.0f : (frame_dt * 30.0f));
              break;
      }
  }

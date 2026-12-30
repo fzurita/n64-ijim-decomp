@@ -104,7 +104,7 @@ u16 *geo_cell_alloc_dispatch(Rs3dTileCellAllocCtx *pGeoCtx, s32 cellIdxWord) {
         u32 rom_off = (pCell->romOffWordsLo | ((pCell->cellSizeOffHi & 0x8000) << 1)) * 2;
         halfPtr = (u16 *)(pGeoCtx->data_base + val2 * 0x10);
         rom_block_read_wait(
-            F5_PTR(WpAsyncTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->rom_read_ctx,
+            F5_PTR(DynTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->pnts_handle,
             rom_off,
             cellSizeWord * 2,
             halfPtr

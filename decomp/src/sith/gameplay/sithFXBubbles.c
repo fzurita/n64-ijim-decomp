@@ -25,7 +25,7 @@ void sithFX_CreateBubble(SithThing *pThing) {
     f32 valF;
     f32 v2;
 
-    if (F5_PTR(SithFxSectorSub, pThing->inSector.pInSector) != 0 && !(F5_PTR(SithFxSectorSub, pThing->inSector.pInSector)->flags_u16 & 2)) {
+    if (F5_PTR(SithSectorRec, pThing->inSector.pInSector) != 0 && !(F5_PTR(SithSectorRec, pThing->inSector.pInSector)->flags & 2)) {
         return;
     }
     tgt = sithTemplate_MasterFileGetTemplateByIndex(1);
@@ -37,7 +37,7 @@ void sithFX_CreateBubble(SithThing *pThing) {
     a.y = valF;
     b.x = v2;
     b.y = v2;
-    res = sithThing_CreateFromTemplate(tgt, &pThing->pos.x, &tgt->orient.rvec.x, F5_PTR(SithFxSectorSub, pThing->inSector.pInSector), 0);
+    res = sithThing_CreateFromTemplate(tgt, &pThing->pos.x, &tgt->orient.rvec.x, F5_PTR(SithSectorRec, pThing->inSector.pInSector), 0);
     if (res != 0) {
         f32 sc;
         f32 sc2;
@@ -95,10 +95,10 @@ void sithFX_CreateWaterRipple(SithThing *pThing) {
         return;
     }
 #endif
-    if ((F5_PTR(SithFxSectorSub, pThing->inSector.pInSector)->flags_u16 & 2) && !(pThing->flags3U.flags3 & SITH_PF_ONWATERSURFACE)) {
+    if ((F5_PTR(SithSectorRec, pThing->inSector.pInSector)->flags & 2) && !(pThing->flags3U.flags3 & SITH_PF_ONWATERSURFACE)) {
         return;
     }
-    if (F5_PTR(SithFxSectorSub, pThing->inSector.pInSector)->flags_u16 & 0x100) {
+    if (F5_PTR(SithSectorRec, pThing->inSector.pInSector)->flags & 0x100) {
         return;
     }
     tmp = sithTemplate_MasterFileGetTemplateByIndex(0xE);
@@ -124,7 +124,7 @@ void sithFX_CreateWaterRipple(SithThing *pThing) {
         v3.y = pThing->pos.y;
         v3.z = pThing->pos.z - (scale + scale);
     }
-    res = sithThing_CreateFromTemplate(tmp, &v3, tmp + 0x40, F5_PTR(SithFxSectorSub, pThing->inSector.pInSector), 0);
+    res = sithThing_CreateFromTemplate(tmp, &v3, tmp + 0x40, F5_PTR(SithSectorRec, pThing->inSector.pInSector), 0);
     if (res != 0) {
         res->orient.rvec.y = def_plane_nrm_x[0];
         res->orient.lvec.y = def_plane_nrm_x[1];

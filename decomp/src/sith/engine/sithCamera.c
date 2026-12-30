@@ -90,7 +90,7 @@ extern F5Vec3f sithCamera_vecExtCameraOffset;
 extern f32 sithCamera_presetLookPitchSin;
 extern f32 sithCamera_crawlStartDist;
 extern s32 sithTime_curFrame;
-extern F5_PTR_CELL(F5_PTR_CELL(SithAiPlayerCtrlActor)) cur_actor_ptr;
+extern F5_PTR_CELL(F5_PTR_CELL(SithThing)) cur_actor_ptr;
 extern f32 sithPlayerControls_stickTiltMag;
 extern F5Ptr32 sithPlayerControls_pStickyTargetThing;
 extern u32 target_sticky_lock_pp;
@@ -259,8 +259,8 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
     f32 damp_step;
     f32 half_bc;
     f32 blend_time;
-    SithAiPlayerCtrlActor *act;
-    SithAiPlayerCtrlActor *tgt;
+    SithThing *act;
+    SithThing *tgt;
     s32 sp_s7 = 0;
     f32 blend_alpha;
     f32 blend_w;
@@ -284,51 +284,51 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
             break;
         }
 #endif
-        c_memcpy(&pPlayerCtrl->orient, &act->mat40, 0x30);
-        if (act->state5 == 2) {
-            c_memcpy(&pPlayerCtrl->orient, &act->mat40, 0x30);
-            pPlayerCtrl->orient.pos.x = act->pos70.x;
-            pPlayerCtrl->orient.pos.y = act->pos70.y;
-            pPlayerCtrl->orient.pos.z = act->pos70.z;
+        c_memcpy(&pPlayerCtrl->orient, &act->orient, 0x30);
+        if (act->state_5 == 2) {
+            c_memcpy(&pPlayerCtrl->orient, &act->orient, 0x30);
+            pPlayerCtrl->orient.pos.x = act->pos.x;
+            pPlayerCtrl->orient.pos.y = act->pos.y;
+            pPlayerCtrl->orient.pos.z = act->pos.z;
         } else {
-            u8 st4 = act->state4;
+            u8 st4 = act->type;
             if ((st4 == 2) || (st4 == 0xA)) {
-                _sf.newPYR.x = act->sp_x.x;
-                _sf.newPYR.y = act->sp_x.y;
-                _sf.newPYR.z = act->sp_x.z;
+                _sf.newPYR.x = act->head_pyr_vec_x.x;
+                _sf.newPYR.y = act->head_pyr_vec_x.y;
+                _sf.newPYR.z = act->head_pyr_vec_x.z;
             } else {
                 _sf.newPYR.x = _sf.newPYR.y = _sf.newPYR.z = 0.0f;
             }
-            if (act->state5 == 1) {
+            if (act->state_5 == 1) {
                 f32 dot5;
-                _sf.scratchDirVec.x = act->mat40.r0[0];
-                _sf.scratchDirVec.y = act->mat40.r1[0];
-                _sf.scratchDirVec.z = act->mat40.r2[0];
-                dot5 = ((_sf.scratchDirVec.x * act->velocity.x) + (_sf.scratchDirVec.y * act->velocity.y) + (_sf.scratchDirVec.z * act->velocity.z)) * 5.0f;
+                _sf.scratchDirVec.x = act->orient.rvec.x;
+                _sf.scratchDirVec.y = act->orient.lvec.x;
+                _sf.scratchDirVec.z = act->orient.uvec.x;
+                dot5 = ((_sf.scratchDirVec.x * act->physVelX) + (_sf.scratchDirVec.y * act->physVelY) + (_sf.scratchDirVec.z * act->physVelZ)) * 5.0f;
                 _sf.newPYR.z = (dot5 < -8.0f) ? -8.0f : ((8.0f < dot5) ? 8.0f : dot5);
             }
-            if (act == F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithAiPlayerCtrlActor)), SithAiPlayerCtrlActor)) {
+            if (act == F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing)) {
                 _sf.newPYR.x += sithCamera_camInfo.vecAngleOffset.x;
                 _sf.newPYR.y += sithCamera_camInfo.vecAngleOffset.y;
                 _sf.newPYR.z += sithCamera_camInfo.vecAngleOffset.z;
             }
             rs3d_forward_then_zero_trio(&_sf.rotMtx, (rdVector3 *)&_sf.newPYR);
             math_scalar_util_3(&pPlayerCtrl->orient, &_sf.rotMtx, &pPlayerCtrl->orient);
-            pPlayerCtrl->orient.pos.x += act->pos70.x;
-            pPlayerCtrl->orient.pos.y += act->pos70.y;
-            pPlayerCtrl->orient.pos.z += act->pos70.z;
-            if ((act->state4 == 2) || (act->state4 == 0xA)) {
+            pPlayerCtrl->orient.pos.x += act->pos.x;
+            pPlayerCtrl->orient.pos.y += act->pos.y;
+            pPlayerCtrl->orient.pos.z += act->pos.z;
+            if ((act->type == 2) || (act->type == 0xA)) {
                 rdVector3 *pos_p = &pPlayerCtrl->orient.pos;
-                math_scalar_util_4(&pPlayerCtrl->orient, &act->util_4_rd_vector3, pos_p);
-                if (act == F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithAiPlayerCtrlActor)), SithAiPlayerCtrlActor)) {
+                math_scalar_util_4(&pPlayerCtrl->orient, &act->eyeOffset, pos_p);
+                if (act == F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing)) {
                     math_scalar_util_4(&pPlayerCtrl->orient, &sithCamera_camInfo.vecPosOffset, pos_p);
                 }
             }
             matrix34_orthonormalize(&pPlayerCtrl->orient);
         }
-        pPlayerCtrl->pSector = ((act->pos70.x != pPlayerCtrl->orient.pos.x) || (act->pos70.y != pPlayerCtrl->orient.pos.y) || (act->pos70.z != pPlayerCtrl->orient.pos.z))
-            ? sithCollision_FindSectorAtThing(F5_PTR(u32, act->pInSector), &act->pos70, &pPlayerCtrl->orient.pos, 0.02f)
-            : F5_PTR(u32, act->pInSector);
+        pPlayerCtrl->pSector = ((act->pos.x != pPlayerCtrl->orient.pos.x) || (act->pos.y != pPlayerCtrl->orient.pos.y) || (act->pos.z != pPlayerCtrl->orient.pos.z))
+            ? sithCollision_FindSectorAtThing(F5_PTR(u32, act->inSector.pInSector), &act->pos, &pPlayerCtrl->orient.pos, 0.02f)
+            : F5_PTR(u32, act->inSector.pInSector);
         break;
 
     case SITHCAMERA_CLOSE_FOLLOW:
@@ -344,9 +344,9 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
         if (act == NULL) {
             break;
         }
-        if (act->pInSector != 0 && F5_BE_U32_HI16_MASK(*F5_PTR(u32, act->pInSector), 0x0102U)) {
+        if (act->inSector.pInSector != 0 && F5_BE_U32_HI16_MASK(*F5_PTR(u32, act->inSector.pInSector), 0x0102U)) {
 #else
-        if (F5_BE_U32_HI16_MASK(*F5_PTR(u32, act->pInSector), 0x0102U)) {
+        if (F5_BE_U32_HI16_MASK(*F5_PTR(u32, act->inSector.pInSector), 0x0102U)) {
 #endif
             sithCamera_bUnderwater = 1;
         } else {
@@ -354,36 +354,36 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
         }
         sithCamera_SelectFollowOffset(pPlayerCtrl);
         {
-            SithAiPlayerCtrlActor *lock_t = (SithAiPlayerCtrlActor *)target_sticky_lock_pp;
+            SithThing *lock_t = (SithThing *)target_sticky_lock_pp;
             if (lock_t == NULL) {
-                lock_t = (SithAiPlayerCtrlActor *)sithPlayerControls_pStickyTargetThing;
+                lock_t = (SithThing *)sithPlayerControls_pStickyTargetThing;
             }
             if (lock_t != NULL) {
-                _sf.camForwardVec.x = act->mat40.r0[0];
-                _sf.camForwardVec.y = act->mat40.r1[0];
-                _sf.camForwardVec.z = act->mat40.r2[0];
-                _sf.probeOrigin.x = act->pos70.x + (_sf.camForwardVec.x * 0.03f);
-                _sf.probeOrigin.y = act->pos70.y + (_sf.camForwardVec.y * 0.03f);
-                _sf.probeOrigin.z = act->pos70.z + (_sf.camForwardVec.z * 0.03f) + 0.120000005f;
+                _sf.camForwardVec.x = act->orient.rvec.x;
+                _sf.camForwardVec.y = act->orient.lvec.x;
+                _sf.camForwardVec.z = act->orient.uvec.x;
+                _sf.probeOrigin.x = act->pos.x + (_sf.camForwardVec.x * 0.03f);
+                _sf.probeOrigin.y = act->pos.y + (_sf.camForwardVec.y * 0.03f);
+                _sf.probeOrigin.z = act->pos.z + (_sf.camForwardVec.z * 0.03f) + 0.120000005f;
                 _sf.followAnchorPos.x = _sf.probeOrigin.x;
                 _sf.followAnchorPos.y = _sf.probeOrigin.y;
                 _sf.followAnchorPos.z = _sf.probeOrigin.z;
-                F5_PTR_STORE((&sithCamera_pFollowAnchorSector), void, sithCollision_FindSectorAtThing(F5_PTR(u32, act->pInSector), &act->pos70, (rdVector3 *)&_sf.followAnchorPos, 0.02f));
-                _sf.focusTargetPos.x = lock_t->pos70.x;
-                _sf.focusTargetPos.y = lock_t->pos70.y;
-                _sf.focusTargetPos.z = lock_t->pos70.z;
-                _sf.lockDirVec.x = lock_t->pos70.x - _sf.probeOrigin.x;
-                _sf.lockDirVec.y = lock_t->pos70.y - _sf.probeOrigin.y;
-                _sf.lockDirVec.z = lock_t->pos70.z - _sf.probeOrigin.z;
+                F5_PTR_STORE((&sithCamera_pFollowAnchorSector), void, sithCollision_FindSectorAtThing(F5_PTR(u32, *(u32 *)&act->inSector), &act->pos, (rdVector3 *)&_sf.followAnchorPos, 0.02f));
+                _sf.focusTargetPos.x = lock_t->pos.x;
+                _sf.focusTargetPos.y = lock_t->pos.y;
+                _sf.focusTargetPos.z = lock_t->pos.z;
+                _sf.lockDirVec.x = lock_t->pos.x - _sf.probeOrigin.x;
+                _sf.lockDirVec.y = lock_t->pos.y - _sf.probeOrigin.y;
+                _sf.lockDirVec.z = lock_t->pos.z - _sf.probeOrigin.z;
                 vec3_normalize((rdVector3 *)&_sf.lockDirVec);
                 if (((_sf.lockDirVec.x * _sf.lockDirVec.x) + (_sf.lockDirVec.y * _sf.lockDirVec.y) + (_sf.lockDirVec.z * _sf.lockDirVec.z)) < 0.000025f) {
-                    _sf.lockDirVec.x = act->mat40.r0[1];
-                    _sf.lockDirVec.y = act->mat40.r1[1];
-                    _sf.lockDirVec.z = act->mat40.r2[1];
-                    _sf.scratchDirVec.x = act->pos70.x + (_sf.lockDirVec.x * 0.005f);
-                    _sf.scratchDirVec.y = act->pos70.y + (_sf.lockDirVec.y * 0.005f);
-                    _sf.scratchDirVec.z = act->pos70.z + (_sf.lockDirVec.z * 0.005f);
-                    _sf.scratchDirVec.z = lock_t->pos70.z;
+                    _sf.lockDirVec.x = act->orient.rvec.y;
+                    _sf.lockDirVec.y = act->orient.lvec.y;
+                    _sf.lockDirVec.z = act->orient.uvec.y;
+                    _sf.scratchDirVec.x = act->pos.x + (_sf.lockDirVec.x * 0.005f);
+                    _sf.scratchDirVec.y = act->pos.y + (_sf.lockDirVec.y * 0.005f);
+                    _sf.scratchDirVec.z = act->pos.z + (_sf.lockDirVec.z * 0.005f);
+                    _sf.scratchDirVec.z = lock_t->pos.z;
                     _sf.lockDirVec.x = _sf.scratchDirVec.x - _sf.probeOrigin.x;
                     _sf.lockDirVec.y = _sf.scratchDirVec.y - _sf.probeOrigin.y;
                     _sf.lockDirVec.z = _sf.scratchDirVec.z - _sf.probeOrigin.z;
@@ -401,30 +401,30 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
                 sithCamera_bTargetLockActive = 0;
                 e8_sub = pPlayerCtrl->focusDist - 0.07f;
                 blend_alpha = MIN_M(((e8_sub > 0.0f) ? (e8_sub / 0.12f) : 0.0f), 1.0f);
-                _sf.followAnchorPos.x = act->pos70.x;
-                _sf.followAnchorPos.y = act->pos70.y;
-                _sf.followAnchorPos.z = act->pos70.z;
-                _sf.focusTargetPos.x = act->pos70.x;
-                _sf.focusTargetPos.y = act->pos70.y;
-                _sf.focusTargetPos.z = act->pos70.z;
+                _sf.followAnchorPos.x = act->pos.x;
+                _sf.followAnchorPos.y = act->pos.y;
+                _sf.followAnchorPos.z = act->pos.z;
+                _sf.focusTargetPos.x = act->pos.x;
+                _sf.focusTargetPos.y = act->pos.y;
+                _sf.focusTargetPos.z = act->pos.z;
                 add_z = (1.0f - blend_alpha) * sithCamera_vecExtCameraOffset.z;
-                if ((act->type7 != 9) && (act->type7 != 0x16)) {
-                    if (act->type7 == 0x18) {
-                    } else if (act->type7 == 0x19) {
-                    } else if (act->type7 == 0x17) {
-                    } else if (act->type7 == 6) {
+                if ((act->moveStatusU.moveStatus != 9) && (act->moveStatusU.moveStatus != 0x16)) {
+                    if (act->moveStatusU.moveStatus == 0x18) {
+                    } else if (act->moveStatusU.moveStatus == 0x19) {
+                    } else if (act->moveStatusU.moveStatus == 0x17) {
+                    } else if (act->moveStatusU.moveStatus == 6) {
                     } else {
                         _sf.followAnchorPos.z += sithCamera_vecExtCameraOffset.z;
                         sithCamera_vecExtCameraOffset.z = 0.0f;
                     }
-                    if ((act->type7 != 9) && (act->type7 != 0x16) && (act->type7 != 0x18) && (act->type7 != 0x19) && (act->type7 != 0x17) && (act->type7 != 0x44) && (act->type7 != 0x1A) && (act->type7 != 0x45) && (act->type7 != 6)) {
+                    if ((act->moveStatusU.moveStatus != 9) && (act->moveStatusU.moveStatus != 0x16) && (act->moveStatusU.moveStatus != 0x18) && (act->moveStatusU.moveStatus != 0x19) && (act->moveStatusU.moveStatus != 0x17) && (act->moveStatusU.moveStatus != 0x44) && (act->moveStatusU.moveStatus != 0x1A) && (act->moveStatusU.moveStatus != 0x45) && (act->moveStatusU.moveStatus != 6)) {
                         _sf.focusTargetPos.z += add_z;
                     }
                 }
-                if ((act->type7 == 0x1A) || (act->type7 == 0x44) || (act->type7 == 0x45)) {
-                    F5_PTR_STORE((&sithCamera_pFollowAnchorSector), void, sithCollision_FindSectorAtThing(F5_PTR(u32, act->pInSector), &act->pos70, (rdVector3 *)&_sf.followAnchorPos, 0.0f));
+                if ((act->moveStatusU.moveStatus == 0x1A) || (act->moveStatusU.moveStatus == 0x44) || (act->moveStatusU.moveStatus == 0x45)) {
+                    F5_PTR_STORE((&sithCamera_pFollowAnchorSector), void, sithCollision_FindSectorAtThing(F5_PTR(u32, act->inSector.pInSector), &act->pos, (rdVector3 *)&_sf.followAnchorPos, 0.0f));
                 } else {
-                    F5_PTR_STORE((&sithCamera_pFollowAnchorSector), void, sithCollision_FindSectorAtThing(F5_PTR(u32, act->pInSector), &act->pos70, (rdVector3 *)&_sf.followAnchorPos, 0.02f));
+                    F5_PTR_STORE((&sithCamera_pFollowAnchorSector), void, sithCollision_FindSectorAtThing(F5_PTR(u32, *(u32 *)&act->inSector), &act->pos, (rdVector3 *)&_sf.followAnchorPos, 0.02f));
                 }
                 if (sithCollision_bFoundHit != 0) {
                     sithCamera_UpdateFollowMode(pPlayerCtrl);
@@ -435,7 +435,7 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
         sithCamera_ApplyLookPosAndFOV(pPlayerCtrl);
         sithCamera_targetFollowDist = vec3_length(&sithCamera_vecExtCameraOffset);
         {
-            u8 thingType = act->type7;
+            u8 thingType = act->moveStatusU.moveStatus;
             if (((((thingType == 0xC) || (thingType == 0x1F) || (thingType == 0x52)) && (sithCamera_followOffsetMode == 0))) || (sithCamera_bTargetLockActive != 0)) {
                 sithCamera_targetPitchDeg = math_scalar_util(sithCamera_presetLookPitchSin) * F5_RAD2DEG_F;
             } else {
@@ -479,7 +479,7 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
                 pPlayerCtrl->smoothFocusPos.x += (_sf.focusTargetPos.x - pPlayerCtrl->smoothFocusPos.x) * timeVal;
                 pPlayerCtrl->smoothFocusPos.y += (_sf.focusTargetPos.y - pPlayerCtrl->smoothFocusPos.y) * timeVal;
                 pPlayerCtrl->smoothFocusPos.z += (_sf.focusTargetPos.z - pPlayerCtrl->smoothFocusPos.z) * timeVal;
-                if ((act->type7 == 0xE) && (pPlayerCtrl->smoothFocusPos.z < _sf.focusTargetPos.z)) {
+                if ((act->moveStatusU.moveStatus == 0xE) && (pPlayerCtrl->smoothFocusPos.z < _sf.focusTargetPos.z)) {
                     pPlayerCtrl->smoothFocusPos.z = _sf.focusTargetPos.z;
                 }
             }
@@ -490,13 +490,13 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
             timeVal = (frame_dt < denom) ? (frame_dt * inv_d) : (denom * inv_d);
             pPlayerCtrl->smoothCamPos.x += (_sf.followAnchorPos.x - pPlayerCtrl->smoothCamPos.x) * timeVal;
             pPlayerCtrl->smoothCamPos.y += (_sf.followAnchorPos.y - pPlayerCtrl->smoothCamPos.y) * timeVal;
-            if ((act->type7 == 0x1F) || (act->type7 == 0x52)) {
-            } else if (act->type7 == 0x1A) {
-            } else if (act->type7 == 0x57) {
-            } else if (act->type7 == 0x58) {
-            } else if (act->type7 == 3) {
-            } else if (act->type7 == 0x44) {
-            } else if (act->type7 == 0x45) {
+            if ((act->moveStatusU.moveStatus == 0x1F) || (act->moveStatusU.moveStatus == 0x52)) {
+            } else if (act->moveStatusU.moveStatus == 0x1A) {
+            } else if (act->moveStatusU.moveStatus == 0x57) {
+            } else if (act->moveStatusU.moveStatus == 0x58) {
+            } else if (act->moveStatusU.moveStatus == 3) {
+            } else if (act->moveStatusU.moveStatus == 0x44) {
+            } else if (act->moveStatusU.moveStatus == 0x45) {
             } else {
                 if (!(input_held_buttons(0) & Z_TRIG)) {
                     s32 fc0 = pPlayerCtrl->followFlags;
@@ -547,7 +547,7 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
                     }
                 }
             }
-            if (act->type7 == 2) {
+            if (act->moveStatusU.moveStatus == 2) {
                 pPlayerCtrl->yawSettleTimer = 3.0f;
                 if (dot_dir > 0.0f) {
                     pPlayerCtrl->p_player_ctrl_flt = 0.0f;
@@ -567,7 +567,7 @@ void sithCamera_Update(SithPlayerControlBlock *pPlayerCtrl) {
             } else {
                 pPlayerCtrl->yawSpeedMax = 0.0f;
                 pPlayerCtrl->yawAccel = 1.75f;
-                if (act->type7 != 1) {
+                if (act->moveStatusU.moveStatus != 1) {
                     if (dot_dir > 0.9f) {
                         f32 u130 = pPlayerCtrl->yawVel;
                         if ((u130 < pPlayerCtrl->yawSpeedMax) ? (-u130 < 40.0f) : (u130 < 40.0f)) {
@@ -757,13 +757,13 @@ decel_u130:
         sithCamera_vecSmoothFocusPos.x = pPlayerCtrl->smoothFocusPos.x;
         sithCamera_vecSmoothFocusPos.y = pPlayerCtrl->smoothFocusPos.y;
         sithCamera_vecSmoothFocusPos.z = pPlayerCtrl->smoothFocusPos.z;
-        if (!(act->focus_flags_view.i & 0x100000) && (act->type7 == 0xC)) {
-            _sf.probeOrigin.x = act->mat40.r0[1];
-            _sf.probeOrigin.y = act->mat40.r1[1];
-            _sf.probeOrigin.z = act->mat40.r2[1];
-            sithCamera_vecSmoothFocusPos.x = act->pos70.x + (_sf.probeOrigin.x * 0.1f);
-            sithCamera_vecSmoothFocusPos.y = act->pos70.y + (_sf.probeOrigin.y * 0.1f);
-            sithCamera_vecSmoothFocusPos.z = act->pos70.z + (_sf.probeOrigin.z * 0.1f);
+        if (!(act->flags3U.flags3_s & 0x100000) && (act->moveStatusU.moveStatus == 0xC)) {
+            _sf.probeOrigin.x = act->orient.rvec.y;
+            _sf.probeOrigin.y = act->orient.lvec.y;
+            _sf.probeOrigin.z = act->orient.uvec.y;
+            sithCamera_vecSmoothFocusPos.x = act->pos.x + (_sf.probeOrigin.x * 0.1f);
+            sithCamera_vecSmoothFocusPos.y = act->pos.y + (_sf.probeOrigin.y * 0.1f);
+            sithCamera_vecSmoothFocusPos.z = act->pos.z + (_sf.probeOrigin.z * 0.1f);
         }
 
         if ((sithCamera_bTargetLockActive != 0) || (((pPlayerCtrl->lookPos.z - _sf.followAnchorPos.z) > 0.085f) && !(input_held_buttons(0) & Z_TRIG) && !(pPlayerCtrl->followFlags & SITHCAMERA_FOLLOW_CUSTOM_LOOK_ACTIVE))) {
@@ -774,9 +774,9 @@ decel_u130:
             bFullFade = 0;
             blend_alpha = MIN_M(((s > 0.0f) ? (s / 0.12f) : 0.0f), 1.0f);
         }
-        if (act->focus_flags_view.i & 0x100000) {
+        if (act->flags3U.flags3_s & 0x100000) {
             blend_alpha = (blend_alpha > 0.6f) ? 0.6f : blend_alpha;
-        } else if (act->type7 == 0xC) {
+        } else if (act->moveStatusU.moveStatus == 0xC) {
             blend_alpha = 1.0f;
         }
         if (pPlayerCtrl->followFlags & SITHCAMERA_FOLLOW_FREELOOK) {
@@ -800,7 +800,7 @@ decel_u130:
             pitch_deg = (inv_dist_w != 0.0f) ? (math_scalar_util(dz / inv_dist_w) * -F5_RAD2DEG_F) : 0.0f;
         }
         {
-            u8 thingType = act->type7;
+            u8 thingType = act->moveStatusU.moveStatus;
             if ((thingType == 0x1F) || (thingType == 0x52)) {
                 pitch_deg += 20.0f;
                 pitch_deg = (pitch_deg < -30.0f) ? -30.0f : pitch_deg;
@@ -820,15 +820,15 @@ decel_u130:
         }
         rs3d_forward_then_store_trio(&pPlayerCtrl->orient, (rdVector3 *)&_sf.followPYR, &pPlayerCtrl->lookPos);
         if ((sithCamera_bUnderwater != 0) || (sithCamera_bTargetLockMode != 0)) {
-            SithAiPlayerCtrlActor *a = F5_PTR(SithThing, pPlayerCtrl->pPrimaryFocusThing);
-            f32 dx = pPlayerCtrl->lookPos.x - a->pos70.x;
-            f32 dy = pPlayerCtrl->lookPos.y - a->pos70.y;
-            f32 dz = pPlayerCtrl->lookPos.z - a->pos70.z;
+            SithThing *a = F5_PTR(SithThing, pPlayerCtrl->pPrimaryFocusThing);
+            f32 dx = pPlayerCtrl->lookPos.x - a->pos.x;
+            f32 dy = pPlayerCtrl->lookPos.y - a->pos.y;
+            f32 dz = pPlayerCtrl->lookPos.z - a->pos.z;
             pPlayerCtrl->focusDist = sqrtf((dx * dx) + (dy * dy) + (dz * dz));
         } else {
-            SithAiPlayerCtrlActor *a = F5_PTR(SithThing, pPlayerCtrl->pPrimaryFocusThing);
-            f32 dx = pPlayerCtrl->lookPos.x - a->pos70.x;
-            f32 dy = pPlayerCtrl->lookPos.y - a->pos70.y;
+            SithThing *a = F5_PTR(SithThing, pPlayerCtrl->pPrimaryFocusThing);
+            f32 dx = pPlayerCtrl->lookPos.x - a->pos.x;
+            f32 dy = pPlayerCtrl->lookPos.y - a->pos.y;
             pPlayerCtrl->focusDist = sqrtf((dx * dx) + (dy * dy));
         }
         {
@@ -884,16 +884,16 @@ decel_u130:
         _sf.prevLookPos.y = pPlayerCtrl->lookPos.y;
         _sf.prevLookPos.z = pPlayerCtrl->lookPos.z;
         {
-            u8 st4 = act->state4;
+            u8 st4 = act->type;
             if ((st4 == 2) || (st4 == 0xA)) {
-                _sf.newPYR.x = act->sp_x.x;
-                _sf.newPYR.y = act->sp_x.y;
-                _sf.newPYR.z = act->sp_x.z;
+                _sf.newPYR.x = act->head_pyr_vec_x.x;
+                _sf.newPYR.y = act->head_pyr_vec_x.y;
+                _sf.newPYR.z = act->head_pyr_vec_x.z;
             } else {
                 _sf.newPYR.x = _sf.newPYR.y = _sf.newPYR.z = 0.0f;
             }
         }
-        if (act == F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithAiPlayerCtrlActor)), SithAiPlayerCtrlActor)) {
+        if (act == F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing)) {
             _sf.newPYR.x += sithCamera_camInfo.vecAngleOffset.x;
             _sf.newPYR.y += sithCamera_camInfo.vecAngleOffset.y;
             _sf.newPYR.z += sithCamera_camInfo.vecAngleOffset.z;
@@ -901,53 +901,53 @@ decel_u130:
         pPlayerCtrl->offset.x = sithCamera_vecExtCameraDefaultOffset.x;
         pPlayerCtrl->offset.y = sithCamera_vecExtCameraDefaultOffset.y;
         pPlayerCtrl->offset.z = sithCamera_vecExtCameraDefaultOffset.z;
-        c_memcpy(&_sf.focusOrient, &act->mat40, 0x30);
+        c_memcpy(&_sf.focusOrient, &act->orient, 0x30);
         {
             if (pPlayerCtrl->focusInterpState == -1) {
-                pPlayerCtrl->focusPos.x = act->pos70.x;
-                pPlayerCtrl->focusPos.y = act->pos70.y;
+                pPlayerCtrl->focusPos.x = act->pos.x;
+                pPlayerCtrl->focusPos.y = act->pos.y;
                 pPlayerCtrl->focusInterpState = 0;
-                pPlayerCtrl->focusPos.z = act->pos70.z;
+                pPlayerCtrl->focusPos.z = act->pos.z;
             } else if (pPlayerCtrl->focusInterpState == 0) {
                 f32 z8 = pPlayerCtrl->focusPos.z;
-                f32 dz = z8 - act->pos70.z;
+                f32 dz = z8 - act->pos.z;
                 if (dz < 0.0f) {
                     dz = -dz;
                 }
-                if ((dz > 0.01f) && !(((f32)act->range_limit_u16 * F5_INV_FX12_F * 10.0f) < dz)) {
-                    f32 px = act->pos70.x;
+                if ((dz > 0.01f) && !(((f32)act->movesizeU.movesize * F5_INV_FX12_F * 10.0f) < dz)) {
+                    f32 px = act->pos.x;
                     blend_w = half_bc - dt;
                     blend_w /= half_bc;
                     pPlayerCtrl->focusPos.x = px;
-                    pPlayerCtrl->focusPos.y = act->pos70.y;
+                    pPlayerCtrl->focusPos.y = act->pos.y;
                     pPlayerCtrl->secFocusInterpDeltaTime = dt;
-                    blend_dz = (act->pos70.z - z8) * blend_w;
-                    pPlayerCtrl->focusPos.z = act->pos70.z - blend_dz;
+                    blend_dz = (act->pos.z - z8) * blend_w;
+                    pPlayerCtrl->focusPos.z = act->pos.z - blend_dz;
                     pPlayerCtrl->focusInterpState = 1;
                 } else {
-                    pPlayerCtrl->focusPos.x = act->pos70.x;
-                    pPlayerCtrl->focusPos.y = act->pos70.y;
-                    pPlayerCtrl->focusPos.z = act->pos70.z;
+                    pPlayerCtrl->focusPos.x = act->pos.x;
+                    pPlayerCtrl->focusPos.y = act->pos.y;
+                    pPlayerCtrl->focusPos.z = act->pos.z;
                 }
             } else if (pPlayerCtrl->focusInterpState == 1) {
                 f32 t = pPlayerCtrl->secFocusInterpDeltaTime + dt;
                 blend_w = half_bc - t;
                 pPlayerCtrl->secFocusInterpDeltaTime = t;
                 if (blend_w <= 0.0f) {
-                    pPlayerCtrl->focusPos.x = act->pos70.x;
-                    pPlayerCtrl->focusPos.y = act->pos70.y;
+                    pPlayerCtrl->focusPos.x = act->pos.x;
+                    pPlayerCtrl->focusPos.y = act->pos.y;
                     pPlayerCtrl->focusInterpState = 0;
-                    pPlayerCtrl->focusPos.z = act->pos70.z;
+                    pPlayerCtrl->focusPos.z = act->pos.z;
                 } else {
-                    if (pPlayerCtrl->focusPos.z != act->pos70.z) {
+                    if (pPlayerCtrl->focusPos.z != act->pos.z) {
                         pPlayerCtrl->secFocusInterpDeltaTime = dt;
-                        pPlayerCtrl->focusPos.x = act->pos70.x;
+                        pPlayerCtrl->focusPos.x = act->pos.x;
                         blend_w = half_bc - dt;
-                        pPlayerCtrl->focusPos.y = act->pos70.y;
+                        pPlayerCtrl->focusPos.y = act->pos.y;
                     }
                     blend_w /= half_bc;
-                    blend_dz = (act->pos70.z - pPlayerCtrl->focusPos.z) * blend_w;
-                    pPlayerCtrl->focusPos.z = act->pos70.z - blend_dz;
+                    blend_dz = (act->pos.z - pPlayerCtrl->focusPos.z) * blend_w;
+                    pPlayerCtrl->focusPos.z = act->pos.z - blend_dz;
                 }
             }
         }
@@ -989,7 +989,7 @@ decel_u130:
         }
         pos_p = &pPlayerCtrl->orient.pos;
         math_scalar_util_4(&pPlayerCtrl->orient, &pPlayerCtrl->offset, pos_p);
-        pPlayerCtrl->pSector = sithCollision_FindSectorAtThing(F5_PTR(u32, act->pInSector), &act->pos70, &_sf.focusOrient.pos, 0.02f);
+        pPlayerCtrl->pSector = sithCollision_FindSectorAtThing(F5_PTR(u32, act->inSector.pInSector), &act->pos, &_sf.focusOrient.pos, 0.02f);
         if ((sithCamera_vecExtCameraLookOffset.x != sithCamera_vecExtCameraDefaultLookOffset.x) || (sithCamera_vecExtCameraLookOffset.y != sithCamera_vecExtCameraDefaultLookOffset.y) || (sithCamera_vecExtCameraLookOffset.z != sithCamera_vecExtCameraDefaultLookOffset.z)) {
             pPlayerCtrl->pSector = sithCollision_FindSectorAtThing(pPlayerCtrl->pSector, &_sf.focusOrient.pos, pos_p, 0.02f);
             sp_s7 = 1;
@@ -1036,7 +1036,7 @@ decel_u130:
                     blend_dx = (_sf.newPos.x - pPlayerCtrl->pos.x) * blend_w;
                     blend_dy = (_sf.newPos.y - pPlayerCtrl->pos.y) * blend_w;
                     blend_dz = (_sf.newPos.z - pPlayerCtrl->pos.z) * blend_w;
-                    if (act->type7 != 0x1A) {
+                    if (act->moveStatusU.moveStatus != 0x1A) {
                         _sf.newPos.x -= blend_dx;
                         _sf.newPos.y -= blend_dy;
                     }
@@ -1054,7 +1054,7 @@ decel_u130:
                     pPlayerCtrl->posInterpState = 1;
                     blend_dz = (_sf.newPos.z - pPlayerCtrl->pos.z) * blend_w;
                     pPlayerCtrl->secPosInterpDeltaTime = dt;
-                    if (act->type7 != 0x1A) {
+                    if (act->moveStatusU.moveStatus != 0x1A) {
                         _sf.newPos.x -= blend_dx;
                         _sf.newPos.y -= blend_dy;
                     }
@@ -1093,18 +1093,18 @@ decel_u130:
             break;
         }
 #endif
-        _sf.newPos.x = act->pos70.x;
-        _sf.newPos.y = act->pos70.y;
-        _sf.newPos.z = act->pos70.z;
+        _sf.newPos.x = act->pos.x;
+        _sf.newPos.y = act->pos.y;
+        _sf.newPos.z = act->pos.z;
         px = _sf.newPos.x + sithCamera_camInfo.vecPosOffset.x;
         py = _sf.newPos.y + sithCamera_camInfo.vecPosOffset.y;
         pz = _sf.newPos.z + sithCamera_camInfo.vecPosOffset.z;
         _sf.newPos.x = px;
         _sf.newPos.y = py;
         _sf.newPos.z = pz;
-        _sf.lookTargetPos.x = tgt->pos70.x;
-        _sf.lookTargetPos.y = tgt->pos70.y;
-        _sf.lookTargetPos.z = tgt->pos70.z;
+        _sf.lookTargetPos.x = tgt->pos.x;
+        _sf.lookTargetPos.y = tgt->pos.y;
+        _sf.lookTargetPos.z = tgt->pos.z;
         if (pPlayerCtrl->bPosInterp != 0) {
             if (pPlayerCtrl->posInterpState == -1) {
                 pPlayerCtrl->pos.x = px;
@@ -1210,10 +1210,10 @@ decel_u130:
         rs3d_forward_then_zero_trio(&_sf.cutsceneShakeMtx, &sithCamera_camInfo.vecAngleOffset);
         math_scalar_util_3(&_sf.cutsceneShakeMtx, &pPlayerCtrl->orient, &pPlayerCtrl->orient);
         matrix34_orthonormalize(&pPlayerCtrl->orient);
-        if ((act->pos70.x != pPlayerCtrl->orient.pos.x) || (act->pos70.y != pPlayerCtrl->orient.pos.y) || (act->pos70.z != pPlayerCtrl->orient.pos.z)) {
-            pPlayerCtrl->pSector = (void *)sithCollision_FindSectorInRadius(F5_PTR(u32, act->pInSector), &act->pos70, &pPlayerCtrl->orient.pos, 0.02f, 0x2200);
+        if ((act->pos.x != pPlayerCtrl->orient.pos.x) || (act->pos.y != pPlayerCtrl->orient.pos.y) || (act->pos.z != pPlayerCtrl->orient.pos.z)) {
+            pPlayerCtrl->pSector = (void *)sithCollision_FindSectorInRadius(F5_PTR(u32, act->inSector.pInSector), &act->pos, &pPlayerCtrl->orient.pos, 0.02f, 0x2200);
         } else {
-            pPlayerCtrl->pSector = F5_PTR(u32, act->pInSector);
+            pPlayerCtrl->pSector = F5_PTR(u32, act->inSector.pInSector);
         }
         pPlayerCtrl->focusPos.x = _sf.lookTargetPos.x;
         pPlayerCtrl->focusPos.y = _sf.lookTargetPos.y;
@@ -1331,8 +1331,8 @@ void sithCamera_RenderScene(void *camMatrixPtrArg) {
     }
     r = coldtbl_ratio_scale_f32(fovDeg);
     wp = F5_PTR_LOAD((&wp_ctx_ptr), WpCtx);
-    ((WpViewCtx *)camMatrixPtrArg)->aspect_ratio = r;
-    ((WpViewCtx *)camMatrixPtrArg)->near_z = (3.5f / wp->v_z) * F5_INV_FX8_F;
+    ((CanvasCtx *)camMatrixPtrArg)->fov = r;
+    ((CanvasCtx *)camMatrixPtrArg)->near_z = (3.5f / wp->v_z) * F5_INV_FX8_F;
     sithRender_Draw(wp);
 }
 

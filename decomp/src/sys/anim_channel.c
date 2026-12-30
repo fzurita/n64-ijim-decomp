@@ -25,7 +25,7 @@ extern f32 kAnimChannel_IdentityQuat[];
 extern u8 sithPuppet_animMatrixFrameSeq;
 extern F5_PTR_CELL(s32) cur_actor_ptr;
 
-extern void anim_entry_tick_flags_pushpull_climb_markers(Rs3dAnimChannelCtx *pCtx, s32 entryIdxWord, f32 timeAdvanceFloat);
+extern void anim_entry_tick_flags_pushpull_climb_markers(RdPuppet *pCtx, s32 entryIdxWord, f32 timeAdvanceFloat);
 extern void anim_channel_entry_done();
 extern f32 frame_dt;
 extern f32 float_fmod_wrap(f32, f32);
@@ -79,7 +79,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
   s32 prio_lo;
   s32 i;
   s32 k;
-  Rs3dChanState *ch;
+  RdPuppetTrack *ch;
   Rs3dAnimClip *clip;
   Vec3s *vecS16;
   s32 sh;
@@ -113,9 +113,9 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
     if (!(pEntry->flags_u8 & 0x40))
     {
       u16 type;
-      Rs3dAnimState *state;
+      RdPuppet *state;
       hdr = F5_PTR(Rs3dAnimHdr, pEntry->anim_hdr_ptr);
-      state = F5_PTR(Rs3dAnimState, pEntry->anim_state_ptr);
+      state = F5_PTR(RdPuppet, pEntry->anim_state_ptr);
       bones = hdr->bones;
       type = hdr->key_type_packed & 0xFFF;
       if ((type == 0x19B) || (type == 0x1A1))
@@ -142,12 +142,12 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
       }
       if (bUseQuatBlend != 0)
       {
-        ch = state->chans;
+        ch = state->aTracks;
         any_active = 0;
         i = 0;
         do
         {
-          u32 f = ch->flags;
+          u32 f = ch->status;
           i++;
           ch++;
           any_active += f != 0;
@@ -158,13 +158,13 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
           state = (void *) 0;
         }
       }
-      if (((state != NULL) && (state->mode_code_u8 == 0)) && (any_active != 0))
+      if (((state != NULL) && (state->bPaused == 0)) && (any_active != 0))
       {
-        ch = state->chans;
+        ch = state->aTracks;
         i = 0;
         do
         {
-          u32 flags = ch->flags;
+          u32 flags = ch->status;
           if (flags != 0)
           {
             s32 t;
@@ -172,18 +172,18 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
             {
               has_400 = 1;
             }
-            clip = F5_PTR(Rs3dAnimClip, ch->clip);
+            clip = F5_PTR(Rs3dAnimClip, ch->pKFTrack);
             for (t = 0; t < ((s32) clip->track_cnt); t++)
             {
               s32 *offs = F5_PTR(s32, clip->track_offs);
               s32 kidx;
               vecS16 = F5_PTR(struct sVec3s, clip->kf_base) + (offs[t] - offs[0]);
               bone_idx = (vecS16[1].x & 7) | ((vecS16[1].y & 7) * 8);
-              kidx = (s32) ch->key_idx[bone_idx];
+              kidx = (s32) ch->aCurKfNodeEntryNums[bone_idx];
               sh = (vecS16[1].z & 3) == 3;
               while (kidx < ((((vecS16[0].x & 7) | ((vecS16[0].y & 7) * 8)) | ((vecS16[0].z & 3) << 6)) - 1))
               {
-                if (((f32) ((((&vecS16[kidx << sh])[2].x & 7) | (((&vecS16[kidx << sh])[2].y & 7) * 8)) | (((&vecS16[kidx << sh])[2].z & 7) << 6))) <= ch->time)
+                if (((f32) ((((&vecS16[kidx << sh])[2].x & 7) | (((&vecS16[kidx << sh])[2].y & 7) * 8)) | (((&vecS16[kidx << sh])[2].z & 7) << 6))) <= ch->curFrame)
                 {
                   kidx++;
                 }
@@ -193,7 +193,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
                 }
               }
 
-              ch->key_idx[bone_idx] = (u8) kidx;
+              ch->aCurKfNodeEntryNums[bone_idx] = (u8) kidx;
             }
 
           }
@@ -242,31 +242,31 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
             rot1.y = 0.0f;
             rot1.x = 0.0f;
           }
-          ch = state->chans;
+          ch = state->aTracks;
           i = 0;
           q1_cnt = 0;
           q2_cnt = 0;
           do
           {
-            u32 flags = ch->flags;
+            u32 flags = ch->status;
             if (flags != 0)
             {
               s8 prio;
               s32 has_track;
-              clip = F5_PTR(Rs3dAnimClip, ch->clip);
+              clip = F5_PTR(Rs3dAnimClip, ch->pKFTrack);
               if (clip->mask & bn->group_mask)
               {
-                prio = ch->prio_b;
+                prio = ch->highPriority;
               }
               else
               {
-                prio = ch->prio_a;
+                prio = ch->lowPriority;
               }
               track_bit = (clip->bone_bits[bone_idx >> 5] & (1 << (bone_idx & 0x1F))) != 0;
               has_track = track_bit;
               if ((bone_idx == 0) && (flags & 0x400))
               {
-                prio = ch->prio_b;
+                prio = ch->highPriority;
               }
               if (((((flags >> 1) ^ 1) & 1) | (prio < prio_lo)) || ((prio < prio_hi) & (sum1 >= 1.0f)))
               {
@@ -297,7 +297,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
                   f32 frac;
                   vecS16 = F5_PTR(struct sVec3s, clip->kf_base) + (offs[cidx] - offs[0]);
                   sh = (vecS16[1].z & 3) == 3;
-                  kidx = (s32) ch->key_idx[bone_idx];
+                  kidx = (s32) ch->aCurKfNodeEntryNums[bone_idx];
                   idx = ((kidx - 1) << sh) + 2;
                   idx2 = (kidx << sh) + 2;
                   vecS162 = vecS16;
@@ -335,7 +335,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
                     u16 k2x = vecS16[2].x;
                     u16 k2y = vecS16[2].y;
                     u16 k2z = vecS16[2].z;
-                    frac = ch->time / ((f32) (((k2x & 7) | ((k2y & 7) * 8)) | ((k2z & 7) << 6)));
+                    frac = ch->curFrame / ((f32) (((k2x & 7) | ((k2y & 7) * 8)) | ((k2z & 7) << 6)));
                     if (vecS16[1].z & 1)
                     {
                       vecS162 = &vecS16[1];
@@ -368,7 +368,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
                   else
                   {
                     s32 t_start = ((vecS16[idx].x & 7) | ((vecS16[idx].y & 7) * 8)) | ((vecS16[idx].z & 7) << 6);
-                    frac = (ch->time - ((f32) t_start)) / ((f32) ((((vecS16[idx2].x & 7) | ((vecS16[idx2].y & 7) * 8)) | ((vecS16[idx2].z & 7) << 6)) - t_start));
+                    frac = (ch->curFrame - ((f32) t_start)) / ((f32) ((((vecS16[idx2].x & 7) | ((vecS16[idx2].y & 7) * 8)) | ((vecS16[idx2].z & 7) << 6)) - t_start));
                     if (vecS16[1].z & 1)
                     {
                       vecS162 = &vecS16[1];
@@ -412,21 +412,21 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
                   r.y *= 0.087890625f;
                   r.z *= 0.087890625f;
                 }
-                if ((ch->weight < 1.0f) && ((has_400 == 0) || (bone_idx != 0)))
+                if ((ch->playSpeed < 1.0f) && ((has_400 == 0) || (bone_idx != 0)))
                 {
-                  p.x *= ch->weight;
-                  p.y *= ch->weight;
-                  p.z *= ch->weight;
+                  p.x *= ch->playSpeed;
+                  p.y *= ch->playSpeed;
+                  p.z *= ch->playSpeed;
                   if (bUseQuatBlend == 0)
                   {
-                    r.x *= ch->weight;
-                    r.y *= ch->weight;
-                    r.z *= ch->weight;
+                    r.x *= ch->playSpeed;
+                    r.y *= ch->playSpeed;
+                    r.z *= ch->playSpeed;
                   }
                 }
                 if (bone_idx == 0)
                 {
-                  u32 f = ch->flags;
+                  u32 f = ch->status;
                   if (f & 8)
                   {
                     if (f & 0x400)
@@ -444,7 +444,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
                     pos1.x += p.x;
                     pos1.y += p.y;
                     pos1.z += p.z;
-                    w = ch->weight;
+                    w = ch->playSpeed;
                     w1.v[q1_cnt] = w;
                     qs1[q1_cnt] = *((Rs3dQuat *) (&q_out));
                     q1_cnt++;
@@ -468,7 +468,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
                     pos1.x = p.x;
                     pos1.y = p.y;
                     pos1.z = p.z;
-                    sum1 = ch->weight;
+                    sum1 = ch->playSpeed;
                     prio_hi = prio;
                     q1_cnt = 1;
                     qs1[0] = *((Rs3dQuat *) (&q_out));
@@ -482,7 +482,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
                     pos2.x = p.x;
                     pos2.y = p.y;
                     pos2.z = p.z;
-                    sum2 = ch->weight;
+                    sum2 = ch->playSpeed;
                     qs2[0] = *((Rs3dQuat *) (&q_out));
                     w2.v[0] = sum2;
                   }
@@ -492,7 +492,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
                     pos2.x += p.x;
                     pos2.y += p.y;
                     pos2.z += p.z;
-                    w = ch->weight;
+                    w = ch->playSpeed;
                     w2.v[q2_cnt] = w;
                     qs2[q2_cnt] = *((Rs3dQuat *) (&q_out));
                     q2_cnt++;
@@ -508,7 +508,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
                   rot1.x += r.x;
                   rot1.y += r.y;
                   rot1.z += r.z;
-                  sum1 += ch->weight;
+                  sum1 += ch->playSpeed;
                 }
                 else
                   if (prio > prio_hi)
@@ -528,7 +528,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
                   rot1.x = r.x;
                   rot1.y = r.y;
                   rot1.z = r.z;
-                  sum1 = ch->weight;
+                  sum1 = ch->playSpeed;
                 }
                 else
                   if (prio > prio_lo)
@@ -540,7 +540,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
                   rot2.x = r.x;
                   rot2.y = r.y;
                   rot2.z = r.z;
-                  sum2 = ch->weight;
+                  sum2 = ch->playSpeed;
                 }
                 else
                 {
@@ -550,7 +550,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
                   rot2.x += r.x;
                   rot2.y += r.y;
                   rot2.z += r.z;
-                  sum2 += ch->weight;
+                  sum2 += ch->playSpeed;
                 }
               }
             }
@@ -692,7 +692,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
       }
       else
       {
-        c_memcpy(&F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)->mtx, F5_PTR(u8, ((Rs3dHashEntry *)((WorldCtx *)world_ptr)->mesh_mgr)->c_memcpy_u32) + (((u16)out_node->id) * 0x30), 0x30);
+        c_memcpy(&F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)->mtx, F5_PTR(u8, F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr)->node_xforms) + (((u16)out_node->id) * 0x30), 0x30);
       }
       {
         Rs3dMtx4x3 *m0 = &F5_PTR(Rs3dBoneTransformNode, out_node->node84_or_entry84_array_ptr)->mtx;
@@ -706,36 +706,36 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
 /* --- member 1: anim_channel_block_tick --- */
 /* @rodata_f32 0x3f800000=kRodata_anim_channel_block_tick_one_f32 */
 
-s32 anim_channel_block_tick(Rs3dAnimChannelCtx *animBlock) {
+s32 anim_channel_block_tick(RdPuppet *animBlock) {
     f32 animProgressDec;
     f32 animProgressInc;
     s32 channelFlagsWord;
     s32 activeCount;
     u32 chanIdx;
-    Rs3dAnimChannelBlockEntry *pChanState;
+    RdPuppetTrack *pChanState;
 
     activeCount = 0;
-    if (animBlock->paused == 0) {
+    if (animBlock->bPaused == 0) {
         chanIdx = 0;
-        pChanState = animBlock->entries;
+        pChanState = animBlock->aTracks;
         do {
-            if (pChanState->flags != 0) {
-                anim_entry_tick_flags_pushpull_climb_markers(animBlock, chanIdx, frame_dt * (f32)pChanState->speed_scale);
-                channelFlagsWord = pChanState->flags;
+            if (pChanState->status != 0) {
+                anim_entry_tick_flags_pushpull_climb_markers(animBlock, chanIdx, frame_dt * (f32)pChanState->fps);
+                channelFlagsWord = pChanState->status;
                 activeCount += 1;
                 if (channelFlagsWord & 4) {
-                    animProgressInc = pChanState->blend_weight + (frame_dt * pChanState->blend_rate);
-                    pChanState->blend_weight = animProgressInc;
+                    animProgressInc = pChanState->playSpeed + (frame_dt * pChanState->fadeSpeed);
+                    pChanState->playSpeed = animProgressInc;
                     if (animProgressInc >= 1.0f) {
-                        pChanState->blend_weight = 1.0f;
-                        pChanState->flags = channelFlagsWord & ~4;
+                        pChanState->playSpeed = 1.0f;
+                        pChanState->status = channelFlagsWord & ~4;
                     }
                 } else if (channelFlagsWord & 8) {
-                    animProgressDec = pChanState->blend_weight - (frame_dt * pChanState->blend_rate);
-                    pChanState->blend_weight = animProgressDec;
+                    animProgressDec = pChanState->playSpeed - (frame_dt * pChanState->fadeSpeed);
+                    pChanState->playSpeed = animProgressDec;
                     if (animProgressDec <= 0.0f) {
                         if (channelFlagsWord & 0x100) {
-                            pChanState->flags = (channelFlagsWord & ~8) | 0x10;
+                            pChanState->status = (channelFlagsWord & ~8) | 0x10;
                         } else {
                             anim_channel_entry_done(animBlock, chanIdx);
                         }
@@ -753,28 +753,28 @@ s32 anim_channel_block_tick(Rs3dAnimChannelCtx *animBlock) {
 /* @rodata_f32 0xbd4ccccd=kRodata_anim_entry_tick_flags_pushpull_climb_mar_neg_0p05_f32 0x3d4ccccd=kRodata_anim_entry_tick_flags_pushpull_climb_mar_0p05_f32 0x3f800000=kRodata_anim_entry_tick_flags_pushpull_climb_mar_one_f32,kRodata_anim_entry_tick_flags_pushpull_climb_mar_one_f32_b 0x3e4ccccd=kRodata_anim_entry_tick_flags_pushpull_climb_mar_0p2_f32 0x3e800000=kRodata_anim_entry_tick_flags_pushpull_climb_mar_quarter_f32 */
 
 
-static inline void fade_entry(Rs3dAnimChannelCtx *ctx, s32 idx, f32 blend_dur) {
-    Rs3dAnimChannelBlockEntry *e = &F5_PTR(Rs3dAnimChannelBlockEntry, ctx->entries)[idx];
-    SithThing *act = F5_PTR(void, F5_PTR(SithWpNode, ctx->wp_node)->null_u32);
+static inline void fade_entry(RdPuppet *ctx, s32 idx, f32 blend_dur) {
+    RdPuppetTrack *e = &ctx->aTracks[idx];
+    SithThing *act = F5_PTR(void, F5_PTR(SithWpNode, ctx->pThing)->null_u32);
     if (blend_dur <= 0.0f) {
         blend_dur = 1.0f;
     }
-    if (e->flags != 0) {
+    if (e->status != 0) {
         u8 *e0 = (u8 *)F5_PTR(void, act->pSubE0);
         if (e0 != NULL && (s8)e0[2] == idx) {
             e0[3] = 0;
         }
-        e->flags = (e->flags & ~4) | 8;
-        e->blend_rate = 1.0f / blend_dur;
+        e->status = (e->status & ~4) | 8;
+        e->fadeSpeed = 1.0f / blend_dur;
     }
 }
 
-void anim_entry_tick_flags_pushpull_climb_markers(Rs3dAnimChannelCtx *pCtx, s32 entryIdxWord, f32 timeAdvanceFloat) {
+void anim_entry_tick_flags_pushpull_climb_markers(RdPuppet *pCtx, s32 entryIdxWord, f32 timeAdvanceFloat) {
     Rs3dClimbMarkerVecPad actorPosVec;
     Rs3dClimbMarkerVecPad actorRefPosVec;
     s32 surfSideCodeWord;
-    Rs3dAnimChannelBlockEntry *e = &F5_PTR(Rs3dAnimChannelBlockEntry, pCtx->entries)[entryIdxWord];
-    s32 flags = e->flags;
+    RdPuppetTrack *e = &pCtx->aTracks[entryIdxWord];
+    s32 flags = e->status;
     s32 val = 0;
     s32 val2 = 0;
     f32 t;
@@ -784,21 +784,21 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dAnimChannelCtx *pCtx, s32 
         return;
     }
 
-    t = e->prev_time + timeAdvanceFloat;
-    dur = (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
-    e->cur_time = t;
+    t = e->prevFrame + timeAdvanceFloat;
+    dur = (f32)F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->duration_frames;
+    e->curFrame = t;
     if (t >= dur) {
         if (flags & 0x4000) {
-            SithThing *act = F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32);
+            SithThing *act = F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32);
             u8 *e0 = (u8 *)F5_PTR(void, act->pSubE0);
             if ((s8)e0[2] == entryIdxWord && !(flags & 8)) {
                 e0[3] = 0;
                 sithPuppet_PlayForceMoveMode(act, SITHPUPPETSUBMODE_RUN, 0, 0.25f);
             }
             val = 1;
-            e->cur_time = (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
+            e->curFrame = (f32)F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->duration_frames;
         } else if (flags & 0x1000) {
-            SithThing *act = F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32);
+            SithThing *act = F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32);
             u8 byteVal = act->moveStatusU.moveStatus;
             s32 dir = -1;
             if ((u32)(byteVal - 0x16) < 2) {
@@ -838,9 +838,9 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dAnimChannelCtx *pCtx, s32 
                     act->pos.z = actorRefPosVec.z;
                 }
                 if (sithPlayerControls_stickTiltMag == 0.0f) {
-                    u16 halfVal = F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
-                    e->flags |= 0x10;
-                    e->cur_time = (f32)halfVal;
+                    u16 halfVal = F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->duration_frames;
+                    e->status |= 0x10;
+                    e->curFrame = (f32)halfVal;
                     sithPuppet_StopForceMove(act, 1);
                     act->moveStatusU.moveStatus = SITHPLAYERMOVE_CLIMBIDLE;
                     act->movesizeU.movesize_s = 0xA3;
@@ -848,30 +848,30 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dAnimChannelCtx *pCtx, s32 
                     sithPlayerControls_SnapToClimbSurfacePlane(2, 0);
                 } else {
                     sithPlayerControls_bClimbHandToggle ^= 1;
-                    e->flags &= ~0x1000;
-                    F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->duration_frames *= 2;
+                    e->status &= ~0x1000;
+                    F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->duration_frames *= 2;
                 }
             }
         } else if (flags & 0x2000) {
-            e->cur_time = dur;
+            e->curFrame = dur;
             fade_entry(pCtx, entryIdxWord, 0.2f);
-            e->flags |= 0x10;
-            if (e->null != 0) {
-                F5_CALL_ANIM_CB(e->null, F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, 0);
-                e->null = 0;
+            e->status |= 0x10;
+            if (e->pfCallback != 0) {
+                F5_CALL_ANIM_CB(e->pfCallback, F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32), entryIdxWord, 0);
+                e->pfCallback = 0;
             }
         } else if (flags & 0x20) {
             if ((flags & 0x400) && sithPlayerControls_stickTiltMag != 0.0f && sithPlayerControls_UpdateClimbShimmy(entryIdxWord) != 0) {
                 sithPlayerControls_bClimbHandToggle ^= 1;
-                val2 = (s32)(e->cur_time / dur);
-                e->cur_time = float_fmod_wrap(e->cur_time, dur);
-                mem_zero_dcache(&e->zero_dcache_u8, *F5_PTR(u16, F5_PTR(SithWpNode, pCtx->wp_node)->node_hdr_view.flags_u32) & 0x3F);
+                val2 = (s32)(e->curFrame / dur);
+                e->curFrame = float_fmod_wrap(e->curFrame, dur);
+                mem_zero_dcache(&e->aCurKfNodeEntryNums, *F5_PTR(u16, F5_PTR(SithWpNode, pCtx->pThing)->node_hdr_view.flags_u32) & 0x3F);
             } else {
                 val = 1;
-                e->cur_time = (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
+                e->curFrame = (f32)F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->duration_frames;
             }
         } else if (flags & 0x40) {
-            SithThing *act = F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32);
+            SithThing *act = F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32);
             if ((u32)(act->moveStatusU.moveStatus - 7) < 2) {
                 sithAnimate_FinishPushPullAnim();
                 actorRefPosVec.x = act->orient.rvec.y;
@@ -884,57 +884,57 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dAnimChannelCtx *pCtx, s32 
                     g_sithPlayerControls_bPullingObject = 1;
                 }
                 if (!(*((s32 *)claimed_actor_pp) & 0x40000000) || (act->flags2U.flags2_s & SITH_AF_CONTROLSDISABLED) || !(input_held_buttons(0) & B_BUTTON) || sithPlayerControls_CheckClimbForwardClearance(&actorRefPosVec) == 0) {
-                    e->flags = (e->flags & ~0x50) | 0x20;
+                    e->status = (e->status & ~0x50) | 0x20;
                     if (act->moveStatusU.moveStatus == SITHPLAYERMOVE_PULLING) {
-                        F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->duration_frames = 0xA8;
+                        F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->duration_frames = 0xA8;
                     } else {
-                        F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->duration_frames = 0x96;
+                        F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->duration_frames = 0x96;
                     }
                 } else {
-                    u16 halfVal = F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->duration_frames;
+                    u16 halfVal = F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->duration_frames;
                     g_sithPlayerControls_pPushPullPuppetTrack = (u32)e;
-                    e->flags |= 0x10;
-                    e->cur_time = (f32)halfVal;
+                    e->status |= 0x10;
+                    e->curFrame = (f32)halfVal;
                     sithCamera_bCutsceneDisabled = 0;
                 }
                 g_sithPlayerControls_bPullingObject = 0;
             } else {
-                e->cur_time = dur;
-                e->flags = flags | 0x10;
+                e->curFrame = dur;
+                e->status = flags | 0x10;
             }
         } else if (flags & 0x80) {
-            e->cur_time = dur;
+            e->curFrame = dur;
             fade_entry(pCtx, entryIdxWord, 0.25f);
-            e->flags |= 0x10;
+            e->status |= 0x10;
         } else {
             val2 = (s32)(t / dur);
-            e->cur_time = float_fmod_wrap(t, dur);
-            mem_zero_dcache(&e->zero_dcache_u8, *F5_PTR(u16, F5_PTR(SithWpNode, pCtx->wp_node)->node_hdr_view.flags_u32) & 0x3F);
+            e->curFrame = float_fmod_wrap(t, dur);
+            mem_zero_dcache(&e->aCurKfNodeEntryNums, *F5_PTR(u16, F5_PTR(SithWpNode, pCtx->pThing)->node_hdr_view.flags_u32) & 0x3F);
         }
     }
 
     post_cb:
-    if (e->null != 0) {
-        Rs3dAnimMarkerSub *s5c = F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr);
+    if (e->pfCallback != 0) {
+        Rs3dAnimMarkerSub *s5c = F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack);
         u8 cnt = s5c->marker_count;
         if (cnt != 0) {
             u32 i = 0;
             if (val2 == 0) {
-                while (((e->marker_sub_ptr != 0) & (i < cnt)) && !(e->cur_time < (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->count_u8[i])) {
-                    if (e->prev_time < (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->count_u8[i] || e->prev_time == 0.0f) {
-                        F5_CALL_ANIM_CB(e->null, F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->f60_u8[i]);
+                while (((e->pKFTrack != 0) & (i < cnt)) && !(e->curFrame < (f32)F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->count_u8[i])) {
+                    if (e->prevFrame < (f32)F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->count_u8[i] || e->prevFrame == 0.0f) {
+                        F5_CALL_ANIM_CB(e->pfCallback, F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->f60_u8[i]);
                     }
                     i++;
                 }
             } else if (val2 >= 2) {
-                while ((e->marker_sub_ptr != 0) & (i < cnt)) {
-                    F5_CALL_ANIM_CB(e->null, F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->f60_u8[i]);
+                while ((e->pKFTrack != 0) & (i < cnt)) {
+                    F5_CALL_ANIM_CB(e->pfCallback, F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->f60_u8[i]);
                     i++;
                 }
             } else {
-                while ((e->marker_sub_ptr != 0) & (i < cnt)) {
-                    if (e->prev_time < (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->count_u8[i] || (f32)F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->count_u8[i] <= e->cur_time) {
-                        F5_CALL_ANIM_CB(e->null, F5_PTR(void, F5_PTR(SithWpNode, pCtx->wp_node)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->marker_sub_ptr)->f60_u8[i]);
+                while ((e->pKFTrack != 0) & (i < cnt)) {
+                    if (e->prevFrame < (f32)F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->count_u8[i] || (f32)F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->count_u8[i] <= e->curFrame) {
+                        F5_CALL_ANIM_CB(e->pfCallback, F5_PTR(void, F5_PTR(SithWpNode, pCtx->pThing)->null_u32), entryIdxWord, F5_PTR(Rs3dAnimMarkerSub, e->pKFTrack)->f60_u8[i]);
                     }
                     i++;
                 }
@@ -946,11 +946,11 @@ void anim_entry_tick_flags_pushpull_climb_markers(Rs3dAnimChannelCtx *pCtx, s32 
         anim_channel_entry_done(pCtx, entryIdxWord);
         return;
     }
-    e->prev_time = e->cur_time;
+    e->prevFrame = e->curFrame;
 }
 /* --- member 3: rdPuppet_AddTrack --- */
 
-s32 rdPuppet_AddTrack(RdPuppet *puppet, RdKeyframeHdr *keyframe, s32 high_pri, s32 low_pri) {
+s32 rdPuppet_AddTrack(RdPuppet *puppet, RdKeyframeHdr *keyframe, s32 low_pri, s32 high_pri) {
     u32 i;
     RdPuppetTrack *tr;
 
@@ -959,13 +959,13 @@ s32 rdPuppet_AddTrack(RdPuppet *puppet, RdKeyframeHdr *keyframe, s32 high_pri, s
     }
     paged_file_cache_load(F5_PTR(void, F5_PTR(WorldCtx, world_ptr)->paged_cache), keyframe);
     for (i = 0; i < 4; i++) {
-        if (!puppet->tracks[i].flags || (puppet->tracks[i].flags & 0x8000)) {
+        if (!puppet->aTracks[i].status || (puppet->aTracks[i].status & 0x8000)) {
             break;
         }
     }
     if (i >= 4) {
         for (i = 0; i < 4; i++) {
-            if ((puppet->tracks[i].flags & 8) && !(puppet->tracks[i].flags & 0x140)) {
+            if ((puppet->aTracks[i].status & 8) && !(puppet->aTracks[i].status & 0x140)) {
                 anim_channel_entry_done(puppet, i);
                 break;
             }
@@ -974,16 +974,16 @@ s32 rdPuppet_AddTrack(RdPuppet *puppet, RdKeyframeHdr *keyframe, s32 high_pri, s
     if (i >= 4) {
         return -1;
     }
-    tr = &puppet->tracks[i];
+    tr = &puppet->aTracks[i];
     tr->fps = keyframe->fps;
-    tr->high_pri = high_pri;
-    tr->low_pri = low_pri;
-    F5_PTR_STORE(&(tr->u16_array), u16, (u16 *)keyframe);
-    F5_PTR_STORE(&(tr->track_state), u16, 0);
-    mem_zero_dcache(tr->flags_u8, (*(F5_PTR_LOAD((u32)puppet->flags_u32, u16))) & 0x3F);
-    tr->cur_frame = 0;
-    tr->prev_frame = 0;
-    tr->flags = 3;
+    tr->lowPriority = low_pri;
+    tr->highPriority = high_pri;
+    F5_PTR_STORE(&(tr->pKFTrack), u16, (u16 *)keyframe);
+    F5_PTR_STORE(&(tr->playSpeed), u16, 0);
+    mem_zero_dcache(tr->aCurKfNodeEntryNums, (*(F5_PTR_LOAD((u32)puppet->pThing, u16))) & 0x3F);
+    tr->curFrame = 0;
+    tr->prevFrame = 0;
+    tr->status = 3;
     return i;
 }
 /* --- member 4: paged_file_cache_load --- */
@@ -1061,9 +1061,9 @@ void anim_channel_block_free(SithPuppetOwnerHdr *owner_ptr) {
     RdPuppet *p = F5_PTR_LOAD(&owner_ptr->puppet, RdPuppet);
     if (p != 0) {
         for (i = 0; i < 4; i++) {
-            RdPuppetTrack *tr = &p->tracks[i];
-            if (tr->flags != 0) {
-                anim_entry_tile_byte_decrement(((WorldCtx *)world_ptr)->paged_cache, tr->u16_array);
+            RdPuppetTrack *tr = &p->aTracks[i];
+            if (tr->status != 0) {
+                anim_entry_tile_byte_decrement(((WorldCtx *)world_ptr)->paged_cache, tr->pKFTrack);
             }
         }
         heap_free(owner_ptr->puppet);
@@ -1075,18 +1075,18 @@ void anim_channel_block_free(SithPuppetOwnerHdr *owner_ptr) {
 /* @rodata_f32 0x3f800000=duration_dividend_cell,kRodata_anim_slot_timed_progress_advance_one_f32_b,kRodata_anim_slot_timed_progress_advance_one_f32 */
 
 
-void anim_slot_timed_progress_advance(Rs3dAnimChannelCtx *animParentPtr, s32 animSlotIndex, f32 durationSeconds) {
-    Rs3dAnimProgressSlot *p = ((Rs3dAnimProgressSlot *)&animParentPtr->entries[animSlotIndex]);
-    p->flags = (p->flags & ~8) | 6;
+void anim_slot_timed_progress_advance(RdPuppet *animParentPtr, s32 animSlotIndex, f32 durationSeconds) {
+    RdPuppetTrack *p = &animParentPtr->aTracks[animSlotIndex];
+    p->status = (p->status & ~8) | 6;
     if (durationSeconds > 0.0f) {
-        p->rate = 1.0f / durationSeconds;
+        p->fadeSpeed = 1.0f / durationSeconds;
     } else {
-        p->rate = 1.0f;
+        p->fadeSpeed = 1.0f;
     }
-    p->progress += frame_dt * p->rate;
-    if (p->progress >= 1.0f) {
-        p->progress = 1.0f;
-        p->flags &= ~4;
+    p->playSpeed += frame_dt * p->fadeSpeed;
+    if (p->playSpeed >= 1.0f) {
+        p->playSpeed = 1.0f;
+        p->status &= ~4;
     }
 }
 
@@ -1095,26 +1095,26 @@ void anim_slot_timed_progress_advance(Rs3dAnimChannelCtx *animParentPtr, s32 ani
 
 void anim_channel_reverse_start(F5_PTR_CELL(void) *animChannelCtxPtrWord, s32 animChannelIndex, f32 animRateFloat)
 {
-  void *animChannelSlotPtr;
+  RdPuppetTrack *tr;
   s8 *linkedChannelBasePtr;
   void *followerRecPtrWord;
-  animChannelSlotPtr = (void *) (((unsigned char *) animChannelCtxPtrWord) + ((animChannelIndex * 0x64) + 4));
+  tr = &((RdPuppet *)animChannelCtxPtrWord)->aTracks[animChannelIndex];
   linkedChannelBasePtr = ((s8 *) (F5_PTR_LOAD((((s8 *) (F5_PTR_LOAD(animChannelCtxPtrWord, void))) + 0x20), void))) + 0xE0;
-  if (((SithPuppetAnimTrack *)((s8 *)animChannelSlotPtr - 4))->flags_u32_field_4 != 0)
+  if (tr->status != 0)
   {
     followerRecPtrWord = F5_PTR_LOAD(linkedChannelBasePtr, SithPuppetSubSlot);
     if (followerRecPtrWord != NULL)
     {
-      if (((SithPuppetSubSlot *)followerRecPtrWord)->cur_track_slot == animChannelIndex)
+      if (((SithPuppetSubSlot *)followerRecPtrWord)->curTrack == animChannelIndex)
       {
-        ((SithPuppetSubSlot *)followerRecPtrWord)->event_slot_id_word = 0;
+        ((SithPuppetSubSlot *)followerRecPtrWord)->submode = 0;
       }
     }
-    ((SithPuppetAnimTrack *)((s8 *)animChannelSlotPtr - 4))->flags_u32_field_4 = (((SithPuppetAnimTrack *)((s8 *)animChannelSlotPtr - 4))->flags_u32_field_4 & (~4)) | 8;
-    ((SithPuppetAnimTrack *)((s8 *)animChannelSlotPtr - 4))->invAnimRate = 1.0f;
+    tr->status = (tr->status & (~4)) | 8;
+    tr->fadeSpeed = 1.0f;
     if (animRateFloat > 0.0f)
     {
-      ((SithPuppetAnimTrack *)((s8 *)animChannelSlotPtr - 4))->invAnimRate = (f32) (1.0f / animRateFloat);
+      tr->fadeSpeed = (f32) (1.0f / animRateFloat);
     }
   }
 }
@@ -1123,12 +1123,10 @@ void anim_channel_reverse_start(F5_PTR_CELL(void) *animChannelCtxPtrWord, s32 an
 
 void anim_slot_instant_flag_set(s32 entryBaseWord, s32 slotIndexWord)
 {
-  int entryOffsetWord;
-  void *entryPtr;
-  entryOffsetWord = (slotIndexWord * 0x64) - -4;
-  entryPtr = F5_PTR(void, entryBaseWord + entryOffsetWord);
-  *((s32 *) entryPtr) = (s32) (((*((s32 *) entryPtr)) | 2) & (~0x10));
-  ((SithPuppetAnimTrack *)((s8 *)entryPtr - 4))->weight = (f32) (1.0f);
+  RdPuppetTrack *tr;
+  tr = &F5_PTR(RdPuppet, entryBaseWord)->aTracks[slotIndexWord];
+  tr->status = (tr->status | 2) & (~0x10);
+  tr->playSpeed = (f32) (1.0f);
 }
 /* --- member 10: anim_channel_entry_done --- */
 
@@ -1136,44 +1134,44 @@ void anim_slot_instant_flag_set(s32 entryBaseWord, s32 slotIndexWord)
 void anim_channel_entry_done(F5_PTR_CELL(void) *channelArrayPtr, s32 channelIndexArg) {
     s32 (*entryDoneCallback)(void *, s32, s32);
     s32 entryFlagsWord;
-    void *channelEntryPtr;
+    RdPuppetTrack *channelEntryPtr;
     void *ownerSubRecPtr;
     void *owner20;
 
-    channelEntryPtr = (void *)((u8 *)channelArrayPtr + ((channelIndexArg * 0x64) + 4));
-    entryFlagsWord = (s32)((RdPuppetTrack *)channelEntryPtr)->flags;
+    channelEntryPtr = &((RdPuppet *)channelArrayPtr)->aTracks[channelIndexArg];
+    entryFlagsWord = (s32)channelEntryPtr->status;
     owner20 = (F5_PTR_LOAD(((s8 *)(F5_PTR_LOAD(channelArrayPtr, void)) + 0x20), void));
     if ((entryFlagsWord != 0) && !(entryFlagsWord & 0x8000)) {
         ownerSubRecPtr = F5_PTR_LOAD(&((SithThing *)owner20)->pSubE0, void);
         if (ownerSubRecPtr != NULL) {
-            if (((SithPuppetSubSlot *)ownerSubRecPtr)->cur_track_slot == channelIndexArg) {
-                ((SithPuppetSubSlot *)ownerSubRecPtr)->event_slot_id_word = 0;
+            if (((SithPuppetSubSlot *)ownerSubRecPtr)->curTrack == channelIndexArg) {
+                ((SithPuppetSubSlot *)ownerSubRecPtr)->submode = 0;
             }
         }
-        anim_entry_tile_byte_decrement(F5_PTR(WorldCtx, world_ptr)->paged_cache, (s32)((RdPuppetTrack *)channelEntryPtr)->u16_array);
+        anim_entry_tile_byte_decrement(F5_PTR(WorldCtx, world_ptr)->paged_cache, (s32)channelEntryPtr->pKFTrack);
         {
             typedef s32 (*_f5_fn_t)(void *, s32, s32);
-            entryDoneCallback = F5_FPTR_LOAD(&((RdPuppetTrack *)channelEntryPtr)->done_callback, _f5_fn_t);
+            entryDoneCallback = F5_FPTR_LOAD(&channelEntryPtr->pfCallback, _f5_fn_t);
         }
-        ((RdPuppetTrack *)channelEntryPtr)->flags = ((RdPuppetTrack *)channelEntryPtr)->flags | 0x8000;
+        channelEntryPtr->status = channelEntryPtr->status | 0x8000;
         if (entryDoneCallback != NULL) {
             entryDoneCallback((F5_PTR_LOAD(((s8 *)(F5_PTR_LOAD(channelArrayPtr, void)) + 0x20), void)), channelIndexArg, 0);
         }
-        if (((RdPuppetTrack *)channelEntryPtr)->flags & 0x8000) {
-            ((RdPuppetTrack *)channelEntryPtr)->flags = 0;
+        if (channelEntryPtr->status & 0x8000) {
+            channelEntryPtr->status = 0;
         }
     }
 }
 /* --- member 11: puppet_slot_key_reset --- */
 
 
-void puppet_slot_key_reset(Rs3dAnimChannelDoneObj *puppetObjPtrWord, s32 slotIndexValue) {
-    Rs3dAnimSlotKeyElem *animSlotKeyElem = &puppetObjPtrWord->elems[slotIndexValue];
+void puppet_slot_key_reset(RdPuppet *puppetObjPtrWord, s32 slotIndexValue) {
+    RdPuppetTrack *animSlotKeyElem = &puppetObjPtrWord->aTracks[slotIndexValue];
     f32 z = 0.0f;
-    mem_zero_dcache(animSlotKeyElem->zero_dcache_u8, *F5_PTR_LOAD((u32)puppetObjPtrWord->hdr, u16) & 0x3F);
-    animSlotKeyElem->flags = 3;
-    animSlotKeyElem->cur_time = z;
-    animSlotKeyElem->prev_time = z;
+    mem_zero_dcache(animSlotKeyElem->aCurKfNodeEntryNums, *F5_PTR_LOAD((u32)puppetObjPtrWord->pThing, u16) & 0x3F);
+    animSlotKeyElem->status = 3;
+    animSlotKeyElem->curFrame = z;
+    animSlotKeyElem->prevFrame = z;
 }
 /* --- member 12: paged_file_cache_construct --- */
 
@@ -1270,16 +1268,16 @@ s32 sithThing_GetThingJointIndex(s32 containerPtrWord, u32 targetKeyValue) {
 
 /* --- member 18: anim_channel_any_slot_flagged --- */
 
-u32 anim_channel_any_slot_flagged(Rs3dAnimChannelCtx *owner)
+u32 anim_channel_any_slot_flagged(RdPuppet *owner)
 {
-  Rs3dAnimChannelBlockEntry *slot = owner->entries;
+  RdPuppetTrack *slot = owner->aTracks;
   s32 slot_idx;
 
-  if (owner->paused == 0) {
+  if (owner->bPaused == 0) {
     slot_idx = 0;
     do {
       slot_idx++;
-      if ((slot->flags != 0) && (F5_PTR(u8, slot->marker_sub_ptr)[2] != '\0')) {
+      if ((slot->status != 0) && (F5_PTR(u8, slot->pKFTrack)[2] != '\0')) {
         return 1;
       }
       slot++;

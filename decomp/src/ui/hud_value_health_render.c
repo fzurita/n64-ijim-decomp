@@ -241,7 +241,7 @@ void tex_atlas_level_textures_load(Rs3dPagedResConsumerArg *pConsumerCtx, Rs3dPa
             F5_PTR_STORE(&desc.palette, void, NULL);
         }
 
-        desc.mips = mips;
+        desc.mip_count = mips;
         desc.flags = fmt | 0x22180;
         desc.flags |= (w0 & 0x40) ? 0x40000000 : 0;
         (*(u32 *)&desc.flags) |= (w0 & 0x200) ? 0x80000000 : 0;
@@ -757,16 +757,16 @@ void anim_frame_pump(AtlasCtx *pAnimCtx) {
 
     osRecvMesg(F5_PTR(void, pAnimCtx->mutex), (void *)0, 1);
     for (i = 0; i < pAnimCtx->anim_count; i++) {
-        if ((pAnimCtx->anim_bits[i >> 5] & (1 << (i & 0x1F))) || (((struct Rs3dAtlasBitsView *)pAnimCtx)->bits[i >> 5] & (1 << (i & 0x1F)))) {
+        if ((pAnimCtx->anim_bits[i >> 5] & (1 << (i & 0x1F))) || (pAnimCtx->anim_dirty_bits[i >> 5] & (1 << (i & 0x1F)))) {
             u16 recIdx = pAnimCtx->anim_inst[i];
             InstRec *rec = &((InstRec *)inst_rec_tbl)[recIdx];
             u32 animIdx = rec->anim_idx;
             u32 frameIdx;
             u32 aBit = 1 << (animIdx & 0x1F);
 
-            if (((struct Rs3dAtlasBitsView *)pAnimCtx)->bits[animIdx >> 5] & aBit) {
+            if (pAnimCtx->anim_dirty_bits[animIdx >> 5] & aBit) {
                 frameIdx = pAnimCtx->cur_frame[animIdx];
-                ((struct Rs3dAtlasBitsView *)pAnimCtx)->bits[animIdx >> 5] &= ~aBit;
+                pAnimCtx->anim_dirty_bits[animIdx >> 5] &= ~aBit;
             } else {
                 f32 cur = pAnimCtx->anim_t[animIdx] + (frame_dt * pAnimCtx->anim_speed[animIdx]);
                 u32 maxFrames;
@@ -873,7 +873,7 @@ void anim_frame_pump(AtlasCtx *pAnimCtx) {
 /* --- member 9: instrec_timed_bits_advance_and_reemit_dl --- */
 
 
-void instrec_timed_bits_advance_and_reemit_dl(Rs3dInstTimedBitsArg *pInstCtx) {
+void instrec_timed_bits_advance_and_reemit_dl(AtlasCtx *pInstCtx) {
     f32 s;
     f32 waveOffset;
     f32 ftmp;
@@ -894,8 +894,8 @@ void instrec_timed_bits_advance_and_reemit_dl(Rs3dInstTimedBitsArg *pInstCtx) {
      * time_accum_f values, which would read past the 16-frame water texture strip. */
     framePhase &= 0xFU;
 #endif
-    if (pInstCtx->id_s32 != 0) {
-        texFrameAddr = pInstCtx->id_s32 + (framePhase << 11);
+    if ((s32)pInstCtx->upload_buf != 0) {
+        texFrameAddr = (s32)pInstCtx->upload_buf + (framePhase << 11);
     } else {
         texFrameAddr = 0;
     }
@@ -910,8 +910,8 @@ void instrec_timed_bits_advance_and_reemit_dl(Rs3dInstTimedBitsArg *pInstCtx) {
     math_sin(time_accum_f);
     __cosf(time_accum_f);
 
-    for (idx = 0; idx < pInstCtx->count; idx++) {
-        InstRec *rec = &((InstRec *)inst_rec_tbl)[pInstCtx->indices[idx]];
+    for (idx = 0; idx < pInstCtx->spec_count; idx++) {
+        InstRec *rec = &((InstRec *)inst_rec_tbl)[pInstCtx->spec_mat_indices[idx]];
         if (((s32)rec->dl_ptr) != 0) {
             switch (rec->fx_mode & 7) {
                 case TEX_FX_AQUA_SCROLL_U_WAVE_V:
@@ -1085,27 +1085,27 @@ void tex_atlas_reload_pump(AtlasCtx *pAtlasCtx) {
 
 void anim_task_register(Rs3dTexAtlasAnimNode *animNodePtr, Rs3dAnimPauseTaskArg *taskHolderPtr, f32 delayFloat, s32 taskFlagsWord) {
     u8 idx = taskHolderPtr->idx;
-    Rs3dAnimTaskWorldCtx *sub = F5_PTR(Rs3dAnimTaskWorldCtx, ((WorldCtx *)world_ptr)->atlas_ctx);
+    AtlasCtx *sub = F5_PTR(AtlasCtx, ((WorldCtx *)world_ptr)->atlas_ctx);
     u32 word_idx;
-    osRecvMesg(F5_PTR(void, sub->mesg), 0, 1);
+    osRecvMesg(F5_PTR(void, sub->mutex), 0, 1);
     if (delayFloat > 0.0f) {
-        Rs3dTexAtlasAnimNode *old = F5_PTR(Rs3dTexAtlasAnimNode, sub->anim_tasks[idx]);
+        Rs3dTexAtlasAnimNode *old = F5_PTR(Rs3dTexAtlasAnimNode, sub->anim_task[idx]);
         if (old != 0) {
             old->flags &= ~0x10000U;
             sithAnimate_FinishAnim(old);
         }
-        sub->anim_tasks[idx] = (F5Ptr32)(u32)animNodePtr;
+        sub->anim_task[idx] = (F5Ptr32)(u32)animNodePtr;
         sub->anim_speed[idx] = delayFloat;
         word_idx = idx >> 5;
-        sub->bits1CE4[word_idx] |= 1 << (idx & 0x1F);
+        sub->anim_bits[word_idx] |= 1 << (idx & 0x1F);
         sub->cur_frame[idx] = taskFlagsWord;
-        sub->anim_time[idx] = (f32)(taskFlagsWord & 0xFF);
-        sub->bits1CEC[word_idx] &= ~(1 << (idx & 0x1F));
+        sub->anim_t[idx] = (f32)(taskFlagsWord & 0xFF);
+        sub->anim_dirty_bits[word_idx] &= ~(1 << (idx & 0x1F));
     } else {
-        sub->anim_tasks[idx] = (F5Ptr32)0;
-        sub->bits1CE4[idx >> 5] &= ~(1 << (idx & 0x1F));
+        sub->anim_task[idx] = (F5Ptr32)0;
+        sub->anim_bits[idx >> 5] &= ~(1 << (idx & 0x1F));
     }
-    osSendMesg(F5_PTR(void, sub->mesg), 0, 0);
+    osSendMesg(F5_PTR(void, sub->mutex), 0, 0);
 }
 
 /* --- member 13: tex_atlas_ctx_teardown --- */
@@ -1121,18 +1121,18 @@ void tex_atlas_ctx_teardown(AtlasCtx *ctx)
 /* --- member 14: atlas_free_timer_tick --- */
 
 
-void atlas_free_timer_tick(Rs3dAtlasCtx *ctx) {
+void atlas_free_timer_tick(AtlasCtx *ctx) {
     s32 i;
-    Rs3dAtlasTimerSlot *slot;
+    AtlasTimerExtent *slot;
 
     if (ctx->active_timers != 0) {
-        osRecvMesg(F5_PTR(void, ctx->mq), 0, 1);
-        slot = ctx->timer_slots;
+        osRecvMesg(F5_PTR(void, ctx->mutex), 0, 1);
+        slot = ctx->timer_extents;
         i = 0;
         do {
             if (slot->active != 0) {
-                if (--slot->timer == 0) {
-                    free_extent_insert_coalesce(ctx, slot->extent_start, slot->extent_len);
+                if (--slot->age == 0) {
+                    free_extent_insert_coalesce(ctx, slot->start, slot->len);
                     slot->active = 0;
                     if (--ctx->active_timers == 0) {
                         break;
@@ -1142,7 +1142,7 @@ void atlas_free_timer_tick(Rs3dAtlasCtx *ctx) {
             i++;
             slot++;
         } while ((u32)i < 12U);
-        osSendMesg(F5_PTR(void, ctx->mq), 0, 0);
+        osSendMesg(F5_PTR(void, ctx->mutex), 0, 0);
     }
 }
 
@@ -1167,20 +1167,20 @@ u8 wp_entry_tex_frame_count_get(u16 idx) {
 
 
 s32 anim_task_pause_frame_set(Rs3dAnimPauseTaskArg *animObjPtr, u32 frameValueArg) {
-    WorldAnimTable *sub = ((WorldAnimTable *)((WorldCtx *)world_ptr)->atlas_ctx);
+    AtlasCtx *sub = ((AtlasCtx *)((WorldCtx *)world_ptr)->atlas_ctx);
     u8 idx = animObjPtr->idx;
-    if (frameValueArg < sub->limits[idx]) {
+    if (frameValueArg < sub->max_frames[idx]) {
         u8 old;
         u32 bit;
         u32 word_idx;
-        osRecvMesg((F5_PTR_LOAD(&(sub->mesg), void)), 0, 1);
-        old = sub->task_vals_view.vals[idx];
-        sub->task_ptrs_view.ptrs[idx] = 0;
-        sub->task_vals_view.vals[idx] = frameValueArg;
+        osRecvMesg((F5_PTR_LOAD(&(sub->mutex), void)), 0, 1);
+        old = sub->cur_frame[idx];
+        sub->anim_speed[idx] = 0.0f;
+        sub->cur_frame[idx] = frameValueArg;
         word_idx = idx >> 5;
-        sub->bits1CE4[word_idx] &= ~(bit = 1 << (idx & 0x1F));
-        sub->bits1CEC[word_idx] |= bit;
-        osSendMesg((F5_PTR_LOAD(&(sub->mesg), void)), 0, 0);
+        sub->anim_bits[word_idx] &= ~(bit = 1 << (idx & 0x1F));
+        sub->anim_dirty_bits[word_idx] |= bit;
+        osSendMesg((F5_PTR_LOAD(&(sub->mutex), void)), 0, 0);
         return old;
     }
     return -1;
@@ -1193,14 +1193,14 @@ u32 tex_atlas_tail_addr_calc(AtlasCtx *ctx, u32 shift_val)
 }
 
 /* --- member 19: atlas_run_record_slot_insert --- */
-void atlas_run_record_slot_insert(Rs3dAtlasCtx *ctx, s32 id_a, s32 id_b) {
-    Rs3dAtlasTimerSlot *slots = ctx->timer_slots;
+void atlas_run_record_slot_insert(AtlasCtx *ctx, s32 id_a, s32 id_b) {
+    AtlasTimerExtent *slots = ctx->timer_extents;
     u32 i;
     for (i = 0; i < 12; i++) {
         if (slots[i].active == 0) {
-            slots[i].extent_start = id_a;
-            slots[i].extent_len = id_b;
-            slots[i].timer = 3;
+            slots[i].start = id_a;
+            slots[i].len = id_b;
+            slots[i].age = 3;
             slots[i].active = 1;
             ctx->active_timers++;
             return;
@@ -1303,12 +1303,12 @@ u32 archive_row_toff_fetch(AtlasCtx *ctx, s32 count)
 /* --- member 24: hud_ctx_create --- */
 
 
-Rs3dHudObj *hud_ctx_create(void)
+InGameHudCtx *hud_ctx_create(void)
 {
   char buf[64];
-  Rs3dHudObj *obj;
+  InGameHudCtx *obj;
   u32 i;
-  Rs3dSpriteTexBuildSlot *s;
+  LayerRec *s;
   obj = heap_alloc(0x4390, 0);
   mem_zero_dcache(obj, 0x4390);
   obj->box_yellow_tex = tex_desc_load_register("b_yellow", "b_alpha", 0);
@@ -1316,67 +1316,67 @@ Rs3dHudObj *hud_ctx_create(void)
   for (i = 1; i < 15; i++)
   {
     sprintf(buf, "a_%ld", i);
-    obj->active_icon_tex_ids[i] = tex_desc_load_register(buf, 0, F5_TEX_FLAG_XLU_INTENSITY | F5_TEX_FLAG_DYNAMIC_CACHE);
+    obj->icon_tex_ids[i] = tex_desc_load_register(buf, 0, F5_TEX_FLAG_XLU_INTENSITY | F5_TEX_FLAG_DYNAMIC_CACHE);
   }
 
   for (i = 1; i < 19; i++)
   {
     sprintf(buf, "i_%02ld", i);
-    obj->item_icon_tex_ids[i] = tex_desc_load_register(buf, 0, F5_TEX_FLAG_DYNAMIC_CACHE);
+    obj->flagged_tex_ids[i] = tex_desc_load_register(buf, 0, F5_TEX_FLAG_DYNAMIC_CACHE);
   }
 
-  s = &obj->c_memcpy_rs3d_lo_slot3_c_sprite_tex_obj_buil;
-  obj->item_icon_tex_ids[0] = 0xFFFF;
-  s->flags_u32 = 0x13;
-  obj->active_icon_tex_ids[0] = 0xFFFF;
+  s = &obj->quick_box_layer;
+  obj->flagged_tex_ids[0] = 0xFFFF;
+  s->flags = 0x13;
+  obj->icon_tex_ids[0] = 0xFFFF;
   s->w = 3;
   s->h = 1;
-  s->tile_table = (u32)(&obj->quick0_box_tex);
-  s->xy_table = (u32)(&obj->quick0_base_x);
+  s->tile_table = (u32)(&obj->box_tex[1]);
+  s->coords = (u32)(&obj->slot_base_xy[2]);
   s->pos_x = ((f32) ((s16)canvas_display_mode_cfg_block.w)) * 0.31f;
   s->pos_y = ((f32) ((s16)canvas_display_mode_cfg_block.h)) * (-0.412f);
   s = &obj->primary_box_layer;
-  c_memcpy(s, &obj->c_memcpy_rs3d_lo_slot3_c_sprite_tex_obj_buil, 0x3C);
+  c_memcpy(s, &obj->quick_box_layer, 0x3C);
   s->w = 1;
-  s->tile_table = (u32)(&obj->primary_box_tex);
-  s->xy_table = (u32)(&obj->primary_base_x);
+  s->tile_table = (u32)(&obj->box_tex[0]);
+  s->coords = (u32)(&obj->slot_base_xy[0]);
   s->pos_x = ((f32) ((s16)canvas_display_mode_cfg_block.w)) * 0.207937f;
   s->pos_y = ((f32) ((s16)canvas_display_mode_cfg_block.h)) * (-0.360438f);
   s = &obj->quick_icons_layer;
-  c_memcpy(s, &obj->c_memcpy_rs3d_lo_slot3_c_sprite_tex_obj_buil, 0x3C);
+  c_memcpy(s, &obj->quick_box_layer, 0x3C);
   s->w = 3;
-  s->tile_table = (u32)(&obj->quick0_icon_tex);
-  s->xy_table = (u32)obj->quick_slot_xy;
-  s->flags_u32 |= 0xA80;
+  s->tile_table = (u32)(&obj->slot_tex[1]);
+  s->coords = (u32)(&obj->slot_icon_xy[2]);
+  s->flags |= 0xA80;
   s->shadow_dx = -8;
   s->shadow_dy = 8;
   s->alpha = 0x80;
-  s->color_r = 0xFF;
-  s->color_g = 0xFF;
-  s->color_b = 0xFF;
-  s->color_a = 0x5A;
-  s = &obj->obj_build_rs3d_lo_slot3_c_sprite_tex_obj_bui;
+  s->r2 = 0xFF;
+  s->g2 = 0xFF;
+  s->color2_b = 0xFF;
+  s->color2_a = 0x5A;
+  s = &obj->primary_icon_layer;
   c_memcpy(s, &obj->primary_box_layer, 0x3C);
-  s->tile_table = (u32)(&obj->primary_icon_tex);
-  s->xy_table = (u32)obj->primary_slot_xy;
-  s->flags_u32 |= 0x280;
+  s->tile_table = (u32)(&obj->slot_tex[0]);
+  s->coords = (u32)(&obj->slot_icon_xy[0]);
+  s->flags |= 0x280;
   s->shadow_dx = -10;
   s->shadow_dy = 5;
   s->alpha = 0xB4;
-  obj->quick0_base_y = -15;
-  obj->quick0_base_x = -48;
-  obj->quick1_base_x = -15;
-  obj->quick1_base_y = 7;
-  obj->quick2_base_x = 18;
-  obj->primary_base_y = (obj->quick2_base_y = -15);
-  obj->primary_base_x = -15;
-  obj->quick2_box_tex = obj->box_yellow_tex;
-  obj->quick1_box_tex = obj->box_yellow_tex;
-  obj->quick0_box_tex = obj->box_yellow_tex;
-  obj->primary_box_tex = obj->box_green_tex;
+  obj->slot_base_xy[3] = -15;
+  obj->slot_base_xy[2] = -48;
+  obj->slot_base_xy[4] = -15;
+  obj->slot_base_xy[5] = 7;
+  obj->slot_base_xy[6] = 18;
+  obj->slot_base_xy[1] = (obj->slot_base_xy[7] = -15);
+  obj->slot_base_xy[0] = -15;
+  obj->box_tex[3] = obj->box_yellow_tex;
+  obj->box_tex[2] = obj->box_yellow_tex;
+  obj->box_tex[1] = obj->box_yellow_tex;
+  obj->box_tex[0] = obj->box_green_tex;
   obj->fade_alpha = 1.0f;
-  obj->quick_slot_alpha = 1.0f;
-  obj->primary_slot_alpha = 1.0f;
+  obj->float_a = 1.0f;
+  obj->float_b = 1.0f;
   obj->aux_slot_alpha = 1.0f;
   hud_quick_slot_assign(obj, 2, 0xD, 0, 1);
   hud_quick_slot_assign(obj, 3, 2, 0, 1);
@@ -1385,10 +1385,10 @@ Rs3dHudObj *hud_ctx_create(void)
   hud_texdesc_scale_init(obj);
   obj->glyph_ctx = (u32)font_loader("numbers", 9, 0);
   font_desc_constructor(F5_PTR(void, obj->glyph_ctx), -1, 0);
-  obj->value_text_node = (u32)text_object_alloc_init(4, 1, 7, 7);
-  text_object_canvas_pos_set(F5_PTR(void, obj->value_text_node), 0.8f, 0.7f);
-  obj->pickup_text_node = (u32)text_object_alloc_init(6, 1, 7, 7);
-  text_object_canvas_pos_set(F5_PTR(void, obj->pickup_text_node), 0.8f, 0.7f);
+  obj->str_node = (u32)text_object_alloc_init(4, 1, 7, 7);
+  text_object_canvas_pos_set(F5_PTR(void, obj->str_node), 0.8f, 0.7f);
+  obj->pickup_node = (u32)text_object_alloc_init(6, 1, 7, 7);
+  text_object_canvas_pos_set(F5_PTR(void, obj->pickup_node), 0.8f, 0.7f);
   if ((F5_PTR_LOAD((&mode_cell_ptr), void)) == 0)
   {
     stage_caption_overlay_setup(obj);
@@ -1420,10 +1420,10 @@ void hud_frame_update(InGameHudCtx *pFrameCtx) {
     if (*((u8 *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->color_ramp), void))) != 0) {
         coldtbl_gradient_range_set(100.0f, 120.0f);
     }
-    layer = ((LayerRec *)&inGameHudCtx->icon_tex_ids[76]);
-    layer2 = ((LayerRec *)&inGameHudCtx->icon_tex_ids[16]);
-    layer3 = ((LayerRec *)&inGameHudCtx->icon_tex_ids[46]);
-    layer4 = ((LayerRec *)&inGameHudCtx->icon_tex_ids[106]);
+    layer = &inGameHudCtx->quick_icons_layer;
+    layer2 = &inGameHudCtx->quick_box_layer;
+    layer3 = &inGameHudCtx->primary_box_layer;
+    layer4 = &inGameHudCtx->primary_icon_layer;
     col = (s32)((F5_PTR_LOAD((&wp_ctx_ptr), f32))[0x12B0 / 4] * 255.0f);
     layer->r = col;
     layer->g = col;
@@ -1547,7 +1547,7 @@ void hud_frame_update(InGameHudCtx *pFrameCtx) {
 
 
 void hud_value_text_render(InGameHudCtx *pHudCtx, InGameHudCtx *pNodeList, s32 alphaWord) {
-    Rs3dHudSlotBarWorld *sub = F5_PTR(Rs3dHudSlotBarWorld, ((WorldCtx *)world_ptr)->tex_rec_sub);
+    HudCtx *sub = F5_PTR(HudCtx, ((WorldCtx *)world_ptr)->tex_rec_sub);
     s32 id;
     f32 x, y;
     s32 alpha = alphaWord;
@@ -1560,8 +1560,8 @@ void hud_value_text_render(InGameHudCtx *pHudCtx, InGameHudCtx *pNodeList, s32 a
         x = 0.681f;
         y = 0.028f;
     } else {
-        s32 idx = sub->cur_row;
-        if (sub->row_scroll_off[idx] != 0.0f) {
+        s32 idx = sub->hud_msgcode_string_array_idx;
+        if (sub->row_scroll_offsets[idx] != 0.0f) {
             return;
         }
         if (scene_mode_progress_latch != 2 || sub->mode_idx != -1) {
@@ -1569,8 +1569,8 @@ void hud_value_text_render(InGameHudCtx *pHudCtx, InGameHudCtx *pNodeList, s32 a
         }
         x = 0.334f;
         y = 0.974f;
-        id = F5_PTR(HudMsgSlotPair, sub->msg_slots)[sub->bar_slots[idx].slot_idx].slot_id;
-        alpha = (s32)(sub->health_scale * 230.0f);
+        id = F5_PTR(HudMsgSlotPair, sub->msg_slots)[sub->item_ids[idx][0]].slot_id;
+        alpha = (s32)(sub->health_scale_flt * 230.0f);
     }
     switch (id) {
     case SITHWEAPON_WHIP:
@@ -1764,8 +1764,8 @@ void hud_icon_texture_bind(InGameHudCtx *pHudCtx) {
 
     idx = 1;
     cnt = 4;
-    baseXyPtr = pHudCtx->base_xy;
-    slotXyPtr = pHudCtx->slot_xy;
+    baseXyPtr = (u16 *)&pHudCtx->slot_base_xy[1];
+    slotXyPtr = &pHudCtx->slot_icon_xy[1];
     slotTexPtr = pHudCtx->slot_tex;
     do {
         s32 val = pHudCtx->hud_slots_view.slot_words[idx];
@@ -1821,9 +1821,9 @@ void hud_icon_texture_bind(InGameHudCtx *pHudCtx) {
 
 
 void hud_texdesc_scale_init(InGameHudCtx *pHudObj) {
-    Rs3dHudTexScaleSlot *s;
-    Rs3dHudTexScaleSlot *hudTexSlot0;
-    Rs3dHudTexScaleSlot *hudTexSlot1;
+    LayerRec *s;
+    LayerRec *hudTexSlot0;
+    LayerRec *hudTexSlot1;
 
     pHudObj->tex_hr = tex_desc_load_register("h_r", "h_ra", 0);
     pHudObj->health_tex = tex_desc_load_register("h_w", 0, F5_TEX_FLAG_XLU_INTENSITY);
@@ -1833,10 +1833,10 @@ void hud_texdesc_scale_init(InGameHudCtx *pHudObj) {
     pHudObj->tex_ha = tex_desc_load_register("h_a", 0, 0);
     pHudObj->endur_tex = tex_desc_load_register("h_i", 0, F5_TEX_FLAG_XLU_INTENSITY);
 
-    s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[0]);
+    s = &pHudObj->layers[0];
     s->w = 2;
     s->h = 1;
-    s->tex_ids = (u32)(&pHudObj->tex_hr);
+    s->tile_table = (u32)(&pHudObj->tex_hr);
     s->coords = (u32)(&pHudObj->layer_coords[0]);
     s->flags = 0x1851;
     s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * -0.366f;
@@ -1848,13 +1848,13 @@ void hud_texdesc_scale_init(InGameHudCtx *pHudObj) {
     s->a = 0xFF;
     s->r2 = 0xFF;
     s->g2 = 0xFF;
-    s->b2 = 0xFF;
-    s->a2 = 0xFF;
+    s->color2_b = 0xFF;
+    s->color2_a = 0xFF;
 
-    s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[1]);
+    s = &pHudObj->layers[1];
     s->h = 1;
     s->w = 1;
-    s->tex_ids = (u32)(&pHudObj->tex_hm);
+    s->tile_table = (u32)(&pHudObj->tex_hm);
     s->coords = (u32)(&pHudObj->layer_coords[4]);
     s->flags = 0x1013;
     s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * -0.366f;
@@ -1866,9 +1866,9 @@ void hud_texdesc_scale_init(InGameHudCtx *pHudObj) {
     s->a = 0xFF;
     hudTexSlot0 = s;
 
-    s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[2]);
+    s = &pHudObj->layers[2];
     c_memcpy(s, hudTexSlot0, 0x3C);
-    s->tex_ids = (u32)((s16 *)&pHudObj->health_tex);
+    s->tile_table = (u32)((s16 *)&pHudObj->health_tex);
     s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * -0.3675f;
     s->scale_x = ((f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f) * 1.35f;
     s->scale_y = ((f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f) * 1.3475f;
@@ -1877,10 +1877,10 @@ void hud_texdesc_scale_init(InGameHudCtx *pHudObj) {
     hudTexSlot0->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.367f * 0.995313f;
     hudTexSlot1->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.364756f * 0.995313f;
 
-    s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[3]);
+    s = &pHudObj->layers[3];
     s->w = 1;
     s->h = 1;
-    s->tex_ids = (u32)(&pHudObj->tex_hb);
+    s->tile_table = (u32)(&pHudObj->tex_hb);
     s->coords = (u32)(&pHudObj->layer_coords[6]);
     s->flags = 0x13;
     s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.366f;
@@ -1888,19 +1888,19 @@ void hud_texdesc_scale_init(InGameHudCtx *pHudObj) {
     s->scale_x = (f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f;
     s->scale_y = (f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f;
 
-    s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[4]);
+    s = &pHudObj->layers[4];
     c_memcpy(s, hudTexSlot1, 0x3C);
     s->flags = 0x13;
-    s->tex_ids = (u32)((s16 *)&pHudObj->endur_tex);
+    s->tile_table = (u32)((s16 *)&pHudObj->endur_tex);
     s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.3645f;
     s->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.3649f;
     s->scale_x = ((f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f) * 1.45f;
     s->scale_y = ((f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f) * 1.38f;
 
-    s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[5]);
+    s = &pHudObj->layers[5];
     c_memcpy(s, hudTexSlot0, 0x3C);
     s->flags = 0x13;
-    s->tex_ids = (u32)(&pHudObj->tex_ha);
+    s->tile_table = (u32)(&pHudObj->tex_ha);
     s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.366f;
 
     pHudObj->layer_coords[0] = -0x21;
@@ -2051,37 +2051,37 @@ void hud_health_endurance_update(InGameHudCtx *pHudCtx, void *pHudRenderCtx) {
 void hud_endurance_bar_nodes_render(InGameHudCtx *pHudObj, InGameHudCtx *pBarNodeList, s32 enduranceValWord, f32 alphaScaleFloat, s32 paletteModeWord) {
     s32 c = (s32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
     f32 a = alphaScaleFloat * (1.0f - progress_gate_f);
-    Rs3dHudEnduranceNode *n;
-    Rs3dHudEnduranceNode *prev;
+    LayerRec *n;
+    LayerRec *prev;
     if (enduranceValWord != pHudObj->prev_endur) {
         hud_bar_palette_build(pHudObj, pHudObj->endur_tex, enduranceValWord, 1, F5_PTR(void, paletteModeWord));
         pHudObj->prev_endur = enduranceValWord;
     }
-    n = ((Rs3dHudEnduranceNode *)&pHudObj->layers[4]);
+    n = &pHudObj->layers[4];
     n->r = c;
     n->g = c;
     n->b = c;
     n->a = (u32)(a * 150.0f);
-    prev = F5_PTR_IDX_LOAD(pBarNodeList, 2, Rs3dHudEnduranceNode);
-    F5_PTR_IDX_STORE(pBarNodeList, 2, Rs3dHudEnduranceNode, n);
+    prev = F5_PTR_IDX_LOAD(pBarNodeList, 2, LayerRec);
+    F5_PTR_IDX_STORE(pBarNodeList, 2, LayerRec, n);
     n->next = (u32)prev;
 
-    n = ((Rs3dHudEnduranceNode *)&pHudObj->layers[3]);
+    n = &pHudObj->layers[3];
     n->r = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 120.0f);
     n->g = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 100.0f);
     n->b = (u32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 60.0f);
     n->a = (u32)(a * 235.0f);
-    prev = F5_PTR_LOAD(&pBarNodeList->hud_slots_view.s.node_head, Rs3dHudEnduranceNode);
-    F5_PTR_STORE(&pBarNodeList->hud_slots_view.s.node_head, Rs3dHudEnduranceNode, n);
+    prev = F5_PTR_LOAD(&pBarNodeList->hud_slots_view.s.node_head, LayerRec);
+    F5_PTR_STORE(&pBarNodeList->hud_slots_view.s.node_head, LayerRec, n);
     n->next = (u32)prev;
 
-    n = ((Rs3dHudEnduranceNode *)&pHudObj->layers[5]);
+    n = &pHudObj->layers[5];
     n->r = c;
     n->g = c;
     n->b = c;
     n->a = (u32)(a * 210.0f);
-    prev = F5_PTR_LOAD(&pBarNodeList->hud_slots_view.s.node_head, Rs3dHudEnduranceNode);
-    F5_PTR_STORE(&pBarNodeList->hud_slots_view.s.node_head, Rs3dHudEnduranceNode, n);
+    prev = F5_PTR_LOAD(&pBarNodeList->hud_slots_view.s.node_head, LayerRec);
+    F5_PTR_STORE(&pBarNodeList->hud_slots_view.s.node_head, LayerRec, n);
     n->next = (u32)prev;
 }
 
@@ -2091,40 +2091,40 @@ void hud_endurance_bar_nodes_render(InGameHudCtx *pHudObj, InGameHudCtx *pBarNod
 void hud_health_bar_nodes_render(InGameHudCtx *pHudCtx, InGameHudCtx *pNodeList, s32 healthLevelWord, f32 barScaleFloat, SithThing *pHealthState) {
     s32 c = (s32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
     f32 scale = barScaleFloat * (1.0f - progress_gate_f);
-    Rs3dHudHealthNode *n;
+    LayerRec *n;
     f32 f;
     f32 mul;
 
-    n = ((Rs3dHudHealthNode *)&pHudCtx->layers[1]);
+    n = &pHudCtx->layers[1];
     n->r = c;
     n->g = c;
     n->b = c;
     n->a = (u8)(u32)(scale * 180.0f);
     {
-        Rs3dHudHealthNode *prev = F5_PTR(Rs3dHudHealthNode, pNodeList->hud_slots_view.slot_words[2]);
-        F5_PTR_STORE(&pNodeList->hud_slots_view.slot_words[2], Rs3dHudHealthNode, n);
-        n->next = prev;
+        LayerRec *prev = F5_PTR(LayerRec, pNodeList->hud_slots_view.slot_words[2]);
+        F5_PTR_STORE(&pNodeList->hud_slots_view.slot_words[2], LayerRec, n);
+        n->next = (u32)prev;
     }
-    n = ((Rs3dHudHealthNode *)&pHudCtx->layers[2]);
+    n = &pHudCtx->layers[2];
     n->r = c;
     n->g = c;
     n->b = c;
     n->a = (u8)(u32)(scale * 130.0f);
     {
-        Rs3dHudHealthNode *prev = F5_PTR(Rs3dHudHealthNode, pNodeList->hud_slots_view.slot_words[2]);
-        F5_PTR_STORE(&pNodeList->hud_slots_view.slot_words[2], Rs3dHudHealthNode, n);
-        n->next = prev;
+        LayerRec *prev = F5_PTR(LayerRec, pNodeList->hud_slots_view.slot_words[2]);
+        F5_PTR_STORE(&pNodeList->hud_slots_view.slot_words[2], LayerRec, n);
+        n->next = (u32)prev;
     }
     if (healthLevelWord != pHudCtx->prev_health) {
         hud_bar_palette_build(pHudCtx, pHudCtx->health_tex, healthLevelWord, 0, 0);
         pHudCtx->prev_health = healthLevelWord;
     }
-    n = ((Rs3dHudHealthNode *)&pHudCtx->layers[0]);
+    n = &pHudCtx->layers[0];
     if (pHealthState->flags2U.flags2 & SITH_AF_POISONED) {
-        n->pulse_alpha = (u8)(u32)(((math_sin(time_accum_f * 5.0f) * 127.0f) + 128.0f) * scale);
-        n->seg_count = 2;
+        n->color2_a = (u8)(u32)(((math_sin(time_accum_f * 5.0f) * 127.0f) + 128.0f) * scale);
+        n->w = 2;
     } else {
-        n->seg_count = 1;
+        n->w = 1;
     }
     {
         f = pHudCtx->hp_timer - 4.2f;
@@ -2140,9 +2140,9 @@ void hud_health_bar_nodes_render(InGameHudCtx *pHudCtx, InGameHudCtx *pNodeList,
     n->b = (u8)(u32)(f * 60.0f);
     n->a = (u8)(u32)(scale * 200.0f);
     {
-        Rs3dHudHealthNode *prev = F5_PTR(Rs3dHudHealthNode, pNodeList->hud_slots_view.slot_words[2]);
-        F5_PTR_STORE(&pNodeList->hud_slots_view.slot_words[2], Rs3dHudHealthNode, n);
-        n->next = prev;
+        LayerRec *prev = F5_PTR(LayerRec, pNodeList->hud_slots_view.slot_words[2]);
+        F5_PTR_STORE(&pNodeList->hud_slots_view.slot_words[2], LayerRec, n);
+        n->next = (u32)prev;
     }
 }
 /* --- member 34: hud_bar_palette_build --- */

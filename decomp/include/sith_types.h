@@ -89,14 +89,19 @@ typedef struct sSithAIControlBlock SithAIControlBlock;
 typedef struct sSithWorld SithWorld;
 typedef struct sSithCog SithCog;
 
-/* Embedded weapon timer sub-block at SithThing + 0x15C */
-typedef struct sSithWeaponTimers {
+/* Embedded actor weapon state at SithThing + 0x15C (PC SithActorWeaponInfo) */
+typedef struct sSithActorWeaponInfo {
     f32 activationStartTime; /* 0x00 (+0x15C) */
     f32 lastRapidFired;      /* 0x04 (+0x160) */
     f32 activationWaitEnd;   /* 0x08 (+0x164) */
     f32 activationWaitTime;  /* 0x0C (+0x168) */
     f32 aimWaitEndTime;      /* 0x10 (+0x16C) */
-} SithWeaponTimers; /* size 0x14 */
+    s8 selectedWeaponID;     /* 0x14 (+0x170) */
+    s8 curWeaponID;          /* 0x15 (+0x171) */
+    s8 deselectedWeaponID;   /* 0x16 (+0x172) */
+    s8 weaponSwapRefNum;     /* 0x17 (+0x173) */
+    rdVector3 weaponVec;     /* 0x18 (+0x174) */
+} SithActorWeaponInfo; /* size 0x24 */
 
 /* Embedded actor block view at SithThing + 0x104 */
 typedef struct sSithActorSub {
@@ -152,29 +157,23 @@ typedef struct sSithPhysicsInfo {
 } SithPhysicsInfo; /* size 0x68 */
 
 /* Thing sub-object at +0xE0 (puppet callback): byte/s16 state, N64-observed. */
+/* SithPuppetSubSlot (0x0C B, allocated in sithPuppet_New at SithThing.pSubE0). */
 typedef struct sSithPuppetSubSlot {
-    u8 puppet_subrecord_ptr_byte;    /* 0x00 */
-    s8 byte_val_word;    /* 0x01 */
-    s8 cur_track_slot;         /* 0x02 */
-    s8 event_slot_id_word;         /* 0x03 */
-    s16 scaled_address_s16;   /* 0x04 */
-    u16 flags_u16;        /* 0x06 */
-} SithPuppetSubSlot; /* size 0x08 */
+    u8 armedMode;      /* 0x00 (note: sithPuppet_SetArmedMode reads as s8) */
+    s8 moveMode;       /* 0x01 */
+    s8 curTrack;       /* 0x02 */
+    s8 submode;        /* 0x03 */
+    s16 majorMode;     /* 0x04 (armedMode + moveMode * 8) */
+    u16 fidgetTimer;   /* 0x06 (bit 15 toggle + bits 0..14 tick count) */
+    u8 pad_08[4];      /* 0x08 (allocated 0x0C B in sithPuppet_New) */
+} SithPuppetSubSlot; /* sizeof == 0x0C */
 
-/* Puppet track entry, stride 0x64 (sithPuppet_DefaultCallback Entry64). */
-typedef struct sSithPuppetAnimTrack {
-    u32 flags_u32;     /* 0x00 */
-    u32 flags_u32_field_4;     /* 0x04 */
-    u8 pad_8[0x3];   /* 0x08 */
-    u8 submode;           /* 0x0B */
-    u8 pad_C[0x3];   /* 0x0C */
-    u8 trackKey;     /* 0x0F */
-    f32 weight;    /* 0x10 */
-    f32 invAnimRate; /* 0x14 */
-    u8 pad_18[0x44]; /* 0x18 */
-    u32 sub5_c_ptr; /* HANDLE of void* f5C */       /* 0x5C */
-    u32 pClip; /* HANDLE of u16* p60 */     /* 0x60 */
-} SithPuppetAnimTrack; /* size 0x64 */
+/* EvSlotRes (0x04 B): N64 level/lXX/ptry puppet mode-table entry. */
+typedef struct sEvSlotRes {
+    s16 anim_track_idx;
+    u8 key_flags;
+    u8 priority_packed;
+} EvSlotRes;
 
 /* Sector record (wp_ctx_ptr->sectors_10, 0x40 stride). */
 typedef struct sSithSectorRec {
@@ -183,7 +182,8 @@ typedef struct sSithSectorRec {
     u8 numSurfs;       /* 0x04 */
     u8 tintRgb[3];     /* 0x05 */
     u8 extraTintRgb[3];/* 0x08 */
-    u8 pad_B[0x3];     /* 0x0B */
+    u8 ambient_snd_vol;/* 0x0B */
+    u16 ambient_snd_id;/* 0x0C */
     u16 idxRelocBase;  /* 0x0E */
     u16 pairIdx;       /* 0x10 (portal list idx) */
     u16 romOffWordsLo; /* 0x12 */
@@ -211,22 +211,14 @@ typedef struct sSithSectorRec {
 
 /* ---- SithThing, N64-calibrated (merged from 35 pad-bearing functions and
  *      all sith-named functions; anchors orient@0x40/pos@0x70 in 12+ funcs) ---- */
-typedef struct SithPuppetChannelSlot {
-    s32 count_s32;
-    s32 track_id;
-    u8 pad8[0x5C];
-
-} SithPuppetChannelSlot;
-
 typedef struct sSithThingOrient {
     rdVector3 rvec; /* 0x00 rel orient */
     rdVector3 lvec; /* 0x0C */
     struct {
         f32 x;
         f32 y;
-        SithPuppetChannelSlot puppetChansAt60[0];
         f32 z;
-    } uvec; /* 0x18, chans @0x20 */
+    } uvec; /* 0x18 */
     struct {
         f32 x;
         u32 bitsAt68[0];
@@ -427,51 +419,70 @@ typedef struct sSithAIInstinctState {
     f32 aParams[4];     /* 0x08 (N64 accesses [0]@0x08,[1]@0x0C) */
 } SithAIInstinctState; /* size 0x18 */
 
-/* ---- SithAIClass: PC-order preserved; N64 anchors alignment@0x0C/rank@0x10
- *      glimpse (CfgSub), floats@0x10..0x1C (AiParams), s32@0x6C/@0x80. ---- */
+/* 4x4 float matrix / 0x40 B stack buffer (replaces SithMtx4f + sMtx4f). */
+typedef struct sMtx4f {
+    f32 m[16];
+} Mtx4f;
+
+/* 0x40 B stack-padded 3x4 transform (replaces SithAiTransformPad + SithPathMatPad). */
+typedef struct sSithMtx34Padded {
+    u8 pad0[0x24];
+    rdVector3 pos;
+    u8 pad30[0x10];
+} SithMtx34Padded;
+
+/* ---- SithAIInstinct (0xD0 B, canonical PC sithAIInstinct, 100% PC-identical offsets) ---- */
+typedef struct sSithAIInstinct {
+    u32 updateModes;      /* 0x00 */
+    u32 updateBlockModes; /* 0x04 */
+    u32 triggerEvents;    /* 0x08 */
+    f32 fltArg[24];       /* 0x0C..0x6B */
+    s32 intArg[24];       /* 0x6C..0xCB */
+    s32 instinctFuncIdx;  /* 0xCC (N64 index into gate_callback_table[]) */
+} SithAIInstinct; /* sizeof == 0xD0 */
+
+/* ---- SithAIClass (0xD30 B, canonical PC sithAIClass N64-calibrated) ---- */
 struct sSithAIClass {
-    s32 num;          /* 0x00 */
-    s32 reserved04;   /* 0x04 */
-    u32 armedMode;    /* 0x08 */
-    f32 alignment;    /* 0x0C */
-    f32 rank;         /* 0x10 */
-    f32 maxStep;      /* 0x14 */
-    f32 sightDistance;/* 0x18 */
-    f32 heardDistance;/* 0x1C */
-    f32 fov;          /* 0x20 */
-    f32 weakupDistance;/* 0x24 */
-    f32 accurancy;    /* 0x28 */
-    f32 degTurnAlign; /* 0x2C */
-    f32 fltArg9;      /* 0x30 (instinct chance/prob f32) */
-    f32 fltArg10;     /* 0x34 */
-    u8 pad_38[0x10];  /* 0x38 */
-    f32 fltArg15;     /* 0x48 */
-    f32 fltArg16;     /* 0x4C */
-    f32 fltArg17;     /* 0x50 */
-    u8 pad_54[0x18];  /* 0x54 */
-    s32 nextUpdateDelayMsec;     /* 0x6C */
-    s32 attackDelayMsec;     /* 0x70 */
-    s32 intArg2;     /* 0x74 */
-    s32 intArg3;     /* 0x78 */
+    s32 num;                      /* 0x00 */
+    union {
+        u32 armedMode;
 #ifdef PC_PORT
-    /* Big-endian N64 reads the low byte of the 32-bit field at +0x7F;
-     * little-endian x86-64 stores the low byte at +0x7C after swap32. */
-    u8 allowBackApproach;
-    u8 pad_7C[0x3];
+        /* Big-endian N64 places baseSubIdx at +0x6 and its low byte puppetSubByte at +0x7
+         * within the 32-bit word at +0x4; little-endian x86-64 reverses halfword/byte order. */
+        struct {
+            u16 baseSubIdx;
+            u16 pad_hi;
+        } h;
+        struct {
+            u8 puppetSubByte;
+            u8 pad_b[3];
+        } b;
 #else
-    u8 pad_7C[0x3];   /* 0x7C */
-    u8 allowBackApproach;      /* 0x7F */
+        struct {
+            u16 pad_hi;
+            u16 baseSubIdx;
+        } h;
+        struct {
+            u8 pad_b[3];
+            u8 puppetSubByte;
+        } b;
 #endif
-    s32 intArg5;     /* 0x80 */
-    s32 weaponNum_i6;     /* 0x84 */
-    s32 intArg7;     /* 0x88 */
-    s32 burstCount;     /* 0x8C */
-    s32 intArg9;     /* 0x90 */
-    u8 pad_94[0x4];   /* 0x94 */
-    s32 weaponNum_i11;     /* 0x98 */
-    u8 pad_9C[0x8];   /* 0x9C */
-    s32 intArg14;     /* 0xA4 */
-}; /* 0xA8 */
+    } armedModeU;                 /* 0x04 (PC armedMode @ +0x08; N64 drops PC unknown1) */
+    f32 alignment;                /* 0x08 (PC +0x0C) */
+    f32 rank;                     /* 0x0C (PC +0x10) */
+    f32 maxStep;                  /* 0x10 (PC +0x14) */
+    f32 sightDistance;            /* 0x14 (PC +0x18) */
+    f32 heardDistance;            /* 0x18 (PC +0x1C) */
+    f32 fov;                      /* 0x1C (PC +0x20) */
+    f32 weakupDistance;           /* 0x20 (PC +0x24) */
+    f32 accurancy;                /* 0x24 (PC +0x28) */
+    f32 degTurnAlign;             /* 0x28 (PC +0x2C) */
+    u8 numInstincts;              /* 0x2C (PC int @ +0x30) */
+    u8 idx;                       /* 0x2D */
+    u8 lookupKey;                 /* 0x2E */
+    u8 pad_2F;                    /* 0x2F */
+    SithAIInstinct aInstincts[16];/* 0x30..0xD2F (16 * 0xD0 = 0xD00 B) */
+}; /* sizeof == 0xD30 */
 
 /* View at SithThing+0x104 (sithAIMove_AISetLookPosEyeLevel SithThingFlags2Alias cast). */
 typedef struct sSithActorCombatState {
@@ -539,7 +550,7 @@ typedef struct sSithCollSlot {
     /* 0x04 */ u32 adjoinWord;
     /* 0x08 */ u32 pThingCollided; /* HANDLE of SithThing* */
     /* 0x0C */ s32 collidedIdx;
-    /* 0x10 */ s32 pSurfaceCollided;
+    /* 0x10 */ u32 pSurfaceCollided;
     /* 0x14 */ f32 distance;
     /* 0x18 */ rdVector3 hitNormal;
     /* 0x24 */ rdVector3 surfNormal;
@@ -547,18 +558,22 @@ typedef struct sSithCollSlot {
     /* 0x34 */ u16 tri_flags;
 } SithCollSlot; /* 0x38 */
 
-/* Surface record head (SearchForClimb/PlayerActions SurfRec). */
+/* Surface record head (level/lXX/esrf, 0x08 B). */
 typedef struct sSithSurfRec {
     u32 flags;      /* 0x00 */
     u16 norm_idx;   /* 0x04 */
-    u16 vertListIdx;         /* 0x06 */
+    u8 key_fld;     /* 0x06 */
+    u8 idx_fld;     /* 0x07 */
 } SithSurfRec; /* 0x08 */
 
-/* Water surface item/node heads (sithPlayerControls_CheckWaterLedge). */
-typedef struct sSithSurfaceItemRec {
-    u8 flags_u8;    /* 0x00 */
-    u16 norms_idx;   /* 0x02 */
-} SithSurfaceItemRec; /* 0x04 */
+/* Portal record head (level/lXX/port, 0x08 B). */
+typedef struct sSithPortalRec {
+    u8 flags_u8;  /* 0x00 */
+    u8 f1;        /* 0x01 */
+    u16 norm_idx; /* 0x02 */
+    u16 pad_04;   /* 0x04 */
+    u16 vtx_idx;  /* 0x06 */
+} SithPortalRec; /* 0x08 */
 
 
 /* World arrays head (PlayerActions_Activate WorldCtx). */
@@ -566,10 +581,11 @@ typedef struct sSithSurfaceItemRec {
 
 /* Model/item info heads (PlayerActions_Activate / PlayerControls). */
 typedef struct sSithModelInfo {
-    u16 flags;      /* 0x00 */
-    u16 id;         /* 0x02 */
-    u8 pad_4[0x6];  /* 0x04 */
-    s16 height;     /* 0x0A */
+    u16 flags;             /* 0x00 */
+    u16 id;                /* 0x02 */
+    u16 bounds_radius_u16; /* 0x04 */
+    u8 pad_6[0x4];         /* 0x06 */
+    s16 height;            /* 0x0A */
 } SithModelInfo; /* 0x0C */
 
 
@@ -578,12 +594,6 @@ typedef struct sSithMat3Slot {
     f32 m[3][3];    /* 0x00 */
     u8 pad_24[0x1C]; /* 0x24 */
 } SithMat3Slot; /* 0x40 */
-
-/* Flags word pair view at Thing+0x24 (Puppet Flags24). */
-typedef union sSithThingTypeFlags {
-    u32 w; /* 0x00 */
-    u16 h; /* 0x00 */
-} SithThingTypeFlags; /* 0x04 */
 
 
 /* Canonical inventory slot type descriptor (0x10 B, zero pads; PC SithInventoryType). */
@@ -727,12 +737,6 @@ typedef struct sSithLogoOrientBasis {
     f32 scale28;       /* 0x28 */
 } SithLogoOrientBasis; /* 0x2C */
 
-/* Accumulator word view at 0x4007b850 (jonesCog_StartCutsceneFunc). */
-typedef struct sSithCogColorFlagEntry {
-    u8 pad_0[0x4]; /* 0x00 */
-    s32 flags_s32;     /* 0x04 */
-} SithCogColorFlagEntry; /* 0x08 */
-
 /* ---- SithAIControlBlock, N64-calibrated anchors:
  *      pOwner@0, pClass@4, mode@8, submode@0xC (all funcs),
  *      movePos@0x1B4 (Sub1F8/AiCtx/SithActorUpdateArg family), pGoalThing@0x22C,
@@ -797,59 +801,6 @@ struct sSithAIControlBlock {
     SithAiPerceptionState awareness; /* 0x2B8 (FearGunshot embedded view) */
     u32 idleFrameCount;              /* 0x30C (auto-aim sleep counter) */
 }; /* 0x310 */
-
-/* N64 AI class header + instinct entry table (stride 0xD0 at +0xFC) */
-typedef struct sSithAIClassN64 {
-#ifdef PC_PORT
-    /* Matches sSithAIClassHeader: big-endian N64 stores puppetBaseSubIdx in the
-     * low halfword (+0x06) of the 32-bit word at +0x04; little-endian PC swaps
-     * the halfword order so the low halfword lives at +0x04. */
-    u8 pad_00[4];
-    u16 puppetBaseSubIdx;  /* 0x04 (LE) */
-    u8 pad_06[2];
-#else
-    u8 pad_00[6];
-    u16 puppetBaseSubIdx;  /* 0x06 */
-#endif
-    u8 pad_08[0x24];
-    u8 numInstincts;       /* 0x2C */
-    u8 pad_2d[0xCF];
-    u8 instincts[1];       /* 0xFC (stride 0xD0) */
-} SithAIClassN64;
-
-/* N64 AI class byte view (0x06/0x07 overlap in sithAI_Create) */
-typedef struct sSithAIClassHeader {
-#ifdef PC_PORT
-    /* Big-endian N64 places baseSubIdx at +0x6 and its low byte puppetSubByte at +0x7
-     * within the 32-bit word at +0x4; little-endian x86-64 reverses the halfword/byte order. */
-    u8 pad_00[4];
-    union {
-        u16 baseSubIdx;
-        struct {
-            u8 puppetSubByte;
-            u8 pad_05;
-        } b;
-    } sub_u;
-    u8 pad_06[2];
-#else
-    u8 pad_00[6];
-    union {
-        u16 baseSubIdx;
-        struct {
-            u8 pad_06;
-            u8 puppetSubByte;
-        } b;
-    } sub_u;
-#endif
-    u8 pad_08[0x24];
-    u8 numInstincts;       /* 0x2C */
-} SithAIClassHeader;
-
-/* N64 AI instinct descriptor slot (0xD0 B stride inside SithAIClass + 0xFC) */
-typedef struct sSithAIInstinctDesc {
-    s32 instinctId;
-    u8 data[0xCC];
-} SithAIInstinctDesc; /* sizeof == 0xD0 */
 
 /* ---- SithSector: PC Libs/sith/types.h struct sSithSector, N64 types.
  *      N64-evidenced: flags is first word (sector ptr deref in Puppet callback
@@ -936,16 +887,6 @@ struct sSithCog {
     s32 params[4];        /* 0x40 */
     s32 returnValue;      /* 0x50 */
 }; /* PC-order head through returnValue (callstack/stack tail omitted: unaccessed in converted set) */
-
-/* ---- SithPuppetState (PC struct sSithPuppetState) ---- */
-typedef struct sSithPuppetState {
-    s32 armedMode;      /* 0x00 */
-    s32 moveMode;       /* 0x04 */
-    s32 majorMode;      /* 0x08 */
-    s32 submode;        /* 0x0C */
-    u32 pFirstTrack; /* HANDLE of void* pFirstTrack */  /* 0x10 */
-    u32 msecLastFidgetStillMoveTime; /* 0x14 */
-} SithPuppetState; /* 0x18 */
 
 /* ---- SithWorld (PC struct sSithWorld head arrays translated; PC-order).
  *      N64 overlay accesses world sub-objects through small accessor structs
@@ -1069,53 +1010,6 @@ typedef struct sSithMineCarUserBlock {
     SithMineCarFxState fxstate;         /* 0x8C */
 } SithMineCarUserBlock; /* 0x9C */
 
-typedef struct SithSoundEntry {
-    u8 playFlags;
-    u8 numEntries;
-    u8 pad[4];
-    u16 soundIds[1];
-
-} SithSoundEntry;
-
-typedef struct SithAIMoveVelocityCfg {
-    u32 flags;
-    u8 pad4[0x14];
-    f32 max_rot_vel;
-} SithAIMoveVelocityCfg;
-
-typedef struct sSithAiInstinctRule {
-
-u32 req_mode_mask_u32;
-    u32 block_mode_mask_u32;
-    u8 pad8[0xC4];
-    s32 instinct_fn_idx_s32;
-
-} sSithAiInstinctRule;
-
-typedef struct sSithAiInstinctRuleTable {
-
-u8 pad0[0x30];
-    sSithAiInstinctRule recs[1];
-
-} sSithAiInstinctRuleTable;
-
-typedef struct sSithAiModelSubEntry {
-
-u8 pad0[8];
-  u32 triggerEvents;
-  u8 padC[0xC0];
-  s32 instinctFuncIdx;
-
-} sSithAiModelSubEntry;
-
-typedef struct sSithAiModelHeader {
-
-u32 num;
-  u8 pad4[0x2C];
-  sSithAiModelSubEntry subs[1];
-
-} sSithAiModelHeader;
-
 typedef struct SithClimbMountSlotSub {
 
     u8 pad0[4];
@@ -1124,24 +1018,6 @@ typedef struct SithClimbMountSlotSub {
 } SithClimbMountSlotSub;
 
 
-typedef struct sAnimTrack {
-
-  u32 flags;
-  u8 pad04[0x07];
-  u8 trackSubmodeId;
-  u8 pad0C[0x50];
-  s32 anim_id;
-  u32 pad60;
-
-} sAnimTrack;
-
-typedef struct sSithSectorPropHeader {
-
-    u8 pad0[0x14];
-    u16 sub0_entry_count;
-
-} sSithSectorPropHeader;
-
 typedef struct sSithClimbShimmyState {
 
   u8 pad0[0x4];
@@ -1149,50 +1025,12 @@ typedef struct sSithClimbShimmyState {
 
 } sSithClimbShimmyState;
 
-typedef struct sSithClimbChainItem {
-
-  u32 flags;
-  u8 pad4[0x58];
-  u32 pClip; /* HANDLE of sSithClimbShimmyState* f5C */
-  u8 pad60[0x4];
-
-} sSithClimbChainItem;
-
-
 typedef struct sMultiSub {
 
     u8 pad00[0x04];
     s16 dir_code_u16;
 
 } sMultiSub;
-
-typedef struct sSithPuppetActivateSlot {
-
-    s32 flags;
-    u8 pad4[0x60];
-
-} sSithPuppetActivateSlot;
-
-typedef struct sSithPuppetCommitSlotA {
-
-    s32 flags;
-    u8 pad4[7];
-    s8 slot_id_s8;
-    u8 padC[0x58];
-
-} sSithPuppetCommitSlotA;
-
-typedef struct sSithPuppetCommitSlotB {
-
-    s32 flags;
-    u8 pad4[4];
-    s8 track_state_s32;
-    u8 pad9[0x53];
-    s32 track_ptr_s32;
-    s32 callback_fn_ptr_s32;
-
-} sSithPuppetCommitSlotB;
-
 
 typedef struct sSithThingInterpVec {
 
@@ -1203,22 +1041,6 @@ typedef struct sSithThingInterpVec {
 
 } sSithThingInterpVec;
 
-typedef struct sSithPuppetEventItem {
-
-    s32 entry_flags_s32;
-    u8 pad4[0x60];
-
-} sSithPuppetEventItem;
-
-typedef struct sSithSectorLightItem {
-
-    u8 pad0[0xC];
-    u32 lit_flag_u32;
-    u8 pad10[0x34];
-
-} sSithSectorLightItem;
-
-
 
 typedef struct sPropInst {
 
@@ -1227,15 +1049,6 @@ typedef struct sPropInst {
     u16 util_3_u8_idx;
 
 } sPropInst;
-
-
-typedef struct sSithCogTargetView sSithCogTargetView;
-struct sSithCogTargetView {
-
-u8 pad0[0x8];
-    u32 mode;
-
-};
 
 typedef struct SithFxAttachInfo SithFxAttachInfo;
 struct SithFxAttachInfo {
@@ -1257,7 +1070,12 @@ typedef struct sSithWeaponParams {
         u32 damageClass_u;
     } damageClassU;
     /* 0x08 (0x10C) */ f32 damage;
-    /* 0x0C (0x110) */ u8 pad_0c[0x18];
+    /* 0x0C (0x110) */ f32 range;
+    /* 0x10 (0x114) */ f32 force;
+    /* 0x14 (0x118) */ u32 pad_14;
+    /* 0x18 (0x11C) */ f32 decayRate;
+    /* 0x1C (0x120) */ f32 minDamage;
+    /* 0x20 (0x124) */ f32 blastTimerLeft;
     /* 0x24 (0x128) */ u16 explodeTemplateIdx;
     /* 0x26 (0x12A) */ u8 ricochetCount;
 } SithWeaponParams; /* sizeof == 0x28 */

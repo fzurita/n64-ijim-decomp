@@ -620,7 +620,7 @@ SithThing *sithCollision_FindActivatedThing(SithThing *pThing, s32 *pOutFoundFla
   s32 found = 0;
   s32 cull;
   s32 cmd = 4;
-  Rs3dDrawSlot *slot;
+  SithCollSlot *slot;
   if ((pThing->curWeaponID != SITHWEAPON_NO_WEAPON) && (pThing->curWeaponID != SITHWEAPON_ZIPPO))
   {
     return 0;
@@ -643,9 +643,9 @@ SithThing *sithCollision_FindActivatedThing(SithThing *pThing, s32 *pOutFoundFla
   }
   while ((slot = sithCollision_PopStack()) != 0)
   {
-    if (slot->hit_kind_view.kind & 1)
+    if (slot->hitType & 1)
     {
-      ret = ((SithThing *)slot->hit_actor_view.actor);
+      ret = ((SithThing *)slot->pThingCollided);
       if (ret->type == SITH_THING_ITEM)
       {
         found = 1;
@@ -666,9 +666,9 @@ SithThing *sithCollision_FindActivatedThing(SithThing *pThing, s32 *pOutFoundFla
   sithCollision_SearchForCollisions(pThing->inSector.pInSector, 0, ((rdVector3 *)&pThing->pos), &lookDirVec, 0.08f, 0.03f, cmd);
   while ((slot = sithCollision_PopStack()) != 0)
   {
-    if (slot->hit_kind_view.kind & 1)
+    if (slot->hitType & 1)
     {
-      ret = ((SithThing *)slot->hit_actor_view.actor);
+      ret = ((SithThing *)slot->pThingCollided);
       if (ret->type == SITH_THING_ITEM)
       {
         fwdDirVec.x = pThing->orient.rvec.y;
@@ -1111,14 +1111,14 @@ void sithCollision_ApplyThingOrient(SithThing *pThing, f32 *pOrient) {
 
 s32 sithCollision_HandleThingHitSurface(SithThing *pThing, u32 *pSurfaceFlagsWord, SithCollSlot *pHitContact) {
     f32 hitNormalArr[16];
-    SithCollDistBoundRec *sub;
+    SithPhysicsInfo *sub;
     f32 abs_vy;
     f32 dot;
 
     if (pThing->state_5 == SITH_MT_PHYSICS) {
-        sub = (SithCollDistBoundRec *)&pThing->flags3U.flags3;
-        dot = -(sub->velX * pHitContact->hitNormal.x + sub->velY * pHitContact->hitNormal.y + sub->velZ * pHitContact->hitNormal.z);
-        abs_vy = fabsf(sub->velZ);
+        sub = (SithPhysicsInfo *)&pThing->flags3U.flags3;
+        dot = -(sub->velocity.x * pHitContact->hitNormal.x + sub->velocity.y * pHitContact->hitNormal.y + sub->velocity.z * pHitContact->hitNormal.z);
+        abs_vy = fabsf(sub->velocity.z);
         hitNormalArr[0] = pHitContact->hitNormal.x;
         hitNormalArr[1] = pHitContact->hitNormal.y;
         hitNormalArr[2] = pHitContact->hitNormal.z;
@@ -1199,14 +1199,14 @@ s32 sithCollision_CollideHurt(SithThing *pThing, rdVector3 *pHitNorm, f32 colDis
     f32 scale;
     f32 d;
     f32 push;
-    SithAiVelVectorState *velVectorState;
+    SithPhysicsInfo *velVectorState;
 
     if (pThing->state_5 != SITH_MT_PHYSICS) {
         return 0;
     }
 
     dot = (pThing->moveDir.x * pHitNorm->x) + (pThing->moveDir.y * pHitNorm->y) + (pThing->moveDir.z * pHitNorm->z);
-    velVectorState = (SithAiVelVectorState *)&pThing->flags3U.flags3;
+    velVectorState = (SithPhysicsInfo *)&pThing->flags3U.flags3;
     neg_dot = -dot;
     neg_dot = ((neg_dot < 0.0f ? -neg_dot : neg_dot) > 0.00001f) ? neg_dot : 0.0f;
 
@@ -1215,7 +1215,7 @@ s32 sithCollision_CollideHurt(SithThing *pThing, rdVector3 *pHitNorm, f32 colDis
     }
 
     scale = 1.0001f;
-    if (velVectorState->flags_u32 & 0x20) {
+    if (*(u32 *)&velVectorState->flagsU & 0x20) {
         scale = 1.9f;
     }
 
@@ -1229,11 +1229,11 @@ s32 sithCollision_CollideHurt(SithThing *pThing, rdVector3 *pHitNorm, f32 colDis
         pThing->moveDir.y += pHitNorm->y * neg_dot;
         pThing->moveDir.z += pHitNorm->z * neg_dot;
 
-        d = -((velVectorState->flags_rd_vector3.x * pHitNorm->x) + (velVectorState->flags_rd_vector3.y * pHitNorm->y) + (velVectorState->flags_rd_vector3.z * pHitNorm->z));
-        if (((velVectorState->flags_u32 >> 0x19) & 1) && (pSurfFlagsWord != (u32 *)0) && (*pSurfFlagsWord & 0x20000)) {
-            f32 t = (pHitNorm->x * (velVectorState->flags_rd_vector3.x - def_plane_org_x.x)) +
-                    (pHitNorm->y * (velVectorState->flags_rd_vector3.y - def_plane_org_x.y)) +
-                    (pHitNorm->z * (velVectorState->flags_rd_vector3.z - def_plane_org_x.z));
+        d = -((velVectorState->velocity.x * pHitNorm->x) + (velVectorState->velocity.y * pHitNorm->y) + (velVectorState->velocity.z * pHitNorm->z));
+        if (((*(u32 *)&velVectorState->flagsU >> 0x19) & 1) && (pSurfFlagsWord != (u32 *)0) && (*pSurfFlagsWord & 0x20000)) {
+            f32 t = (pHitNorm->x * (velVectorState->velocity.x - def_plane_org_x.x)) +
+                    (pHitNorm->y * (velVectorState->velocity.y - def_plane_org_x.y)) +
+                    (pHitNorm->z * (velVectorState->velocity.z - def_plane_org_x.z));
             f32 denom = (pHitNorm->x * def_plane_nrm_x.x) +
                         (pHitNorm->y * def_plane_nrm_x.y) +
                         (pHitNorm->z * def_plane_nrm_x.z);
@@ -1244,20 +1244,20 @@ s32 sithCollision_CollideHurt(SithThing *pThing, rdVector3 *pHitNorm, f32 colDis
                 t = 0.0f;
             }
             neg_t = -t;
-            hitPointVec[0] = velVectorState->flags_rd_vector3.x + (def_plane_nrm_x.x * neg_t);
-            hitPointVec[1] = velVectorState->flags_rd_vector3.y + (def_plane_nrm_x.y * neg_t);
-            hitPointVec[2] = velVectorState->flags_rd_vector3.z + (def_plane_nrm_x.z * neg_t);
+            hitPointVec[0] = velVectorState->velocity.x + (def_plane_nrm_x.x * neg_t);
+            hitPointVec[1] = velVectorState->velocity.y + (def_plane_nrm_x.y * neg_t);
+            hitPointVec[2] = velVectorState->velocity.z + (def_plane_nrm_x.z * neg_t);
             vec3_normalize((rdVector3 *)hitPointVec);
-            hitPointVec[0] *= vec3_length(&velVectorState->flags_rd_vector3);
-            hitPointVec[1] *= vec3_length(&velVectorState->flags_rd_vector3);
-            hitPointVec[2] *= vec3_length(&velVectorState->flags_rd_vector3);
-            velVectorState->flags_rd_vector3.x = hitPointVec[0];
-            velVectorState->flags_rd_vector3.y = hitPointVec[1];
-            velVectorState->flags_rd_vector3.z = hitPointVec[2];
+            hitPointVec[0] *= vec3_length(&velVectorState->velocity);
+            hitPointVec[1] *= vec3_length(&velVectorState->velocity);
+            hitPointVec[2] *= vec3_length(&velVectorState->velocity);
+            velVectorState->velocity.x = hitPointVec[0];
+            velVectorState->velocity.y = hitPointVec[1];
+            velVectorState->velocity.z = hitPointVec[2];
         } else {
-            velVectorState->flags_rd_vector3.x += pHitNorm->x * d;
-            velVectorState->flags_rd_vector3.y += pHitNorm->y * d;
-            velVectorState->flags_rd_vector3.z += pHitNorm->z * d;
+            velVectorState->velocity.x += pHitNorm->x * d;
+            velVectorState->velocity.y += pHitNorm->y * d;
+            velVectorState->velocity.z += pHitNorm->z * d;
         }
 
         d3 = -((pHitNorm->x * collision_hit_normal_vec3.x) + (pHitNorm->y * collision_hit_normal_vec3.y) + (pHitNorm->z * collision_hit_normal_vec3.z));
@@ -1266,10 +1266,10 @@ s32 sithCollision_CollideHurt(SithThing *pThing, rdVector3 *pHitNorm, f32 colDis
         collision_hit_normal_vec3.z += pHitNorm->z * d3;
         vec3_normalize(((rdVector3 *)(&collision_hit_normal_vec3)));
 
-        d = -((collision_hit_normal_vec3.x * velVectorState->flags_rd_vector3.x) + (collision_hit_normal_vec3.y * velVectorState->flags_rd_vector3.y) + (collision_hit_normal_vec3.z * velVectorState->flags_rd_vector3.z));
-        velVectorState->flags_rd_vector3.x += collision_hit_normal_vec3.x * d;
-        velVectorState->flags_rd_vector3.y += collision_hit_normal_vec3.y * d;
-        velVectorState->flags_rd_vector3.z += collision_hit_normal_vec3.z * d;
+        d = -((collision_hit_normal_vec3.x * velVectorState->velocity.x) + (collision_hit_normal_vec3.y * velVectorState->velocity.y) + (collision_hit_normal_vec3.z * velVectorState->velocity.z));
+        velVectorState->velocity.x += collision_hit_normal_vec3.x * d;
+        velVectorState->velocity.y += collision_hit_normal_vec3.y * d;
+        velVectorState->velocity.z += collision_hit_normal_vec3.z * d;
 
         neg_dot = -((collision_hit_normal_vec3.x * pThing->moveDir.x) + (collision_hit_normal_vec3.y * pThing->moveDir.y) + (collision_hit_normal_vec3.z * pThing->moveDir.z));
         if (!(neg_dot > 0.0f)) {
@@ -1284,13 +1284,13 @@ s32 sithCollision_CollideHurt(SithThing *pThing, rdVector3 *pHitNorm, f32 colDis
     collision_hit_normal_vec3.y = pHitNorm->y;
     collision_hit_normal_vec3.z = pHitNorm->z;
     {
-        d = -((velVectorState->flags_rd_vector3.x * pHitNorm->x) + (velVectorState->flags_rd_vector3.y * pHitNorm->y) + (velVectorState->flags_rd_vector3.z * pHitNorm->z));
+        d = -((velVectorState->velocity.x * pHitNorm->x) + (velVectorState->velocity.y * pHitNorm->y) + (velVectorState->velocity.z * pHitNorm->z));
         sithCollision_bConsecutiveSurfaceHit = 1;
         if (d > 0.0f) {
-            if (((velVectorState->flags_u32 >> 0x19) & 1) && (pSurfFlagsWord != (u32 *)0) && (*pSurfFlagsWord & 0x20000)) {
-                f32 t = (pHitNorm->x * (velVectorState->flags_rd_vector3.x - def_plane_org_x.x)) +
-                        (pHitNorm->y * (velVectorState->flags_rd_vector3.y - def_plane_org_x.y)) +
-                        (pHitNorm->z * (velVectorState->flags_rd_vector3.z - def_plane_org_x.z));
+            if (((*(u32 *)&velVectorState->flagsU >> 0x19) & 1) && (pSurfFlagsWord != (u32 *)0) && (*pSurfFlagsWord & 0x20000)) {
+                f32 t = (pHitNorm->x * (velVectorState->velocity.x - def_plane_org_x.x)) +
+                        (pHitNorm->y * (velVectorState->velocity.y - def_plane_org_x.y)) +
+                        (pHitNorm->z * (velVectorState->velocity.z - def_plane_org_x.z));
                 f32 denom = (pHitNorm->x * def_plane_nrm_x.x) +
                             (pHitNorm->y * def_plane_nrm_x.y) +
                             (pHitNorm->z * def_plane_nrm_x.z);
@@ -1301,21 +1301,21 @@ s32 sithCollision_CollideHurt(SithThing *pThing, rdVector3 *pHitNorm, f32 colDis
                     t = 0.0f;
                 }
                 neg_t = -t;
-                hitPointVecB[0] = velVectorState->flags_rd_vector3.x + (def_plane_nrm_x.x * neg_t);
-                hitPointVecB[1] = velVectorState->flags_rd_vector3.y + (def_plane_nrm_x.y * neg_t);
-                hitPointVecB[2] = velVectorState->flags_rd_vector3.z + (def_plane_nrm_x.z * neg_t);
+                hitPointVecB[0] = velVectorState->velocity.x + (def_plane_nrm_x.x * neg_t);
+                hitPointVecB[1] = velVectorState->velocity.y + (def_plane_nrm_x.y * neg_t);
+                hitPointVecB[2] = velVectorState->velocity.z + (def_plane_nrm_x.z * neg_t);
                 vec3_normalize((rdVector3 *)hitPointVecB);
-                hitPointVecB[0] *= vec3_length(&velVectorState->flags_rd_vector3);
-                hitPointVecB[1] *= vec3_length(&velVectorState->flags_rd_vector3);
-                hitPointVecB[2] *= vec3_length(&velVectorState->flags_rd_vector3);
-                velVectorState->flags_rd_vector3.x = hitPointVecB[0];
-                velVectorState->flags_rd_vector3.y = hitPointVecB[1];
-                velVectorState->flags_rd_vector3.z = hitPointVecB[2];
+                hitPointVecB[0] *= vec3_length(&velVectorState->velocity);
+                hitPointVecB[1] *= vec3_length(&velVectorState->velocity);
+                hitPointVecB[2] *= vec3_length(&velVectorState->velocity);
+                velVectorState->velocity.x = hitPointVecB[0];
+                velVectorState->velocity.y = hitPointVecB[1];
+                velVectorState->velocity.z = hitPointVecB[2];
             } else {
                 push = d * scale;
-                velVectorState->flags_rd_vector3.x += pHitNorm->x * push;
-                velVectorState->flags_rd_vector3.y += pHitNorm->y * push;
-                velVectorState->flags_rd_vector3.z += pHitNorm->z * push;
+                velVectorState->velocity.x += pHitNorm->x * push;
+                velVectorState->velocity.y += pHitNorm->y * push;
+                velVectorState->velocity.z += pHitNorm->z * push;
             }
         }
     }
@@ -1333,27 +1333,27 @@ s32 sithCollision_CollideHurt(SithThing *pThing, rdVector3 *pHitNorm, f32 colDis
 f32 sithCollision_CheckDistance(SithThing *pOwnerThing, s32 rayDirVecPtrWord) {
     f32 scale = (f32)(pOwnerThing->movesizeU.movesize) * F5_INV_FX12_F;
     f32 min_d = 10.0f;
-    Rs3dDrawSlot *slot;
+    SithCollSlot *slot;
 
     sithCollision_SearchForCollisions(pOwnerThing->inSector.pInSector, pOwnerThing, ((rdVector3 *)&pOwnerThing->pos), rayDirVecPtrWord, min_d, scale, 0x210);
-    while ((slot = sithCollision_PopStack()) != (Rs3dDrawSlot *)0) {
-        u8 idx = slot->hit_kind_view.kind;
+    while ((slot = sithCollision_PopStack()) != (SithCollSlot *)0) {
+        u8 idx = slot->hitType;
         if (idx & 2) {
-            if (*((s32 *)slot->hit_surf_view.surf) & 1) {
-                if (slot->dist < min_d) {
-                    min_d = slot->dist;
+            if (*((s32 *)slot->pSurfaceCollided) & 1) {
+                if (slot->distance < min_d) {
+                    min_d = slot->distance;
                 }
             }
-        } else if ((idx & 1) && slot->hit_actor_view.actor_s != (s32)pOwnerThing) {
-            if (((s32 *)slot->hit_surf_view.surf) == (s32 *)0) {
+        } else if ((idx & 1) && (s32)slot->pThingCollided != (s32)pOwnerThing) {
+            if (((s32 *)slot->pSurfaceCollided) == (s32 *)0) {
                 rs3d_draw_slot_idx -= 1;
                 return 100.0f;
             }
-            if (!((slot->normal.x * def_plane_nrm_x.x +
-                   slot->normal.y * def_plane_nrm_x.y +
-                   slot->normal.z * def_plane_nrm_x.z) < 0.6f)) {
-                if (slot->dist < min_d) {
-                    min_d = slot->dist;
+            if (!((slot->surfNormal.x * def_plane_nrm_x.x +
+                   slot->surfNormal.y * def_plane_nrm_x.y +
+                   slot->surfNormal.z * def_plane_nrm_x.z) < 0.6f)) {
+                if (slot->distance < min_d) {
+                    min_d = slot->distance;
                 }
             }
         }
@@ -1671,7 +1671,7 @@ s32 sithCollision_CheckPathClear(s32 slotIdWord, rdVector3 *pStartVec, rdVector3
     sithCollision_bFoundHit = 0;
     if (pStartVec->x != pEndVec->x || pStartVec->y != pEndVec->y || pStartVec->z != pEndVec->z) {
         s32 idx;
-        Rs3dDrawSlot *slot;
+        SithCollSlot *slot;
         deltaVec.x = pEndVec->x - pStartVec->x;
         deltaVec.y = pEndVec->y - pStartVec->y;
         deltaVec.z = pEndVec->z - pStartVec->z;
@@ -1679,17 +1679,17 @@ s32 sithCollision_CheckPathClear(s32 slotIdWord, rdVector3 *pStartVec, rdVector3
         idx = slotIdWord;
         sithCollision_SearchForCollisions(((u32)idx), 0, pStartVec, &deltaVec, g_sithCollision_lastProbeDist, moveDistFloat, submitFlagWord);
         while ((slot = sithCollision_PopStack()) != 0) {
-            u8 flags = slot->hit_kind_view.kind;
+            u8 flags = slot->hitType;
             if (flags & 0x20) {
-                idx = ((s32)F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors) + ((slot->sector_id_view.h.flags_u16 & 0xFFF) << 6);
+                idx = ((s32)F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors) + ((F5_U32_HI16(&slot->adjoinWord) & 0xFFF) << 6);
                 continue;
             }
             if (flags & 1) {
                 SithThing *a;
-                if (slot->dist == 0.0f) {
+                if (slot->distance == 0.0f) {
                     continue;
                 }
-                a = ((SithThing *)slot->hit_actor_view.actor);
+                a = ((SithThing *)slot->pThingCollided);
                 if (a == F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing) || a->type == SITH_THING_ITEM || a->type == SITH_THING_CORPSE || a->type == SITH_THING_WEAPON || a->collide_size_q12 < 0x199) {
                     continue;
                 }
@@ -1702,10 +1702,10 @@ s32 sithCollision_CheckPathClear(s32 slotIdWord, rdVector3 *pStartVec, rdVector3
         }
         rs3d_draw_slot_idx -= 1;
         if (sithCollision_bFoundHit != 0) {
-            pEndVec->x = pStartVec->x + deltaVec.x * (slot->dist - 0.00001f);
-            pEndVec->y = pStartVec->y + deltaVec.y * (slot->dist - 0.00001f);
-            pEndVec->z = pStartVec->z + deltaVec.z * (slot->dist - 0.00001f);
-            g_sithCollision_lastProbeDist = slot->dist;
+            pEndVec->x = pStartVec->x + deltaVec.x * (slot->distance - 0.00001f);
+            pEndVec->y = pStartVec->y + deltaVec.y * (slot->distance - 0.00001f);
+            pEndVec->z = pStartVec->z + deltaVec.z * (slot->distance - 0.00001f);
+            g_sithCollision_lastProbeDist = slot->distance;
         }
         return idx;
     }
@@ -1965,7 +1965,7 @@ void sithCollision_VehicleCollisionHandler(SithThing *pThing, SithThing *pHitThi
 
 void *sithCollision_FindSectorInRadiusByTrace(SithSectorRec *pRenderCtx, rdVector3 *pFromVec, rdVector3 *pToVec, f32 radiusFloat) {
     f32 deltaVecArr[15];
-    Rs3dDrawSlot *claim;
+    SithCollSlot *claim;
 
 #ifdef PC_PORT
     /* On N64 a NULL starting sector silently reads RDRAM physical 0; on x86-64 it faults
@@ -1996,12 +1996,12 @@ void *sithCollision_FindSectorInRadiusByTrace(SithSectorRec *pRenderCtx, rdVecto
     deltaVecArr[2] = pToVec->z - pFromVec->z;
     sithCollision_SearchForCollisions(pRenderCtx, 0, pFromVec, deltaVecArr, vec3_normalize(deltaVecArr), radiusFloat, 1);
     while ((claim = sithCollision_PopStack()) != 0) {
-        if (claim->hit_kind_view.kind & 0x20) {
-            pRenderCtx = (SithSectorRec *)&F5_PTR(SithMtx4f, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[claim->sector_id_view.h.flags_u16 & 0xFFF];
+        if (claim->hitType & 0x20) {
+            pRenderCtx = (SithSectorRec *)&F5_PTR(Mtx4f, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[F5_U32_HI16(&claim->adjoinWord) & 0xFFF];
         } else {
-            pToVec->x = pFromVec->x + deltaVecArr[0] * claim->dist;
-            pToVec->y = pFromVec->y + deltaVecArr[1] * claim->dist;
-            pToVec->z = pFromVec->z + deltaVecArr[2] * claim->dist;
+            pToVec->x = pFromVec->x + deltaVecArr[0] * claim->distance;
+            pToVec->y = pFromVec->y + deltaVecArr[1] * claim->distance;
+            pToVec->z = pFromVec->z + deltaVecArr[2] * claim->distance;
             break;
         }
     }
@@ -2015,7 +2015,7 @@ s32 sithCollision_CheckMoveFloorFlat(SithThing *thingPtr, rdVector3 *moveDirVec,
     f32 downProbeDir[16];
     f32 destPos[16];
     s32 sectorResult;
-    Rs3dDrawSlot *slot;
+    SithCollSlot *slot;
 
     destPos[0] = thingPtr->pos.x + moveDirVec->x * moveDist;
     destPos[1] = thingPtr->pos.y + moveDirVec->y * moveDist;
@@ -2028,16 +2028,16 @@ s32 sithCollision_CheckMoveFloorFlat(SithThing *thingPtr, rdVector3 *moveDirVec,
     downProbeDir[1] = -def_plane_nrm_x.y;
     downProbeDir[2] = -def_plane_nrm_x.z;
     sithCollision_SearchForCollisions(((u32)sectorResult), 0, destPos, downProbeDir, sithPhysics_GetThingHeight(thingPtr) * 2.5f, 0.003f, 0xA00);
-    while ((slot = sithCollision_PopStack()) != (Rs3dDrawSlot *)0) {
-        u8 flags = slot->hit_kind_view.kind;
+    while ((slot = sithCollision_PopStack()) != (SithCollSlot *)0) {
+        u8 flags = slot->hitType;
         if (flags & 2) {
             rs3d_draw_slot_idx--;
-            if (slot->normal.z < 0.98f) {
+            if (slot->surfNormal.z < 0.98f) {
                 return 0;
             }
             return 1;
         }
-        if ((flags & 1) && slot->hit_actor_view.actor != thingPtr && !(slot->normal.z < 0.98f)) {
+        if ((flags & 1) && slot->pThingCollided != thingPtr && !(slot->surfNormal.z < 0.98f)) {
             rs3d_draw_slot_idx--;
             return 1;
         }
@@ -2142,17 +2142,17 @@ void sithCollision_RotateThing(SithThing *pThing, s32 pOrientWord) {
 
 s32 sithCollision_FindWaterSector(s32 pSrcThing, s32 sectorWord, rdVector3 *pRayOriginVec, rdVector3 *pHitPosVec, f32 rayLenFloat) {
     f32 rayDirVec[16];
-    Rs3dDrawSlot *slot;
+    SithCollSlot *slot;
 
     rayDirVec[0] = pHitPosVec->x - pRayOriginVec->x;
     rayDirVec[1] = pHitPosVec->y - pRayOriginVec->y;
     rayDirVec[2] = pHitPosVec->z - pRayOriginVec->z;
     sithCollision_SearchForCollisions(F5_PTR(void, sectorWord), 0, pRayOriginVec, rayDirVec, vec3_normalize(rayDirVec), rayLenFloat, 0);
-    while ((slot = sithCollision_PopStack()) != (Rs3dDrawSlot *)0) {
-        if (!(slot->hit_kind_view.kind & 1) || slot->hit_actor_view.actor_s != pSrcThing) {
-            pHitPosVec->x = pRayOriginVec->x + rayDirVec[0] * (slot->dist - 0.001f);
-            pHitPosVec->y = pRayOriginVec->y + rayDirVec[1] * (slot->dist - 0.001f);
-            pHitPosVec->z = pRayOriginVec->z + rayDirVec[2] * (slot->dist - 0.001f);
+    while ((slot = sithCollision_PopStack()) != (SithCollSlot *)0) {
+        if (!(slot->hitType & 1) || (s32)slot->pThingCollided != pSrcThing) {
+            pHitPosVec->x = pRayOriginVec->x + rayDirVec[0] * (slot->distance - 0.001f);
+            pHitPosVec->y = pRayOriginVec->y + rayDirVec[1] * (slot->distance - 0.001f);
+            pHitPosVec->z = pRayOriginVec->z + rayDirVec[2] * (slot->distance - 0.001f);
             break;
         }
     }
@@ -2165,15 +2165,15 @@ s32 sithCollision_FindWaterSector(s32 pSrcThing, s32 sectorWord, rdVector3 *pRay
 s32 sithCollision_CanMoveToPos(s32 startSectorHandle, rdVector3 *startPosPtr, rdVector3 *endPosPtr, f32 moveRadiusFloat) {
     f32 normMoveVec[15];
     s32 ret = 1;
-    Rs3dDrawSlot *slot;
+    SithCollSlot *slot;
 
     normMoveVec[0] = endPosPtr->x - startPosPtr->x;
     normMoveVec[1] = endPosPtr->y - startPosPtr->y;
     normMoveVec[2] = endPosPtr->z - startPosPtr->z;
     sithCollision_SearchForCollisions(F5_PTR(void, startSectorHandle), 0, startPosPtr, normMoveVec, vec3_normalize(normMoveVec), moveRadiusFloat, 0x4120);
-    while ((slot = sithCollision_PopStack()) != (Rs3dDrawSlot *)0) {
-        u8 idx = slot->hit_kind_view.kind;
-        if ((!(idx & 1) || (*((s32 *)slot->hit_actor_view.actor) & 0x202) == 0) && !(idx & 0x20)) {
+    while ((slot = sithCollision_PopStack()) != (SithCollSlot *)0) {
+        u8 idx = slot->hitType;
+        if ((!(idx & 1) || (*((s32 *)slot->pThingCollided) & 0x202) == 0) && !(idx & 0x20)) {
             ret = 0;
             break;
         }
@@ -2192,7 +2192,7 @@ s32 sithCollision_ParticleAndActorCollisionHandler(void) {
 
 s32 sithCollision_HasLOS(SithThing *pViewerThing, SithThing *pTargetThing, u8 losFlagArg) {
     f32 moveNormalVecArr[15];
-    Rs3dDrawSlot *slot;
+    SithCollSlot *slot;
     s32 ret = 1;
     s32 flags;
     f32 len;
@@ -2203,10 +2203,10 @@ s32 sithCollision_HasLOS(SithThing *pViewerThing, SithThing *pTargetThing, u8 lo
     flags = !losFlagArg ? 0x6120 : 0x6020;
     len = vec3_normalize(moveNormalVecArr);
     sithCollision_SearchForCollisions(pViewerThing->inSector.pInSector, 0, ((rdVector3 *)&pViewerThing->pos), moveNormalVecArr, len, 0.0f, flags);
-    while ((slot = sithCollision_PopStack()) != (Rs3dDrawSlot *)0) {
-        u8 idx = slot->hit_kind_view.kind;
+    while ((slot = sithCollision_PopStack()) != (SithCollSlot *)0) {
+        u8 idx = slot->hitType;
         if (idx & 1) {
-            s32 idx2 = slot->hit_actor_view.actor_s;
+            s32 idx2 = (s32)slot->pThingCollided;
             if (idx2 == (s32)pTargetThing) {
                 ret = 1;
                 break;

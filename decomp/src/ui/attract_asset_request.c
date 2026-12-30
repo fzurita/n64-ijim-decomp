@@ -365,23 +365,15 @@ void save_slot_progress_commit(u8 padSlotIndexByte)
 
 /* --- member 9: save_slot_cfg_blob_select --- */
 
-typedef struct SaveSlotBlobCfg {
-    u8 pad_00[0x16];
-    u8 blob_a[0x10];
-    u8 blob_b[0x10];
-    u8 mode_id;
-    u8 pad_37[0x17];
-} SaveSlotBlobCfg;
-
 void save_slot_cfg_blob_select(u8 padSlotIndexByte) {
-    SaveSlotBlobCfg *padSlotPtr;
+    Rs3dPakPkt *padSlotPtr;
 
-    padSlotPtr = (SaveSlotBlobCfg *)(padctl_ptr + ((padSlotIndexByte & 0xFF) * 0x4E));
-    if (mode_cell_ptr == padSlotPtr->mode_id) {
-        c_memcpy((s32) &ctrl_pak_blob_src_w, (s32) padSlotPtr->blob_b, 0x10);
+    padSlotPtr = (Rs3dPakPkt *)(padctl_ptr + ((padSlotIndexByte & 0xFF) * 0x4E));
+    if (mode_cell_ptr == padSlotPtr->mode_cell_ptr_byte) {
+        c_memcpy((s32) &ctrl_pak_blob_src_w, (s32) padSlotPtr->pad_cfg_block.b, 0x10);
         return;
     }
-    c_memcpy((s32) &ctrl_pak_blob_src_w, (s32) padSlotPtr->blob_a, 0x10);
+    c_memcpy((s32) &ctrl_pak_blob_src_w, (s32) padSlotPtr->c_memcpy_u8, 0x10);
 }
 
 /* --- member 10: trigraph_char_pack --- */

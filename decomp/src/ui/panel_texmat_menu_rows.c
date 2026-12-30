@@ -603,22 +603,22 @@ void iq_shop_items_render(PanelCtxRec *pPanelObj, GfxMatrixListNode *pListPair, 
         }
 
         sprintf(buf, "%ld", F5_PTR(void, elem->label_str_ptr_u32));
-        text_string_layout_build(buf, 0.0f, 0.0f, pPanelObj->font_b, F5_PTR(PanelSpinTextObj, elem->text_obj_ptr_u32), 0x11);
-        obj_scaled_float_pair_store(F5_PTR(PanelSpinTextObj, elem->text_obj_ptr_u32), (vecBuf0.x + 0.9f) * 0.555f, 0.015f);
-        text_object_canvas_pos_set(F5_PTR(PanelSpinTextObj, elem->text_obj_ptr_u32), 0.8f, 0.7f);
+        text_string_layout_build(buf, 0.0f, 0.0f, pPanelObj->font_b, F5_PTR(LayerRec, elem->text_obj_ptr_u32), 0x11);
+        obj_scaled_float_pair_store(F5_PTR(LayerRec, elem->text_obj_ptr_u32), (vecBuf0.x + 0.9f) * 0.555f, 0.015f);
+        text_object_canvas_pos_set(F5_PTR(LayerRec, elem->text_obj_ptr_u32), 0.8f, 0.7f);
 
         if (F5_PTR(void, elem->label_str_ptr_u32) == F5_PTR(void, elem->alt_label_str_ptr_u32)) {
-            F5_PTR(PanelSpinTextObj, elem->text_obj_ptr_u32)->tint_byte_r_u8 = (u32)(alphaFloat * 224.0f);
-            F5_PTR(PanelSpinTextObj, elem->text_obj_ptr_u32)->tint_byte_g_u8 = (u32)(alphaFloat * 208.0f);
-            F5_PTR(PanelSpinTextObj, elem->text_obj_ptr_u32)->tint_byte_b_u8 = (u32)(alphaFloat * 192.0f);
+            F5_PTR(LayerRec, elem->text_obj_ptr_u32)->r = (u32)(alphaFloat * 224.0f);
+            F5_PTR(LayerRec, elem->text_obj_ptr_u32)->g = (u32)(alphaFloat * 208.0f);
+            F5_PTR(LayerRec, elem->text_obj_ptr_u32)->b = (u32)(alphaFloat * 192.0f);
         } else {
-            F5_PTR(PanelSpinTextObj, elem->text_obj_ptr_u32)->tint_byte_r_u8 = (u32)(alphaFloat * 96.0f);
-            F5_PTR(PanelSpinTextObj, elem->text_obj_ptr_u32)->tint_byte_g_u8 = (u32)(alphaFloat * 208.0f);
-            F5_PTR(PanelSpinTextObj, elem->text_obj_ptr_u32)->tint_byte_b_u8 = (u32)(alphaFloat * 64.0f);
+            F5_PTR(LayerRec, elem->text_obj_ptr_u32)->r = (u32)(alphaFloat * 96.0f);
+            F5_PTR(LayerRec, elem->text_obj_ptr_u32)->g = (u32)(alphaFloat * 208.0f);
+            F5_PTR(LayerRec, elem->text_obj_ptr_u32)->b = (u32)(alphaFloat * 64.0f);
         }
 
-        tobj = F5_PTR(PanelSpinTextObj, elem->text_obj_ptr_u32);
-        F5_PTR_STORE(&tobj->next, LayerRec, ((PanelSpinTextObj *)(F5_PTR_LOAD(&(pListPair->matrix_buf_or_pal_item_ptr), void))));
+        tobj = F5_PTR(LayerRec, elem->text_obj_ptr_u32);
+        F5_PTR_STORE(&tobj->next, LayerRec, ((LayerRec *)(F5_PTR_LOAD(&(pListPair->matrix_buf_or_pal_item_ptr), void))));
         F5_PTR_STORE(&(pListPair->matrix_buf_or_pal_item_ptr), void, tobj);
     }
 }

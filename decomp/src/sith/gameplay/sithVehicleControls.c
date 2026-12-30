@@ -66,7 +66,7 @@ extern f32 sithPlayerControls_vecStickInput;
 extern f32 cached_dot_vec_x_f;
 extern u8 sithPlayerControls_bActionHeld;
 extern f32 sithCollision_SearchForCollisions(void *arg0, void *arg1, SithVec3Padded *arg2, void *arg3, f32 arg4, f32 arg5, s32 arg6);
-extern Rs3dDrawSlot *sithCollision_PopStack(void);
+extern SithCollSlot *sithCollision_PopStack(void);
 extern u32 sithCollision_FindSectorAtThing(void *, void *, void *, f32);
 extern f32 sithPhysics_GetThingHeight();
 extern f32 sithVehicleControls_canMoveProbeDist;
@@ -723,7 +723,7 @@ u8 sithVehicleControls_CanMoveInDirection(SithThing *pThing, rdVector3 *pDirVec)
   SithVec3Padded pos;
   SithVec3Padded vec;
   SithVec3Padded hit_norm;
-  Rs3dDrawSlot *slot;
+  SithCollSlot *slot;
   void *cull;
   u8 ok;
   s32 flags;
@@ -732,10 +732,10 @@ u8 sithVehicleControls_CanMoveInDirection(SithThing *pThing, rdVector3 *pDirVec)
   sithCollision_SearchForCollisions(F5_PTR(void, pThing->inSector.pInSector), pThing, (SithVec3Padded *) (((rdVector3 *)&pThing->pos)), pDirVec, sithVehicleControls_canMoveProbeDist, sithVehicleControls_canMoveProbeRadius, flags);
   while ((slot = sithCollision_PopStack()) != NULL)
   {
-    u8 flags = slot->hit_kind_view.kind;
+    u8 flags = slot->hitType;
     if (flags & 1)
     {
-      if (pThing != ((SithThing *)slot->hit_actor_view.actor)) {
+      if (pThing != ((SithThing *)slot->pThingCollided)) {
           ok = 0;
       }
     }
@@ -769,10 +769,10 @@ u8 sithVehicleControls_CanMoveInDirection(SithThing *pThing, rdVector3 *pDirVec)
   sithCollision_SearchForCollisions(cull, (void *) 0, &pos, &vec, sithPhysics_GetThingHeight(pThing) + 0.005f, 0.001f, flags);
   while ((slot = sithCollision_PopStack()) != NULL)
   {
-    u8 flags = slot->hit_kind_view.kind;
+    u8 flags = slot->hitType;
     if (flags & 1)
     {
-      if (pThing != ((SithThing *)slot->hit_actor_view.actor))
+      if (pThing != ((SithThing *)slot->pThingCollided))
       {
         ok = 0;
         break;
@@ -781,12 +781,12 @@ u8 sithVehicleControls_CanMoveInDirection(SithThing *pThing, rdVector3 *pDirVec)
     else
       if (flags & 2)
     {
-      u32 idx = ((SithSurfRec *)slot->hit_surf_view.surf)->norm_idx & 0x3FFF;
+      u32 idx = ((SithSurfRec *)slot->pSurfaceCollided)->norm_idx & 0x3FFF;
       SithWpNorm *tri = (SithWpNorm *)((idx * 6) + (u32)F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals));
       hit_norm.x = ((f32) tri->x) * 6.1035156e-05f;
       hit_norm.y = ((f32) tri->y) * 6.1035156e-05f;
       hit_norm.z = ((f32) tri->z) * 6.1035156e-05f;
-      if (slot->hit_kind_view.kind & 4)
+      if (slot->hitType & 4)
       {
         if (hit_norm.z >= 0.89f)
         {

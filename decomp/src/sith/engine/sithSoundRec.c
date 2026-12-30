@@ -188,8 +188,8 @@ void sithSoundClass_SetModePitch(s32 soundOwnerAddr, u32 soundRecIdxArg, f32 pit
     return;
   }
   rec = sithSoundClass_GetModeEntry(tbl, soundRecIdxArg);
-  p = ((SithSoundEntry *)rec)->soundIds;
-  for (i = 0; i < ((SithSoundEntry *)rec)->numEntries; i++)
+  p = ((SithSoundPlayRec *)rec)->sound_ids;
+  for (i = 0; i < ((SithSoundPlayRec *)rec)->f6_idx; i++)
   {
     sithSoundMixer_SetPitchThing(soundOwnerAddr, p[i], pitchFloatArg);
   }
@@ -214,8 +214,8 @@ void sithSoundClass_StopMode(s32 soundOwnerAddr, u32 soundRecIdxArg) {
         return;
     }
     rec = sithSoundClass_GetModeEntry(tbl, soundRecIdxArg);
-    p = ((SithSoundEntry *)rec)->soundIds;
-    for (i = 0; i < ((SithSoundEntry *)rec)->numEntries; i++) {
+    p = ((SithSoundPlayRec *)rec)->sound_ids;
+    for (i = 0; i < ((SithSoundPlayRec *)rec)->f6_idx; i++) {
         sithSoundMixer_FadeVolumeThing(soundOwnerAddr, p[i], 0.0f, 0.02f);
     }
 }

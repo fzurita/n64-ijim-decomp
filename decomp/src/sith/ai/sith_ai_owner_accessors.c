@@ -248,19 +248,11 @@ void sithCogFunctionAI_AISetMovePos(SithCogWaitRecord *waitRec, s32 notify_enabl
 
 /* --- member 12: sithCogFunctionAI_AIGetHomePos --- */
 
-typedef struct SithThingCtrlU_getvec {
-    u8 pad0[0x1F8];
-    union {
-        F5Ptr32 pAIControl;
-        F5Ptr32 pControl;
-    } ctrl;
-} SithThingCtrlU_getvec;
-
-F5Vec3f *sithCogFunctionAI_AIGetHomePos(s32 unusedArg0, SithThingCtrlU_getvec *thing) {
-    if (thing != NULL && thing->ctrl.pAIControl != (F5Ptr32)0) {
-        global_vec3_scratch.x = F5_PTR(SithAIControlBlock, thing->ctrl.pAIControl)->movePos.x;
-        global_vec3_scratch.y = F5_PTR(SithAIControlBlock, thing->ctrl.pAIControl)->movePos.y;
-        global_vec3_scratch.z = F5_PTR(SithAIControlBlock, thing->ctrl.pAIControl)->movePos.z;
+F5Vec3f *sithCogFunctionAI_AIGetHomePos(s32 unusedArg0, SithThing *thing) {
+    if (thing != NULL && ((union { F5Ptr32 p; F5Ptr32 q; } *)&thing->pAIControl)->p != (F5Ptr32)0) {
+        global_vec3_scratch.x = F5_PTR(SithAIControlBlock, ((union { F5Ptr32 p; F5Ptr32 q; } *)&thing->pAIControl)->p)->movePos.x;
+        global_vec3_scratch.y = F5_PTR(SithAIControlBlock, ((union { F5Ptr32 p; F5Ptr32 q; } *)&thing->pAIControl)->p)->movePos.y;
+        global_vec3_scratch.z = F5_PTR(SithAIControlBlock, ((union { F5Ptr32 p; F5Ptr32 q; } *)&thing->pAIControl)->p)->movePos.z;
     } else {
         f32 z = 0.0f;
         global_vec3_scratch.z = z;
@@ -622,7 +614,7 @@ void sithCogFunctionAI_AIStopFlee(u32 unusedSender, SithThing *thing)
 }
 
 /* --- member 37: sithCogFunctionAI_AISetClass --- */
-void sithCogFunctionAI_AISetClass(s32 unusedArg0, SithAIClassHeader *aiClass, SithThing *thing) {
+void sithCogFunctionAI_AISetClass(s32 unusedArg0, SithAIClass *aiClass, SithThing *thing) {
     if ((aiClass != NULL) & (thing != NULL)) {
         void *ai = F5_PTR_LOAD((void *)&thing->pAIControl, void);
         if (ai != NULL) {

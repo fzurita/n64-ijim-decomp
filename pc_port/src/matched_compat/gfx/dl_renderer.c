@@ -447,7 +447,7 @@ void desc_chunk_list_append(HobNode *descItemPtr)
   {
     DescChunk *tail;
     u32 idx;
-    coldtbl_instance_row_flush(&descItemPtr->u2c.slot.inst_slot_idx);
+    coldtbl_instance_row_flush(&descItemPtr->u2c.slot.inst_head);
     descItemPtr->flags &= ~0x18U;
     if (inflight_rec_list_head_pp == 0)
     {
@@ -3814,7 +3814,7 @@ typedef struct StampLayerNode
   } u;
 } StampLayerNode;
 
-void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx)
+void sprite_layer_tile_dl_emit(LayerRec *pLayer, SpriteListRec *pSpriteCtx)
 {
   u16 out_bytes;
   u32 prev_color_slot;
@@ -3848,7 +3848,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
   w = 0.0f;
   if (pLayer->flags & 0x200)
   {
-    pLayer->shadow_col.a = (pLayer->colors[0].a * pLayer->alpha) >> 8;
+    pLayer->shadow_col.a = (((F5ColorRGBA *)&pLayer->r)[0].a * pLayer->alpha) >> 8;
   }
   idx = 0;
   cursor = (StampLayerNode *) stamp_tag_sweep();
@@ -3856,11 +3856,11 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
   max_mat = 0;
   prev_color_slot = 0xFFFFFFFFU;
   tail_ptr = &((u8 *) (&out_bytes))[1];
-  for (row = 0.0f; row < ((f32) pLayer->h); row += 1.0f)
+  for (row = 0.0f; row < ((f32) (u16)pLayer->h); row += 1.0f)
   {
-    for (col = 0.0f; col < ((f32) pLayer->w); col += 1.0f)
+    for (col = 0.0f; col < ((f32) (u16)pLayer->w); col += 1.0f)
     {
-      tile_id = F5_PTR(u16, pLayer->tiles)[idx] & F5_TILE_MASK;
+      tile_id = F5_PTR(u16, pLayer->tile_table)[idx] & F5_TILE_MASK;
       if (tile_id != F5_TILE_EMPTY)
       {
         if ((u32)tile_id >= coldtbl_ptr.texmat_count)
@@ -3951,7 +3951,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
   state_mode |= pLayer->flags & 0xE000000;
   if (pLayer->flags & 0xC)
   {
-    f32 depth = pLayer->depth;
+    f32 depth = pLayer->pos_z;
     u32 *cfg_p = ((u32 *)(&g_dl_prim_depth_word));
     f32 scale;
     if (depth < g_dl_cam_near_z)
@@ -4014,7 +4014,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
     {
       Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
       p->words.dl_cmd_word = F5_G_SETPRIMCOLOR_LOD;
-      p->words.dl_arg_word = (((((u32) pLayer->colors[0].r) << 24) | (((u32) pLayer->colors[0].g) << 16)) | (((u32) pLayer->colors[0].b) << 8)) | ((u32) pLayer->colors[0].a);
+      p->words.dl_arg_word = (((((u32) ((F5ColorRGBA *)&pLayer->r)[0].r) << 24) | (((u32) ((F5ColorRGBA *)&pLayer->r)[0].g) << 16)) | (((u32) ((F5ColorRGBA *)&pLayer->r)[0].b) << 8)) | ((u32) ((F5ColorRGBA *)&pLayer->r)[0].a);
     }
     else
     {
@@ -4032,12 +4032,12 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
   else
   {
     idx = 0;
-    while (F5_PTR(u16, pLayer->tiles)[idx] == 0xFFFF)
+    while (F5_PTR(u16, pLayer->tile_table)[idx] == 0xFFFF)
     {
       idx++;
     }
 
-    u16 first_tid = F5_PTR(u16, pLayer->tiles)[idx] & F5_TILE_MASK;
+    u16 first_tid = F5_PTR(u16, pLayer->tile_table)[idx] & F5_TILE_MASK;
     if ((u32)first_tid >= coldtbl_ptr.texmat_count)
     {
       pc_warn_oob_material("sprite_layer_tile_dl_emit.grid_init", (u32)first_tid, coldtbl_ptr.texmat_count);
@@ -4048,11 +4048,11 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
     h = ((f32) (((InstRec *)inst_rec_tbl)[mat_id].h << 2)) * pLayer->scale_y;
     if (pLayer->flags & 0x2000)
     {
-      base_x += w * ((f32) (pLayer->w - 1));
+      base_x += w * ((f32) ((u16)pLayer->w - 1));
     }
     if (pLayer->flags & 0x4000)
     {
-      base_y += h * ((f32) (pLayer->h - 1));
+      base_y += h * ((f32) ((u16)pLayer->h - 1));
     }
   }
   if (!(pLayer->flags & 1))
@@ -4104,9 +4104,9 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
         g_pc_quad_stretch_hint = 3;
     } else if (!(pLayer->flags & 0x10) &&
         (pLayer->flags & 0x400002U) == 0x400002U &&
-        pLayer->colors[0].r == 0x80 &&
-        pLayer->colors[0].g == 0x5D &&
-        pLayer->colors[0].b == 0x40 &&
+        ((F5ColorRGBA *)&pLayer->r)[0].r == 0x80 &&
+        ((F5ColorRGBA *)&pLayer->r)[0].g == 0x5D &&
+        ((F5ColorRGBA *)&pLayer->r)[0].b == 0x40 &&
         base_x <= 0.0f && base_y <= 0.0f &&
         (base_x + w * (f32)pLayer->w) >= (f32)(coldtbl_ptr.w << 2) - 4.0f &&
         (base_y + h * (f32)pLayer->h) >= (f32)(coldtbl_ptr.h << 2) - 4.0f) {
@@ -4120,15 +4120,15 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
       if (F5_PTR_GET(stamp_table_heads_ptr[1], u8)[mat] == g_dl_stamp_gen_tag)
       {
         node = F5_PTR_IDX_LOAD(F5_PTR_GET(stamp_table_heads_ptr[0], u8), mat, StampLayerNode);
-        idx = node->u.pos.x + (node->u.pos.y * pLayer->w);
-        tile_id = F5_PTR(u16, pLayer->tiles)[idx] & F5_TILE_MASK;
+        idx = node->u.pos.x + (node->u.pos.y * (u16)pLayer->w);
+        tile_id = F5_PTR(u16, pLayer->tile_table)[idx] & F5_TILE_MASK;
         F5_PTR_SET(dl_write_cursor_ptr, Gfx, bucket_dl_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), (u16) tile_id, state_mode, 2, tail_ptr, (u8 *) (&out_bytes), 0, &dl_capacity_watermark, 0));
         while (node != NULL)
         {
           if (pLayer->flags & 0x10)
           {
             mat_id = ((StampLayerTexMatEntry *)texmat_table)[tile_id].mat_id;
-            idx = node->u.pos.x + (node->u.pos.y * pLayer->w);
+            idx = node->u.pos.x + (node->u.pos.y * (u16)pLayer->w);
             w = ((f32) (((InstRec *)inst_rec_tbl)[mat_id].w << 2)) * pLayer->scale_x;
             qx = base_x + ((((f32) coords_ptr[idx].x) * pLayer->scale_x) * 4.0f);
             qy = base_y + ((((f32) coords_ptr[idx].y) * pLayer->scale_y) * 4.0f);
@@ -4137,10 +4137,10 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
             qy_end = qy + h;
             if (pLayer->flags & 0x40)
             {
-              slot_idx = F5_PTR(u16, pLayer->tiles)[idx] >> 14;
+              slot_idx = F5_PTR(u16, pLayer->tile_table)[idx] >> 14;
               if (slot_idx != prev_color_slot)
               {
-                col_ptr = &pLayer->colors[slot_idx];
+                col_ptr = &((F5ColorRGBA *)&pLayer->r)[slot_idx];
                 if (F5_PTR_GET(dl_write_cursor_ptr, Gfx) >= F5_PTR_GET(dl_capacity_watermark, Gfx))
                 {
                   Gfx *_cur = F5_PTR_GET(dl_write_cursor_ptr, Gfx);
@@ -4171,7 +4171,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
                 {
                   Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
                   p->words.dl_cmd_word = F5_G_SETPRIMCOLOR_LOD;
-                  p->words.dl_arg_word = (((((u32) col_ptr->r) << 24) | (((u32) col_ptr->g) << 16)) | (((u32) col_ptr->b) << 8)) | ((u32) pLayer->colors[0].a);
+                  p->words.dl_arg_word = (((((u32) col_ptr->r) << 24) | (((u32) col_ptr->g) << 16)) | (((u32) col_ptr->b) << 8)) | ((u32) ((F5ColorRGBA *)&pLayer->r)[0].a);
                 }
                 prev_color_slot = slot_idx;
               }
@@ -4263,7 +4263,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
       idx = 0;
       if (pLayer->flags & 0xC)
       {
-        idx = (s32) ((pLayer->depth * 256.0f) * F5_INV_FX10_F);
+        idx = (s32) ((pLayer->pos_z * 256.0f) * F5_INV_FX10_F);
         idx = (idx < 0) ? (0) : ((idx >= 32) ? (31) : (idx));
       }
       if (stamp_index < PC_XLU_SPRITE_DRAW_CAP)
@@ -4289,8 +4289,8 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
       if (F5_PTR_GET(stamp_table_heads_ptr[1], u8)[mat] == g_dl_stamp_gen_tag)
       {
         node = F5_PTR_IDX_LOAD(F5_PTR_GET(stamp_table_heads_ptr[0], u8), mat, StampLayerNode);
-        idx = node->u.pos.x + (node->u.pos.y * pLayer->w);
-        tile_id = F5_PTR(u16, pLayer->tiles)[idx] & F5_TILE_MASK;
+        idx = node->u.pos.x + (node->u.pos.y * (u16)pLayer->w);
+        tile_id = F5_PTR(u16, pLayer->tile_table)[idx] & F5_TILE_MASK;
         F5_PTR_SET(dl_write_cursor_ptr, Gfx, material_stamp_pair_emit(F5_PTR_GET(dl_write_cursor_ptr, Gfx), (u16) tile_id, state_mode, 2, tail_ptr, 0, &dl_capacity_watermark, 0));
         while (node != NULL)
         {
@@ -4301,7 +4301,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
             f32 tx;
             f32 ty;
             mat_id = ((StampLayerTexMatEntry *)texmat_table)[tile_id].mat_id;
-            idx = node->u.pos.x + (node->u.pos.y * pLayer->w);
+            idx = node->u.pos.x + (node->u.pos.y * (u16)pLayer->w);
             if (((InstRec *)inst_rec_tbl)[mat_id].flags & 0x00040000U)
             {
               quad_sx = pLayer->scale_x * 0.5f;
@@ -4324,10 +4324,10 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
             qy_end = qy + h;
             if (pLayer->flags & 0x40)
             {
-              slot_idx = F5_PTR(u16, pLayer->tiles)[idx] >> 14;
+              slot_idx = F5_PTR(u16, pLayer->tile_table)[idx] >> 14;
               if (slot_idx != prev_color_slot)
               {
-                col_ptr = &pLayer->colors[slot_idx];
+                col_ptr = &((F5ColorRGBA *)&pLayer->r)[slot_idx];
                 if (F5_PTR_GET(dl_write_cursor_ptr, Gfx) >= F5_PTR_GET(dl_capacity_watermark, Gfx))
                 {
                   Gfx *_cur = F5_PTR_GET(dl_write_cursor_ptr, Gfx);
@@ -4358,7 +4358,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
                 {
                   Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
                   p->words.dl_cmd_word = F5_G_SETPRIMCOLOR_LOD;
-                  p->words.dl_arg_word = (((((u32) col_ptr->r) << 24) | (((u32) col_ptr->g) << 16)) | (((u32) col_ptr->b) << 8)) | ((u32) ((pLayer->flags & 0x800) ? (col_ptr->a) : (pLayer->colors[0].a)));
+                  p->words.dl_arg_word = (((((u32) col_ptr->r) << 24) | (((u32) col_ptr->g) << 16)) | (((u32) col_ptr->b) << 8)) | ((u32) ((pLayer->flags & 0x800) ? (col_ptr->a) : (((F5ColorRGBA *)&pLayer->r)[0].a)));
                 }
                 prev_color_slot = slot_idx;
               }
@@ -4397,13 +4397,13 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
           {
             if (pLayer->flags & 0x10)
             {
-              slot_idx = F5_PTR(u16, pLayer->tiles)[idx] >> 14;
+              slot_idx = F5_PTR(u16, pLayer->tile_table)[idx] >> 14;
             }
             else
             {
               slot_idx = 0;
             }
-            col_ptr = &pLayer->colors[slot_idx];
+            col_ptr = &((F5ColorRGBA *)&pLayer->r)[slot_idx];
             if (F5_PTR_GET(dl_write_cursor_ptr, Gfx) >= F5_PTR_GET(dl_capacity_watermark, Gfx))
             {
               Gfx *_cur = F5_PTR_GET(dl_write_cursor_ptr, Gfx);
@@ -4434,7 +4434,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
             {
               Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
               p->words.dl_cmd_word = F5_G_SETPRIMCOLOR_LOD;
-              p->words.dl_arg_word = (((((u32) col_ptr->r) << 24) | (((u32) col_ptr->g) << 16)) | (((u32) col_ptr->b) << 8)) | ((u32) pLayer->colors[0].a);
+              p->words.dl_arg_word = (((((u32) col_ptr->r) << 24) | (((u32) col_ptr->g) << 16)) | (((u32) col_ptr->b) << 8)) | ((u32) ((F5ColorRGBA *)&pLayer->r)[0].a);
             }
             dl_quad_emit((s16) ((s32) qx), (s16) ((s32) qy), (s16) ((s32) qx_end), (s16) ((s32) qy_end), quad_sx, quad_sy, pLayer->flags);
             col_ptr = &pLayer->shadow_col;
@@ -4514,8 +4514,8 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
             ;
             if (pLayer->flags & 0x800)
             {
-              slot_idx = (pLayer->flags & 0x10) ? (F5_PTR(u16, pLayer->tiles)[idx] >> 14) : (0);
-              sh_a = ((pLayer->colors + slot_idx)->a * pLayer->alpha) >> 8;
+              slot_idx = (pLayer->flags & 0x10) ? (F5_PTR(u16, pLayer->tile_table)[idx] >> 14) : (0);
+              sh_a = ((((F5ColorRGBA *)&pLayer->r) + slot_idx)->a * pLayer->alpha) >> 8;
             }
             else
             {
@@ -4531,13 +4531,13 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
             dl_quad_emit((s16) ((s32) qx), (s16) ((s32) qy), (s16) ((s32) (qx_end + sdx)), (s16) ((s32) (qy_end + sdy)), quad_sx, quad_sy, pLayer->flags);
             if (pLayer->flags & 0x10)
             {
-              slot_idx = F5_PTR(u16, pLayer->tiles)[idx] >> 14;
+              slot_idx = F5_PTR(u16, pLayer->tile_table)[idx] >> 14;
             }
             else
             {
               slot_idx = 0;
             }
-            col_ptr = &pLayer->colors[slot_idx];
+            col_ptr = &((F5ColorRGBA *)&pLayer->r)[slot_idx];
             if (F5_PTR_GET(dl_write_cursor_ptr, Gfx) >= F5_PTR_GET(dl_capacity_watermark, Gfx))
             {
               Gfx *_cur = F5_PTR_GET(dl_write_cursor_ptr, Gfx);
@@ -4568,7 +4568,7 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
             {
               Gfx *p = F5_PTR_POSTINC(dl_write_cursor_ptr, Gfx);
               p->words.dl_cmd_word = F5_G_SETPRIMCOLOR_LOD;
-              p->words.dl_arg_word = (((((u32) col_ptr->r) << 24) | (((u32) col_ptr->g) << 16)) | (((u32) col_ptr->b) << 8)) | ((u32) ((pLayer->flags & 0x800) ? (col_ptr->a) : (pLayer->colors[0].a)));
+              p->words.dl_arg_word = (((((u32) col_ptr->r) << 24) | (((u32) col_ptr->g) << 16)) | (((u32) col_ptr->b) << 8)) | ((u32) ((pLayer->flags & 0x800) ? (col_ptr->a) : (((F5ColorRGBA *)&pLayer->r)[0].a)));
             }
             qx -= sdx;
             qy -= sdy;
@@ -4593,11 +4593,11 @@ void sprite_layer_tile_dl_emit(SpriteLayerRec *pLayer, SpriteListRec *pSpriteCtx
 
 
 void sprite_render_dispatch(SpriteListRec *ctx, u8 is_hi) {
-    SpriteLayerRec *node;
+    LayerRec *node;
     if (is_hi != 0) {
-        node = ((SpriteLayerRec *)F5_PTR(void, ctx->list_hi));
+        node = ((LayerRec *)F5_PTR(void, ctx->list_hi));
     } else {
-        node = ((SpriteLayerRec *)F5_PTR(void, ctx->list_lo));
+        node = ((LayerRec *)F5_PTR(void, ctx->list_lo));
     }
     if (node != 0) {
         if (is_hi != 0) {
@@ -4607,7 +4607,7 @@ void sprite_render_dispatch(SpriteListRec *ctx, u8 is_hi) {
         }
         while (node != 0) {
             sprite_layer_tile_dl_emit(node, ctx);
-            node = F5_PTR(struct SpriteLayerRec, node->next);
+            node = F5_PTR(LayerRec, node->next);
         }
         if (is_hi != 0) {
             dl_seg_record_table[dl_segment_count].b_end = g_dl_renderer_table_cursor;
@@ -4887,7 +4887,7 @@ void tile_stream_emit(void *ctxWord, HobNode *obj, u8 hasOpaqueFlag, void *pFall
   }
   stamp_bucket_writer(obj, &has_opaque, &has_xlu);
   obj_flags = obj->flags;
-  pad_flag = (obj_flags & 8) ? ((u32) (&obj->u2c.slot.inst_slot_idx)) : (0);
+  pad_flag = (obj_flags & 8) ? ((u32) (&obj->u2c.slot.inst_head)) : (0);
   if (has_opaque != 0)
   {
     DisplayListChunk *chunk;
@@ -6102,16 +6102,6 @@ typedef struct
   u8 h;
   u8 pad6[0x22];
 } HobTexInstRec;
-typedef struct 
-{
-  u16 m00_int;
-  u8 pad2[8];
-  u16 m11_int;
-  u8 padC[0x14];
-  u16 m00_frac;
-  u8 pad22[8];
-  u16 m11_frac;
-} HobProjMtx;
 typedef struct HobTriNode
 {
   u32 prim_flags;
@@ -6122,22 +6112,6 @@ typedef struct HobTriNode
   u32 tex_seg_b;
   u8 tri_data[1];
 } HobTriNode;
-typedef struct 
-{
-  u8 pad0[8];
-  u32 flags;
-  u8 padC[0x14];
-  union {
-      F5Ptr32 v;
-      F5Ptr32 m;
-  } model_u;
-  u32 pts_ptr;
-  u8 pad28[8];
-  s32 frame_id;
-  u8 pad34[8];
-  F5Ptr32 opaque_chunk_head;
-  F5Ptr32 xlu_chunk_head;
-} HobBuilderObj;
 static __inline__ Gfx *dl_chunk_new_inl(F5_PTR_CELL(void) *end_out) {
     s32 lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
     DisplayListChunk *chunk = dl_chunk_pop();
@@ -6155,7 +6129,7 @@ static __inline__ Gfx *dl_chunk_new_inl(F5_PTR_CELL(void) *end_out) {
     F5_PTR_STORE(F5_PTR_IDX_LOAD(g_dl_lane_tail_ptr_slots, lane, F5_PTR_CELL(void)), void, (void *)chunk);
     return chunk->cmds;
 }
-void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
+void hob_model_dl_emit(s32 pTransform, HobNode *obj)
 {
   HobBuilderModel *model;
   u32 obj_flags;
@@ -6170,7 +6144,7 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
   u32 prev_a;
   u32 prev_b;
   u32 prev_c;
-  if (F5_PTR(HobBuilderModel, obj->model_u.v)->color_a == 0)
+  if (F5_PTR(HobBuilderModel, ((union { F5Ptr32 v; F5Ptr32 m; } *)&obj->desc)->v)->color_a == 0)
   {
     return;
   }
@@ -6180,8 +6154,8 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
   {
     s32 lane = coldtbl_ptr.owner_thread != F5_RUNNING_THREAD();
     obj->flags = obj_flags | 0x10;
-    obj->xlu_chunk_head = (F5Ptr32)0;
-    obj->opaque_chunk_head = (F5Ptr32)0;
+    *(F5Ptr32 *)&obj->xlu_chunk_head = (F5Ptr32)0;
+    *(F5Ptr32 *)&obj->opaque_chunk_head = (F5Ptr32)0;
     ((F5Ptr32 *)g_dl_lane_head_ptr_slots)[lane] = (F5Ptr32)(u32)&obj->opaque_chunk_head;
     ((F5Ptr32 *)g_dl_lane_tail_ptr_slots)[lane] = (F5Ptr32)(u32)(&((F5Ptr32 *)dl_renderer_table_second)[lane]);
     ((F5Ptr32 *)dl_lane_a_chunk_head_ptrs)[lane] = (F5Ptr32)(u32)&obj->xlu_chunk_head;
@@ -6189,7 +6163,7 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
   }
   cur = dl_chunk_new_inl((F5_PTR_CELL(void) *)&dl_capacity_watermark);
   mode_flags = obj->flags | 0x280000;
-  model = F5_PTR(HobBuilderModel, obj->model_u.v);
+  model = F5_PTR(HobBuilderModel, ((union { F5Ptr32 v; F5Ptr32 m; } *)&obj->desc)->v);
   if ((u32)model->mat_idx >= coldtbl_ptr.texmat_count)
   {
     pc_warn_oob_material("hob_model_dl_emit", (u32)model->mat_idx, coldtbl_ptr.texmat_count);
@@ -6652,8 +6626,8 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
             cur[0].words.dl_arg_word = (((u32) (model->fade_dist_scaled * 256.0f)) << 16) | 0x24U;
             cur[1].words.dl_cmd_word = (u32) node->tri_data;
             cur[1].words.dl_arg_word = (((model->color_r << 24) | (model->color_g << 16)) | (model->color_b << 8)) | model->color_a;
-            cur[2].words.dl_cmd_word = (((HobProjMtx *)packed_proj_mtx_handle_w)->m00_int << 16) | ((HobProjMtx *)packed_proj_mtx_handle_w)->m11_int;
-            cur[2].words.dl_arg_word = (((HobProjMtx *)packed_proj_mtx_handle_w)->m00_frac << 16) | ((HobProjMtx *)packed_proj_mtx_handle_w)->m11_frac;
+            cur[2].words.dl_cmd_word = (((ProjMtx *)packed_proj_mtx_handle_w)->pair1_hi << 16) | ((ProjMtx *)packed_proj_mtx_handle_w)->pair1_lo;
+            cur[2].words.dl_arg_word = (((ProjMtx *)packed_proj_mtx_handle_w)->pair2_hi << 16) | ((ProjMtx *)packed_proj_mtx_handle_w)->pair2_lo;
             cur[3].words.dl_cmd_word = (rec->w << 21) | (rec->h << 5);
             cur[3].words.dl_arg_word = (((u32) (model->quad_w * 256.0f)) << 16) | (((u32) (model->quad_h * 256.0f)) & 0xFFFFU);
             cur[4].words.dl_cmd_word = node->prim_flags;
@@ -6796,10 +6770,10 @@ void hob_model_dl_emit(s32 pTransform, HobBuilderObj *obj)
     {
       cur[0].words.dl_cmd_word = ((((model->particle_count >> 5) & 0xFFU) << 16) | 0x05000000U) | (((u32) (model->fade_dist * 256.0f)) & 0xFFFFU);
       cur[0].words.dl_arg_word = (((u32) (model->fade_dist_scaled * 256.0f)) << 16) | 0x24U;
-      cur[1].words.dl_cmd_word = obj->pts_ptr;
+      cur[1].words.dl_cmd_word = obj->moveword_arg;
       cur[1].words.dl_arg_word = (((model->color_r << 24) | (model->color_g << 16)) | (model->color_b << 8)) | model->color_a;
-      cur[2].words.dl_cmd_word = (((HobProjMtx *)packed_proj_mtx_handle_w)->m00_int << 16) | ((HobProjMtx *)packed_proj_mtx_handle_w)->m11_int;
-      cur[2].words.dl_arg_word = (((HobProjMtx *)packed_proj_mtx_handle_w)->m00_frac << 16) | ((HobProjMtx *)packed_proj_mtx_handle_w)->m11_frac;
+      cur[2].words.dl_cmd_word = (((ProjMtx *)packed_proj_mtx_handle_w)->pair1_hi << 16) | ((ProjMtx *)packed_proj_mtx_handle_w)->pair1_lo;
+      cur[2].words.dl_arg_word = (((ProjMtx *)packed_proj_mtx_handle_w)->pair2_hi << 16) | ((ProjMtx *)packed_proj_mtx_handle_w)->pair2_lo;
       cur[3].words.dl_cmd_word = (rec->w << 21) | (rec->h << 5);
       cur[3].words.dl_arg_word = (((u32) (model->quad_w * 256.0f)) << 16) | (((u32) (model->quad_h * 256.0f)) & 0xFFFFU);
       cur[4].words.dl_cmd_word = 0xFFFFFFFFU;
@@ -7318,16 +7292,11 @@ void node_pending_pair_clear(HobNode *node)
 }
 
 /* --- member 54: record_emit_driver --- */
-typedef struct Rs3dEmitRecordWordView {
-    u8 _pad[8];
-    s32 flags_or_olst;
-} Rs3dEmitRecordWordView;
-
 void record_emit_driver(s32 emitRecordPtrWord) {
     u8 mtx_buf[64];
 
     g_dl_prim_depth_word = 0x7FE0;
-    F5_PTR(Rs3dEmitRecordWordView, emitRecordPtrWord)->flags_or_olst = (s32) ((F5_PTR(Rs3dEmitRecordWordView, emitRecordPtrWord)->flags_or_olst | 8) & ~0x10);
+    F5_PTR(HobNode, emitRecordPtrWord)->flags = (F5_PTR(HobNode, emitRecordPtrWord)->flags | 8) & ~0x10;
     matrix_identity_init((s32) mtx_buf);
     tile_stream_emit(mtx_buf, F5_PTR(void, emitRecordPtrWord), 0U, 0);
 }

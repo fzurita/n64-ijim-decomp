@@ -176,36 +176,6 @@ loop_1:
 }
 
 /* --- member 1: no_controller_overlay_prepend --- */
-typedef struct LayerRec {
-    /* 0x00 */ u32 next;
-    /* 0x04 */ s16 w;
-    /* 0x06 */ s16 h;
-    /* 0x08 */ u32 tile_table;
-    /* 0x0c */ union {
-        u32 coords;
-        s16 inline_tile[2];
-    } u0c;
-    /* 0x10 */ s32 flags;
-    /* 0x14 */ f32 pos_x;
-    /* 0x18 */ f32 pos_y;
-    /* 0x1c */ f32 pos_z;
-    /* 0x20 */ f32 scale_x;
-    /* 0x24 */ f32 scale_y;
-    /* 0x28 */ u8 r;
-    /* 0x29 */ u8 g;
-    /* 0x2a */ u8 b;
-    /* 0x2b */ u8 a;
-    /* 0x2c */ u8 r2;
-    /* 0x2d */ u8 g2;
-    /* 0x2e */ u8 b2;
-    /* 0x2f */ u8 a2;
-    /* 0x30 */ u8 pad_30[0x8];
-    /* 0x38 */ s8 shadow_dx;
-    /* 0x39 */ s8 shadow_dy;
-    /* 0x3a */ u8 alpha;
-    /* 0x3b */ u8 pad_3b;
-} LayerRec;
-
 /* @rodata_f32 0x3e99999a=kRodata_no_controller_overlay_prepend_0p3_f32 0x3f333333=kRodata_no_controller_overlay_prepend_0p7_f32 0x41200000=kRodata_no_controller_overlay_prepend_10_f32 0x430ccccd=kRodata_no_controller_overlay_prepend_140p8_f32 0x432f3334=kRodata_no_controller_overlay_prepend_175p2_f32 0x43500000=kRodata_no_controller_overlay_prepend_208_f32 0x43600000=kRodata_no_controller_overlay_prepend_224_f32 0x43700000=kRodata_no_controller_overlay_prepend_240_f32 0x437f0000=kRodata_no_controller_overlay_prepend_255_f32 0x43f00000=kRodata_no_controller_overlay_prepend_480_f32 0x44200000=kRodata_no_controller_overlay_prepend_640_f32 0x4f000000=kRodata_no_controller_overlay_prepend_two31_f32,kRodata_no_controller_overlay_prepend_two31_f32_b,kRodata_no_controller_overlay_prepend_two31_f32_c,kRodata_no_controller_overlay_prepend_two31_f32_d */
 
 
@@ -228,8 +198,8 @@ void no_controller_overlay_prepend(s32 cellPtrWord, f32 alphaFloat) {
         if (player_ctx_queue_slot_pp == 0) {
             allocCellWord = heap_alloc(0x3C, 0U);
             mem_zero_dcache(allocCellWord, 0x3C);
-            F5_PTR(LayerRec, allocCellWord)->u0c.inline_tile[0] = (s16)tex_desc_load_register((s32) &g_no_controller_tex_name_str, 0, F5_TEX_FLAG_XLU_INTENSITY);
-            ((LayerRec *)(((u32)allocCellWord)))->tile_table = (void *)(&F5_PTR(LayerRec, allocCellWord)->u0c.inline_tile[0]);
+            ((s16 *)&F5_PTR(LayerRec, allocCellWord)->coords)[0] = (s16)tex_desc_load_register((s32) &g_no_controller_tex_name_str, 0, F5_TEX_FLAG_XLU_INTENSITY);
+            ((LayerRec *)(((u32)allocCellWord)))->tile_table = (u32)(&((s16 *)&F5_PTR(LayerRec, allocCellWord)->coords)[0]);
             ((LayerRec *)(((u32)allocCellWord)))->h = 1;
             ((LayerRec *)(((u32)allocCellWord)))->w = 1;
             ((LayerRec *)(((u32)allocCellWord)))->flags = 0x283;
@@ -299,8 +269,8 @@ LayerRec *player_ctx_queue_slot_alloc_init(void) {
 
     slotRec = heap_alloc(0x3C, 0);
     mem_zero_dcache(slotRec, 0x3C);
-    slotRec->u0c.inline_tile[0] = tex_desc_load_register(&g_no_controller_tex_name_str, 0, F5_TEX_FLAG_XLU_INTENSITY);
-    F5_PTR_STORE(&slotRec->tile_table, void, (void *)&slotRec->u0c.inline_tile[0]);
+    ((s16 *)&slotRec->coords)[0] = tex_desc_load_register(&g_no_controller_tex_name_str, 0, F5_TEX_FLAG_XLU_INTENSITY);
+    F5_PTR_STORE(&slotRec->tile_table, void, (void *)&slotRec->coords);
     slotRec->h = 1;
     slotRec->w = 1;
     slotRec->flags = 0x283;

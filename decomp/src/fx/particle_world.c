@@ -568,7 +568,7 @@ void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
   val = 0;
   if (pEntryTables->id_s16 != 0)
   {
-    LightBlendItem *item = ((struct Rs3dWorldGlowItemsView *)pEntryTables)->items;
+    LightBlendItem *item = pEntryTables->blend_items;
     do
     {
       deltaVec.x = item->delta_vec_x.x - dstPosVec.x;
@@ -594,9 +594,9 @@ void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
         }
         outRec->point_lights[val].next = &outRec->point_lights[val + 1];
         outRec->point_lights[val].identity_mat_arr = *(F5Vec3f *)&deltaVec;
-        outRec->point_lights[val].light_rgb.x = ((struct Rs3dWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.x * dist;
-        outRec->point_lights[val].light_rgb.y = ((struct Rs3dWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.y * dist;
-        outRec->point_lights[val].light_rgb.z = ((struct Rs3dWorldGlowItemsView *)pEntryTables)->items[fp].entry_pos_vec.z * dist;
+        outRec->point_lights[val].light_rgb.x = pEntryTables->blend_items[fp].entry_pos_vec.x * dist;
+        outRec->point_lights[val].light_rgb.y = pEntryTables->blend_items[fp].entry_pos_vec.y * dist;
+        outRec->point_lights[val].light_rgb.z = pEntryTables->blend_items[fp].entry_pos_vec.z * dist;
         valF = max_w;
         outRec->point_lights[val].light_pos = item->delta_vec_x;
         val++;
@@ -633,17 +633,17 @@ void entry_light_blend_update(WorldGlowCtx *pEntryTables, s32 entryIdxWord)
 }
 /* --- member 7: proximity_particle_emit_slot_sweep --- */
 
-void proximity_particle_emit_slot_sweep(Rs3dParticleWorldCtx *ctx) {
+void proximity_particle_emit_slot_sweep(WorldGlowCtx *ctx) {
     SithVec3Padded vecBuf0;
     SithVec3Padded vecBuf1;
     s32 i;
-    Rs3dParticleSweepMask *mask_base;
+    u32 *mask_bits;
     F5_PTR_CELL(Rs3dLightingPoolSlot) *slots;
 
     read_authoritative_position(&vecBuf0);
     i = 0;
-    mask_base = &ctx->active_mask;
-    slots = (F5_PTR_CELL(Rs3dLightingPoolSlot) *)(u32 *)(ctx->slots);
+    mask_bits = ctx->bits;
+    slots = (F5_PTR_CELL(Rs3dLightingPoolSlot) *)(u32 *)(ctx->ptrs);
     do {
         F5_PTR_CELL(Rs3dLightingPoolSlot) *entry;
         Rs3dLightingPoolSlot *slot;
@@ -655,7 +655,7 @@ void proximity_particle_emit_slot_sweep(Rs3dParticleWorldCtx *ctx) {
         s32 cell_shr6;
         f32 dot;
 
-        if ((mask_base->bits[i >> 5] & (1 << (i & 0x1F))) == 0) {
+        if ((*(u32 *)((u32)mask_bits + ((u32)(i >> 5) << 2)) & (1 << (i & 0x1F))) == 0) {
             goto next;
         }
         entry = &slots[i];
@@ -670,7 +670,7 @@ void proximity_particle_emit_slot_sweep(Rs3dParticleWorldCtx *ctx) {
         if (idx == 0) {
         deactivate:
             slot->flags &= ~0x4000;
-            mask_base->bits[i >> 5] &= ~(1 << (i & 0x1F));
+            *(u32 *)((u32)mask_bits + ((u32)(i >> 5) << 2)) &= ~(1 << (i & 0x1F));
             goto next;
         }
         if ((slot->flags & 0x10) != 0) {
@@ -756,11 +756,11 @@ void lighting_pool_cursor_reset(u16 *record_base)
 
 
 f32 nearest_entry_pos_query(SithThing *queryObjPtr, F5Vec3f *outNearestPosPtr, f32 maxDistFloat) {
-    Rs3dWorldGlowTable *sub = F5_PTR(Rs3dWorldGlowTable, ((WorldCtx *)world_ptr)->glow_sub);
+    WorldGlowCtx *sub = F5_PTR(WorldGlowCtx, ((WorldCtx *)world_ptr)->glow_sub);
     s32 best_idx = -1;
     f32 best_sq = 1e9f;
     s32 i;
-    WorldGlowEntry *e = sub->entries;
+    WorldGlowEntry *e = sub->items;
     for (i = 0; i < sub->count; i++, e++) {
         F5Vec3f d;
         
@@ -777,7 +777,7 @@ f32 nearest_entry_pos_query(SithThing *queryObjPtr, F5Vec3f *outNearestPosPtr, f
     if (best_idx != -1) {
         best_sq = sqrtf(best_sq);
         if (best_sq < maxDistFloat) {
-            *outNearestPosPtr = sub->entries[best_idx].pos;
+            *outNearestPosPtr = sub->items[best_idx].pos;
             return best_sq;
         }
     }

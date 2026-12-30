@@ -727,100 +727,7 @@ u32 mcmdIfVarCompare(SYNTH_VOICE *svoice, MSTEP *cstep, u8 cmp) {
 #pragma pack(2)
 #pragma pack()
 
-#pragma pack(push, 4)
-typedef struct SynthVoiceMacroView {
-  u32 addr;
-  u32 curAddr;
-  u32 retAddr;
-  u32 retCurAddr;
-  u32 trapEventAddr;
-  u32 trapEventCurAddr;
-  u32 cFlags;
-  u32 child;
-  u32 parent;
-  u32 id;
-  u32 vidList;
-  u8 block;
-  u8 vGroup;
-  u8 studio;
-  u8 midi;
-  u8 midiSet;
-  u8 fxFlag;
-  u8 section;
-  u8 prio;
-  u32 age;
-  u32 sAddr;
-  u32 sInfo;
-  u16 ageSpeed;
-  u16 allocId;
-  u16 macroId;
-  u16 pad_46;
-  u16 curNote;
-  u16 orgNote;
-  s8 curDetune;
-  u8 lastNote;
-  u16 pad_4e;
-  u32 volume;
-  u32 orgVolume;
-  s32 envDelta;
-  u32 envTarget;
-  u32 envTime;
-  u32 panning[2];
-  u32 panDelta[2];
-  u32 panTime[2];
-  u32 panTarget[2];
-  s32 sweepOff[2];
-  s32 sweepAdd[2];
-  u8 sweepNum[2];
-  u8 sweepCnt[2];
-  SYNTH_LFO lfo[2];
-  s8 vibKeyRange;
-  s8 vibCentRange;
-  u8 lfoUsedByInput[2];
-  u32 vibCurTime;
-  u32 vibPeriod;
-  u32 pad_bc;
-  u32 midiDirtyFlags;
-  u32 portDuration;
-  u32 portTime;
-  u8 portType;
-  u8 pbUpperKeyRange;
-  u8 pbLowerKeyRange;
-  u8 pad_cf;
-  u16 pbLast;
-  u8 revVolScale;
-  u8 revVolOffset;
-  u16 loop;
-  u8 timeUsedByInput;
-  u8 track;
-  u32 wait;
-  u32 waitTime;
-  u32 curTime;
-  struct {
-    u8 vol;
-    u8 pan;
-    u8 midi;
-    u8 midiSet;
-    u8 section;
-    u8 vGroup;
-    u8 studio;
-    u8 itdMode;
-  } setup;
-  CTRL_DEST inpVolume;
-  CTRL_DEST inpPanning;
-  CTRL_DEST inp47;
-  CTRL_DEST inpPitchBend;
-  CTRL_DEST inp48;
-  CTRL_DEST inpModulation;
-  CTRL_DEST inp44;
-  CTRL_DEST inp45;
-  CTRL_DEST inp46;
-  s16 local_vars[16];
-  u16 curOutputVolume;
-} SynthVoiceMacroView;
-#pragma pack(pop)
-
-static __inline__ void setLastStarted(SynthVoiceMacroView *svoice) {
+static __inline__ void setLastStarted(SYNTH_VOICE *svoice) {
   u8 v;
   if (svoice->id != F5_INVALID_U32 && svoice->midi != MUSYX_MIDI_NONE) {
     v = (u8)svoice->id;
@@ -832,7 +739,7 @@ static __inline__ void setLastStarted(SynthVoiceMacroView *svoice) {
   }
 }
 
-static __inline__ u8 isLastStarted(SynthVoiceMacroView *svoice) {
+static __inline__ u8 isLastStarted(SYNTH_VOICE *svoice) {
   u8 v;
   if (svoice->id != F5_INVALID_U32 && svoice->midi != MUSYX_MIDI_NONE) {
     v = (u8)svoice->id;
@@ -869,13 +776,13 @@ static __inline__ u32 _TranslateMacroVolume_n64(u32 volume, u16 curve) {
   return volume;
 }
 
-static __inline__ u8 endOfMacro(SynthVoiceMacroView *svoice) {
+static __inline__ u8 endOfMacro(SYNTH_VOICE *svoice) {
   vidRemoveVoiceReferences(svoice);
   voiceFree(svoice);
   return 1;
 }
 
-static __inline__ u8 mcmdReturnInline(SynthVoiceMacroView *svoice, MSTEP *cstep) {
+static __inline__ u8 mcmdReturnInline(SYNTH_VOICE *svoice, MSTEP *cstep) {
   if ((u8)(cstep->para[0] >> 8) == 0 || svoice->retAddr == 0) {
     return endOfMacro(svoice);
   }
@@ -884,7 +791,7 @@ static __inline__ u8 mcmdReturnInline(SynthVoiceMacroView *svoice, MSTEP *cstep)
   return 0;
 }
 
-static __inline__ void mcmdIfKey(SynthVoiceMacroView *svoice, MSTEP *cstep) {
+static __inline__ void mcmdIfKey(SYNTH_VOICE *svoice, MSTEP *cstep) {
   MSTEP *addr;
   if (svoice->curNote < ((u8)(cstep->para[0] >> 8))) {
     return;
@@ -895,7 +802,7 @@ static __inline__ void mcmdIfKey(SynthVoiceMacroView *svoice, MSTEP *cstep) {
   }
 }
 
-static __inline__ void mcmdIfVelocity(SynthVoiceMacroView *svoice, MSTEP *cstep) {
+static __inline__ void mcmdIfVelocity(SYNTH_VOICE *svoice, MSTEP *cstep) {
   MSTEP *addr;
   if (((u16)(svoice->volume >> 0x10)) < (u8)(cstep->para[0] >> 8)) {
     return;
@@ -906,7 +813,7 @@ static __inline__ void mcmdIfVelocity(SynthVoiceMacroView *svoice, MSTEP *cstep)
   }
 }
 
-static __inline__ void mcmdIfModulation(SynthVoiceMacroView *svoice, MSTEP *cstep) {
+static __inline__ void mcmdIfModulation(SYNTH_VOICE *svoice, MSTEP *cstep) {
   MSTEP *addr;
   u8 mod;
   if (svoice->midi == MUSYX_MIDI_NONE) {
@@ -922,7 +829,7 @@ static __inline__ void mcmdIfModulation(SynthVoiceMacroView *svoice, MSTEP *cste
   }
 }
 
-static __inline__ void mcmdIfRandom(SynthVoiceMacroView *svoice, MSTEP *cstep) {
+static __inline__ void mcmdIfRandom(SYNTH_VOICE *svoice, MSTEP *cstep) {
   MSTEP *addr;
   if ((u8)sndRand() < (u8)(cstep->para[0] >> 8)) {
     return;
@@ -933,7 +840,7 @@ static __inline__ void mcmdIfRandom(SynthVoiceMacroView *svoice, MSTEP *cstep) {
   }
 }
 
-static __inline__ void mcmdScaleVolume(SynthVoiceMacroView *svoice, MSTEP *cstep) {
+static __inline__ void mcmdScaleVolume(SYNTH_VOICE *svoice, MSTEP *cstep) {
   u16 curve;
   if ((u8)(cstep->para[1] >> 8) == 0) {
     svoice->volume = (svoice->volume * (u8)(cstep->para[0] >> 8)) >> 7;
@@ -949,15 +856,15 @@ static __inline__ void mcmdScaleVolume(SynthVoiceMacroView *svoice, MSTEP *cstep
   svoice->volume = _TranslateMacroVolume_n64(svoice->volume, curve);
 }
 
-static __inline__ u8 mcmdEnvelopeInline(SynthVoiceMacroView *svoice, MSTEP *cstep) {
+static __inline__ u8 mcmdEnvelopeInline(SYNTH_VOICE *svoice, MSTEP *cstep) {
   return DoEnvelopeCalculation(svoice, cstep, svoice->volume);
 }
 
-static __inline__ u8 mcmdFadeInInline(SynthVoiceMacroView *svoice, MSTEP *cstep) {
+static __inline__ u8 mcmdFadeInInline(SYNTH_VOICE *svoice, MSTEP *cstep) {
   return DoEnvelopeCalculation(svoice, cstep, 0);
 }
 
-static __inline__ void DoPanningSetup(SynthVoiceMacroView *svoice, MSTEP *cstep, u8 pi) {
+static __inline__ void DoPanningSetup(SYNTH_VOICE *svoice, MSTEP *cstep, u8 pi) {
   u16 w = (u16)(cstep->para[0] >> 16);
   s32 d;
   svoice->panTime[pi] = w;
@@ -972,7 +879,7 @@ static __inline__ void DoPanningSetup(SynthVoiceMacroView *svoice, MSTEP *cstep,
   }
 }
 
-static __inline__ void mcmdSetupLFO(SynthVoiceMacroView *svoice, MSTEP *cstep) {
+static __inline__ void mcmdSetupLFO(SYNTH_VOICE *svoice, MSTEP *cstep) {
   u32 time;
   u8 n;
   n = (u8)(cstep->para[0] >> 8);
@@ -984,7 +891,7 @@ static __inline__ void mcmdSetupLFO(SynthVoiceMacroView *svoice, MSTEP *cstep) {
   svoice->lfo[n].period = time;
 }
 
-static __inline__ void mcmdPortamento(SynthVoiceMacroView *svoice, MSTEP *cstep) {
+static __inline__ void mcmdPortamento(SYNTH_VOICE *svoice, MSTEP *cstep) {
   u32 time;
   svoice->portType = cstep->para[0] >> 16;
   time = (u16)(cstep->para[1] >> 16);
@@ -1010,7 +917,7 @@ static __inline__ void mcmdPortamento(SynthVoiceMacroView *svoice, MSTEP *cstep)
   }
 }
 
-static __inline__ u8 mcmdGosubInline(SynthVoiceMacroView *svoice, MSTEP *cstep) {
+static __inline__ u8 mcmdGosubInline(SYNTH_VOICE *svoice, MSTEP *cstep) {
   MSTEP *a = dataGetMacro((u16)(cstep->para[0] >> 16));
   if (a != 0) {
     svoice->retAddr = (u32)svoice->addr;
@@ -1022,7 +929,7 @@ static __inline__ u8 mcmdGosubInline(SynthVoiceMacroView *svoice, MSTEP *cstep) 
   return endOfMacro(svoice);
 }
 
-static __inline__ u8 _mcmdSetKeyMacro_n64(SynthVoiceMacroView *svoice, MSTEP *cstep) {
+static __inline__ u8 _mcmdSetKeyMacro_n64(SYNTH_VOICE *svoice, MSTEP *cstep) {
   svoice->curNote = (u8)(cstep->para[0] >> 8) & 0x7f;
   svoice->curDetune = (s8)(cstep->para[0] >> 16);
   if (isLastStarted(svoice) != 0) {
@@ -1032,7 +939,7 @@ static __inline__ u8 _mcmdSetKeyMacro_n64(SynthVoiceMacroView *svoice, MSTEP *cs
   return mcmdWait(svoice, cstep);
 }
 
-static __inline__ u8 mcmdLastKeyInline(SynthVoiceMacroView *svoice, MSTEP *cstep) {
+static __inline__ u8 mcmdLastKeyInline(SYNTH_VOICE *svoice, MSTEP *cstep) {
   svoice->curNote = svoice->lastNote + (s8)(u8)(cstep->para[0] >> 8);
   svoice->curNote = (s16)svoice->curNote < 0 ? 0 : svoice->curNote > 0x7f ? 0x7f : svoice->curNote;
   svoice->curDetune = (s8)(cstep->para[0] >> 16);
@@ -1043,12 +950,12 @@ static __inline__ u8 mcmdLastKeyInline(SynthVoiceMacroView *svoice, MSTEP *cstep
   return mcmdWait(svoice, cstep);
 }
 
-static __inline__ u8 waitMsInline(SynthVoiceMacroView *svoice, MSTEP *cstep) {
+static __inline__ u8 waitMsInline(SYNTH_VOICE *svoice, MSTEP *cstep) {
   F5_U32_B2(&cstep->para[1]) = 1;
   return mcmdWait(svoice, cstep);
 }
 
-static __inline__ u8 pitchSweepInline(SynthVoiceMacroView *svoice, MSTEP *cstep, int num) {
+static __inline__ u8 pitchSweepInline(SYNTH_VOICE *svoice, MSTEP *cstep, int num) {
   s32 d;
   svoice->sweepOff[num] = 0;
   svoice->sweepNum[num] = (u8)(cstep->para[0] >> 8);
@@ -1074,7 +981,7 @@ static __inline__ void sendSingleKeyOff(u32 id) {
   }
 }
 
-static __inline__ void mcmdSendKeyOff(SynthVoiceMacroView *svoice, MSTEP *cstep) {
+static __inline__ void mcmdSendKeyOff(SYNTH_VOICE *svoice, MSTEP *cstep) {
   u32 voiceid;
   u32 i;
   voiceid = (svoice->orgNote + (u8)(cstep->para[0] >> 8)) << 8;
@@ -1105,7 +1012,7 @@ static __inline__ void mcmdSendKeyOff(SynthVoiceMacroView *svoice, MSTEP *cstep)
   } \
 }
 
-void macHandleActive(SynthVoiceMacroView *svoice) {
+void macHandleActive(SYNTH_VOICE *svoice) {
   u32 ex;
   if (svoice->cFlags & 3) {
     if (svoice->cFlags & 1) {
@@ -1133,11 +1040,11 @@ void macHandleActive(SynthVoiceMacroView *svoice) {
       setLastStarted(svoice);
       {
         u8 i;
-        svoice->midiDirtyFlags = 0;
+        svoice->portTime = 0;
         svoice->portDuration = 100;
         svoice->portType = 0;
-        svoice->pbUpperKeyRange = 2;
         svoice->pbLowerKeyRange = 2;
+        svoice->pbUpperKeyRange = 2;
         svoice->revVolScale = 0x80;
         svoice->revVolOffset = 0;
         svoice->loop = 0;
@@ -1355,8 +1262,8 @@ void macHandleActive(SynthVoiceMacroView *svoice) {
         ex = 0;
         break;
       case MAC_CMD_PITCH_WHEEL_RANGE:
-        svoice->pbUpperKeyRange = (u16)(staged_param_slot_a.para[0] >> 16);
-        svoice->pbLowerKeyRange = (u8)(staged_param_slot_a.para[0] >> 8);
+        svoice->pbLowerKeyRange = (u16)(staged_param_slot_a.para[0] >> 16);
+        svoice->pbUpperKeyRange = (u8)(staged_param_slot_a.para[0] >> 8);
         ex = 0;
         break;
       case MAC_CMD_SCALE_REVERB:
@@ -1413,23 +1320,23 @@ void macHandleActive(SynthVoiceMacroView *svoice) {
           ex = 0;
           break;
       case MAC_CMD_ADD_CTRL_PEDAL:
-          ADD_CTRL(svoice, inp44, 0x4000000);
+          ADD_CTRL(svoice, inpPedal, 0x4000000);
           ex = 0;
           break;
       case MAC_CMD_ADD_CTRL_PORTAMENTO:
-          ADD_CTRL(svoice, inp45, 0x2000000);
+          ADD_CTRL(svoice, inpPortamento, 0x2000000);
           ex = 0;
           break;
       case MAC_CMD_ADD_CTRL_REVERB:
-          ADD_CTRL(svoice, inp46, 0x1000000);
+          ADD_CTRL(svoice, inpReverb, 0x1000000);
           ex = 0;
           break;
       case MAC_CMD_ADD_CTRL_SPANNING:
-          ADD_CTRL(svoice, inp47, 0x8000000);
+          ADD_CTRL(svoice, inpSurroundPanning, 0x8000000);
           ex = 0;
           break;
       case MAC_CMD_ADD_CTRL_DOPPLER:
-          ADD_CTRL(svoice, inp48, 0x10000000);
+          ADD_CTRL(svoice, inpDoppler, 0x10000000);
           ex = 0;
           break;
       case MAC_CMD_SETUP_LFO:

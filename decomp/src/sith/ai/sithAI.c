@@ -135,11 +135,11 @@ restart:
     saved_mask = ctx->modeU.mode;
     for (i = 0; i < ctx->numInstincts; i++) {
         if ((ctx->aInstinctStates[i].flagsU.flags_u & 1) == 0) {
-            if ((ctx->modeU.mode & F5_PTR(sSithAiInstinctRuleTable, ctx->ai_class_or_instinct_recs_ptr)->recs[i].req_mode_mask_u32) != 0 && (ctx->modeU.mode & F5_PTR(sSithAiInstinctRuleTable, ctx->ai_class_or_instinct_recs_ptr)->recs[i].block_mode_mask_u32) == 0) {
+            if ((ctx->modeU.mode & F5_PTR(SithAIClass, ctx->ai_class_or_instinct_recs_ptr)->aInstincts[i].updateModes) != 0 && (ctx->modeU.mode & F5_PTR(SithAIClass, ctx->ai_class_or_instinct_recs_ptr)->aInstincts[i].updateBlockModes) == 0) {
                 if ((f32)ctx->aInstinctStates[i].msecNextUpdate <= gate_thresh_f) {
-                    s32 fn_idx = F5_PTR(sSithAiInstinctRuleTable, ctx->ai_class_or_instinct_recs_ptr)->recs[i].instinct_fn_idx_s32;
+                    s32 fn_idx = F5_PTR(SithAIClass, ctx->ai_class_or_instinct_recs_ptr)->aInstincts[i].instinctFuncIdx;
                     ctx->aInstinctStates[i].msecNextUpdate = (u32)(gate_thresh_f + 1000.0f);
-                    ret = F5_FPTR_GET(gate_callback_table[fn_idx], GateCallback)(ctx, &F5_PTR(sSithAiInstinctRuleTable, ctx->ai_class_or_instinct_recs_ptr)->recs[i], &ctx->aInstinctStates[i], 0, 0);
+                    ret = F5_FPTR_GET(gate_callback_table[fn_idx], GateCallback)(ctx, &F5_PTR(SithAIClass, ctx->ai_class_or_instinct_recs_ptr)->aInstincts[i], &ctx->aInstinctStates[i], 0, 0);
                     if (saved_mask != ctx->modeU.mode) {
                         sithAI_EmitEvent(ctx, 0x100, saved_mask);
                     }
@@ -169,15 +169,15 @@ s32 sithAI_ForceInstinctUpdate(SithAIControlBlock *ctx, s32 target_id, u8 bSendM
     if (idx < 0) {
         return 0;
     }
-    cb_idx = F5_PTR(struct sSithAiInstinctRuleTable, ctx->ai_class_or_instinct_recs_ptr)->recs[idx].instinct_fn_idx_s32;
+    cb_idx = F5_PTR(SithAIClass, ctx->ai_class_or_instinct_recs_ptr)->aInstincts[idx].instinctFuncIdx;
     if (ctx->aInstinctStates[idx].flagsU.flags & 1) {
         return 0;
     }
-    if ((ctx->modeU.mode & F5_PTR(struct sSithAiInstinctRuleTable, ctx->ai_class_or_instinct_recs_ptr)->recs[idx].req_mode_mask_u32) && !(ctx->modeU.mode & F5_PTR(struct sSithAiInstinctRuleTable, ctx->ai_class_or_instinct_recs_ptr)->recs[idx].block_mode_mask_u32)) {
+    if ((ctx->modeU.mode & F5_PTR(SithAIClass, ctx->ai_class_or_instinct_recs_ptr)->aInstincts[idx].updateModes) && !(ctx->modeU.mode & F5_PTR(SithAIClass, ctx->ai_class_or_instinct_recs_ptr)->aInstincts[idx].updateBlockModes)) {
         ctx->aInstinctStates[idx].msecNextUpdate = (u32)(gate_thresh_f + 1000.0f);
         {
             GateCb cb = F5_FPTR_GET(gate_callback_table[cb_idx], GateCb);
-            cb(ctx, &F5_PTR(struct sSithAiInstinctRuleTable, ctx->ai_class_or_instinct_recs_ptr)->recs[idx], &ctx->aInstinctStates[idx], 0, 0);
+            cb(ctx, &F5_PTR(SithAIClass, ctx->ai_class_or_instinct_recs_ptr)->aInstincts[idx], &ctx->aInstinctStates[idx], 0, 0);
         }
         if (bSendModeChangeEvent != 0 && saved_f8 != ctx->modeU.mode) {
             sithAI_EmitEvent(ctx, 0x100, saved_f8);
@@ -189,7 +189,7 @@ s32 sithAI_ForceInstinctUpdate(SithAIControlBlock *ctx, s32 target_id, u8 bSendM
 /* --- member 4: sithAI_EmitEvent --- */
 
 
-typedef s32 (*Fn2B404)(SithAIControlBlock *, SithAiModelSubEntry *, SithAIInstinctState *, u32, u32);
+typedef s32 (*Fn2B404)(SithAIControlBlock *, SithAIInstinct *, SithAIInstinctState *, u32, u32);
 static inline u32 sithAI_GetInstinctFuncPtr(u32 *pEntPtr)
 {
   return *pEntPtr;
@@ -305,7 +305,7 @@ void sithAI_EmitEvent(SithAIControlBlock *pEntPtr, u32 eventTypeWord, u32 eventA
         {
           if (sithAI_GetInstinctFuncPtr((u32 *)&(F5_PTR(u8, pEntPtr->ai_class_or_instinct_recs_ptr) + i * val)[0x38]) & eventTypeWord)
           {
-            handlerResultWord = F5_FPTR_GET(gate_callback_table[*((s32 *)&(F5_PTR(u8, pEntPtr->ai_class_or_instinct_recs_ptr) + i * val)[0xFC])], Fn2B404)(pEntPtr, &F5_PTR(sSithAiModelHeader, pEntPtr->ai_class_or_instinct_recs_ptr)->subs[i], &pEntPtr->aInstinctStates[i], eventTypeWord, eventArgWord);
+            handlerResultWord = F5_FPTR_GET(gate_callback_table[*((s32 *)&(F5_PTR(u8, pEntPtr->ai_class_or_instinct_recs_ptr) + i * val)[0xFC])], Fn2B404)(pEntPtr, &F5_PTR(SithAIClass, pEntPtr->ai_class_or_instinct_recs_ptr)->aInstincts[i], &pEntPtr->aInstinctStates[i], eventTypeWord, eventArgWord);
             if (handlerResultWord != 0)
             {
               break;
@@ -354,7 +354,7 @@ s32 sithAI_ProcessUnhandledEvent(SithAIControlBlock *pLocal, u32 eventTypeWord, 
     case SITHAI_EVENT_HIT_CLIFF:
     {
       f32 scale = 3.051e-05f;
-      if ((((f32) rand_next()) * scale) <= F5_PTR(SithAIClass, pLocal->ai_class_or_instinct_recs_ptr)->alignment)
+      if ((((f32) rand_next()) * scale) <= F5_PTR(SithAIClass, pLocal->ai_class_or_instinct_recs_ptr)->rank)
       {
         f32 rnd;
         sithAIUtil_GetXYHeadingVector(F5_PTR(SithThing, pLocal->pOwner), ((rdVector3 *)&vecBuf1.x));
@@ -423,7 +423,7 @@ s32 sithAI_ProcessUnhandledEvent(SithAIControlBlock *pLocal, u32 eventTypeWord, 
       {
         return 0;
       }
-      if ((flags & 0x2000000) && (pLocal->targetDistance > F5_PTR(SithAIClass, pLocal->ai_class_or_instinct_recs_ptr)->maxStep))
+      if ((flags & 0x2000000) && (pLocal->targetDistance > F5_PTR(SithAIClass, pLocal->ai_class_or_instinct_recs_ptr)->sightDistance))
       {
         sithAIMove_StopAIMovement(pLocal);
         sithAIUtil_AISetMode(pLocal, 4);
@@ -498,7 +498,7 @@ void sithAI_Create(s32 pThingWord, s32 aiClassPackedWord) {
     {
         SithAIControlBlock *aiBlock = (SithAIControlBlock *)heap_alloc(0x310, 0U);
         SithThing *thing = F5_PTR(SithThing, pThingWord);
-        SithAIClassHeader *aiClass = (SithAIClassHeader *)aiClassPtr;
+        SithAIClass *aiClass = (SithAIClass *)aiClassPtr;
         mem_zero_dcache(aiBlock, 0x310);
         sithAI_apControlBlocks[aiFreeIdx] = (u32)aiBlock;
         thing->pAIControl = (u32)aiBlock;
@@ -519,9 +519,9 @@ void sithAI_Create(s32 pThingWord, s32 aiClassPackedWord) {
         aiBlock->numInstincts = aiClass->numInstincts;
         aiBlock->moveSpeed = 1.5f;
         if (thing->pAnimTable != 0) {
-            F5_PTR(SithPuppetSubSlot, thing->pSubE0)->puppet_subrecord_ptr_byte = aiClass->sub_u.b.puppetSubByte;
+            F5_PTR(SithPuppetSubSlot, thing->pSubE0)->armedMode = aiClass->armedModeU.b.puppetSubByte;
             puppetStatePtr = F5_PTR(void, thing->pSubE0);
-            ((SithPuppetSubSlot *)puppetStatePtr)->scaled_address_s16 = (s16)(aiClass->sub_u.baseSubIdx + (((SithPuppetSubSlot *)puppetStatePtr)->byte_val_word * 8));
+            ((SithPuppetSubSlot *)puppetStatePtr)->majorMode = (s16)(aiClass->armedModeU.h.baseSubIdx + (((SithPuppetSubSlot *)puppetStatePtr)->moveMode * 8));
         }
         aiBlock->allowedSurfaceTypes = 0;
         mem_zero_dcache(&aiBlock->awareness, 0x54);
@@ -543,16 +543,16 @@ void sithAI_Free(SithThing *thing)
 static __inline__ s32 find_slot(SithAIControlBlock *ai, s32 target_id) {
     s32 i = 0;
     s32 count = ai->numInstincts;
-    SithAIInstinctDesc *desc;
+    s32 *pId;
 
     if (count != 0) {
-        desc = (SithAIInstinctDesc *)F5_PTR(SithAIClassN64, ai->ai_class_or_instinct_recs_ptr)->instincts;
+        pId = &F5_PTR(SithAIClass, ai->ai_class_or_instinct_recs_ptr)->aInstincts[0].instinctFuncIdx;
         do {
-            if (desc->instinctId == target_id) {
+            if (*pId == target_id) {
                 return i;
             }
             i++;
-            desc++;
+            pId = (s32 *)((u8 *)pId + sizeof(SithAIInstinct));
         } while (i < count);
     }
     return -1;
@@ -568,12 +568,12 @@ s32 sithAI_HasInstinct(SithAIControlBlock *ai, s32 target_id) {
 s32 sithAI_EnableInstinct(SithAIControlBlock *ai, s32 instinctIdWord, u32 enableFlag) {
     s32 i;
     s32 idx;
-    SithAIInstinctDesc *instincts;
+    SithAIInstinct *instincts;
 
     enableFlag &= 0xFF;
     for (i = 0; i < ai->numInstincts; i++) {
-        instincts = (SithAIInstinctDesc *)F5_PTR(SithAIClassN64, ai->ai_class_or_instinct_recs_ptr)->instincts;
-        if (instincts[i].instinctId == instinctIdWord) {
+        instincts = F5_PTR(SithAIClass, ai->ai_class_or_instinct_recs_ptr)->aInstincts;
+        if (instincts[i].instinctFuncIdx == instinctIdWord) {
             idx = i;
             goto found;
         }
@@ -668,16 +668,16 @@ s32 sithAI_ProcessBlockedEvent(SithAIControlBlock *ai, u32 mode) {
 s32 sithAI_GetInstinctIndex(SithAIControlBlock *ai, s32 target_id) {
     s32 i = 0;
     s32 count = ai->numInstincts;
-    SithAIInstinctDesc *desc;
+    s32 *pId;
 
     if (count != 0) {
-        desc = (SithAIInstinctDesc *)F5_PTR(SithAIClassN64, ai->ai_class_or_instinct_recs_ptr)->instincts;
+        pId = &F5_PTR(SithAIClass, ai->ai_class_or_instinct_recs_ptr)->aInstincts[0].instinctFuncIdx;
         do {
-            if (desc->instinctId == target_id) {
+            if (*pId == target_id) {
                 return i;
             }
             i++;
-            desc++;
+            pId = (s32 *)((u8 *)pId + sizeof(SithAIInstinct));
         } while (i < count);
     }
     return -1;

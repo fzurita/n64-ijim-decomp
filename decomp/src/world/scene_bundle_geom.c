@@ -80,7 +80,7 @@ SceneBundle *scene_bundle_build(s32 pBundleNameStr, s32 gridArgWord, u16 totalWi
             texDescCfg.name_ptr = (u32)texNameBuf.name;
             texDescCfg.flags = 2;
             F5_PTR_STORE(&texDescCfg.pixels, void, bundle);
-            texDescCfg.mips = 1;
+            texDescCfg.mip_count = 1;
             sprintf(texNameBuf.name, "m%03ld%s", k, F5_PTR(char, pBundleNameStr) + (get_string_length(F5_PTR(void, pBundleNameStr)) - 2));
             bundle->tex_ids_a[k] = tex_desc_relay(&texNameBuf, &texDescCfg);
             texDescCfg.tile_w = (u16)((s16)bundle->cell_w >> 1);
@@ -458,18 +458,7 @@ typedef struct
 } ListCtx;
 typedef struct 
 {
-  u8 pad0[0xC];
-  u32 render_flags;
-  u8 pad10[4];
-  u8 r;
-  u8 g;
-  u8 b;
-  u8 a;
-  u8 pad18[0x2C];
-} ColRec;
-typedef struct 
-{
-  ColRec recs[9];
+  RenderNode recs[9];
 } ColGroup;
 typedef struct 
 {
@@ -654,18 +643,18 @@ void geom_splice_curve_blend(GeomObj *pGeom, ListCtx *pList, f32 blendT, f32 alp
   {
     for (i = 0; i < 9; i++)
     {
-      ColRec *rec = &pGeom->tail.col.groups[j].recs[i];
-      rec->r = (u8) ((u32) alpha_f);
-      rec->g = (u8) ((u32) alpha_f);
-      rec->b = (u8) ((u32) alpha_f);
-      rec->a = (u8) ((u32) (alphaNorm * 255.0f));
+      RenderNode *rec = &pGeom->tail.col.groups[j].recs[i];
+      rec->color.r = (u8) ((u32) alpha_f);
+      rec->color.g = (u8) ((u32) alpha_f);
+      rec->color.b = (u8) ((u32) alpha_f);
+      rec->color.a = (u8) ((u32) (alphaNorm * 255.0f));
       if (alphaNorm < 1.0f)
       {
-        rec->render_flags |= 0x10;
+        rec->flags |= 0x10;
       }
       else
       {
-        rec->render_flags &= ~0x10;
+        rec->flags &= ~0x10;
       }
     }
 
@@ -809,7 +798,7 @@ SceneBundleGradQuadObj *scene_bundle_grad_quad_create(s32 texDescIdxWord) {
     F5_PTR_STORE(&texDescLocalReq.name_ptr, void, ((u32 *)&texDescRelayCtx.dim_w));
     texDescLocalReq.tile_w = 1;
     texDescLocalReq.tile_h = 0x10;
-    texDescLocalReq.mips = 1;
+    texDescLocalReq.mip_count = 1;
     texDescLocalReq.flags = 0x04000005;
     F5_PTR_STORE(&texDescLocalReq.pixels, void, obj->grad_pixels_a);
     texDescLocalReq.aux_pixels = (u32)obj->grad_pixels_b;

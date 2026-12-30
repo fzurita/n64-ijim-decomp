@@ -156,4 +156,57 @@ typedef enum LevelId {
     LEVEL_ID_PERU        = 16
 } LevelId;
 
+/* LayerRec (0x3C B): unified 2D sprite/text/UI layer record shared across main and overlay */
+typedef struct LayerRec {
+    /* 0x00 */ u32 next;
+    /* 0x04 */ s16 w;
+    /* 0x06 */ s16 h;
+    /* 0x08 */ u32 tile_table;
+    /* 0x0C */ u32 coords;
+    /* 0x10 */ s32 flags;
+    /* 0x14 */ f32 pos_x;
+    /* 0x18 */ f32 pos_y;
+    /* 0x1C */ f32 pos_z;
+    /* 0x20 */ f32 scale_x;
+    /* 0x24 */ f32 scale_y;
+    /* 0x28 */ u8 r;
+    /* 0x29 */ u8 g;
+    /* 0x2A */ u8 b;
+    /* 0x2B */ u8 a;
+    /* 0x2C */ u8 r2;
+    /* 0x2D */ u8 g2;
+    /* 0x2E */ u8 color2_b;
+    /* 0x2F */ u8 color2_a;
+    /* 0x30 */ u8 r3;
+    /* 0x31 */ u8 g3;
+    /* 0x32 */ u8 b3;
+    /* 0x33 */ u8 a3;
+    /* 0x34 */ F5ColorRGBA shadow_col;
+    /* 0x38 */ s8 shadow_dx;
+    /* 0x39 */ s8 shadow_dy;
+    /* 0x3A */ u8 alpha;
+    /* 0x3B */ u8 pad_3b;
+} LayerRec; /* sizeof == 0x3C */
+
+/* TexDesc (0x40 B): texture descriptor shared across main/coldtbl_tex.c and overlay UI/GFX TUs. */
+typedef struct TexDesc {
+    /* 0x00 */ u32 pixels;
+    /* 0x04 */ u32 aux_pixels;
+    /* 0x08 */ u32 mip2_pixels;
+    /* 0x0c */ u8 pad_0c[0xc];
+    /* 0x18 */ u32 mip6_pixels;
+    /* 0x1c */ u8 pad_1c[0x4];
+    /* 0x20 */ u32 palette;
+    /* 0x24 */ u32 name_ptr;
+    /* 0x28 */ u16 tile_w;
+    /* 0x2a */ u16 tile_h;
+    /* 0x2c */ s8 mip_count;
+    /* 0x2d */ u8 fmt;
+    /* 0x2e */ u8 pad_2e[0x2];
+    /* 0x30 */ s32 flags;
+    /* 0x34 */ F5ColorRGBA color;
+    /* 0x38 */ u8 pad_38[0x4];
+    /* 0x3c */ s32 jpeg_info_ptr;
+} TexDesc; /* sizeof == 0x40 */
+
 #endif

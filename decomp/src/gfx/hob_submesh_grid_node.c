@@ -83,7 +83,7 @@ GridNode *grid_node_constructor(char *blendParam0Word, char *blendParam1Word, s3
             td.flags = blendFlagsWord | 2;
             F5_PTR_STORE(&td.pixels, GridNode, node);
             td.aux_pixels = (u32)node;
-            td.mips = 1;
+            td.mip_count = 1;
             sprintf(tnb.name, g_gfx_grid_tile_name_fmt, g_gfx_grid_name_prefix_char, i);
             F5_PTR(u16, node->tile_ids)[i] = tex_desc_relay(&tnb, &td);
         }

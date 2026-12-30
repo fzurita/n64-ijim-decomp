@@ -120,7 +120,7 @@ extern void frontend_canvas_init(s32 arg0, void *arg1);
 extern void scene_teardown_sync(void *arg0);
 extern TitleMenuCfgScratch * title_menu_page_build(u8 parentIdByte);
 extern void title_menu_labels_layout(TitleMenuCfgScratch *pCaptionProg, u32 channelMaskWord, u8 readDescFlagByte);
-extern void title_menu_items_animate(MenuCtx *pMenuCtx, f32 fadeProgressFloat, u8 writeAlphaFlagByte, u8 applyEaseOffsetFlagByte);
+extern void title_menu_items_animate(TitleMenuCfgScratch *pMenuCtx, f32 fadeProgressFloat, u8 writeAlphaFlagByte, u8 applyEaseOffsetFlagByte);
 extern void title_menu_header_crossfade_step();
 extern void dispatch_title_menu_entry_labels();
 extern void * title_letter_wheel_create();
@@ -288,7 +288,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
     u8 color_slot;
     u32 main_state;
     TitleAnimCtx *font_ctx;
-    TitleMenuSeedRecord *menu_ctx;
+    TitleMenuCfgScratch *menu_ctx;
     f32 y_pos;
     f32 main_t;
     f32 fade_alpha;
@@ -359,7 +359,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
             snd_ch = -1;
         }
         {
-            s32 m4 = menu_ctx->menu_state;
+            s32 m4 = menu_ctx->id;
             sf.canvas_state.sweep_out_word = NULL;
             sf.canvas_state.heap_free_bytes = 0;
             sf.canvas_state.caption_rec_ptr = 0;
@@ -408,36 +408,36 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                 if (title_progress_echo_f >= 1.0f && (*(u8 *)&tex_pair->slot_ready) != 0) {
                     u8 prev_sel;
                     input_ready = 1;
-                    prev_sel = menu_ctx->sel_idx;
-                    if ((input_pressed_buttons(0) & (F5_PAD_LEFT | F5_PAD_RIGHT)) && menu_ctx->slot_action_codes[menu_ctx->sel_idx] == 4) {
+                    prev_sel = menu_ctx->sel;
+                    if ((input_pressed_buttons(0) & (F5_PAD_LEFT | F5_PAD_RIGHT)) && menu_ctx->action[menu_ctx->sel] == 4) {
                         goto case_4_toggle;
                     }
                     if (input_pressed_buttons(0) & (F5_PAD_RIGHT | F5_PAD_DOWN)) {
                         do {
-                            if (++menu_ctx->sel_idx == menu_ctx->sel_count) {
-                                menu_ctx->sel_idx = 0;
+                            if (++menu_ctx->sel == menu_ctx->count) {
+                                menu_ctx->sel = 0;
                             }
-                        } while (!(((s32)menu_ctx->slot_enable_mask >> menu_ctx->sel_idx) & 1) ||
-                                 menu_ctx->slot_action_codes[menu_ctx->sel_idx] == 0 ||
-                                 menu_ctx->slot_action_codes[menu_ctx->sel_idx] == 8);
+                        } while (!(((s32)menu_ctx->mask >> menu_ctx->sel) & 1) ||
+                                 menu_ctx->action[menu_ctx->sel] == 0 ||
+                                 menu_ctx->action[menu_ctx->sel] == 8);
                     }
                     if (input_pressed_buttons(0) & (F5_PAD_LEFT | F5_PAD_UP)) {
                         do {
-                            if ((u8)(--menu_ctx->sel_idx) == 0xFF) {
-                                menu_ctx->sel_idx = menu_ctx->sel_count - 1;
+                            if ((u8)(--menu_ctx->sel) == 0xFF) {
+                                menu_ctx->sel = menu_ctx->count - 1;
                             }
-                        } while (!(((s32)menu_ctx->slot_enable_mask >> menu_ctx->sel_idx) & 1) ||
-                                 menu_ctx->slot_action_codes[menu_ctx->sel_idx] == 0 ||
-                                 menu_ctx->slot_action_codes[menu_ctx->sel_idx] == 8);
+                        } while (!(((s32)menu_ctx->mask >> menu_ctx->sel) & 1) ||
+                                 menu_ctx->action[menu_ctx->sel] == 0 ||
+                                 menu_ctx->action[menu_ctx->sel] == 8);
                     }
-                    if (menu_ctx->sel_idx != prev_sel) {
+                    if (menu_ctx->sel != prev_sel) {
                         sndFXStartEx(0x16C, 0x50, 0x40, 0);
-                        menu_ctx->anim_timer_a = 0.0f;
-                        menu_ctx->anim_timer_b = 0.5f;
+                        menu_ctx->anim_state = 0.0f;
+                        menu_ctx->sine_phase_t = 0.5f;
                     }
                     if (input_pressed_buttons(0) & B_BUTTON) {
-                        s32 back_action = menu_ctx->back_action_state;
-                        if (back_action != menu_ctx->menu_state) {
+                        s32 back_action = menu_ctx->parent_id;
+                        if (back_action != menu_ctx->id) {
                             pending_action = back_action;
                             if (back_action == 2) {
                                 menu_ctx->dispatch_pending = 1;
@@ -447,7 +447,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                         }
                     }
                     if (input_pressed_buttons(0) & (A_BUTTON | START_BUTTON)) {
-                        switch (menu_ctx->slot_action_codes[menu_ctx->sel_idx]) {
+                        switch (menu_ctx->action[menu_ctx->sel]) {
                         case TITLE_ACT_OPEN_CREDITS:
                             sndFXStartEx(0x1AA, 0x41, 0x40, 0);
                             g_engine_game_state.next_state = 5U;
@@ -460,13 +460,13 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                             break;
                         case TITLE_ACT_BACK:
                             sndFXStartEx(0x16A, 0x50, 0x40, 0);
-                            pending_action = menu_ctx->back_action_state;
+                            pending_action = menu_ctx->parent_id;
                             goto apply_stream_rebind;
                         case TITLE_ACT_OPEN_SUBPAGE:
                             menu_ctx->dispatch_pending = 1;
                         case TITLE_ACT_OPEN_PAGE:
                             sndFXStartEx(0x1AA, 0x41, 0x40, 0);
-                            pending_action = menu_ctx->slot_actions[menu_ctx->sel_idx];
+                            pending_action = menu_ctx->param[menu_ctx->sel];
                         apply_stream_rebind:
                             {
                                 s32 next_stream = 2;
@@ -484,11 +484,11 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                         case TITLE_ACT_TOGGLE_OPTION:
                         case_4_toggle:
                             {
-                                u8 bit = title_menu_entry_labels_entries[menu_ctx->slot_actions[menu_ctx->sel_idx]].opt_bit;
+                                u8 bit = title_menu_entry_labels_entries[menu_ctx->param[menu_ctx->sel]].opt_bit;
                                 g_engine_game_state.opt_flags.flags[bit >> 5] ^= 1 << (bit & 0x1F);
                                 sndFXStartEx(0x1BE, 0x37, 0x40, 0);
                                 dispatch_title_menu_entry_labels(menu_ctx);
-                                menu_ctx->anim_timer_a = 4.99f;
+                                menu_ctx->anim_state = 4.99f;
                                 audio_master_volumes_apply();
                             }
                             break;
@@ -543,7 +543,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                             sndFXStartEx(0x1AA, 0x41, 0x40, 0);
                             sub5_op = 0;
                             sub5_step = 0;
-                            color_slot = menu_ctx->sel_idx;
+                            color_slot = menu_ctx->sel;
                             sub5_t = 0.0f;
                             {
                                 CaptionCtx *drv = (CaptionCtx *)chan4_driver_ctx_ptr;
@@ -557,7 +557,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                             sndFXStartEx(0x1AA, 0x41, 0x40, 0);
                             sub5_op = 1;
                             sub5_step = 0;
-                            color_slot = menu_ctx->sel_idx;
+                            color_slot = menu_ctx->sel;
                             sub5_t = 0.0f;
                             {
                                 CaptionCtx *drv = (CaptionCtx *)chan4_driver_ctx_ptr;
@@ -568,7 +568,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                             main_state = 5;
                             break;
                         case TITLE_ACT_PASSCODE_SUBMIT:
-                            title_menu_select_sound_play(F5_PTR(u8, menu_ctx->name_buf_ptr));
+                            title_menu_select_sound_play(F5_PTR(u8, menu_ctx->label[0]));
                             { static const TitleSaveNameBuf d9 = { "--------" }; data9_block = d9; }
                             title_menu_labels_layout(menu_ctx, 1U, 0);
                             char_cursor = 0;
@@ -703,14 +703,14 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                 if (ease_t > 1.0f) {
                     ease_t = 1.0f;
                 }
-                if (menu_ctx->sel_idx == 0) {
+                if (menu_ctx->sel == 0) {
                     s32 char_sel = title_name_letter_wheel_step(&sf.canvas_state, (void *)g_title_letter_wheel_handle, math_ease_in_out_quad(ease_t), 1, 1, 0);
                     if (((TitleLetterWheelHandle *)g_title_letter_wheel_handle)->wheel_angle_vel == 0.0f) {
                         if (input_pressed_buttons(0) & (A_BUTTON | START_BUTTON)) {
                             if (char_cursor < 8U) {
                                 s32 idx = char_cursor;
                                 char_cursor = (idx + 1) & 0xFF;
-                                F5_PTR(u8, menu_ctx->name_buf_ptr)[idx] = (u32)(((u8 *)g_title_letter_wheel_charset)[char_sel]);
+                                F5_PTR(u8, menu_ctx->label[0])[idx] = (u32)(((u8 *)g_title_letter_wheel_charset)[char_sel]);
                                 sndFXStartEx(0xC, 0x50, 0x40, 0);
                                 title_menu_labels_layout(menu_ctx, 1U, 0);
                             } else {
@@ -721,7 +721,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                             if (char_cursor != 0) {
                                 sndFXStartEx(0x208, 0x37, 0x40, 0);
                                 char_cursor = (char_cursor - 1) & 0xFF;
-                                F5_PTR(u8, menu_ctx->name_buf_ptr)[char_cursor] = (u32)(0x2D);
+                                F5_PTR(u8, menu_ctx->label[0])[char_cursor] = (u32)(0x2D);
                                 title_menu_labels_layout(menu_ctx, 1U, 0);
                             } else {
                                 sndFXStartEx(0x2F5, 0x50, 0x40, 0);
@@ -743,7 +743,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                 }
                 title_name_letter_wheel_step(&sf.canvas_state, (void *)g_title_letter_wheel_handle, math_ease_in_out_quad(ease_t), 0, 0, 0);
                 if (ease_t == 0.0f) {
-                    pending_action = menu_ctx->back_action_state;
+                    pending_action = menu_ctx->parent_id;
                     menu_ctx->dispatch_pending = 1;
                     goto apply_stream_rebind;
                 }
@@ -778,8 +778,8 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                         rec->shadow_dx = (s8)(s32)-off;
                         if (sub5_t == 1.0f) {
                             saved_ctx = title_menu_confirm_prompt_open(menu_ctx);
-                            menu_ctx->slot_action_codes[color_slot] = 0;
-                            menu_ctx->slot_enable_mask |= (1 << color_slot);
+                            menu_ctx->action[color_slot] = 0;
+                            menu_ctx->mask |= (1 << color_slot);
                             sub5_step = 1;
                         }
                     }
@@ -810,8 +810,8 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                     read_desc_caption_records(4, 8U, 0xFFU);
                     if (sub5_t == 1.0f) {
                         c_memcpy(menu_ctx, saved_ctx, 0x118);
-                        menu_ctx->anim_timer_b = 1.5f;
-                        title_menu_labels_layout(menu_ctx, menu_ctx->slot_enable_mask, 0);
+                        menu_ctx->sine_phase_t = 1.5f;
+                        title_menu_labels_layout(menu_ctx, menu_ctx->mask, 0);
                         sub5_t = 0.0f;
                         sub5_step = 4;
                         dispatch_title_menu_entry_labels(menu_ctx);
@@ -844,8 +844,8 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
             case TITLE_MAIN_STATE_VOLUME_SLIDER:
                 {
                     u8 *cfg = g_engine_game_state.gain_b;
-                    u8 sel = menu_ctx->sel_idx;
-                    y_pos = (f32)((((sel * 0x24) - (menu_ctx->sel_count * 0x12)) + menu_ctx->y_scroll_offset + menu_ctx->slot_y_offsets[sel].y) - 0x12);
+                    u8 sel = menu_ctx->sel;
+                    y_pos = (f32)((((sel * 0x24) - (menu_ctx->count * 0x12)) + menu_ctx->base_y + menu_ctx->pos[sel].y) - 0x12);
                     switch (sub4_phase) {
                     case TITLE_SLIDER_INIT:
                         prev_vol1 = g_engine_game_state.gain_b[1];
@@ -880,7 +880,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                             fade_alpha = 1.0f;
                         }
                         title_volume_slider_render(layer_pool_handle, fade_alpha, y_pos, cfg[sub4_chan]);
-                        read_desc_caption_records(4, menu_ctx->sel_idx, (u8)((1.0f - fade_alpha) * 255.0f));
+                        read_desc_caption_records(4, menu_ctx->sel, (u8)((1.0f - fade_alpha) * 255.0f));
                         read_desc_caption_records(5, 1U, (u8)(fade_alpha * 255.0f));
                         read_desc_caption_records(5, 2U, (u8)(fade_alpha * 255.0f));
                         if (fade_alpha == 1.0f) {
@@ -923,7 +923,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
                             main_state = 0;
                         }
                         title_volume_slider_render(layer_pool_handle, 1.0f - fade_alpha, y_pos, cfg[sub4_chan]);
-                        read_desc_caption_records(4, menu_ctx->sel_idx, (u8)(fade_alpha * 255.0f));
+                        read_desc_caption_records(4, menu_ctx->sel, (u8)(fade_alpha * 255.0f));
                         read_desc_caption_records(5, 1U, (u8)((1.0f - fade_alpha) * 255.0f));
                         read_desc_caption_records(5, 2U, (u8)((1.0f - fade_alpha) * 255.0f));
                         break;
@@ -949,7 +949,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
             } else {
                 next_s = 1;
             }
-            mstate = menu_ctx->menu_state;
+            mstate = menu_ctx->id;
             stream_idx = next_s;
             stream_base = stream_idx;
             if (mstate == 0) {
@@ -961,7 +961,7 @@ void present_title_artwork_menu(u8 showNonzeroFlag) {
             ((StagePairCtx *)dl_container_mirror_ptr)->stream_base_pending = 0;
         }
         title_menu_header_crossfade_step(menu_ctx);
-        if (time_accum_f > 0.2f && menu_ctx->menu_state == 0) {
+        if (time_accum_f > 0.2f && menu_ctx->id == 0) {
             f32 eff_t = (input_ready != 0) ? title_progress_echo_f : 1.0f;
             title_artwork_intro_anim_step(tex_pair, &sf.canvas_state, 1, eff_t, menu_ctx);
         }
@@ -1230,8 +1230,8 @@ void title_menu_labels_layout(TitleMenuCfgScratch *pCaptionProg, u32 channelMask
                 if (pCaptionProg->id == 4 && i == 0) {
                     rec->y = py;
                 }
-                pCaptionProg->scratch_u.scratch.scratch_xs[i] = rec->x;
-                pCaptionProg->scratch_u.scratch.scratch_ys[i] = rec->y;
+                pCaptionProg->scratch_xs[i] = rec->x;
+                pCaptionProg->scratch_ys[i] = rec->y;
             }
             off3c += 0x3C;
             i++;
@@ -1270,7 +1270,7 @@ u8 collect_menu_strings_by_tag(TitleAnimCtx *menuCtx, u8 tagValue, u8 outSlot) {
 /* --- member 4: title_menu_items_animate --- */
 
 
-void title_menu_items_animate(MenuCtx *pMenuCtx, f32 fadeProgressFloat, u8 writeAlphaFlagByte, u8 applyEaseOffsetFlagByte) {
+void title_menu_items_animate(TitleMenuCfgScratch *pMenuCtx, f32 fadeProgressFloat, u8 writeAlphaFlagByte, u8 applyEaseOffsetFlagByte) {
     u8 menuCmdByteArr[0x40];
     s32 sineOutWordA;
     s32 sineOutWordB;
@@ -1294,24 +1294,24 @@ void title_menu_items_animate(MenuCtx *pMenuCtx, f32 fadeProgressFloat, u8 write
 
     if (applyEaseOffsetFlagByte != 0) {
         rec = &F5_PTR(CaptionRec, ((CaptionCtx *)chan4_driver_ctx_ptr)->recs)[8];
-        rec->x = pMenuCtx->title_cur_x + math_ease_in_out_quad(1.0f - fadeProgressFloat) * easeOffset;
+        rec->x = pMenuCtx->cur_x + math_ease_in_out_quad(1.0f - fadeProgressFloat) * easeOffset;
         easeOffset = 300.0f;
         altSign = 1;
     }
 
     alphaByte = alpha & 0xFF;
-    for (i = 0; i < (s32)pMenuCtx->sel_count; i++) {
-        if (((s32)pMenuCtx->slot_enable_mask >> i) & 1) {
-            u8 sel = pMenuCtx->sel_idx;
+    for (i = 0; i < (s32)pMenuCtx->count; i++) {
+        if (((s32)pMenuCtx->mask >> i) & 1) {
+            u8 sel = pMenuCtx->sel;
             u8 *color = (u8 *)&tween_target_red_b;
 
             if (i == sel) {
                 color = menuCmdByteArr;
             }
-            if (pMenuCtx->slot_actions[i] == 0) {
+            if (pMenuCtx->action[i] == 0) {
                 color = (u8 *)&tween_target_red_b;
             }
-            if (pMenuCtx->menu_id == 1) {
+            if (pMenuCtx->id == 1) {
                 if (sel == 0 && i == 1) {
                     color = menuCmdByteArr;
                 }
@@ -1322,9 +1322,9 @@ void title_menu_items_animate(MenuCtx *pMenuCtx, f32 fadeProgressFloat, u8 write
             rec->g = color[1];
             rec->b = color[2];
 
-            if (i == pMenuCtx->sel_idx) {
-                rec->shadow_dx = (s8)(s32)(-pMenuCtx->shadow_t * 4.0f);
-                rec->shadow_dy = (s8)(s32)(pMenuCtx->shadow_t * 4.0f);
+            if (i == pMenuCtx->sel) {
+                rec->shadow_dx = (s8)(s32)(-pMenuCtx->anim_state * 4.0f);
+                rec->shadow_dy = (s8)(s32)(pMenuCtx->anim_state * 4.0f);
             } else {
                 rec->shadow_dx = -8;
                 rec->shadow_dy = 8;
@@ -1334,7 +1334,7 @@ void title_menu_items_animate(MenuCtx *pMenuCtx, f32 fadeProgressFloat, u8 write
                 rec->a = (u8)alpha;
                 if (applyEaseOffsetFlagByte != 0) {
                     f32 ease = math_ease_in_out_quad(1.0f - fadeProgressFloat);
-                    rec->x = pMenuCtx->slot_x_bases[i] + ((altSign != 0) ? -ease : ease) * easeOffset;
+                    rec->x = pMenuCtx->scratch_xs[i] + ((altSign != 0) ? -ease : ease) * easeOffset;
                     altSign ^= 1;
                     easeOffset += 50.0f;
                 }
@@ -1343,10 +1343,10 @@ void title_menu_items_animate(MenuCtx *pMenuCtx, f32 fadeProgressFloat, u8 write
         }
     }
 
-    if ((pMenuCtx->shadow_t < 3.0f) | (fadeProgressFloat < 1.0f)) {
-        pMenuCtx->shadow_t += frame_dt * 14.0f;
-        if (pMenuCtx->shadow_t >= 3.0f) {
-            pMenuCtx->shadow_t = 3.0f;
+    if ((pMenuCtx->anim_state < 3.0f) | (fadeProgressFloat < 1.0f)) {
+        pMenuCtx->anim_state += frame_dt * 14.0f;
+        if (pMenuCtx->anim_state >= 3.0f) {
+            pMenuCtx->anim_state = 3.0f;
         }
     }
 
@@ -1761,7 +1761,7 @@ static inline DualLayerBox *dual_layer_box_alloc_init(s16 x, s16 y) {
     b->scale_y = 1.0f;
     box->a.scale_y = 1.0f;
     b->flags |= 3;
-    box->a.color = caption_mixer_const_c_w;
+    (*(F5ColorRGBA *)&box->a.r) = caption_mixer_const_c_w;
     (*(F5ColorRGBA *)&b->r) = caption_mixer_const_a_w;
     return box;
 }
@@ -1943,7 +1943,7 @@ void title_save_slots_labels_update(TitleSaveSlotCaptionCtx *captionCtx, TitleSa
 /* --- member 14: title_menu_state_step --- */
 
 
-u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMenuCaptionCtx *pCaptionCtx)
+u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMenuCfgScratch *pCaptionCtx)
 {
   f32 letterRotMtx[16];
   int nextStateCode;
@@ -2085,7 +2085,7 @@ u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMe
         pMenuCtx->sub_cmd = 0;
         pMenuCtx->sub_t = 0.0f;
         pMenuCtx->state_code = 4;
-        F5_PTR_STORE(&pCaptionCtx->str10, void, str_table_get(0));
+        F5_PTR_STORE(&pCaptionCtx->label[1], void, str_table_get(0));
         title_menu_labels_layout(pCaptionCtx, 2, 0);
         pMenuCtx->alpha_slot1 = 0;
       }
@@ -2157,7 +2157,7 @@ u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMe
         {
           if (pMenuCtx->name_len < 3)
           {
-            F5_PTR(char, pCaptionCtx->name_buf)[pMenuCtx->name_len++] = ((u8 *)g_title_letter_wheel_charset)[ch];
+            F5_PTR(char, pCaptionCtx->label[0])[pMenuCtx->name_len++] = ((u8 *)g_title_letter_wheel_charset)[ch];
             sndFXStartEx(0xC, 0x50, 0x40, 0);
             title_menu_labels_layout(pCaptionCtx, 1, 0);
           }
@@ -2171,7 +2171,7 @@ u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMe
           if (pMenuCtx->name_len != 0)
           {
             sndFXStartEx(0x208, 0x37, 0x40, 0);
-            F5_PTR(char, pCaptionCtx->name_buf)[--pMenuCtx->name_len] = '-';
+            F5_PTR(char, pCaptionCtx->label[0])[--pMenuCtx->name_len] = '-';
             title_menu_labels_layout(pCaptionCtx, 1, 0);
           }
           else
@@ -2183,26 +2183,26 @@ u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMe
         if (len == 3)
         {
           void *s;
-          F5_PTR_STORE(&pCaptionCtx->str14, void, str_table_get(0x3C));
-          F5_PTR_STORE(&pCaptionCtx->str18, void, str_table_get(0x3E));
-          F5_PTR_STORE(&pCaptionCtx->str1c, void, str_table_get(0x3F));
-          pCaptionCtx->action_slot0 = 8;
-          pCaptionCtx->action_slot2 = 0;
-          pCaptionCtx->action_slot3 = 6;
-          pCaptionCtx->action_slot4 = 7;
-          pCaptionCtx->chan0_pos_x = 0;
-          pCaptionCtx->chan1_pos_x = -0x34;
-          pCaptionCtx->chan2_pos_x = 0x34;
-          pCaptionCtx->chan0_pos_y = 0x98;
-          pCaptionCtx->chan1_pos_y = 0xA2;
-          pCaptionCtx->chan2_pos_y = 0x7E;
-          pCaptionCtx->name_len = len;
-          pCaptionCtx->chan_scale_0 = 1.0f;
-          pCaptionCtx->chan_scale_1 = 0.8f;
-          pCaptionCtx->chan_scale_2 = 0.8f;
-          pCaptionCtx->chan_enable_mask |= 0x1C;
+          F5_PTR_STORE(&pCaptionCtx->label[2], void, str_table_get(0x3C));
+          F5_PTR_STORE(&pCaptionCtx->label[3], void, str_table_get(0x3E));
+          F5_PTR_STORE(&pCaptionCtx->label[4], void, str_table_get(0x3F));
+          pCaptionCtx->action[0] = 8;
+          pCaptionCtx->action[2] = 0;
+          pCaptionCtx->action[3] = 6;
+          pCaptionCtx->action[4] = 7;
+          pCaptionCtx->pos[2].x = 0;
+          pCaptionCtx->pos[3].x = -0x34;
+          pCaptionCtx->pos[4].x = 0x34;
+          pCaptionCtx->pos[2].y = 0x98;
+          pCaptionCtx->pos[3].y = 0xA2;
+          pCaptionCtx->pos[4].y = 0x7E;
+          pCaptionCtx->sel = len;
+          pCaptionCtx->scale[2] = 1.0f;
+          pCaptionCtx->scale[3] = 0.8f;
+          pCaptionCtx->scale[4] = 0.8f;
+          pCaptionCtx->mask |= 0x1C;
           title_menu_labels_layout(pCaptionCtx, 0x1C, 0);
-          pCaptionCtx->anim_t = 0.0f;
+          pCaptionCtx->anim_state = 0.0f;
           s = str_table_get(0x2F);
           if (pCaptionCtx->str_delay_t == 0.0f)
           {
@@ -2245,13 +2245,13 @@ u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMe
             g_engine_game_state.next_state = 2;
             pMenuCtx->exit_t = 1.0f;
             g_engine_game_state.sel_pad = pMenuCtx->pad_idx[slot];
-            name_table_entry_walk(((char *)g_engine_game_state.name_code), F5_PTR(char, pCaptionCtx->name_buf));
+            name_table_entry_walk(((char *)g_engine_game_state.name_code), F5_PTR(char, pCaptionCtx->label[0]));
             audio_seq_fade_volume((void *)ctx_queue_slot_ptr, 0x83, 0, 0.5f);
             break;
 
           case SAVE_CAROUSEL_CMD_CONFIRM_NO:
           {
-            char *p = F5_PTR(char, pCaptionCtx->name_buf);
+            char *p = F5_PTR(char, pCaptionCtx->label[0]);
             p[2] = '-';
             p[1] = '-';
             p[0] = '-';
@@ -2275,24 +2275,24 @@ u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMe
       pMenuCtx->sub_t -= frame_dt;
       if (pMenuCtx->sub_t <= 0.0f)
       {
-        F5_PTR_STORE(&pCaptionCtx->str1c, void, str_table_get(0x31));
+        F5_PTR_STORE(&pCaptionCtx->label[4], void, str_table_get(0x31));
         title_save_slots_labels_update(pCaptionCtx, pMenuCtx, pMenuCtx->sel_slot);
-        pCaptionCtx->action_slot0 = 3;
-        pCaptionCtx->action_slot2 = 0;
-        pCaptionCtx->action_slot3 = 0;
-        pCaptionCtx->action_slot4 = 5;
-        pCaptionCtx->chan0_pos_x = -0x5A;
-        pCaptionCtx->chan1_pos_x = 0x5A;
-        pCaptionCtx->chan2_pos_x = 0;
-        pCaptionCtx->chan0_pos_y = 0xAA;
-        pCaptionCtx->chan1_pos_y = 0x86;
-        pCaptionCtx->chan2_pos_y = 0x9B;
-        pCaptionCtx->name_len = 0;
-        pCaptionCtx->chan_scale_1 = 0.6f;
-        pCaptionCtx->chan_scale_0 = 0.6f;
-        pCaptionCtx->chan_scale_2 = 0.9f;
+        pCaptionCtx->action[0] = 3;
+        pCaptionCtx->action[2] = 0;
+        pCaptionCtx->action[3] = 0;
+        pCaptionCtx->action[4] = 5;
+        pCaptionCtx->pos[2].x = -0x5A;
+        pCaptionCtx->pos[3].x = 0x5A;
+        pCaptionCtx->pos[4].x = 0;
+        pCaptionCtx->pos[2].y = 0xAA;
+        pCaptionCtx->pos[3].y = 0x86;
+        pCaptionCtx->pos[4].y = 0x9B;
+        pCaptionCtx->sel = 0;
+        pCaptionCtx->scale[3] = 0.6f;
+        pCaptionCtx->scale[2] = 0.6f;
+        pCaptionCtx->scale[4] = 0.9f;
         title_menu_labels_layout(pCaptionCtx, 0x1F, 0);
-        pCaptionCtx->anim_t = 0.0f;
+        pCaptionCtx->anim_state = 0.0f;
         pMenuCtx->sub_t = 0.0f;
         pMenuCtx->state_code = 5;
       }
@@ -2345,7 +2345,7 @@ u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMe
         void *s;
         save_slot_erase(pMenuCtx->pad_idx[pMenuCtx->sel_slot]);
         title_save_slot_backdrop_set(pMenuCtx, "l_blank");
-        F5_PTR_STORE(&pCaptionCtx->str10, void, "");
+        F5_PTR_STORE(&pCaptionCtx->label[1], void, "");
         pMenuCtx->pad_addr[pMenuCtx->sel_slot] = 0;
         title_menu_labels_layout(pCaptionCtx, 2, 0);
         s = str_table_get(0x2F);
@@ -2384,56 +2384,56 @@ u32 title_menu_state_step(TitleAnimCtx *pMenuCtx, s32 captionHandleWord, TitleMe
         pMenuCtx->sub_t = 0.0f;
         if (pMenuCtx->del_step == (-1))
         {
-          F5_PTR_STORE(&pCaptionCtx->str14, void, str_table_get(0x3C));
-          F5_PTR_STORE(&pCaptionCtx->str18, void, str_table_get(0x3E));
-          F5_PTR_STORE(&pCaptionCtx->str1c, void, str_table_get(0x3F));
-          pCaptionCtx->action_slot0 = 8;
-          pCaptionCtx->action_slot2 = 0;
-          pCaptionCtx->action_slot3 = 6;
-          pCaptionCtx->action_slot4 = 7;
-          pCaptionCtx->chan0_pos_x = 0;
-          pCaptionCtx->chan1_pos_x = -0x34;
-          pCaptionCtx->chan2_pos_x = 0x34;
-          pCaptionCtx->chan0_pos_y = 0x98;
-          pCaptionCtx->chan1_pos_y = 0xA2;
-          pCaptionCtx->chan2_pos_y = 0x7E;
-          pCaptionCtx->name_len = 3;
-          pCaptionCtx->chan_scale_0 = 1.0f;
-          pCaptionCtx->chan_scale_1 = 0.8f;
-          pCaptionCtx->chan_scale_2 = 0.8f;
-          pCaptionCtx->chan_enable_mask |= 0x1C;
+          F5_PTR_STORE(&pCaptionCtx->label[2], void, str_table_get(0x3C));
+          F5_PTR_STORE(&pCaptionCtx->label[3], void, str_table_get(0x3E));
+          F5_PTR_STORE(&pCaptionCtx->label[4], void, str_table_get(0x3F));
+          pCaptionCtx->action[0] = 8;
+          pCaptionCtx->action[2] = 0;
+          pCaptionCtx->action[3] = 6;
+          pCaptionCtx->action[4] = 7;
+          pCaptionCtx->pos[2].x = 0;
+          pCaptionCtx->pos[3].x = -0x34;
+          pCaptionCtx->pos[4].x = 0x34;
+          pCaptionCtx->pos[2].y = 0x98;
+          pCaptionCtx->pos[3].y = 0xA2;
+          pCaptionCtx->pos[4].y = 0x7E;
+          pCaptionCtx->sel = 3;
+          pCaptionCtx->scale[2] = 1.0f;
+          pCaptionCtx->scale[3] = 0.8f;
+          pCaptionCtx->scale[4] = 0.8f;
+          pCaptionCtx->mask |= 0x1C;
           title_menu_labels_layout(pCaptionCtx, 0x1C, 0);
-          pCaptionCtx->anim_t = 0.0f;
+          pCaptionCtx->anim_state = 0.0f;
           pMenuCtx->state_code = 10;
         }
         else
           if (pMenuCtx->del_step == 0)
         {
-          F5_PTR_STORE(&pCaptionCtx->str14, void, str_table_get(0x3D));
-          pCaptionCtx->chan_scale_0 = 1.1f;
+          F5_PTR_STORE(&pCaptionCtx->label[2], void, str_table_get(0x3D));
+          pCaptionCtx->scale[2] = 1.1f;
           title_menu_labels_layout(pCaptionCtx, 4, 0);
           pMenuCtx->state_code = 10;
         }
         else
         {
-          F5_PTR_STORE(&pCaptionCtx->str1c, void, str_table_get(0x31));
+          F5_PTR_STORE(&pCaptionCtx->label[4], void, str_table_get(0x31));
           title_save_slots_labels_update(pCaptionCtx, pMenuCtx, pMenuCtx->sel_slot);
-          pCaptionCtx->action_slot0 = 3;
-          pCaptionCtx->action_slot2 = 0;
-          pCaptionCtx->action_slot3 = 0;
-          pCaptionCtx->action_slot4 = 5;
-          pCaptionCtx->chan0_pos_x = -0x5A;
-          pCaptionCtx->chan1_pos_x = 0x5A;
-          pCaptionCtx->chan2_pos_x = 0;
-          pCaptionCtx->chan0_pos_y = 0xAA;
-          pCaptionCtx->chan1_pos_y = 0x86;
-          pCaptionCtx->chan2_pos_y = 0x9B;
-          pCaptionCtx->name_len = 0;
-          pCaptionCtx->chan_scale_1 = 0.6f;
-          pCaptionCtx->chan_scale_0 = 0.6f;
-          pCaptionCtx->chan_scale_2 = 0.9f;
+          pCaptionCtx->action[0] = 3;
+          pCaptionCtx->action[2] = 0;
+          pCaptionCtx->action[3] = 0;
+          pCaptionCtx->action[4] = 5;
+          pCaptionCtx->pos[2].x = -0x5A;
+          pCaptionCtx->pos[3].x = 0x5A;
+          pCaptionCtx->pos[4].x = 0;
+          pCaptionCtx->pos[2].y = 0xAA;
+          pCaptionCtx->pos[3].y = 0x86;
+          pCaptionCtx->pos[4].y = 0x9B;
+          pCaptionCtx->sel = 0;
+          pCaptionCtx->scale[3] = 0.6f;
+          pCaptionCtx->scale[2] = 0.6f;
+          pCaptionCtx->scale[4] = 0.9f;
           title_menu_labels_layout(pCaptionCtx, 0x1F, 0);
-          pCaptionCtx->anim_t = 0.0f;
+          pCaptionCtx->anim_state = 0.0f;
           pMenuCtx->state_code = 5;
         }
       }
@@ -2786,25 +2786,25 @@ static inline void title_menu_select_sound_play(u8 *menuEntry) {
 static inline s32 *title_menu_confirm_prompt_open(void *captionRecPtr)
 {
   c_memcpy(&caption_record_template_seed_dst_buffer, captionRecPtr, 0x118);
-  ((TitleMenuSeedRecord *)captionRecPtr)->name_buf_ptr = (u32)str_table_get(0x3C);
-  ((TitleMenuSeedRecord *)captionRecPtr)->title_str_a = (u32)str_table_get(0x3E);
-  ((TitleMenuSeedRecord *)captionRecPtr)->title_str_b = (u32)str_table_get(0x3F);
-  ((TitleMenuSeedRecord *)captionRecPtr)->slot_action_codes[0] = 0;
-  ((TitleMenuSeedRecord *)captionRecPtr)->slot_action_codes[1] = 0xB;
-  ((TitleMenuSeedRecord *)captionRecPtr)->slot_action_codes[2] = 0xC;
-  ((TitleMenuSeedRecord *)captionRecPtr)->slot_y_offsets[0].x = 0;
-  ((TitleMenuSeedRecord *)captionRecPtr)->slot_y_offsets[1].x = -0x34;
-  ((TitleMenuSeedRecord *)captionRecPtr)->slot_y_offsets[2].x = 0x34;
-  ((TitleMenuSeedRecord *)captionRecPtr)->slot_y_offsets[0].y = 0x25;
-  ((TitleMenuSeedRecord *)captionRecPtr)->slot_y_offsets[1].y = 0x2F;
-  ((TitleMenuSeedRecord *)captionRecPtr)->slot_y_offsets[2].y = 0xB;
-  ((TitleMenuSeedRecord *)captionRecPtr)->sel_idx = 2;
-  ((TitleMenuSeedRecord *)captionRecPtr)->slot_enable_mask = 7;
-  ((TitleMenuSeedRecord *)captionRecPtr)->color_r = 1.1f;
-  ((TitleMenuSeedRecord *)captionRecPtr)->color_g = 0.9f;
-  ((TitleMenuSeedRecord *)captionRecPtr)->color_b = 0.9f;
+  ((TitleMenuCfgScratch *)captionRecPtr)->label[0] = (u32)str_table_get(0x3C);
+  ((TitleMenuCfgScratch *)captionRecPtr)->label[1] = (u32)str_table_get(0x3E);
+  ((TitleMenuCfgScratch *)captionRecPtr)->label[2] = (u32)str_table_get(0x3F);
+  ((TitleMenuCfgScratch *)captionRecPtr)->action[0] = 0;
+  ((TitleMenuCfgScratch *)captionRecPtr)->action[1] = 0xB;
+  ((TitleMenuCfgScratch *)captionRecPtr)->action[2] = 0xC;
+  ((TitleMenuCfgScratch *)captionRecPtr)->pos[0].x = 0;
+  ((TitleMenuCfgScratch *)captionRecPtr)->pos[1].x = -0x34;
+  ((TitleMenuCfgScratch *)captionRecPtr)->pos[2].x = 0x34;
+  ((TitleMenuCfgScratch *)captionRecPtr)->pos[0].y = 0x25;
+  ((TitleMenuCfgScratch *)captionRecPtr)->pos[1].y = 0x2F;
+  ((TitleMenuCfgScratch *)captionRecPtr)->pos[2].y = 0xB;
+  ((TitleMenuCfgScratch *)captionRecPtr)->sel = 2;
+  ((TitleMenuCfgScratch *)captionRecPtr)->mask = 7;
+  ((TitleMenuCfgScratch *)captionRecPtr)->scale[0] = 1.1f;
+  ((TitleMenuCfgScratch *)captionRecPtr)->scale[1] = 0.9f;
+  ((TitleMenuCfgScratch *)captionRecPtr)->scale[2] = 0.9f;
   title_menu_labels_layout(captionRecPtr, 7, 1);
-  ((TitleMenuSeedRecord *)captionRecPtr)->anim_timer_a = 0;
+  ((TitleMenuCfgScratch *)captionRecPtr)->anim_state = 0;
   return &caption_record_template_seed_dst_buffer;
 }
 

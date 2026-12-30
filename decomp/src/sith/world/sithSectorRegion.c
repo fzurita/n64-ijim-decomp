@@ -19,7 +19,7 @@ void sithWorld_ClearSectorTileBits(s32 entryBytesAddr)
 {
   u32 lo = 0;
   s32 prev = -1;
-  u32 hi = F5_PTR(WpWrldHeader, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->sector_count - 1;
+  u32 hi = F5_PTR(WpInner, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->sector_count - 1;
   u32 key = (u32) (((s32) (entryBytesAddr - (s32)((WorldCtx *)world_ptr)->head_base)) >> 3);
   SithSectorRec *entry;
   s32 idx;
@@ -92,7 +92,7 @@ void sithThing_ClearThingFlags(SithSectorRec *sector, s32 clearMaskWord) {
     if (clearMaskWord & 2) {
         u16 idx = F5_PTR_GET(wp_ctx_ptr, WpCtx)->slots[(s32)((s8 *)sector - F5_PTR_LOAD(&((WorldCtx *)world_ptr)->cells, s8)) >> 6];
         if (idx != 0xFFFF) {
-            RenderNode *rec = &F5_PTR(RenderNode, F5_PTR_GET(wp_ctx_ptr, WpCtx)->entries)[idx];
+            RenderNode *rec = &F5_PTR(RenderNode, F5_PTR_GET(wp_ctx_ptr, WpCtx)->entry_slabs[0])[idx];
             rec->flags &= ~0x400;
         }
         sithSoundMixer_SetSectorAmbientSound((s8 *)sector, 0x13D, 1.0f);
@@ -183,7 +183,7 @@ u32 sithWorld_FindKeyEntry(s32 tableKeyWord) {
     s32 cmp;
 
     lo = 0;
-    hi = F5_PTR(WpResCountHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->count - 1;
+    hi = F5_PTR(WpInner, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->sector_count - 1;
     prev = -1U;
     key = (tableKeyWord - ((s32)((WorldCtx *)world_ptr)->head_base)) >> 3;
     while (mid = sithWorld_BinarySearchMid(lo, hi, prev),

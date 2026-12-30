@@ -42,7 +42,7 @@ extern void overlay_free_chain_seed_init(void);
 extern void drive_ring_xfer_request(s32 *);
 extern void eeprom_async_task_start(void);
 
-extern LevelChangeWorldCtx main_world_ctx_block;
+extern WorldCtx main_world_ctx_block;
 extern u8 rs3d_lo_mode_desc_table[];
 extern s32 mode_cell_ptr;
 extern u32 mode_desc_tbl_pp;
@@ -50,7 +50,7 @@ extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern const char g_frontend_level_wrld_fmt[];
 extern void *heap_alloc(s32, u32);
 extern void sprintf(char *, const char *, s32);
-extern ResHdr *res_load_by_name(char *);
+extern WpInner *res_load_by_name(char *);
 extern void *paged_res_ctx_construct(WpCtx *, s32, s32);
 extern void scene_descblk_construct(u8);
 extern void *inv_menu_ctx_create(void);
@@ -128,7 +128,7 @@ void frontend_canvas_init(s32 mode_idx, CanvasCtx *canvas) {
 
 void world_ctx_level_change_init(void) {
     char path[64];
-    ResHdr *res;
+    WpInner *res;
 
     world_ptr = (u32)(&main_world_ctx_block);
     mode_desc_tbl_pp = (u32)(rs3d_lo_mode_desc_table + (mode_cell_ptr * 0x18));
@@ -137,18 +137,18 @@ void world_ctx_level_change_init(void) {
     mem_zero_dcache(F5_PTR_GET(wp_ctx_ptr, WpCtx), 0x13E8);
     sprintf(path, g_frontend_level_wrld_fmt, mode_cell_ptr);
     res = res_load_by_name(path);
-    F5_PTR_STORE(&F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr, ResHdr, res);
+    F5_PTR_STORE(&F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr, WpInner, res);
     F5_PTR_GET(wp_ctx_ptr, WpCtx)->render_entries = (u32)heap_alloc(res->render_entry_count * 0xC, 0U);
-    ((LevelChangeWorldCtx *)world_ptr)->paged_ctx_ptr_s32 = paged_res_ctx_construct(F5_PTR_GET(wp_ctx_ptr, WpCtx), mode_cell_ptr, 0x19000);
+    ((WorldCtx *)world_ptr)->atlas_ctx = (u32)paged_res_ctx_construct(F5_PTR_GET(wp_ctx_ptr, WpCtx), mode_cell_ptr, 0x19000);
     F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_base_r = 0xFF;
     F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_base_g = 0xFF;
     F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_base_b = 0xFF;
     F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale = 1.0f;
     scene_descblk_construct(F5_U32_B3(&mode_cell_ptr));
-    F5_PTR(UiWorldSub, ((LevelChangeWorldCtx *)world_ptr)->ui_sub_ptr_u32)->level_change_ready = 1;
-    F5_PTR(UiWorldSub, ((LevelChangeWorldCtx *)world_ptr)->ui_sub_ptr_u32)->skip_fade_flag = 1;
-    ((LevelChangeWorldCtx *)world_ptr)->res_header_word_u16 = F5_PTR(ResHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->omod_count;
-    ((LevelChangeWorldCtx *)world_ptr)->tex_ctx_result_s32 = inv_menu_ctx_create();
+    F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr)->dirty_a = 1;
+    F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr)->dirty_b = 1;
+    ((WorldCtx *)world_ptr)->mesh_idx_count = F5_PTR(WpInner, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->model_count;
+    ((WorldCtx *)world_ptr)->tex_rec_sub = (u32)inv_menu_ctx_create();
     gameplay_dyn_task(F5_PTR_GET(wp_ctx_ptr, WpCtx), F5_U32_B3(&mode_cell_ptr), 3U);
     engine_task_kickoff_completion_release(F5_PTR_GET(wp_ctx_ptr, WpCtx));
 }

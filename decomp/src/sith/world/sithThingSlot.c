@@ -21,7 +21,7 @@ extern void entry_pool_light_shadow_update(SithWorldRenderSlotObj *world_rec);
 extern void actor_type_shadow_quad_build_if(s32 arg0);
 extern void target_sticky_lock_update(void *arg0, void *arg1);
 extern void mode_b_a_rgb_tint_store(void *ctx, void *head);
-extern void glow_trail_transform_build_then_emit(void *arg0, SithWorldRenderModeSub *arg1);
+extern void glow_trail_transform_build_then_emit(void *arg0, SectorGlowEntryRec *arg1);
 extern void sithRender_UpdateProgressGate(u8 progressUpFlagArg, f32 canvasScaleFloat);
 extern void sithRender_UpdateScreenFade();
 extern void sithRender_UpdateWhiteFade();
@@ -40,11 +40,11 @@ extern f32 frame_dt;
 extern Vec4 sithRender_aSectorClipRects[];
 extern u16 sector_resolution_table_fourth[];
 extern f32 tint_stage_scale_f;
-extern void matrix_scale_mul(SithWorldMat4x3Pad *, f32, f32, f32);
-extern void math_scalar_util_3(void *, SithWorldMat4x3Pad *, SithWorldMat4x3Pad *);
+extern void matrix_scale_mul(SithMtx34 *, f32, f32, f32);
+extern void math_scalar_util_3(void *, SithMtx34 *, SithMtx34 *);
 extern void distance_fade_alpha_update();
 extern s32 cull_range_instance_create(void *, F5Vec3f *);
-extern void euler_to_rotation_matrix(SithWorldMat4x3Pad *, F5Vec3f *);
+extern void euler_to_rotation_matrix(SithMtx34 *, F5Vec3f *);
 extern s32 instance_tint_blend_update();
 extern s32 frustum_rect_visibility_test(F5Vec3f *, f32, f32, f32, f32, f32);
 extern void sithRender_RenderThing();
@@ -97,8 +97,8 @@ void sithRender_Draw(s32 worldArg) {
     if (*((s32 *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->particle_pool), void))) != 0) {
         particle_pool_tick(((s32 *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->particle_pool), void))), F5_PTR_GET(g_sithRender_pActiveCameraCtx, ScaleCtx));
     }
-    if (((SithWorldRenderFlagsSub *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->muzzle_obj), void)))->flags_s32 != 0) {
-        muzzle_slot_lifetime_tick(((SithWorldRenderFlagsSub *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->muzzle_obj), void))), F5_PTR_GET(g_sithRender_pActiveCameraCtx, ScaleCtx));
+    if (((Rs3dMuzzleQuadHolder *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->muzzle_obj), void)))->active_mask != 0) {
+        muzzle_slot_lifetime_tick(((Rs3dMuzzleQuadHolder *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->muzzle_obj), void))), F5_PTR_GET(g_sithRender_pActiveCameraCtx, ScaleCtx));
     }
     proximity_particle_emit_slot_sweep(((SithWorldRenderSlotObj *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->glow_sub), void))));
     selectedSector = select_sector_resolution(worldArg, F5_PTR_GET(g_sithRender_pActiveCameraCtx, ScaleCtx), motion_cull_ctx_pp);
@@ -112,11 +112,11 @@ void sithRender_Draw(s32 worldArg) {
     F5_PTR_GET(g_sithRender_pActiveCameraCtx, ScaleCtx)->nodeListHead = (u32)(selectedSector);
     selectedSector->next = (u32)old_head;
     if ((F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->tint_store_u32), void)) != NULL) {
-        if (((SithWorldRenderModeSub *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->sub74_ctx), void)))->mode_code_u8 != 0) {
+        if (((SectorGlowEntryRec *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->sub74_ctx), void)))->glow_active != 0) {
             mode_b_a_rgb_tint_store((F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->tint_store_u32), void)), F5_PTR_GET(g_sithRender_pActiveCameraCtx, ScaleCtx));
         }
     }
-    glow_trail_transform_build_then_emit(F5_PTR_GET(g_sithRender_pActiveCameraCtx, ScaleCtx), ((SithWorldRenderModeSub *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->sub74_ctx), void))));
+    glow_trail_transform_build_then_emit(F5_PTR_GET(g_sithRender_pActiveCameraCtx, ScaleCtx), ((SectorGlowEntryRec *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->sub74_ctx), void))));
     sithRender_UpdateProgressGate(sithCamera_bLetterboxActive, 14.0f);
     sithRender_UpdateScreenFade();
     sithRender_UpdateWhiteFade();
@@ -126,16 +126,16 @@ void sithRender_Draw(s32 worldArg) {
 /* --- member 1: sithRender_BuildSectorThingList --- */
 
 
-void sithRender_BuildSectorThingList(SithVisSweepCtx *pSectorCtx) {
+void sithRender_BuildSectorThingList(WpCtx *pSectorCtx) {
     s32 lit;
     u32 mask = 0;
     u32 i;
 
     tint_stage_scale_f = frame_dt * 2.42717f;
-    for (i = 0; i < F5_PTR(sSithSectorPropHeader, pSectorCtx->s_arg0_sub0_ptr)->sub0_entry_count; i++) {
+    for (i = 0; i < F5_PTR(WpInner, pSectorCtx->wp08ca0_or_res_count_ptr)->sector_count; i++) {
         u32 bit = i & 0x1F;
         if (bit == 0) {
-            mask = pSectorCtx->sector_vis_mask[i >> 5];
+            mask = pSectorCtx->vis_sector_bits[i >> 5];
             if (mask == 0) {
                 i += 0x1F;
                 continue;
@@ -147,7 +147,7 @@ void sithRender_BuildSectorThingList(SithVisSweepCtx *pSectorCtx) {
             f32 vz = v->z;
             f32 vy = v->y;
             f32 vw = v->w;
-            u16 idx = pSectorCtx->sector_indices[i];
+            u16 idx = pSectorCtx->slots[i];
             SithSectorRec *sec;
             SithThing *act;
             DrawRef *dref;
@@ -157,7 +157,7 @@ void sithRender_BuildSectorThingList(SithVisSweepCtx *pSectorCtx) {
 
             if (idx != 0xFFFF) {
                 {
-                    u32 tmp = F5_PTR(sSithSectorLightItem, pSectorCtx->s_sub68_item_array)[idx].lit_flag_u32 & 8;
+                    u32 tmp = F5_PTR(RenderNode, pSectorCtx->entry_slabs[0])[idx].flags & 8;
                     lit = (tmp == 0);
                 }
             }
@@ -172,10 +172,10 @@ void sithRender_BuildSectorThingList(SithVisSweepCtx *pSectorCtx) {
                             if (cull_range_instance_create(dref, ((F5Vec3f *)&act->pos)) != 0 && ((s32)act->swapEntries) != 0) {
                                 sithThing_MarkSwapEntriesDirty(act);
                             }
-                            if (F5_PTR(sModelInfo, dref->u.info)->info_flags_u16 & 0x4000) {
+                            if (F5_PTR(SithModelInfo, dref->u.info)->id & 0x4000) {
                                 goto draw_act;
                             }
-                            radius = (f32)F5_PTR(sModelInfo, dref->u.info)->bounds_radius_u16 * F5_INV_FX12_F;
+                            radius = (f32)F5_PTR(SithModelInfo, dref->u.info)->bounds_radius_u16 * F5_INV_FX12_F;
                             break;
                         case RD_THING_POLYLINE:
                             radius = *F5_PTR(f32, dref->u.radius_ptr);
@@ -206,18 +206,18 @@ void sithRender_BuildSectorThingList(SithVisSweepCtx *pSectorCtx) {
 
             if (sec->id_u16 != 0) {
                 u32 cnt = sec->id_u16 >> 10;
-                SithVisSweepProp *p = &F5_PTR(SithVisSweepProp, ((WorldCtx *)world_ptr)->gate_table)[sec->id_u16 & 0x3FF];
+                Rs3dGateHdr *p = &F5_PTR(Rs3dGateHdr, ((WorldCtx *)world_ptr)->gate_table)[sec->id_u16 & 0x3FF];
                 u32 j;
                 for (j = 0; j < cnt; p++, j++) {
                     dref = (DrawRef *)&p->draw;
                     cull_range_instance_create(dref, &p->pos);
                     if (F5_PTR(sPropInst, p->draw.inst) != NULL) {
                         F5Vec3f *ppos = &p->pos;
-                        if (frustum_rect_visibility_test(ppos, (f32)F5_PTR(sModelInfo, p->draw.info)->bounds_radius_u16 * F5_INV_FX12_F, vx, vy, vz, vw) != 0) {
-                            SithWorldMat4x3Pad *mat = (SithWorldMat4x3Pad *)((SithWorldMat4x3Pad *)F5_PTR(sPropInst, p->draw.inst)->mat)->sub_mat;
+                        if (frustum_rect_visibility_test(ppos, (f32)F5_PTR(SithModelInfo, p->draw.info)->bounds_radius_u16 * F5_INV_FX12_F, vx, vy, vz, vw) != 0) {
+                            SithMtx34 *mat = (SithMtx34 *)(F5_PTR(u8, F5_PTR(sPropInst, p->draw.inst)->mat) + 0x10);
                             if (mat->pos.x != p->pos.x || mat->pos.y != p->pos.y || mat->pos.z != p->pos.z) {
                                 euler_to_rotation_matrix(mat, &p->rot);
-                                math_scalar_util_3(&((u8 (*)[0x30])(u32)F5_PTR(SithVisSweepMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr)->util_3_u8)[F5_PTR(sPropInst, p->draw.inst)->util_3_u8_idx], mat, mat);
+                                math_scalar_util_3(&((u8 (*)[0x30])(u32)F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr)->node_xforms)[F5_PTR(sPropInst, p->draw.inst)->util_3_u8_idx], mat, mat);
                                 matrix_scale_mul(mat, 0.0625f, 0.0625f, 0.0625f);
                                 mat->pos.x = p->pos.x;
                                 mat->pos.y = p->pos.y;
@@ -316,14 +316,14 @@ void sithRender_UpdateMotionRectGate(void) {
     SithVec3Padded vec;
 
     if (sithCog_cutsceneSkipCountdown == -1) {
-        if ((F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->count_u32 != 0 || ((SithCameraMotionWorld *)((WorldCtx *)world_ptr)->mesh_mgr)->mesh_count_u16 != 0) {
+        if ((F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->count_u32 != 0 || ((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->count != 0) {
             vec.x = cull_pos_w0_f.x - (F5_PTR_LOAD((&motion_cull_ctx_pp), rdVector3))->x;
             vec.y = cull_pos_w0_f.y - (F5_PTR_LOAD((&motion_cull_ctx_pp), rdVector3))->y;
             vec.z = cull_pos_w0_f.z - (F5_PTR_LOAD((&motion_cull_ctx_pp), rdVector3))->z;
             if (vec3_length(&vec) > 0.5f) {
                 rectsup_gate_f = 0.0001f;
             }
-            if ((((ModeTableEntry *)mode_desc_tbl_pp)->mode_flags & 8) && g_sith_mempakExpansionEnabled == 0 && ((F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->count_u32 >= 8U || ((SithCameraMotionWorld *)((WorldCtx *)world_ptr)->mesh_mgr)->mesh_count_u16 >= 8U)) {
+            if ((((ModeTableEntry *)mode_desc_tbl_pp)->mode_flags & 8) && g_sith_mempakExpansionEnabled == 0 && ((F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->count_u32 >= 8U || ((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr)->count >= 8U)) {
                 if (scene_boot_elapsed_seconds > 3.0f) {
                     rectsup_gate_f = 0.0001f;
                 }

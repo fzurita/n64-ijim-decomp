@@ -981,7 +981,7 @@ void sithAnimate_FreeAnim(SithActiveAnimEntry *animSlotPtr) {
 f32 sithAnimate_GetPuppetTrackCurFrame(SithThing *owner_ptr, s32 entry_idx)
 {
   RdPuppet *puppet = F5_PTR(RdPuppet, owner_ptr->puppetEntriesU.stop_key_s32);
-  return puppet->tracks[entry_idx].cur_frame;
+  return puppet->aTracks[entry_idx].curFrame;
 }
 
 /* --- member 28: sithAnimate_GetAnimFrameIndex --- */

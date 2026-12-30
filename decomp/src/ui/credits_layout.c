@@ -160,9 +160,9 @@ FadeWork *credits_ctx_alloc_init(void) {
     mint_handle_table_entries(g_credits_fade_layer_ctx, 3U, 0x12U, 0x1000);
     caption_bank_enqueue_layers(3U, 0x14);
     for (layerIdx = 0; layerIdx < 0x12U; layerIdx = (layerIdx + 1) & 0xFF) {
-        ((CreditsLayerRec *)F5_PTR(ARR_N64, g_caption_ctx_table[3])->loopPoint)[layerIdx].r = tween_target_red_b.r;
-        ((CreditsLayerRec *)F5_PTR(ARR_N64, g_caption_ctx_table[3])->loopPoint)[layerIdx].g = tween_target_red_b.g;
-        ((CreditsLayerRec *)F5_PTR(ARR_N64, g_caption_ctx_table[3])->loopPoint)[layerIdx].b = tween_target_red_b.b;
+        ((LayerRec *)F5_PTR(ARR_N64, g_caption_ctx_table[3])->loopPoint)[layerIdx].r = tween_target_red_b.r;
+        ((LayerRec *)F5_PTR(ARR_N64, g_caption_ctx_table[3])->loopPoint)[layerIdx].g = tween_target_red_b.g;
+        ((LayerRec *)F5_PTR(ARR_N64, g_caption_ctx_table[3])->loopPoint)[layerIdx].b = tween_target_red_b.b;
     }
     work->fade_cell_b_s32 = fade_layer_work_ptr_value;
     work->fade_cell_a_s32 = fade_layer_work_ptr_value;

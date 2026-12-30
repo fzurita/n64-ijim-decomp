@@ -44,7 +44,7 @@ void screen_tint_flash_render(Rs3dScreenTintFlashObj *pScreenTintObj) {
         dl_append_rect_arg_a_set(1);
         dl_append_rect_arg_b_set(1);
         if (pScreenTintObj->entry_count != 0) {
-            SithActorCountdownSub *p = pScreenTintObj->entries;
+            Rs3dScreenTintEntry *p = pScreenTintObj->entries;
             if (pScreenTintObj->entry_count == 0x10) {
                 pScreenTintObj->entry_count = 1;
                 ndc_rect_to_pixels(p, -1.0f, -1.0f, 1.0f, 1.0f);
@@ -52,7 +52,7 @@ void screen_tint_flash_render(Rs3dScreenTintFlashObj *pScreenTintObj) {
             }
             {
                 s32 idx = pScreenTintObj->entry_count - 1;
-                SithActorCountdownSub *e = &((SithActorCountdownSub *)pScreenTintObj)[idx];
+                Rs3dScreenTintEntry *e = &((Rs3dScreenTintEntry *)pScreenTintObj)[idx];
                 ((Rs3dScreenTintFlashObj *)e)->entries[0].countdown |= 0x80;
             }
             dl_ushort_table_ptr_set(p);

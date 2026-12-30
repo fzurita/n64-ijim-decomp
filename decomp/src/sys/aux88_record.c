@@ -42,15 +42,6 @@ void aux88_record_zero_init(Rs3dAuxZeroInitObj *aux, u32 init_field_word)
 /* --- member 1: aux88_record_release_by_kind --- */
 
 
-typedef struct SithAuxAttachThing {
-    u8 pad_00[0x90];
-    u8 attach_kind;
-    u8 pad_91[0x93];
-    s32 sprite_table16_handle;  /* 0x124 */
-    u8 pad_128[0x0C];
-    u32 particle_table64_handle; /* 0x134 */
-} SithAuxAttachThing;
-
 void aux88_record_release_by_kind(Rs3dAuxZeroInitObj *auxObjPtrArg) {
     switch (auxObjPtrArg->flags_u8 & 7) {
     case RD_THING_NONE:
@@ -78,10 +69,10 @@ void aux88_record_release_by_kind(Rs3dAuxZeroInitObj *auxObjPtrArg) {
         desc_block_ctx_release(auxObjPtrArg->ctx_release_s32);
         break;
     case RD_THING_SPRITE3:
-        record_table16_insert(F5_PTR(SithAuxAttachThing, auxObjPtrArg->table16_insert_s32)->sprite_table16_handle);
+        record_table16_insert(*(s32 *)&F5_PTR(SithThing, auxObjPtrArg->table16_insert_s32)->head_pyr_vec_x.y);
         break;
     case RD_THING_PARTICLE:
-        record_table64_insert(F5_PTR(SithAuxAttachThing, auxObjPtrArg->table16_insert_s32)->particle_table64_handle);
+        record_table64_insert(*(u32 *)&F5_PTR(SithThing, auxObjPtrArg->table16_insert_s32)->eyeOffset.z);
         break;
     }
     if (auxObjPtrArg->anim_block != 0) {
@@ -119,10 +110,10 @@ void thing_sprite_render_attach_set(SithThing *thing, s32 value_to_store_at_88) 
 
 /* --- member 5: thing_kind5_particle_alloc_set --- */
 
-void thing_kind5_particle_alloc_set(SithAuxAttachThing *thing, u32 u_value)
+void thing_kind5_particle_alloc_set(SithThing *thing, u32 u_value)
 {
-  thing->attach_kind = 5;
-  thing->particle_table64_handle = u_value;
+  thing->aux90U.aux90 = 5;
+  *(u32 *)&thing->eyeOffset.z = u_value;
 }
 
 /* --- member 6: frustum_rect_visibility_test --- */
@@ -133,13 +124,13 @@ s32 frustum_rect_visibility_test(f32 *world_pos, f32 radius, f32 x_min, f32 x_ma
     f32 inv_z;
     f32 px, py;
 
-    math_scalar_util_4(F5_PTR(WpViewCtx, g_sithRender_pActiveCameraCtx)->view_mtx, world_pos, &projectedPosVec);
+    math_scalar_util_4(F5_PTR(CanvasCtx, g_sithRender_pActiveCameraCtx)->mtx, world_pos, &projectedPosVec);
     projectedPosVec.x *= F5_PTR(WpCtx, wp_ctx_ptr)->v_z;
     projectedPosVec.y *= F5_PTR(WpCtx, wp_ctx_ptr)->v_z;
     projectedPosVec.z *= F5_PTR(WpCtx, wp_ctx_ptr)->v_z;
-    if (projectedPosVec.z + radius > 0.0f && projectedPosVec.z < F5_PTR(WpViewCtx, g_sithRender_pActiveCameraCtx)->far_z) {
-        if (projectedPosVec.z < F5_PTR(WpViewCtx, g_sithRender_pActiveCameraCtx)->near_z) {
-            projectedPosVec.z = F5_PTR(WpViewCtx, g_sithRender_pActiveCameraCtx)->near_z;
+    if (projectedPosVec.z + radius > 0.0f && projectedPosVec.z < F5_PTR(CanvasCtx, g_sithRender_pActiveCameraCtx)->far_z) {
+        if (projectedPosVec.z < F5_PTR(CanvasCtx, g_sithRender_pActiveCameraCtx)->near_z) {
+            projectedPosVec.z = F5_PTR(CanvasCtx, g_sithRender_pActiveCameraCtx)->near_z;
         }
         inv_z = g_cam_proj_cot_half_fov / projectedPosVec.z;
         radius *= inv_z;

@@ -1200,7 +1200,7 @@ static void swap_level_snde(uint8_t *buf, size_t sz)
     }
 }
 
-/* level/lXX/aicl: SithAiClassTableEntry[] (0xD30 = 3376 B) */
+/* level/lXX/aicl: SithAIClass[] (0xD30 = 3376 B) */
 static void swap_level_aicl(uint8_t *buf, size_t sz)
 {
     for (size_t off = 0; off + 0xD30 <= sz; off += 0xD30) {

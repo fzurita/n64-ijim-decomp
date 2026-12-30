@@ -49,7 +49,7 @@ extern void sithThing_UpdateQuetzUserBlock(void *);
 extern f32 vec3_normalize();
 extern s32 input_held_buttons(s32 pad);
 extern void track_idx_stream_acquire_gate(s32 arg0, f32 arg1);
-extern void sithAI_EmitEvent(SithAIControlBlock *arg0, s32 arg1, Surface *arg2);
+extern void sithAI_EmitEvent(SithAIControlBlock *arg0, s32 arg1, SithSurfRec *arg2);
 extern f32 sithActor_DamageActor(void *, void *, f32, s32);
 extern void sithActor_KillActor();
 extern u32 sithCog_ThingSendMessageEx();
@@ -459,7 +459,7 @@ void sithThing_UpdateThingPhysicsMove(u8 *obj_ptr) {
 /* --- member 3: sithThing_AttachThingToSurface --- */
 
 
-void sithThing_AttachThingToSurface(SithThing *actor, Surface *surf, u8 bNoImpactUpdate) {
+void sithThing_AttachThingToSurface(SithThing *actor, SithSurfRec *surf, u8 bNoImpactUpdate) {
     SithVec3Padded v_nrm1;
     SithVec3Padded v_nrm2;
     SithVec3Padded v_fwd;
@@ -480,7 +480,7 @@ void sithThing_AttachThingToSurface(SithThing *actor, Surface *surf, u8 bNoImpac
 #endif
 
     if (actor->attachFlags != 0) {
-        if ((actor->attachFlags & SITH_ATTACH_SURFACE) && (&((Surface *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces), void))[actor->surfIdxU.surfIdx_s] == surf)) {
+        if ((actor->attachFlags & SITH_ATTACH_SURFACE) && (&((SithSurfRec *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces), void))[actor->surfIdxU.surfIdx_s] == surf)) {
             return;
         }
         is_new = 0;
@@ -524,7 +524,7 @@ void sithThing_AttachThingToSurface(SithThing *actor, Surface *surf, u8 bNoImpac
 
 done_dmg:
     ((s32 *)actor)[0x61] &= ~0x100;
-    actor->surfIdxU.surfIdx_s = surf - ((Surface *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces), void));
+    actor->surfIdxU.surfIdx_s = surf - ((SithSurfRec *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces), void));
     actor->attachFlags = 1;
 
     if ((surf->flags & 2) && !(actor->flagsU.flags & SITH_TF_DISABLED)) {
@@ -532,7 +532,7 @@ done_dmg:
     }
 
     if (!bNoImpactUpdate && is_new) {
-        u32 idx = surf->nrm_idx & SITH_SURF_NRM_IDX_MASK;
+        u32 idx = surf->norm_idx & SITH_SURF_NRM_IDX_MASK;
         v_nrm1.x = (f32)((SithWpNorm *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void))[idx].x * 6.1035156e-05f;
         v_nrm1.y = (f32)((SithWpNorm *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void))[idx].y * 6.1035156e-05f;
         v_nrm1.z = (f32)((SithWpNorm *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void))[idx].z * 6.1035156e-05f;
@@ -649,7 +649,7 @@ done_dmg:
 
         if (actor->moveStatusU.moveStatus == SITHPLAYERMOVE_FALLING || actor->v_d_z < -0.15f) {
             if (actor->moveStatusU.moveStatus != SITHPLAYERMOVE_SLIDEDOWNFORWARD && actor->moveStatusU.moveStatus != SITHPLAYERMOVE_SLIDEDOWNBACK) {
-                u32 idx2 = surf->nrm_idx & SITH_SURF_NRM_IDX_MASK;
+                u32 idx2 = surf->norm_idx & SITH_SURF_NRM_IDX_MASK;
                 f32 dot;
                 v_nrm2.x = (f32)((SithWpNorm *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void))[idx2].x * 6.1035156e-05f;
                 v_nrm2.y = (f32)((SithWpNorm *)F5_PTR_LOAD(&(F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals), void))[idx2].y * 6.1035156e-05f;
@@ -973,7 +973,7 @@ void sithThing_DetachThing(SithThing *pThing) {
         pThing->pPrevAttachedThing = 0;
         pThing->pNextAttachedThing = 0;
     } else if ((bc & 1) || (bc & 0x10)) {
-        s32 *cell = &F5_PTR(SurfEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].flags;
+        u32 *cell = &F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].flags;
         if (pThing->type == SITH_THING_PLAYER && (*cell & 0x10000000)) {
             if (sithWhip_GetWhipSwingThing() || sithWhip_GetWhipClimbThing()) {
                 sithWhip_Reset();
@@ -1092,7 +1092,7 @@ void sithThing_ExitWater(s8 *pThing, u8 bNoSplash) {
 
 f32 sithThing_ScaleCombatDamage(SithThing *pThing, SithThing *pHitThing) {
     SithAIControlBlock *aiCtrl;
-    SithThingCombatDamageView *thingCombatDamageView;
+    SithWeaponParams *weaponParams;
     f32 valF;
     f32 scale;
     SithThing *thing;
@@ -1101,13 +1101,13 @@ f32 sithThing_ScaleCombatDamage(SithThing *pThing, SithThing *pHitThing) {
         return 0.0f;
     }
     aiCtrl = 0;
-    thingCombatDamageView = ((SithThingCombatDamageView *)&pThing->flags2U.flags2);
+    weaponParams = ((SithWeaponParams *)&pThing->flags2U.flags2);
     switch (pThing->type) {
         case SITH_THING_WEAPON:
-            valF = thingCombatDamageView->weaponDamage;
+            valF = weaponParams->damage;
             break;
         case SITH_THING_EXPLOSION:
-            valF = thingCombatDamageView->explosionDamage;
+            valF = ((SithExplosionInfo *)weaponParams)->damage;
             break;
         default:
             valF = 0.0f;
@@ -1139,7 +1139,7 @@ f32 sithThing_ScaleCombatDamage(SithThing *pThing, SithThing *pHitThing) {
         case SITH_THING_ACTOR:
             switch (thing->type) {
                 case SITH_THING_ACTOR:
-                    if (thingCombatDamageView->id_s32 != 0x40 && thingCombatDamageView->id_s32 != 0x80) {
+                    if (weaponParams->damageClassU.damageClass != 0x40 && weaponParams->damageClassU.damageClass != 0x80) {
                         if (thing->flags2U.flags2 & SITH_AF_FULLDAMAGE) {
                             return valF;
                         }

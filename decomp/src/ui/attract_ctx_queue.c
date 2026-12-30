@@ -67,16 +67,16 @@ extern s32 sndSeqStop();
 extern s32 osSendMesg();
 extern void sndPopGroup(void);
 
-Rs3dAttractCtx *audio_music_ctx_init(void)
+AudioMusicCtx *audio_music_ctx_init(void)
 {
-  Rs3dAttractCtx *ctx = heap_alloc(0x4B4, 0);
+  AudioMusicCtx *ctx = heap_alloc(0x4B4, 0);
   s32 handle;
   mem_zero_dcache(ctx, 0x4B4);
-  mem_fill_byte_fast(ctx->byte_fast_u8, 0xFF, 0x22C);
+  mem_fill_byte_fast(ctx->seq_handles, 0xFF, 0x22C);
   ctx->sound_pool = (u32)res_load_by_name(&g_audio_sound_pool_path);
   ctx->sound_sdir = (u32)res_load_by_name(&g_audio_sound_sdir_path);
   ctx->sound_proj = (u32)res_load_by_name(&g_audio_sound_proj_path);
-  ctx->table_walker_s32 = drive_ring_post_open(0, drive_ring_active_slot, &g_audio_sound_samp_path, 0);
+  ctx->rom_handle_a = drive_ring_post_open(0, drive_ring_active_slot, &g_audio_sound_samp_path, 0);
   ctx->snd_active_u16 = 0xA0;
   ctx->studio_fx_id_a = 0x65;
   ctx->studio_fx_id_b = 0x9D;
@@ -97,9 +97,9 @@ Rs3dAttractCtx *audio_music_ctx_init(void)
   }
 #ifdef PC_PORT
   /* Pass 64-bit pointer args via F5_PTR to match sndPushGroup prototype on x86-64. */
-  sndPushGroup(F5_PTR(void, ctx->sound_proj), 0, F5_PTR(void, ctx->table_walker_s32), F5_PTR(void, ctx->sound_sdir), F5_PTR(void, ctx->sound_pool));
+  sndPushGroup(F5_PTR(void, ctx->sound_proj), 0, F5_PTR(void, ctx->rom_handle_a), F5_PTR(void, ctx->sound_sdir), F5_PTR(void, ctx->sound_pool));
 #else
-  sndPushGroup(F5_PTR(void, ctx->sound_proj), 0, ctx->table_walker_s32, F5_PTR(void, ctx->sound_sdir), F5_PTR(void, ctx->sound_pool));
+  sndPushGroup(F5_PTR(void, ctx->sound_proj), 0, ctx->rom_handle_a, F5_PTR(void, ctx->sound_sdir), F5_PTR(void, ctx->sound_pool));
 #endif
   audio_master_volumes_apply();
   sndVolume(0x69, 0, 0xFD);
@@ -107,14 +107,14 @@ Rs3dAttractCtx *audio_music_ctx_init(void)
   sndVolume(0x4B, 0, 0);
   sndFXAssignVolGroup2FXId(0x16F, 0);
   sndFXAssignVolGroup2FXId(0x2FA, 0);
-  ctx->stream_table_s32 = drive_ring_post_open(0, drive_ring_active_slot, &g_audio_mort_stream_name, 1);
+  ctx->rom_handle_b = drive_ring_post_open(0, drive_ring_active_slot, &g_audio_mort_stream_name, 1);
   streamInit(1);
-  streamSetTable(ctx->stream_table_s32, 0);
+  streamSetTable(ctx->rom_handle_b, 0);
   mem_fill_byte_fast(ctx->seq_group_keys, 0xFF, 8);
-  ctx->stream_mutex = engine_mutex_create();
-  ctx->stream_msgq = msgq_heap_init(8);
-  ctx->stream_task = (u32)engine_task_alloc_thunk(4, 0x800, 4, audio_seq_stream_worker, &g_audio_stream_task_name);
-  engine_task_start(F5_PTR(void, ctx->stream_task));
+  ctx->mutex = engine_mutex_create();
+  ctx->req_queue = msgq_heap_init(8);
+  ctx->worker_task = (u32)engine_task_alloc_thunk(4, 0x800, 4, audio_seq_stream_worker, &g_audio_stream_task_name);
+  engine_task_start(F5_PTR(void, ctx->worker_task));
   g_audio_ctx_active_flag = 1;
   return ctx;
 }
@@ -124,18 +124,18 @@ Rs3dAttractCtx *audio_music_ctx_init(void)
 void audio_seq_stream_worker(void) {
     char name_buf[0x40];
     AudioSeqFadeCfg cfg;
-    Rs3dQueueCtx *qctx;
+    AudioMusicCtx *qctx;
 
     mem_zero_dcache(&cfg, 0x20);
     cfg.flags = 4;
     cfg.vol_time = 0;
     if (world_ptr != 0) {
-        qctx = F5_PTR(void, ((WorldCtx *)world_ptr)->queue_ctx);
+        qctx = F5_PTR(AudioMusicCtx, ((WorldCtx *)world_ptr)->queue_ctx);
     } else {
-        qctx = (Rs3dQueueCtx *)ctx_queue_slot_ptr;
+        qctx = (AudioMusicCtx *)ctx_queue_slot_ptr;
     }
     while (1) {
-        Rs3dQueueMsg *msg = blocking_acquire_wrapper(F5_PTR(void, qctx->msgq));
+        Rs3dQueueMsg *msg = blocking_acquire_wrapper(F5_PTR(void, qctx->req_queue));
         s32 key = msg->key;
         u8 extra = msg->extra;
         u8 *flag_ptr = F5_PTR(u8, msg->flag_ptr);
@@ -143,12 +143,12 @@ void audio_seq_stream_worker(void) {
         s32 i;
 
         heap_free(msg);
-        if (F5_PTR(void, qctx->void_array[key]) != 0) {
+        if (F5_PTR(void, qctx->seq_data[key]) != 0) {
             *flag_ptr = 0;
             continue;
         }
         sprintf(name_buf, &g_audio_seq_path_fmt, key);
-        qctx->void_array[key] = (u32)res_load_by_name(name_buf);
+        qctx->seq_data[key] = (u32)res_load_by_name(name_buf);
         audio_seq_group_push(qctx, key);
         cfg.vol_target = extra;
         found = -1;
@@ -158,7 +158,7 @@ void audio_seq_stream_worker(void) {
                 break;
             }
         }
-        qctx->seq_handles[key] = sndSeqPlayEx((u16)found, key, F5_PTR(void, qctx->void_array[key]), &cfg, 0);
+        qctx->seq_handles[key] = sndSeqPlayEx((u16)found, key, F5_PTR(void, qctx->seq_data[key]), &cfg, 0);
         *flag_ptr = 0;
     }
 }

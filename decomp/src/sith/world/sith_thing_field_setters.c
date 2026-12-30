@@ -115,14 +115,14 @@ s32 sithCogFunctionThing_IsModePlaying(s32 unusedArg0, s32 cellIndex, SithThing 
     return -1;
   }
   {
-    s16 idx = F5_PTR(SithPuppetRowEntry, world_row_u16_scaled_address(actorPtr->pAnimTable, F5_PTR(SithPuppetTableHdr, actorPtr->pSubE0)->scaled_address_s16, cellIndex))->puppet_row_idx_s16;
+    s16 idx = F5_PTR(EvSlotRes, world_row_u16_scaled_address(actorPtr->pAnimTable, F5_PTR(SithPuppetSubSlot, actorPtr->pSubE0)->majorMode, cellIndex))->anim_track_idx;
     if (idx != (-1))
     {
       SithPuppetTrackTarget *target = &F5_PTR(SithPuppetTrackTarget, ((WorldCtx *)world_ptr)->puppet_tracks)[idx];
       s32 trackIdx;
       for (trackIdx = 0; trackIdx < 4; trackIdx++)
       {
-        if ((F5_PTR(UiAnimSys, actorPtr->puppetEntriesU.pool7850_array)->tracks[trackIdx].flags != 0) && (F5_PTR(UiAnimSys, actorPtr->puppetEntriesU.pool7850_array)->tracks[trackIdx].u16_array == target))
+        if ((F5_PTR(RdPuppet, actorPtr->puppetEntriesU.pool7850_array)->aTracks[trackIdx].status != 0) && (F5_PTR(RdPuppet, actorPtr->puppetEntriesU.pool7850_array)->aTracks[trackIdx].pKFTrack == target))
         {
           break;
         }
@@ -130,7 +130,7 @@ s32 sithCogFunctionThing_IsModePlaying(s32 unusedArg0, s32 cellIndex, SithThing 
 
       if (trackIdx != 4)
       {
-        if (F5_PTR(UiAnimSys, actorPtr->puppetEntriesU.pool7850_array)->tracks[trackIdx].flags & 0x10)
+        if (F5_PTR(RdPuppet, actorPtr->puppetEntriesU.pool7850_array)->aTracks[trackIdx].status & 0x10)
         {
           return 2;
         }
@@ -1538,7 +1538,7 @@ s32 sithCogFunctionThing_PlayMode(FollowerRec *follower_rec, u8 follow_flag, s32
     s32 spawn_res;
 
     if (owner_rec_p != 0) {
-        cell_rec = world_row_u16_scaled_address(F5_PTR(void, owner_rec_p->row_base_ptr), F5_PTR(SithPuppetTableHdr, owner_rec_p->puppet_sub)->scaled_address_s16, cell_key);
+        cell_rec = world_row_u16_scaled_address(F5_PTR(void, owner_rec_p->row_base_ptr), F5_PTR(SithPuppetSubSlot, owner_rec_p->puppet_sub)->majorMode, cell_key);
         if ((cell_rec->width & 0x10) != 0) {
             spawn_res = sithPuppet_PlayForceMoveMode(owner_rec_p, cell_key, 0, 0.0f);
         } else {
@@ -1546,12 +1546,12 @@ s32 sithCogFunctionThing_PlayMode(FollowerRec *follower_rec, u8 follow_flag, s32
         }
 
         if (follow_flag != 0 && spawn_res >= 0) {
-            s32 slotByteOffset = spawn_res * 100;
+            s32 slotByteOffset = spawn_res * (s32)sizeof(RdPuppetTrack);
             u8 *slotBase;
             follower_rec->slot_kind_5 = 5;
-            slotBase = (u8 *)F5_PTR(SithPuppetAnimTrack, owner_rec_p->slots);
+            slotBase = (u8 *)F5_PTR(RdPuppet, owner_rec_p->slots);
             F5_PTR_STORE(&follower_rec->slot_cell_ptr, void, &slotBase[slotByteOffset + 4]);
-            follower_rec->track_data_ptr = *(u32 *)&(slotBase + slotByteOffset)[0x60];
+            follower_rec->track_data_ptr = ((RdPuppet *)(slotBase + slotByteOffset))->aTracks[0].pKFTrack;
         }
 
         return spawn_res;
@@ -2267,8 +2267,8 @@ s32 sithCogFunctionThing_WaitMode(SithCogWaitRecord *followerRecPtr, s32 unusedA
             RdPuppet *puppet;
             followerRecPtr->wait_mode = 5;
             puppet = F5_PTR_LOAD(&((SithThing *)puppetTrackOwnerPtr)->puppetEntriesU.pool7850_array, RdPuppet);
-            followerRecPtr->track_key = (s32)((RdPuppet *)((u8 *)puppet + off))->tracks[0].u16_array;
-            followerRecPtr->target_ptr = (s32)((u8 *)puppet + (off + ((u8 *)&((RdPuppet *)0)->tracks[0] - (u8 *)0)));
+            followerRecPtr->track_key = (s32)((RdPuppet *)((u8 *)puppet + off))->aTracks[0].pKFTrack;
+            followerRecPtr->target_ptr = (s32)((u8 *)puppet + (off + ((u8 *)&((RdPuppet *)0)->aTracks[0] - (u8 *)0)));
             return 1;
         }
         return 0;

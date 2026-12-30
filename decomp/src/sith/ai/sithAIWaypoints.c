@@ -699,7 +699,7 @@ void sithAIUtil_AITraverseWpnts(void *pLocal, u32 wpntIdx, f32 moveSpeed, f32 de
   {
     if (effDegTurn == 0.0f)
     {
-      effDegTurn = F5_PTR(SithAIClass, ((SithAIControlBlock *)pLocal)->ai_class_or_instinct_recs_ptr)->accurancy;
+      effDegTurn = F5_PTR(SithAIClass, ((SithAIControlBlock *)pLocal)->ai_class_or_instinct_recs_ptr)->degTurnAlign;
       if (effDegTurn == 0.0f)
       {
         effDegTurn = 45.0f;

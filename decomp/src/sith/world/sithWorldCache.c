@@ -70,70 +70,70 @@ CacheSlot *sithTemplate_CacheLoadByIndex(s32 cacheIdWord) {
     rom_block_read_wait(mgr->rom_base, ent->off, sz, buf);
     codec_backref_decompress(buf, rec);
     heap_free(buf);
-    rs3d_forward_then_zero_trio(rec->forward_trio_buf, rec->forward_trio_buf);
+    rs3d_forward_then_zero_trio(&rec->tmpl.orient, &rec->tmpl.orient);
 
-    key = rec->mesh_idx_key;
+    key = rec->tmpl.aux88U.aux88p;
     if (key != 0) {
         key--;
-        switch (rec->load_kind_low3 & 7) {
+        switch (rec->tmpl.aux90U.aux90 & 7) {
             case RD_THING_MODEL3:
                 {
                 WorldMeshMgr *sub = F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr);
                 for (i = 0; i < ((WorldCtx *)world_ptr)->mesh_idx_count; i++) {
                     if ((((SithThingMeshHeader *)(F5_PTR(u8, sub->base) + F5_PTR(u16, sub->indices)[i]))->masked_id_or_flag_word & 0xFFF) == key) {
-                        rec->mesh_idx_key = i;
+                        rec->tmpl.aux88U.aux88p = i;
                         break;
                     }
                 }
                 break;
             }
             case RD_THING_SPRITE3:
-                rec->mesh_idx_key = sprite_rec_find_by_key(key);
+                rec->tmpl.aux88U.aux88p = sprite_rec_find_by_key(key);
                 break;
         }
     }
 
-    key = rec->sub23_idx_key;
+    key = (u32)rec->tmpl.pAnimTable;
     if (key != 0) {
         SithHeadAttachEntry *p = F5_PTR(SithHeadAttachEntry, ((WorldCtx *)world_ptr)->sub23_recs);
         key--;
         for (i = 0; i < ((WorldCtx *)world_ptr)->sub23_count; i++) {
             if (p[i].lookup_key_u8 == key) {
-                rec->sub23_idx_key = i + 1;
+                rec->tmpl.pAnimTable = (s32)(i + 1);
                 break;
             }
         }
     }
 
-    key = rec->sub11c_idx_key;
+    key = (u32)rec->tmpl.count_s32;
     if (key != 0) {
         SithSoundClassEntry *p = F5_PTR(SithSoundClassEntry, ((WorldCtx *)world_ptr)->sub11c_recs);
         key--;
         for (i = 0; i < ((WorldCtx *)world_ptr)->sub11c_count; i++) {
             if (p[i].lookup_key_u8 == key) {
-                rec->sub11c_idx_key = i + 1;
+                rec->tmpl.count_s32 = (s32)(i + 1);
                 break;
             }
         }
     }
 
-    key = rec->wp_idx_key;
+    key = (u32)rec->tmpl.pCog;
     if (key != 0) {
         s16 v = (F5_PTR_LOAD(F5_PTR_GET(wp_ctx_ptr, F5_PTR_CELL(WpInner)), WpInner))->sndclass_remap[key - 1];
         if (v != -1) {
-            rec->wp_idx_key = v + 1;
+            rec->tmpl.pCog = v + 1;
         } else {
-            rec->wp_idx_key = 0;
+            rec->tmpl.pCog = 0;
         }
     }
 
-    key = rec->subd30_idx_key;
+    key = (u32)rec->tmpl.id_s32;
     if (key != 0) {
-        SithAiClassTableEntry *p = F5_PTR(SithAiClassTableEntry, ((WorldCtx *)world_ptr)->subd30_recs);
+        SithAIClass *p = F5_PTR(SithAIClass, ((WorldCtx *)world_ptr)->subd30_recs);
         key--;
         for (i = 0; i < ((WorldCtx *)world_ptr)->subd30_count; i++) {
-            if (p[i].lookup_key_u8 == key) {
-                rec->subd30_idx_key = i + 1;
+            if (p[i].lookupKey == key) {
+                rec->tmpl.id_s32 = (s32)(i + 1);
                 break;
             }
         }

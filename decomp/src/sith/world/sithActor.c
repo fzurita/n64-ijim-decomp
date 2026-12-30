@@ -439,9 +439,9 @@ void sithActor_KillActor(void *pThing, s32 pSrcThing, s32 damageTypeWord) {
                 if (damageTypeWord == 0x40000000) {
                     pSubObjE0 = F5_PTR(void, ((SithThing *)pThing)->pSubE0);
                     curHealth = -31.0f;
-                    ((SithPuppetSubSlot *)pSubObjE0)->scaled_address_s16 = (s16) ((s8)(((SithPuppetSubSlot *)pSubObjE0)->puppet_subrecord_ptr_byte) + 8);
+                    ((SithPuppetSubSlot *)pSubObjE0)->majorMode = (s16) ((s8)(((SithPuppetSubSlot *)pSubObjE0)->armedMode) + 8);
                 }
-                pWorldRowWord = world_row_u16_scaled_address((((SithThing *)pThing)->pAnimTable), (F5_PTR(SithPuppetSubSlot, ((SithThing *)pThing)->pSubE0)->scaled_address_s16), 0x15);
+                pWorldRowWord = world_row_u16_scaled_address((((SithThing *)pThing)->pAnimTable), (F5_PTR(SithPuppetSubSlot, ((SithThing *)pThing)->pSubE0)->majorMode), 0x15);
                 if ((curHealth < -30.0f) && (*pWorldRowWord != -1)) {
                     sithPuppet_PlayForceMoveMode(pThing, SITHPUPPETSUBMODE_DEATH2, pfCallback, 0);
                 } else {

@@ -30,7 +30,7 @@ extern void math_scalar_util_3(void *, void *, void *);
 extern void vec3_add_inplace(void *, f32, f32, f32);
 
 Rs3dParticleLut *particle_lut_build(void) {
-    SithMtx4f randUnitVec;
+    Mtx4f randUnitVec;
     Rs3dParticleLut *tbl = heap_alloc(sizeof(Rs3dParticleLut), 0);
     s32 i;
     f32 tmp;

@@ -211,19 +211,11 @@ void hwStreamClearVoices(void)
 }
 
 /* --- member 7: hwStreamFlushVoices --- */
-typedef struct MsxStrmVoiceSlot {
-    u8 state;
-    u8 pad[7];
-    u32 a;
-    u32 b;
-    u8 pad2[8];
-} MsxStrmVoiceSlot;
-
 void hwStreamFlushVoices(void) {
     s32 i;
     for (i = 0; i < msx_synthInfo_voiceNum; i++) {
-        if (((MsxStrmVoiceSlot *)msx_strm_voices)[i].state == 1) {
-            hwCopyStreamVoiceState(((MsxStrmVoiceSlot *)msx_strm_voices)[i].a, ((MsxStrmVoiceSlot *)msx_strm_voices)[i].b);
+        if (msx_strm_voices[i].active == 1) {
+            hwCopyStreamVoiceState(msx_strm_voices[i].buf, msx_strm_voices[i].len);
         }
     }
 }

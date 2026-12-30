@@ -182,7 +182,7 @@ u16 containing_sector_index_resolve(void *pos_rec, u16 hint_sector) {
     if (sithIntersect_IsSphereInSector(pos_rec, hint_sector) != 0) {
         return hint_sector;
     }
-    for (sector_idx = 0; sector_idx < F5_PTR(WpResCountHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->count; sector_idx++) {
+    for (sector_idx = 0; sector_idx < F5_PTR(WpInner, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->sector_count; sector_idx++) {
         if (sithIntersect_IsSphereInSector(pos_rec, (u16)sector_idx) != 0) {
             return (u16)sector_idx;
         }

@@ -27,7 +27,7 @@ s32 tex_desc_load_register(char *name1, char *name2, u32 flags)
   char buf[0x40];
   char idbuf[0x40];
   TexDesc desc;
-  SithCollWpBlockPad sub;
+  u8 sub[0x40];
   Rs3dTexRes *res1;
   Rs3dTexRes *res2;
   u32 bpp;
@@ -47,7 +47,7 @@ s32 tex_desc_load_register(char *name1, char *name2, u32 flags)
   sprintf(idbuf, &g_texdesc_auto_name_fmt, texdesc_severed_count++);
   desc.tile_w = res1->w;
   desc.tile_h = res1->h;
-  desc.mips = 1;
+  desc.mip_count = 1;
   F5_PTR_STORE(&(desc.name_ptr), char, idbuf);
   desc.flags = res1->flags | flags;
   desc.color.r = res1->c;

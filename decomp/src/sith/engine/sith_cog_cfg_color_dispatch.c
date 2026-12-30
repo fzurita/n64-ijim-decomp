@@ -55,7 +55,7 @@ extern s32 sithCamera_SetPOVShake(s32, s32, f32, f32);
 extern s32 sithAI_StopAllAttackingAIs();
 extern s32 sithCamera_EnsureCameraInitialized();
 extern void sithThing_DestroyThing();
-extern SithCogColorFlagEntry sithCamera_camInfo;
+extern SithLogoOrientBasis sithCamera_camInfo;
 extern u8 sithCamera_bLetterboxActive;
 extern u8 sithCamera_bCutsceneDisabled;
 extern s32 sithCamera_EnterFirstPerson();
@@ -960,7 +960,7 @@ void jonesCog_StartCutsceneFunc(void)
   s32 loop_idx;
 
   actor = F5_PTR(SithThing, *F5_PTR_GET(cur_actor_ptr, s32));
-  sithCamera_camInfo.flags_s32 = sithCamera_camInfo.flags_s32 | 1;
+  sithCamera_camInfo.flags = sithCamera_camInfo.flags | 1;
   if ((actor != NULL) &&
      (actor->flags2U.flags2 |= SITH_AF_INVULNERABLE,
      actor->pCog != 0)) {
@@ -997,7 +997,7 @@ void jonesCog_EndCutscene(void)
   }
   sithCamera_bCutsceneDisabled = 0;
   sithCamera_bLetterboxActive = 0;
-  sithCamera_camInfo.flags_s32 = sithCamera_camInfo.flags_s32 & 0xfffffffe;
+  sithCamera_camInfo.flags = sithCamera_camInfo.flags & 0xfffffffe;
   sithCamera_EnterFirstPerson();
 }
 /* --- member 77: jonesCog_EndLevelFunc --- */

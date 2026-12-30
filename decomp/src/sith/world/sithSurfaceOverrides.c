@@ -82,10 +82,10 @@ u16 sithSurface_getDefaultMaterialIndex(s32 *thingSlotPtr) {
     if (*thingSlotPtr & 0x100) {
         SurfOverrideSlot *slot = find_slot(thingSlotPtr);
         F5_PHYS0_GUARD(SurfOverrideSlot, slot);
-        if (slot->flags & 1) {
+        if (slot->light_flags & 1) {
             ret = 0x7FF;
         } else {
-            ret = slot->base_cel + slot->cel_off;
+            ret = slot->cur_mat_idx + slot->wall_cel;
         }
     } else {
         WorldCtx *w = (WorldCtx *)world_ptr;
@@ -106,43 +106,43 @@ u16 sithSurface_getDefaultMaterialIndex(s32 *thingSlotPtr) {
 
 void sithSurface_SetSurfaceMaterial(s32 *pThingRecWord, s32 keyWord) {
     u16 key = keyWord;
-    SlotEntry_SithWorld *slot;
+    SurfOverrideSlot *slot;
 
     if (*pThingRecWord & 0x100) {
-        slot = sithSurface_findOverrideSlot(pThingRecWord);
+        slot = (SurfOverrideSlot *)sithSurface_findOverrideSlot(pThingRecWord);
     } else {
-        SlotTable *tbl = ((SlotTable *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->slot_table), void)));
-        SlotEntry_SithWorld *entry = &tbl->entries[tbl->count++];
+        SurfOverrideTable *tbl = ((SurfOverrideTable *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->slot_table), void)));
+        SurfOverrideSlot *entry = &tbl->slots[tbl->count++];
         u16 h;
         s32 flags;
-        ActorB *actorB;
-        entry->mode_code_u8 = 0;
+        SithSurfRec *actorB;
+        entry->wall_cel = 0;
         h = sithSurface_getDefaultMaterialIndex(pThingRecWord);
-        actorB = ((ActorB *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->head_base), void)));
+        actorB = ((SithSurfRec *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->head_base), void)));
         flags = *pThingRecWord;
-        entry->id_u16 = h;
+        entry->orig_mat_idx = h;
         entry->cur_mat_idx = h;
-        entry->valid_code_s32 = 3;
-        entry->id_s32 = 0;
+        entry->geo_mode = 3;
+        entry->light_flags = 0;
         *pThingRecWord = flags | 0x100;
-        entry->id = (ActorB *)pThingRecWord - actorB;
+        entry->surf_idx = (SithSurfRec *)pThingRecWord - actorB;
         slot = entry;
     }
 
-    F5_PHYS0_GUARD(SlotEntry_SithWorld, slot);
-    slot->mode_code_u8 = 0;
+    F5_PHYS0_GUARD(SurfOverrideSlot, slot);
+    slot->wall_cel = 0;
     if (key != slot->cur_mat_idx) {
         slot->cur_mat_idx = key;
         sithThing_RefreshSlotBitmapState(pThingRecWord);
     }
 
-    if (slot->cur_mat_idx == slot->id_u16 && slot->mode_code_u8 == 0 && slot->id_s32 == 0 && slot->valid_code_s32 == 3) {
-        SlotTable *tbl = ((SlotTable *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->slot_table), void)));
-        s32 idx = slot - tbl->entries;
+    if (slot->cur_mat_idx == slot->orig_mat_idx && slot->wall_cel == 0 && slot->light_flags == 0 && slot->geo_mode == 3) {
+        SurfOverrideTable *tbl = ((SurfOverrideTable *)(F5_PTR_LOAD(&(((WorldCtx *)world_ptr)->slot_table), void)));
+        s32 idx = slot - tbl->slots;
         if (tbl->count >= 2) {
             u32 last = tbl->count - 1;
             if (idx != last) {
-                tbl->entries[idx] = tbl->entries[last];
+                tbl->slots[idx] = tbl->slots[last];
             }
         }
         tbl->count--;
@@ -152,14 +152,14 @@ void sithSurface_SetSurfaceMaterial(s32 *pThingRecWord, s32 keyWord) {
 /* --- member 3: sithSurface_SetWallCel --- */
 
 
-static __inline__ SithWallCelOverrideEntry *find_wall_cel_override_slot(SithThing *pThing) {
+static __inline__ SurfOverrideSlot *find_wall_cel_override_slot(SithThing *pThing) {
     if (pThing->flagsU.flags_s & SITH_TF_ACTIVATE_PROMPT_BIT1) {
-        SithWallCelOverrideTable *tbl = F5_PTR(SithWallCelOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
+        SurfOverrideTable *tbl = F5_PTR(SurfOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
         u32 target = ((s32)pThing - (*(F5S32Long *)&((WorldCtx *)world_ptr)->head_base)) >> 3;
-        SithWallCelOverrideEntry *cur = tbl->entries;
+        SurfOverrideSlot *cur = tbl->slots;
         u32 i;
         for (i = 0; i < tbl->count; i++, cur++) {
-            if (cur->id == target) {
+            if (cur->surf_idx == target) {
                 return cur;
             }
         }
@@ -167,47 +167,47 @@ static __inline__ SithWallCelOverrideEntry *find_wall_cel_override_slot(SithThin
     return 0;
 }
 
-static __inline__ SithWallCelOverrideEntry *get_or_alloc_wall_cel_override_slot(SithThing *pThing) {
+static __inline__ SurfOverrideSlot *get_or_alloc_wall_cel_override_slot(SithThing *pThing) {
     if (pThing->flagsU.flags_s & SITH_TF_ACTIVATE_PROMPT_BIT1) {
-        return sithSurface_findOverrideSlot(pThing);
+        return (SurfOverrideSlot *)sithSurface_findOverrideSlot(pThing);
     } else {
-        SithWallCelOverrideTable *tbl = F5_PTR(SithWallCelOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
-        SithWallCelOverrideEntry *slot = &tbl->entries[tbl->count++];
+        SurfOverrideTable *tbl = F5_PTR(SurfOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
+        SurfOverrideSlot *slot = &tbl->slots[tbl->count++];
         u16 val;
         s32 id;
         s32 flags;
-        slot->active_flags = 0;
+        slot->wall_cel = 0;
         val = sithSurface_getDefaultMaterialIndex(pThing);
         id = ((s32)pThing - (*(F5S32Long *)&((WorldCtx *)world_ptr)->head_base)) >> 3;
         flags = pThing->flagsU.flags_s;
-        slot->cur_val = val;
-        slot->target_val = val;
-        slot->valid_code_s32 = 3;
-        slot->id_s32 = 0;
+        slot->orig_mat_idx = val;
+        slot->cur_mat_idx = val;
+        *(s32 *)&slot->geo_mode = 3;
+        *(s32 *)&slot->light_flags = 0;
         pThing->flagsU.flags_s = flags | 0x100;
-        slot->id = id;
+        slot->surf_idx = id;
         return slot;
     }
 }
 
 void sithSurface_SetWallCel(SithThing *pThing, s32 field6ValueWord) {
     u8 prev = 0;
-    SithWallCelOverrideEntry *slot;
+    SurfOverrideSlot *slot;
     if (field6ValueWord != 0) {
         slot = get_or_alloc_wall_cel_override_slot(pThing);
-        F5_PHYS0_GUARD(SithWallCelOverrideEntry, slot);
-        prev = slot->active_flags;
-        slot->active_flags = field6ValueWord;
+        F5_PHYS0_GUARD(SurfOverrideSlot, slot);
+        prev = slot->wall_cel;
+        slot->wall_cel = field6ValueWord;
     } else {
         slot = find_wall_cel_override_slot(pThing);
         if (slot != 0) {
-            prev = slot->active_flags;
-            slot->active_flags = 0;
-            if (slot->target_val == slot->cur_val && slot->id_s32 == 0 && slot->valid_code_s32 == 3) {
-                SithWallCelOverrideTable *tbl = F5_PTR(SithWallCelOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
-                s32 idx = slot - tbl->entries;
+            prev = slot->wall_cel;
+            slot->wall_cel = 0;
+            if (slot->cur_mat_idx == slot->orig_mat_idx && *(s32 *)&slot->light_flags == 0 && *(s32 *)&slot->geo_mode == 3) {
+                SurfOverrideTable *tbl = F5_PTR(SurfOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
+                s32 idx = slot - tbl->slots;
                 if (tbl->count >= 2 && idx != (s32)(tbl->count - 1)) {
-                    tbl->entries[idx] = tbl->entries[tbl->count - 1];
+                    tbl->slots[idx] = tbl->slots[tbl->count - 1];
                 }
                 tbl->count--;
                 pThing->flagsU.flags_s &= ~SITH_TF_ACTIVATE_PROMPT_BIT1;
@@ -221,15 +221,15 @@ void sithSurface_SetWallCel(SithThing *pThing, s32 field6ValueWord) {
 /* --- member 4: sithSurface_SetFaceGeoMode --- */
 
 
-static __inline__ SithSlotFieldCEntry *find_geo_mode_override_slot(SithThing *pThing) {
+static __inline__ SurfOverrideSlot *find_geo_mode_override_slot(SithThing *pThing) {
     if (pThing->flagsU.flags_s & SITH_TF_ACTIVATE_PROMPT_BIT1) {
-        SithSlotFieldCTable *tbl = F5_PTR(SithSlotFieldCTable, ((WorldCtx *)world_ptr)->slot_table);
+        SurfOverrideTable *tbl = F5_PTR(SurfOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
         u32 target = ((s32)pThing - ((s32)((WorldCtx *)world_ptr)->head_base)) >> 3;
         u32 count = tbl->count;
-        SithSlotFieldCEntry *cur = tbl->entries;
+        SurfOverrideSlot *cur = tbl->slots;
         u32 i;
         for (i = 0; i < count; i++, cur++) {
-            if (cur->id == target) {
+            if (cur->surf_idx == target) {
                 return cur;
             }
         }
@@ -237,47 +237,47 @@ static __inline__ SithSlotFieldCEntry *find_geo_mode_override_slot(SithThing *pT
     return 0;
 }
 
-static __inline__ SithSlotFieldCEntry *get_or_alloc_geo_mode_override_slot(SithThing *pThing) {
+static __inline__ SurfOverrideSlot *get_or_alloc_geo_mode_override_slot(SithThing *pThing) {
     if (pThing->flagsU.flags_s & SITH_TF_ACTIVATE_PROMPT_BIT1) {
-        return sithSurface_findOverrideSlot(pThing);
+        return (SurfOverrideSlot *)sithSurface_findOverrideSlot(pThing);
     } else {
-        SithSlotFieldCTable *tbl = F5_PTR(SithSlotFieldCTable, ((WorldCtx *)world_ptr)->slot_table);
-        SithSlotFieldCEntry *slot = &tbl->entries[tbl->count++];
+        SurfOverrideTable *tbl = F5_PTR(SurfOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
+        SurfOverrideSlot *slot = &tbl->slots[tbl->count++];
         u16 val;
         s32 flags;
         s32 id;
-        slot->mode_code_u8 = 0;
+        slot->wall_cel = 0;
         val = sithSurface_getDefaultMaterialIndex(pThing);
         id = ((s32)pThing - ((s32)((WorldCtx *)world_ptr)->head_base)) >> 3;
         flags = pThing->flagsU.flags_s;
-        slot->cur_mat_idx = val;
         slot->orig_mat_idx = val;
-        slot->slot_c_value_s32 = 3;
-        slot->id_long = 0;
+        slot->cur_mat_idx = val;
+        slot->geo_mode = 3;
+        slot->light_flags = 0;
         pThing->flagsU.flags_s = flags | 0x100;
-        slot->id = id;
+        slot->surf_idx = id;
         return slot;
     }
 }
 
 void sithSurface_SetFaceGeoMode(SithThing *pThing, s32 fieldCValueWord) {
     s32 prev = 3;
-    SithSlotFieldCEntry *slot;
+    SurfOverrideSlot *slot;
     if (fieldCValueWord != 3) {
         slot = get_or_alloc_geo_mode_override_slot(pThing);
-        F5_PHYS0_GUARD(SithSlotFieldCEntry, slot);
-        prev = slot->slot_c_value_s32;
-        slot->slot_c_value_s32 = fieldCValueWord;
+        F5_PHYS0_GUARD(SurfOverrideSlot, slot);
+        prev = slot->geo_mode;
+        slot->geo_mode = fieldCValueWord;
     } else {
         slot = find_geo_mode_override_slot(pThing);
         if (slot != 0) {
-            prev = slot->slot_c_value_s32;
-            slot->slot_c_value_s32 = 3;
-            if (slot->mode_code_u8 == 0 && slot->orig_mat_idx == slot->cur_mat_idx && slot->id_long == 0) {
-                SithSlotFieldCTable *tbl = F5_PTR(SithSlotFieldCTable, ((WorldCtx *)world_ptr)->slot_table);
-                s32 idx = slot - tbl->entries;
+            prev = slot->geo_mode;
+            slot->geo_mode = 3;
+            if (slot->wall_cel == 0 && slot->cur_mat_idx == slot->orig_mat_idx && slot->light_flags == 0) {
+                SurfOverrideTable *tbl = F5_PTR(SurfOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
+                s32 idx = slot - tbl->slots;
                 if (tbl->count >= 2 && idx != (s32)(tbl->count - 1)) {
-                    tbl->entries[idx] = tbl->entries[tbl->count - 1];
+                    tbl->slots[idx] = tbl->slots[tbl->count - 1];
                 }
                 tbl->count--;
                 pThing->flagsU.flags_s &= ~SITH_TF_ACTIVATE_PROMPT_BIT1;
@@ -291,14 +291,14 @@ void sithSurface_SetFaceGeoMode(SithThing *pThing, s32 fieldCValueWord) {
 /* --- member 5: sithSurface_SetFaceLightMode --- */
 
 
-inline static SithLightModeOverrideEntry *find_light_mode_override_slot(SithThing *pThing) {
+inline static SurfOverrideSlot *find_light_mode_override_slot(SithThing *pThing) {
     if (pThing->flagsU.flags_s & SITH_TF_ACTIVATE_PROMPT_BIT1) {
-        SithLightModeOverrideTable *tbl = F5_PTR(SithLightModeOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
+        SurfOverrideTable *tbl = F5_PTR(SurfOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
         u32 target = (((s32) pThing) - ((s32)((WorldCtx *)world_ptr)->head_base)) >> 3;
-        SithLightModeOverrideEntry *cur = tbl->entries;
+        SurfOverrideSlot *cur = tbl->slots;
         u32 i;
         for (i = 0; i < tbl->count; i++, cur++) {
-            if (cur->id == target) {
+            if (cur->surf_idx == target) {
                 return cur;
             }
         }
@@ -306,51 +306,51 @@ inline static SithLightModeOverrideEntry *find_light_mode_override_slot(SithThin
     return 0;
 }
 
-inline static SithLightModeOverrideEntry *get_or_alloc_light_mode_override_slot(SithThing *pThing) {
+inline static SurfOverrideSlot *get_or_alloc_light_mode_override_slot(SithThing *pThing) {
     if (pThing->flagsU.flags_s & SITH_TF_ACTIVATE_PROMPT_BIT1) {
-        return sithSurface_findOverrideSlot(pThing);
+        return (SurfOverrideSlot *)sithSurface_findOverrideSlot(pThing);
     } else {
-        SithLightModeOverrideTable *tbl = F5_PTR(SithLightModeOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
-        SithLightModeOverrideEntry *slot = &tbl->entries[tbl->count++];
+        SurfOverrideTable *tbl = F5_PTR(SurfOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
+        SurfOverrideSlot *slot = &tbl->slots[tbl->count++];
         u16 val;
         s32 id;
         s32 flags;
-        slot->mode_code_u8 = 0;
+        slot->wall_cel = 0;
         val = sithSurface_getDefaultMaterialIndex(pThing);
         id = (((s32) pThing) - ((s32)((WorldCtx *)world_ptr)->head_base)) >> 3;
         flags = pThing->flagsU.flags_s;
         slot->orig_mat_idx = val;
         slot->cur_mat_idx = val;
-        slot->valid_code_s32 = 3;
-        slot->id_long = 0;
+        slot->geo_mode = 3;
+        slot->light_flags = 0;
         pThing->flagsU.flags_s = flags | 0x100;
-        slot->id = id;
+        slot->surf_idx = id;
         return slot;
     }
 }
 
 void sithSurface_SetFaceLightMode(SithThing *pThing, s32 bit0ValueWord) {
     s32 changed = 1;
-    SithLightModeOverrideEntry *slot;
+    SurfOverrideSlot *slot;
     bit0ValueWord &= 0xFF;
     if (bit0ValueWord == 0) {
         s32 v;
         slot = get_or_alloc_light_mode_override_slot(pThing);
-        F5_PHYS0_GUARD(SithLightModeOverrideEntry, slot);
-        v = slot->id_long;
+        F5_PHYS0_GUARD(SurfOverrideSlot, slot);
+        v = slot->light_flags;
         changed = (v ^ 1) & 1;
-        slot->id_long = v | 1;
+        slot->light_flags = v | 1;
     } else {
         slot = find_light_mode_override_slot(pThing);
         if (slot != 0) {
-            s32 v = slot->id_long;
+            s32 v = slot->light_flags;
             changed = (v ^ 1) & 1;
-            slot->id_long = v & (~1);
-            if ((((slot->mode_code_u8 == 0) && (slot->cur_mat_idx == slot->orig_mat_idx)) && (slot->id_long == 0)) && (slot->valid_code_s32 == 3)) {
-                SithLightModeOverrideTable *tbl = F5_PTR(SithLightModeOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
-                s32 idx = slot - tbl->entries;
+            slot->light_flags = v & (~1);
+            if ((((slot->wall_cel == 0) && (slot->cur_mat_idx == slot->orig_mat_idx)) && (slot->light_flags == 0)) && (slot->geo_mode == 3)) {
+                SurfOverrideTable *tbl = F5_PTR(SurfOverrideTable, ((WorldCtx *)world_ptr)->slot_table);
+                s32 idx = slot - tbl->slots;
                 if ((tbl->count >= 2) && (idx != ((s32) (tbl->count - 1)))) {
-                    tbl->entries[idx] = tbl->entries[tbl->count - 1];
+                    tbl->slots[idx] = tbl->slots[tbl->count - 1];
                 }
                 tbl->count--;
                 pThing->flagsU.flags_s &= ~SITH_TF_ACTIVATE_PROMPT_BIT1;
@@ -496,7 +496,7 @@ static __inline__ SurfOverrideSlot *find_light_mode_override_slot_for_get(s32 *t
 
 s32 sithSurface_GetFaceLightMode(s32 *thingSlotPtr) {
     if (*thingSlotPtr & 0x100) {
-        if (F5_PHYS0_PTR(SurfOverrideSlot, find_light_mode_override_slot_for_get(thingSlotPtr))->flags & 1) {
+        if (F5_PHYS0_PTR(SurfOverrideSlot, find_light_mode_override_slot_for_get(thingSlotPtr))->light_flags & 1) {
             return 0;
         }
     }
@@ -522,7 +522,7 @@ static __inline__ SurfOverrideSlot *find_wall_cel_override_slot_for_get(s32 *thi
 
 u8 sithSurface_GetWallCel(s32 *thingSlotPtr) {
     if (*thingSlotPtr & 0x100) {
-        return F5_PHYS0_PTR(SurfOverrideSlot, find_wall_cel_override_slot_for_get(thingSlotPtr))->cel_off;
+        return F5_PHYS0_PTR(SurfOverrideSlot, find_wall_cel_override_slot_for_get(thingSlotPtr))->wall_cel;
     }
     return 0;
 }

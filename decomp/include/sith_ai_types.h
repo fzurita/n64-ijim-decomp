@@ -9,34 +9,16 @@
 #include "sith_types.h"
 #include "f5_ovl_types.h"
 
-typedef struct sSithAiInstinctRule SithAiInstinctRule;
-typedef struct sSithAiInstinctRuleTable SithAiInstinctRuleTable;
-typedef struct sSithAiModelSubEntry SithAiModelSubEntry;
-typedef struct sSithAiModelHeader SithAiModelHeader;
-typedef struct sSithAiParticleModelHead SithAiParticleModelHead;
 typedef struct sSithKeyRecord SithKeyRecord;
-typedef struct sSithMtx4f SithMtx4f;
-typedef struct sSithAiInstinctTimerArg SithAiInstinctTimerArg;
-typedef struct sSithAiDangerAlertFlags SithAiDangerAlertFlags;
 typedef struct sSithAiFollowThing SithAiFollowThing;
-typedef struct sSithAiTargetPosArg SithAiTargetPosArg;
-typedef struct sSithAiTransformPad SithAiTransformPad;
 typedef struct sSithJointEntry SithJointEntry;
-typedef struct sSithAiVelVectorState SithAiVelVectorState;
-typedef struct sSithAiMoveAnimSlot SithAiMoveAnimSlot;
-typedef struct sSithAiMoveAnimHolder SithAiMoveAnimHolder;
-typedef struct sSithAiWpTriRef SithAiWpTriRef;
 typedef struct sSithAiIntPairPad SithAiIntPairPad;
 typedef struct sSithAiVecPairPad SithAiVecPairPad;
 typedef struct sSithAiScalePackedFlags SithAiScalePackedFlags;
 typedef struct sSithAiWpBestScoreRec SithAiWpBestScoreRec;
 typedef struct sSithAiWpNode SithAiWpNode;
-typedef struct sSithActorCountdownSub SithActorCountdownSub;
-typedef struct sSithAiPlayerCtrlActor SithAiPlayerCtrlActor;
-typedef struct sSithCogWpTriIndices SithCogWpTriIndices;
 typedef struct sSithCogWpEdgePair SithCogWpEdgePair;
 typedef struct sSithCogStateFlags SithCogStateFlags;
-typedef sSithCogTargetView SithCogTargetView;
 typedef struct sSithCogMessageTarget SithCogMessageTarget;
 typedef struct sSithLinkRec SithLinkRec;
 typedef struct sSithTileEntry SithTileEntry;
@@ -45,19 +27,8 @@ typedef union sSithCollVecPadUnion SithCollVecPadUnion;
 typedef struct sSithCollEntry SithCollEntry;
 typedef struct sSithLatchSlot SithLatchSlot;
 typedef struct sSithCollSectorBucket SithCollSectorBucket;
-typedef struct sSithCollDistBoundRec SithCollDistBoundRec;
-typedef struct sSithCollWpBlockPad SithCollWpBlockPad;
-typedef struct sSithCollNodeMtxView SithCollNodeMtxView;
 typedef struct sSithS8Vec3 SithS8Vec3;
-typedef struct sSithIntersectCountArg SithIntersectCountArg;
 typedef struct sSithTriVert SithTriVert;
-typedef struct sSithTriEntry SithTriEntry;
-typedef struct sSithCollMeshHdr SithCollMeshHdr;
-typedef struct sSithPathMatPad SithPathMatPad;
-
-
-typedef ParticleSlot sSithAiParticleModelHead;
-
 
 struct sSithKeyRecord {
 s32 transmitting_range_s32;
@@ -65,23 +36,6 @@ s32 transmitting_range_s32;
     rdVector3 transmitting_range_rd_vector3;
     u32 event_type;
     f32 levelAtTransmittingPos;
-};
-
-
-struct sSithMtx4f {
-f32 m[16];
-};
-
-
-struct sSithAiInstinctTimerArg {
-    u32 flags_u32;
-    u32 nextUpdateTimeMsec;
-    f32 lastAlertTime;
-};
-
-struct sSithAiDangerAlertFlags {
-    u32 flags_u32;
-    u32 msecNextUpdate;
 };
 
 /* Kept for GCC 2.95.1 alias-class match in sithAIInstinct_BasicFallow (plain
@@ -104,52 +58,17 @@ struct sSithAiFollowThing {
     u8 pad_5[0x12];
     union {
         s32 i;
-        u8 b[4];
+        u32 u;
     } phys_flags;
     f32 vel_x;
     f32 vel_y;
     f32 vel_z;
 };
 
-struct sSithAiTargetPosArg {
-u32 pOwner; /* HANDLE of SithAiTargetPosView* f0 */
-};
-
-
-struct sSithAiTransformPad {
-u8 pad0[0x24];
-    f32 tx;
-    f32 ty;
-    f32 tz;
-    u8 pad30[0x10];
-};
-
 struct sSithJointEntry {
     f32 pitch;
     f32 yaw;
     f32 roll;
-};
-
-struct sSithAiVelVectorState {
-u32 flags_u32;
-    rdVector3 flags_rd_vector3;
-};
-
-
-struct sSithAiMoveAnimSlot {
-u8 pad0[3];
-  s8 anim_type;
-  s16 anim_slot;
-};
-
-
-struct sSithAiMoveAnimHolder {
-    u32 sith_thing_ptr; /* HANDLE of SithThing* f0 */
-};
-
-struct sSithAiWpTriRef {
-    u32 flags;
-    u16 v0;
 };
 
 struct sSithAiIntPairPad {
@@ -220,44 +139,6 @@ u8 neighbors[8];
 
 
 
-struct sSithActorCountdownSub {
-    u8 pad0[0xB];
-    u8 countdown;
-};
-
-struct sSithAiPlayerCtrlActor {
-u8 pad0[0x4];
-    u8 state4;
-    u8 state5;
-    u8 controlType;
-    u8 type7;
-    u8 pad8[0x1C];
-    u32 pInSector; /* HANDLE of u32* flags24 */
-    u8 pad28[0x18];
-    SithMtx34 mat40;
-    rdVector3 pos70;
-    u8 pad7C[0x38];
-    u16 range_limit_u16;
-    u8 padB6[0x6];
-    u16 attachFlags;
-    u8 padBE[0x62];
-    rdVector3 sp_x;
-    rdVector3 util_4_rd_vector3;
-    u8 pad138[0x4C];
-    union {
-        s32 i;
-        f32 f;
-    } focus_flags_view;
-    rdVector3 velocity;
-};
-
-
-struct sSithCogWpTriIndices {
-u16 link_idx;
-    u16 mask;
-    u16 packedCogLink;
-};
-
 struct sSithCogWpEdgePair {
     u16 source_id_word;
     u16 linkOffset;
@@ -322,59 +203,15 @@ struct sSithCollSectorBucket {
     u32 items[24];
 };
 
-struct sSithCollDistBoundRec {
-    u32 flags;
-    f32 velX;
-    f32 velY;
-    f32 velZ;
-};
-
-struct sSithCollWpBlockPad {
-    u8 pad0[0x40];
-};
-
-typedef SithMtx34 sSithCollNodeMtxView;
-
-
 struct sSithS8Vec3 {
 s8 x;
   s8 y;
   s8 z;
 };
 
-
-struct sSithIntersectCountArg {
-u8 pad0[2];
-  u16 tri_count_packed;
-  u8 pad4[4];
-  u16 idx_u16;
-};
-
-
 struct sSithTriVert {
 s16 c[3];
 };
-
-
-struct sSithTriEntry {
-u8 pad0[8];
-    u16 id_u16;
-    u8 padA[0xC];
-};
-
-struct sSithCollMeshHdr {
-u16 flags;
-    u8 pad[0x20];
-    SithTriEntry tris[1];
-};
-
-
-struct sSithPathMatPad {
-    u8 pad00[0x24];
-    rdVector3 pos;
-    u8 pad30[0x10];
-};
-
 
 typedef struct sSithCameraCtrlStackFrame SithCameraCtrlStackFrame;
 struct sSithCameraCtrlStackFrame {

@@ -189,8 +189,8 @@ void sithCogFunction_ShowWeaponPrompt(s32 unusedSender, s32 worldField3a0Value) 
     sithSoundClass_PlayModeRandomEx(pCurActorThing, SITHSOUNDCLASS_RESERVED1);
     sithWeapon_SelectWeapon(pCurActorThing, 3);
     pWorldSubBlock8c = (F5_PTR_LOAD(((s8 *)(world_ptr) + (0x8C)), void));
-    ((Rs3dHudSlotBarWorld *)pWorldSubBlock8c)->hud_flash_state = worldField3a0Value;
-    ((Rs3dHudSlotBarWorld *)pWorldSubBlock8c)->hud_flash_timer = (f32) 1.5f;
+    ((HudCtx *)pWorldSubBlock8c)->slot_key = worldField3a0Value;
+    ((HudCtx *)pWorldSubBlock8c)->key_timer = (f32) 1.5f;
 }
 
 /* --- member 13: sithCogFunction_SetHintSolved --- */

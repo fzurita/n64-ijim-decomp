@@ -88,12 +88,12 @@ u32 rom_block_cache_fetch_lru(WpRomCache *ctx, u16 id)
 WpRomCache *tile_ctx_construct(u16 tile_width)
 {
   WpRomCache *tile_ctx;
-  WpWrldHeader *wp_hdr;
+  WpInner *wp_hdr;
   u8 path_buf[64];
 
   tile_ctx = (WpRomCache *)heap_alloc(0x9e8, 0);
   mem_zero_dcache(tile_ctx, 0x9e8);
-  wp_hdr = F5_PTR(WpWrldHeader, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr);
+  wp_hdr = F5_PTR(WpInner, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr);
   tile_ctx->count = tile_width;
   tile_ctx->block_size = (s16)((s32)(wp_hdr->sector_count + 7) >> 3);
   mem_fill_byte_fast(tile_ctx->id_to_slot, 0xff, 0x900);

@@ -102,17 +102,17 @@ void weapon_muzzle_quad_place(Rs3dMuzzleDiscBuildArg *pThing) {
     F5Vec3fPadded muzzleMat;
     u8 *ptr = F5_PTR(u8, ((WorldCtx *)world_ptr)->muzzle_obj);
     if (g_sys_bLowMemSkipFx == 0) {
-        if (((SithWorldRenderFlagsSub *)ptr)->flags_s32 != 0xF) {
+        if (((Rs3dMuzzleQuadHolder *)ptr)->active_mask != 0xF) {
             Rs3dMuzzleQuadPlaceCfg *muzzleQuadPlaceCfg = &rs3d_lo_tbl20_ae4_table[pThing->weapon_muzzle_quad_place_tbl_idx];
             if (muzzleQuadPlaceCfg->to_dst > 0.0f) {
                 s32 idx = 0;
                 Rs3dMuzzleQuadSlot *muzzleQuadSlot;
                 void *ptr2;
                 f32 s;
-                for (idx = 0; idx < 4 && (*(u32 *)&((SithWorldRenderFlagsSub *)ptr)->flags_s32 & (1 << idx)); idx++) {
+                for (idx = 0; idx < 4 && (*(u32 *)&((Rs3dMuzzleQuadHolder *)ptr)->active_mask & (1 << idx)); idx++) {
                 }
                 muzzleQuadSlot = (Rs3dMuzzleQuadSlot *)(ptr + idx * 0x8C);
-                ((SithWorldRenderFlagsSub *)ptr)->flags_s32 |= (1 << idx);
+                ((Rs3dMuzzleQuadHolder *)ptr)->active_mask |= (1 << idx);
                 ptr2 = ((Rs3dMuzzleQuadSlot *)muzzleQuadSlot)->quad_sub_buf;
                 get_node_world_matrix_via_link_chain_to_dst(pThing, sithModel_FindMeshEntryByKey(pThing->to_dst_s32, sithModel_GetMeshIndex(pThing, 8)), ptr2);
                 muzzleOffsetVec.x = muzzleQuadPlaceCfg->muzzle_offset_vec_x * 0.1f;

@@ -53,7 +53,7 @@ extern f32 sithPhysics_curMoveSpeed;
 extern f32 sithPhysics_curForwardSpeed;
 extern F5_PTR_CELL(F5_PTR_CELL(void)) cur_actor_ptr;
 extern f32 sithPlayerControls_stickMagnitude;
-extern u16 *link_word_tile_cell_lookup(SithAttachedSurfaceCell *);
+extern u16 *link_word_tile_cell_lookup(SithSurfRec *);
 extern void sithSurface_GetFaceVertexAndNormal(s32, f32 *, f32 *);
 extern f32 wrap_angle_deg_to_signed_180(f32);
 extern s32 sithThing_GetThingJointIndex(SithThing *, s32);
@@ -208,13 +208,13 @@ void sithPhysics_FindFloor(SithThing *pThing, u8 findFlagByte) {
 
 s32 sithPhysics_TryAttachFloor(SithThing *pThing, u8 attachFlagWord, s32 searchFlagsWord) {
     s32 flags2 = pThing->flags3U.flags3_s;
-    Rs3dDrawSlot *slot;
+    SithCollSlot *slot;
 
-    while ((slot = sithCollision_PopStack()) != (Rs3dDrawSlot *)0) {
-        u8 flags = slot->hit_kind_view.kind;
+    while ((slot = sithCollision_PopStack()) != (SithCollSlot *)0) {
+        u8 flags = slot->hitType;
         if (flags & 2) {
             if (flags2 & 0x02000000) {
-                s32 *p = ((s32 *)slot->hit_surf_view.surf);
+                s32 *p = ((s32 *)slot->pSurfaceCollided);
                 if ((*p & 0x20010) == 0x20000) {
                     sithThing_AttachThingToSurface(pThing, p, attachFlagWord);
                     rs3d_draw_slot_idx--;
@@ -222,20 +222,20 @@ s32 sithPhysics_TryAttachFloor(SithThing *pThing, u8 attachFlagWord, s32 searchF
                 }
             } else {
                 rs3d_draw_slot_idx--;
-                sithThing_AttachThingToSurface(pThing, ((s32 *)slot->hit_surf_view.surf), attachFlagWord);
+                sithThing_AttachThingToSurface(pThing, ((s32 *)slot->pSurfaceCollided), attachFlagWord);
                 return 1;
             }
         } else if (flags & 1) {
-            SithThing *owner = ((SithThing *)slot->hit_actor_view.actor);
+            SithThing *owner = ((SithThing *)slot->pThingCollided);
             if (owner != (SithThing *)pThing && owner->finished_anim == 3 &&
-                (!(searchFlagsWord & 0x10) || !((slot->normal.x * def_plane_nrm_x.x + slot->normal.y * def_plane_nrm_x.y + slot->normal.z * def_plane_nrm_x.z) < 0.6f))) {
-                sithThing_AttachThingToThingFace(pThing, slot->face_flags_view.surf_flags_s, ((rdVector3 *)&slot->normal), attachFlagWord);
+                (!(searchFlagsWord & 0x10) || !((slot->surfNormal.x * def_plane_nrm_x.x + slot->surfNormal.y * def_plane_nrm_x.y + slot->surfNormal.z * def_plane_nrm_x.z) < 0.6f))) {
+                sithThing_AttachThingToThingFace(pThing, slot->tri_meta_word, ((rdVector3 *)&slot->surfNormal), attachFlagWord);
                 rs3d_draw_slot_idx--;
                 return 1;
             }
         } else if ((flags & 0x20) && (flags2 & 0x02000000)) {
-            if (F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[(slot->sector_id_view.flags_u32 >> 16) & 0xFFF].flags & 2) {
-                sithThing_AttachThingToSurface(pThing, F5_PTR(s32, sithSurface_GetSurfaceByPackedID(slot->sector_id_view.flags_u32, F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors), slot->sector_id_view.flags_u32)), attachFlagWord);
+            if (F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[(slot->adjoinWord >> 16) & 0xFFF].flags & 2) {
+                sithThing_AttachThingToSurface(pThing, F5_PTR(s32, sithSurface_GetSurfaceByPackedID(slot->adjoinWord, F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors), slot->adjoinWord)), attachFlagWord);
                 rs3d_draw_slot_idx--;
                 return 1;
             }
@@ -248,22 +248,22 @@ s32 sithPhysics_TryAttachFloor(SithThing *pThing, u8 attachFlagWord, s32 searchF
 
 
 void sithPhysics_UpdateThing(SithThing *pThing, f32 secDeltaTime) {
-    SithPhysicsMoveState *pPhysics;
+    SithPhysicsInfo *pPhysics;
     u32 physFlags;
-    SithPhysicsUpdateFlags *pInSector;
+    SithSectorRec *pInSector;
 
-    if (F5_PTR(SithPhysicsUpdateFlags, pThing->inSector.pInSector) == NULL) {
+    if (F5_PTR(SithSectorRec, pThing->inSector.pInSector) == NULL) {
         return;
     }
     if ((pThing->type == SITH_THING_ACTOR && pThing->flags_u8 != 0) || (pThing->flags3U.flags3_s & SITH_PF_NOUPDATE)) {
         return;
     }
 
-    pPhysics = ((SithPhysicsMoveState *)&pThing->flags3U.flags3);
-    pPhysics->gravAccel = pPhysics->physics_y_f5_c = pPhysics->physics_z = pPhysics->delta_vel_z = 0.0f;
+    pPhysics = ((SithPhysicsInfo *)&pThing->flags3U.flags3);
+    pPhysics->gravityForceZ = pPhysics->disp.x = pPhysics->disp.y = pPhysics->disp.z = 0.0f;
 
     if ((pThing->type == SITH_THING_ACTOR || pThing->type == SITH_THING_PLAYER) && (pThing->flags2U.flags2 & SITH_AF_IMMOBILE)) {
-        pPhysics->physics_x = pPhysics->physics_y = pPhysics->thrust_z = 0.0f;
+        pPhysics->thrust.x = pPhysics->thrust.y = pPhysics->thrust.z = 0.0f;
     }
 
     if ((pThing->attachFlags & SITH_ATTACH_THINGFACE) && (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_HANGING)) {
@@ -271,18 +271,18 @@ void sithPhysics_UpdateThing(SithThing *pThing, f32 secDeltaTime) {
         return;
     }
 
-    physFlags = pPhysics->phys_flags;
+    physFlags = pPhysics->flagsU.flags_u;
     if (physFlags & 0x04000000) {
         sithPhysics_UpdateJeepPhysics(pThing);
         if (!((sithTime_curFrame + pThing->idx) & 3)) {
-            sithAIAwareness_CreateEvent((s32)F5_PTR(SithPhysicsUpdateFlags, pThing->inSector.pInSector), ((rdVector3 *)&pThing->pos), 2, 4.0f, pThing);
+            sithAIAwareness_CreateEvent((s32)F5_PTR(SithSectorRec, pThing->inSector.pInSector), ((rdVector3 *)&pThing->pos), 2, 4.0f, pThing);
         }
         return;
     }
     if ((physFlags & 0x01000000) && (pThing->attachFlags & SITH_ATTACH_SURFACE)) {
         sithPhysics_UpdateMineCarPhysics(pThing);
         if (!((sithTime_curFrame + pThing->idx) & 7)) {
-            sithAIAwareness_CreateEvent((s32)F5_PTR(SithPhysicsUpdateFlags, pThing->inSector.pInSector), ((rdVector3 *)&pThing->pos), 2, 2.0f, pThing);
+            sithAIAwareness_CreateEvent((s32)F5_PTR(SithSectorRec, pThing->inSector.pInSector), ((rdVector3 *)&pThing->pos), 2, 2.0f, pThing);
         }
         return;
     }
@@ -301,15 +301,15 @@ void sithPhysics_UpdateThing(SithThing *pThing, f32 secDeltaTime) {
         return;
     }
     if (!(physFlags & 0x02000000)) {
-        pInSector = F5_PTR(SithPhysicsUpdateFlags, pThing->inSector.pInSector);
+        pInSector = F5_PTR(SithSectorRec, pThing->inSector.pInSector);
 #ifdef PC_PORT
         /* On N64 a thing outside any sector (pInSector == 0) reads RDRAM physical 0;
          * on x86-64 dereferencing NULL faults. */
-        if (pInSector != NULL && F5_BE_U32_HI16_MASK(pInSector->w, 0x0102U)) {
+        if (pInSector != NULL && F5_BE_U32_HI16_MASK(*(u32 *)pInSector, 0x0102U)) {
 #else
-        if (F5_BE_U32_HI16_MASK(pInSector->w, 0x0102U)) {
+        if (F5_BE_U32_HI16_MASK(*(u32 *)pInSector, 0x0102U)) {
 #endif
-            if (pThing->type != SITH_THING_PLAYER && (pInSector->h & 0x100)) {
+            if (pThing->type != SITH_THING_PLAYER && (pInSector->flags & 0x100)) {
                 sithPhysics_UpdateThingPhysics(pThing, secDeltaTime);
                 return;
             }
@@ -467,16 +467,16 @@ void sithPhysics_UpdateAttachedThingPhysics(SithThing *pThing, f32 secDeltaTime)
   {
     if ((((pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_SLIDEDOWNFORWARD) || (pThing->moveStatusU.moveStatus == SITHPLAYERMOVE_SLIDEDOWNBACK)) && (((sithPhysics_ResetThingMovement(pThing), ((void *) pThing) == (F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(void)), void)))) || (pThing->flags2U.flags2 & SITH_AF_NOSLOPEMOVE))) && (!(pThing->flags3U.flags3 & (SITH_PF_VEHICLE_MASK | SITH_PF_NEAR_WATER_SURFACE))))
     {
-      SurfObj *s = F5_PTR(SurfObj, pThing->inSector.pInSector);
-      if ((s != NULL) && F5_BE_U32_HI16_MASK(s->u.flags, 0x0102U))
+      SithSectorRec *s = F5_PTR(SithSectorRec, pThing->inSector.pInSector);
+      if ((s != NULL) && F5_BE_U32_HI16_MASK(*(u32 *)s, 0x0102U))
       {
         pThing->moveStatusU.moveStatus = SITHPLAYERMOVE_SWIMIDLE;
 #ifdef PC_PORT
         /* On N64 reading NULL pSubE0 reads RDRAM physical 0; on x86-64 it faults
          * (sithPuppet_SetArmedMode itself guards pSubE0 != NULL). */
-        if (pThing->pSubE0 != 0 && F5_PTR(SithPuppetSubSlot, pThing->pSubE0)->byte_val_word != 1)
+        if (pThing->pSubE0 != 0 && F5_PTR(SithPuppetSubSlot, pThing->pSubE0)->moveMode != 1)
 #else
-        if (F5_PTR(SithPuppetSubSlot, pThing->pSubE0)->byte_val_word != 1)
+        if (F5_PTR(SithPuppetSubSlot, pThing->pSubE0)->moveMode != 1)
 #endif
         {
           sithPuppet_SetArmedMode(pThing, 1);
@@ -536,7 +536,7 @@ void sithPhysics_UpdateAttachedThingPhysics(SithThing *pThing, f32 secDeltaTime)
           phys->flagsU.flags_u &= ~0x8000U;
         }
         else if ((((phys->thrust.x == 0.0f) && (phys->thrust.y == 0.0f)) && (phys->thrust.z == 0.0f)) &&
-                 (!(F5_PTR(SurfObj, pThing->inSector.pInSector)->u.flags16 & 8)) && (dragScaleFloat > 0.8f))
+                 (!(F5_PTR(SithSectorRec, pThing->inSector.pInSector)->flags & 8)) && (dragScaleFloat > 0.8f))
         {
           sithPhysics_ApplyDrag(((rdVector3 *)&phys->velocity), phys->speedScale * dragScaleFloat, phys->staticDrag * dragScaleFloat, secDeltaTime);
         }
@@ -585,12 +585,12 @@ void sithPhysics_UpdateAttachedThingPhysics(SithThing *pThing, f32 secDeltaTime)
     }
     if (phys->mass != 0.0f)
     {
-      SurfObj *s = F5_PTR(SurfObj, pThing->inSector.pInSector);
+      SithSectorRec *s = F5_PTR(SithSectorRec, pThing->inSector.pInSector);
 #ifdef PC_PORT
       /* On N64 reading NULL pInSector silently reads RDRAM physical 0; on x86-64 it faults. */
-      if (s != NULL && (s->u.flags16 & 8) && (!(phys->flagsU.flags_u & 0x400000)))
+      if (s != NULL && (s->flags & 8) && (!(phys->flagsU.flags_u & 0x400000)))
 #else
-      if ((s->u.flags16 & 8) && (!(phys->flagsU.flags_u & 0x400000)))
+      if ((s->flags & 8) && (!(phys->flagsU.flags_u & 0x400000)))
 #endif
       {
         surfNormalSlopeVec.x = ((f32) s->thrustX) * F5_INV_FX8_F;
@@ -639,7 +639,7 @@ void sithPhysics_UpdateAttachedThingPhysics(SithThing *pThing, f32 secDeltaTime)
     {
       f32 vn = ((phys->velocity.x * surfNormalVec.x) + (phys->velocity.y * surfNormalVec.y)) + (phys->velocity.z * surfNormalVec.z);
       vn = (((vn < 0.0f) ? (-vn) : (vn)) > 0.00001f) ? (vn) : (0.0f);
-      if ((F5_PTR(SurfObj, pThing->inSector.pInSector) != NULL) && F5_BE_U32_HI16_MASK(F5_PTR(SurfObj, pThing->inSector.pInSector)->u.flags, 0x0102U))
+      if ((F5_PTR(SithSectorRec, pThing->inSector.pInSector) != NULL) && F5_BE_U32_HI16_MASK(*(u32 *)F5_PTR(SithSectorRec, pThing->inSector.pInSector), 0x0102U))
       {
         if (vn != 0.0f)
         {
@@ -721,14 +721,14 @@ void sithPhysics_GetAttachedSurfaceInfo(SithThing *pThing, SithVec3Padded *pOutN
     u16 flags = pThing->attachFlags;
 
     if (flags & 0x11) {
-        u16 *ptr = link_word_tile_cell_lookup(&F5_PTR(SithAttachedSurfaceCell, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s]);
+        u16 *ptr = link_word_tile_cell_lookup(&F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s]);
         Vec3s *vecS16 = F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts);
                 faceVertVec[0] = (f32)vecS16[*ptr].x * F5_INV_FX8_F;
         faceVertVec[1] = (f32)vecS16[*ptr].y * F5_INV_FX8_F;
         faceVertVec[2] = (f32)vecS16[*ptr].z * F5_INV_FX8_F;
-        normalVec[0] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithAttachedSurfaceCell, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].flags_u16 & 0x3FFF].x * F5_INV_FX14_F;
-        normalVec[1] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithAttachedSurfaceCell, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].flags_u16 & 0x3FFF].y * F5_INV_FX14_F;
-        normalVec[2] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithAttachedSurfaceCell, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].flags_u16 & 0x3FFF].z * F5_INV_FX14_F;
+        normalVec[0] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].norm_idx & 0x3FFF].x * F5_INV_FX14_F;
+        normalVec[1] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].norm_idx & 0x3FFF].y * F5_INV_FX14_F;
+        normalVec[2] = (f32)F5_PTR(Vec3s, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s].norm_idx & 0x3FFF].z * F5_INV_FX14_F;
     } else if (flags & 2) {
         sithSurface_GetFaceVertexAndNormal(pThing->surfIdxU.surfIdx_s, faceVertVec, normalVec);
     }
@@ -806,9 +806,9 @@ void sithPhysics_UpdateThingPhysics(SithThing *ent, f32 dt) {
                 ent->moveStatusU.moveStatus = SITHPLAYERMOVE_SWIMIDLE;
 #ifdef PC_PORT
                 /* On N64 reading NULL pSubE0 reads RDRAM physical 0; on x86-64 it faults. */
-                if (ent->pSubE0 != 0 && F5_PTR(SithPuppetSubSlot, ent->pSubE0)->byte_val_word != 1) {
+                if (ent->pSubE0 != 0 && F5_PTR(SithPuppetSubSlot, ent->pSubE0)->moveMode != 1) {
 #else
-                if (F5_PTR(SithPuppetSubSlot, ent->pSubE0)->byte_val_word != 1) {
+                if (F5_PTR(SithPuppetSubSlot, ent->pSubE0)->moveMode != 1) {
 #endif
                     sithPuppet_SetArmedMode(ent, 1);
                 }

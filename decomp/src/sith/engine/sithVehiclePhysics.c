@@ -275,9 +275,9 @@ void sithPhysics_UpdateJeepWheelContact(SithThing *pThing, SithJeepWheel *pConta
           if (pThing->attachFlags & SITH_ATTACH_SURFACE)
         {
           pSurfCellBase = (void *) ((pThing->surfIdxU.surfIdx_s * 8) + ((u32) F5_PTR(u8, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)));
-          attachedNorm.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[(((SurfEntry *)pSurfCellBase)->normIdx) & 0x3FFF].x) * F5_INV_FX14_F;
-          attachedNorm.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[(((SurfEntry *)pSurfCellBase)->normIdx) & 0x3FFF].y) * F5_INV_FX14_F;
-          attachedNorm.z = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[(((SurfEntry *)pSurfCellBase)->normIdx) & 0x3FFF].z) * F5_INV_FX14_F;
+          attachedNorm.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[(((SithSurfRec *)pSurfCellBase)->norm_idx) & 0x3FFF].x) * F5_INV_FX14_F;
+          attachedNorm.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[(((SithSurfRec *)pSurfCellBase)->norm_idx) & 0x3FFF].y) * F5_INV_FX14_F;
+          attachedNorm.z = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[(((SithSurfRec *)pSurfCellBase)->norm_idx) & 0x3FFF].z) * F5_INV_FX14_F;
           pTileIdxPtr = link_word_tile_cell_lookup(pSurfCellBase);
           surfPointVec.x = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*pTileIdxPtr].x) * F5_INV_FX8_F;
           surfPointVec.y = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[*pTileIdxPtr].y) * F5_INV_FX8_F;
@@ -2106,9 +2106,9 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
 
 void sithPhysics_UpdateMineCarPhysics(SithThing *ent)
 {
-  SithMtx4f surfProbePosVec;
-  SithMtx4f entMtxColVec;
-  SithMtx4f rotOutVec;
+  Mtx4f surfProbePosVec;
+  Mtx4f entMtxColVec;
+  Mtx4f rotOutVec;
   s32 distance;
   f32 dragFactor;
   f32 dt;
@@ -2310,14 +2310,14 @@ void sithPhysics_UpdateMineCarPhysics(SithThing *ent)
 #define CLAMP_EPS(v) ((v) = (((v) < 0.0f ? (-(v) > 0.00001f) : ((v) > 0.00001f)) ? (v) : 0.0f))
 
 void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rdVector3 *pOutMoveDelta) {
-    SolverResult res1;
+    SithTrackSegmentSolver res1;
     SithVec3Padded v1;
     SithVec3Padded v2;
     SithVec3Padded v3;
     SithVec3Padded v4;
     SithVec3Padded v5;
     SithVec3Padded v6;
-    SolverResult res2;
+    SithTrackSegmentSolver res2;
     SithVec3Padded v7;
     SithVec3Padded v8;
     SithVec3Padded v9;
@@ -2363,7 +2363,7 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
         v2.z = pThing->orient.uvec.x;
         v3.z -= height_off;
         v4.z = v3.z;
-        F5_PTR_SET(node1, void, (u8 *)&F5_PTR(SurfEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s]);
+        F5_PTR_SET(node1, void, (u8 *)&F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[pThing->surfIdxU.surfIdx_s]);
         if (sub->thrust.y < 0.0f) {
             rev = 1;
             v1.x = -v1.x;
@@ -2417,9 +2417,9 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
                 v1.x = res1.dir.x;
                 v1.y = res1.dir.y;
                 v1.z = res1.dir.z;
-                v2.x = res1.right.x;
-                v2.y = res1.right.y;
-                v2.z = res1.right.z;
+                v2.x = res1.side.x;
+                v2.y = res1.side.y;
+                v2.z = res1.side.z;
             }
 #ifdef PC_PORT
         /* Close the PC_PORT seg_guard scope opened above (N64 fixed-30Hz MIPS uses an unbounded while). */
@@ -2446,15 +2446,15 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
         sub->velocity.x = v1.x * secDeltaTime;
         sub->velocity.y = v1.y * secDeltaTime;
         sub->velocity.z = v1.z * secDeltaTime;
-        dotA = -((res1.dir.x * (v5.x - res1.posA.x)) + (res1.dir.y * (v5.y - res1.posA.y)) + (res1.dir.z * (v5.z - res1.posA.z)));
+        dotA = -((res1.dir.x * (v5.x - res1.mid0.x)) + (res1.dir.y * (v5.y - res1.mid0.y)) + (res1.dir.z * (v5.z - res1.mid0.z)));
         if (dotA < 0.0f) {
             dotA = 0.0f;
         }
-        dotB = (res1.dir.x * (v5.x - res1.posB.x)) + (res1.dir.y * (v5.y - res1.posB.y)) + (res1.dir.z * (v5.z - res1.posB.z));
+        dotB = (res1.dir.x * (v5.x - res1.mid1.x)) + (res1.dir.y * (v5.y - res1.mid1.y)) + (res1.dir.z * (v5.z - res1.mid1.z));
         if (dotB < 0.0f) {
             dotB = 0.0f;
         }
-        seg_len = (res1.dir.x * (res1.posA.x - res1.posB.x)) + (res1.dir.y * (res1.posA.y - res1.posB.y)) + (res1.dir.z * (res1.posA.z - res1.posB.z));
+        seg_len = (res1.dir.x * (res1.mid0.x - res1.mid1.x)) + (res1.dir.y * (res1.mid0.y - res1.mid1.y)) + (res1.dir.z * (res1.mid0.z - res1.mid1.z));
 
         if (dotB < dotA) {
             if ((!rev || (sub->grav < 0.0f)) && (rev || (sub->grav > 0.0f))) {
@@ -2465,12 +2465,12 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
                 v10.x = -res1.dir.x;
                 v10.y = -res1.dir.y;
                 v10.z = -res1.dir.z;
-                v11.x = -res1.right.x;
-                v11.y = -res1.right.y;
-                v11.z = -res1.right.z;
-                v6.x = res1.posB.x + (v10.x * 0.025f);
-                v6.y = res1.posB.y + (v10.y * 0.025f);
-                v6.z = res1.posB.z + (v10.z * 0.025f);
+                v11.x = -res1.side.x;
+                v11.y = -res1.side.y;
+                v11.z = -res1.side.z;
+                v6.x = res1.mid1.x + (v10.x * 0.025f);
+                v6.y = res1.mid1.y + (v10.y * 0.025f);
+                v6.z = res1.mid1.z + (v10.z * 0.025f);
                 if (!sithPhysics_CheckForPointOnTrack(pThing, &v6, &node2, 0U, F5_PTR_GET(node1, void))) {
                     goto fail;
                 }
@@ -2505,13 +2505,13 @@ void sithPhysics_ProcessMineCarTrackMove(SithThing *pThing, f32 secDeltaTime, rd
                 v9.z = res1.dir.z;
             }
         } else {
-            v6.x = res1.posA.x + (res1.dir.x * 0.025f);
-            v6.y = res1.posA.y + (res1.dir.y * 0.025f);
-            v6.z = res1.posA.z + (res1.dir.z * 0.025f);
+            v6.x = res1.mid0.x + (res1.dir.x * 0.025f);
+            v6.y = res1.mid0.y + (res1.dir.y * 0.025f);
+            v6.z = res1.mid0.z + (res1.dir.z * 0.025f);
             if (!sithPhysics_CheckForPointOnTrack(pThing, &v6, &node2, 0U, F5_PTR_GET(node1, void))) {
                 goto fail;
             }
-            if (!sithPhysics_SolveTrackSegmentStep(pThing, F5_PTR_GET(node2, void), &res1.dir, &res1.right, &v6, &res2)) {
+            if (!sithPhysics_SolveTrackSegmentStep(pThing, F5_PTR_GET(node2, void), &res1.dir, &res1.side, &v6, &res2)) {
                 goto fail;
             }
             if (aux->trackBlendMaxLen < seg_len) {
@@ -3319,15 +3319,15 @@ s32 sithPhysics_CheckForPointOnTrack(SithThing *pActor, F5Vec3f *pBasePos, F5_PT
     {
         u32 *hit = NULL;
         s32 found = 0;
-        Rs3dDrawSlot *slot;
+        SithCollSlot *slot;
     sithCollision_SearchForCollisions(r, 0, &pos, &dir, 0.5f, 0.001f, 1);
     while ((slot = sithCollision_PopStack()) != NULL) {
-        if ((slot->hit_kind_view.kind & 2) && ((u32 *)slot->hit_surf_view.surf) != NULL && (*((u32 *)slot->hit_surf_view.surf) & 0x4000)) {
+        if ((slot->hitType & 2) && ((u32 *)slot->pSurfaceCollided) != NULL && (*((u32 *)slot->pSurfaceCollided) & 0x4000)) {
             if (hitFlagByte != 0) {
                 pMineCarState->bOnAdjoinTrack = 0;
             }
             found = 1;
-            hit = ((u32 *)slot->hit_surf_view.surf);
+            hit = ((u32 *)slot->pSurfaceCollided);
             break;
         }
     }
@@ -3344,7 +3344,7 @@ s32 sithPhysics_CheckForPointOnTrack(SithThing *pActor, F5Vec3f *pBasePos, F5_PT
 #define FABSF(x) ((x) < 0.0f ? -(x) : (x))
 
 void sithPhysics_UpdateMineCarFx(SithThing *ent, SithMineCarFxState *ctx) {
-    SithMtx4f fxOffsetVec;
+    Mtx4f fxOffsetVec;
     SithPhysicsInfo *phys = ((SithPhysicsInfo *)&ent->flags3U.flags3);
     SithMineCarState *sub = &((SithMineCarUserBlock *)ent->pUserBlock)->state;
     f32 spd = vec3_length(&phys->velocity);
@@ -3551,7 +3551,7 @@ void sithPhysics_GetWaterThrust(SithThing *pThing, f32 *pPlaneNormalVec, f32 *pO
   SithVec3Padded thrustVec;
   SithVec3Padded rawThrustVec;
   SithSectorRec *hit;
-  Rs3dDrawSlot *slot;
+  SithCollSlot *slot;
   if (pThing->flagsU.flags & (SITH_TF_DESTROYED | SITH_TF_DYING))
   {
     return;
@@ -3566,22 +3566,22 @@ void sithPhysics_GetWaterThrust(SithThing *pThing, f32 *pPlaneNormalVec, f32 *pO
   }
   while ((slot = sithCollision_PopStack()) != NULL)
   {
-    if (slot->hit_kind_view.kind & 0x20)
+    if (slot->hitType & 0x20)
     {
-      hit = &F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[slot->sector_id_view.h.flags_u16 & 0xFFF];
+      hit = &F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[F5_U32_HI16(&slot->adjoinWord) & 0xFFF];
       if (hit->flags & 0xA)
       {
         break;
       }
     }
     else
-      if (slot->hit_kind_view.kind & 2)
+      if (slot->hitType & 2)
     {
-      if (((SithSurfRec *)slot->hit_surf_view.surf)->flags & 0x20000)
+      if (((SithSurfRec *)slot->pSurfaceCollided)->flags & 0x20000)
       {
-        if (!(F5_PTR(SithSectorRec, slot->hit_id_view.id_0c)->flags & 2))
+        if (!(F5_PTR(SithSectorRec, slot->collidedIdx)->flags & 2))
         {
-          hit = F5_PTR(SithSectorRec, slot->hit_id_view.id_0c);
+          hit = F5_PTR(SithSectorRec, slot->collidedIdx);
           break;
         }
       }
@@ -3637,7 +3637,7 @@ s32 sithPhysics_GetWaterNormalAtPos(SithThing *pThing, f32 *pOutDistanceFloat, f
   SithVec3Padded probePosVec;
   f32 dist;
   s32 cmd;
-  Rs3dDrawSlot *slot;
+  SithCollSlot *slot;
   s32 flag;
   flag = 1;
   dist = g_sithPhysics_waterNormalProbeSpeedScale * frame_dt;
@@ -3660,17 +3660,17 @@ s32 sithPhysics_GetWaterNormalAtPos(SithThing *pThing, f32 *pOutDistanceFloat, f
   sithCollision_SearchForCollisions(cmd, 0, &probePosVec, &negPlaneNrmVec, dist, 0.001f, 1);
   while ((slot = sithCollision_PopStack()) != NULL)
   {
-    u8 f0 = slot->hit_kind_view.kind;
+    u8 f0 = slot->hitType;
     if (f0 & 0x20)
     {
-      u32 f4 = slot->sector_id_view.flags_u32;
+      u32 f4 = slot->adjoinWord;
       if (F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[(f4 >> 16) & 0xFFF].flags & 2)
       {
         u32 idx = f4 & 0xFFFF;
         pOutNormalArr[0] = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(u16, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portals)[idx + 1]].x) * F5_INV_FX14_F;
         pOutNormalArr[1] = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(u16, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portals)[idx + 1]].y) * F5_INV_FX14_F;
         pOutNormalArr[2] = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[F5_PTR(u16, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portals)[idx + 1]].z) * F5_INV_FX14_F;
-        *pOutDistanceFloat = (slot->dist - g_sithPhysics_waterNormalProbeHeightBias) + 0.001f;
+        *pOutDistanceFloat = (slot->distance - g_sithPhysics_waterNormalProbeHeightBias) + 0.001f;
         rs3d_draw_slot_idx -= 1;
         return 3;
       }
@@ -3678,9 +3678,9 @@ s32 sithPhysics_GetWaterNormalAtPos(SithThing *pThing, f32 *pOutDistanceFloat, f
     else
       if (f0 & 2)
     {
-      if ((((SithSurfRec *) slot->hit_surf_view.surf)->flags & 0x20000) && (!((*F5_PTR(u16, slot->hit_id_view.id_0c)) & 2)))
+      if ((((SithSurfRec *) slot->pSurfaceCollided)->flags & 0x20000) && (!((*F5_PTR(u16, slot->collidedIdx)) & 2)))
       {
-        u32 idx = ((SithSurfRec *) slot->hit_surf_view.surf)->norm_idx & 0x3FFF;
+        u32 idx = ((SithSurfRec *) slot->pSurfaceCollided)->norm_idx & 0x3FFF;
         f32 z;
         pOutNormalArr[0] = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].x) * F5_INV_FX14_F;
         pOutNormalArr[1] = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].y) * F5_INV_FX14_F;
@@ -3688,7 +3688,7 @@ s32 sithPhysics_GetWaterNormalAtPos(SithThing *pThing, f32 *pOutDistanceFloat, f
         pOutNormalArr[2] = z;
         if (z >= sithPhysics_waterFloorMinNormalZ)
         {
-          *pOutDistanceFloat = (slot->dist - g_sithPhysics_waterNormalProbeHeightBias) + 0.001f;
+          *pOutDistanceFloat = (slot->distance - g_sithPhysics_waterNormalProbeHeightBias) + 0.001f;
           rs3d_draw_slot_idx -= 1;
           return 4;
         }
@@ -3696,7 +3696,7 @@ s32 sithPhysics_GetWaterNormalAtPos(SithThing *pThing, f32 *pOutDistanceFloat, f
       else
         if (flag != 0)
       {
-        u32 idx = ((SithSurfRec *) slot->hit_surf_view.surf)->norm_idx & 0x3FFF;
+        u32 idx = ((SithSurfRec *) slot->pSurfaceCollided)->norm_idx & 0x3FFF;
         f32 z;
         pOutNormalArr[0] = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].x) * F5_INV_FX14_F;
         pOutNormalArr[1] = ((f32) F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[idx].y) * F5_INV_FX14_F;
@@ -3705,7 +3705,7 @@ s32 sithPhysics_GetWaterNormalAtPos(SithThing *pThing, f32 *pOutDistanceFloat, f
         pOutNormalArr[2] = z;
         if (z >= sithPhysics_groundFloorMinNormalZ)
         {
-          *pOutDistanceFloat = (slot->dist - g_sithPhysics_waterNormalProbeHeightBias) + 0.001f;
+          *pOutDistanceFloat = (slot->distance - g_sithPhysics_waterNormalProbeHeightBias) + 0.001f;
         }
         else
         {
@@ -3746,7 +3746,7 @@ void sithPhysics_UpdateRaftPhysics(SithThing *pThing)
   SithVec3Padded projectedCornerNormalVec;
   SithVec3Padded crossNormalVec;
   SithVec3Padded rightAxis;
-  SithMtx4f rotMtx;
+  Mtx4f rotMtx;
   f32 heightAboveSurfFloat;
   f32 dragScaleFloat;
   f32 surfaceDistFloat;
@@ -4351,36 +4351,36 @@ void sithVehicleControls_UpdateRaftPaddleSoundFx(SithThing *pThing)
 
 void sithVehicleControls_SearchWallSurface(SithThing *pThing, SithRaftWallProbeResult *pSearch, f32 moveDist)
 {
-  Rs3dDrawSlot *slot;
+  SithCollSlot *slot;
   pSearch->pSurface = (u32)0;
-  sithCollision_SearchForCollisions(pThing->inSector.sectorIndex, pThing, &pThing->pos.x, &pSearch->dir_x, moveDist, 0.001f, 2);
+  sithCollision_SearchForCollisions(pThing->inSector.sectorIndex, pThing, &pThing->pos.x, &pSearch->dir.x, moveDist, 0.001f, 2);
   slot = sithCollision_PopStack();
   if (slot != NULL)
   {
-    if (F5_BE_U32_B0_MASK(slot->hit_kind_view.flags_w, 0x06U) == F5_BE_U32_B0_CONST(0x06U))
+    if (F5_BE_U32_B0_MASK(*(u32 *)slot, 0x06U) == F5_BE_U32_B0_CONST(0x06U))
     {
-      SithSurfRec *ht = ((SithSurfRec *)slot->hit_surf_view.surf);
+      SithSurfRec *ht = ((SithSurfRec *)slot->pSurfaceCollided);
       if (!(ht->flags & SITH_SURFACE_ISFLOOR))
       {
         WpCtx *ctx = F5_PTR_GET(wp_ctx_ptr, WpCtx);
         u32 idx = ht->norm_idx & SITH_SURF_NRM_IDX_MASK;
-        TriTbl *tbl = F5_PTR(TriTbl, ctx->normals);
-        SithWpNorm *tri = &tbl->items[idx];
+        SithWpNorm *tbl = F5_PTR(SithWpNorm, ctx->normals);
+        SithWpNorm *tri = &tbl[idx];
         SithVec3Padded faceNormalVec;
-        faceNormalVec.x = ((f32) (&tbl->items[idx])->x) * 6.1035156e-05f;
-        faceNormalVec.y = ((f32) (&tbl->items[idx])->y) * 6.1035156e-05f;
-        faceNormalVec.z = ((f32) (&tbl->items[idx])->z) * 6.1035156e-05f;
+        faceNormalVec.x = ((f32) (&tbl[idx])->x) * 6.1035156e-05f;
+        faceNormalVec.y = ((f32) (&tbl[idx])->y) * 6.1035156e-05f;
+        faceNormalVec.z = ((f32) (&tbl[idx])->z) * 6.1035156e-05f;
         if (faceNormalVec.z <= 0.04f)
         {
-          f32 dot = ((faceNormalVec.x * pSearch->dir_x) + (faceNormalVec.y * pSearch->dir_y)) + (faceNormalVec.z * pSearch->dir_z);
+          f32 dot = ((faceNormalVec.x * pSearch->dir.x) + (faceNormalVec.y * pSearch->dir.y)) + (faceNormalVec.z * pSearch->dir.z);
           if (dot < (-0.906f))
           {
             pSearch->dot = dot;
             pSearch->pSurface = (u32)(ht);
-            pSearch->distance = slot->dist;
-            pSearch->face_normal_vec_x = faceNormalVec.x;
-            pSearch->face_normal_vec_y = faceNormalVec.y;
-            pSearch->face_normal_vec_z = faceNormalVec.z;
+            pSearch->distance = slot->distance;
+            pSearch->faceNormal.x = faceNormalVec.x;
+            pSearch->faceNormal.y = faceNormalVec.y;
+            pSearch->faceNormal.z = faceNormalVec.z;
           }
         }
       }
@@ -4394,7 +4394,7 @@ void sithVehicleControls_SearchWallSurface(SithThing *pThing, SithRaftWallProbeR
 
 u32 sithVehicleControls_FindRaftExitSurfacePos(u8 *actor, f32 scalar_arg_2, f32 *arg_base_3, f32 *arg_base_4)
 {
-  ProbeRes probes[7];
+  SithRaftWallProbeResult probes[7];
   SithVec3Padded vecBuf0;
   SithVec3Padded vecBuf1;
   SithVec3Padded vecBuf2;
@@ -4474,10 +4474,10 @@ u32 sithVehicleControls_FindRaftExitSurfacePos(u8 *actor, f32 scalar_arg_2, f32 
       best_dist = 1.0f;
       for (i = 0; i < 7; i++)
       {
-        if ((probes[i].hit != 0) && (((f64) (best_dist - probes[i].dist)) > 0.1))
+        if ((probes[i].pSurface != 0) && (((f64) (best_dist - probes[i].dot)) > 0.1))
         {
           best_idx = i;
-          best_dist = probes[i].dist;
+          best_dist = probes[i].dot;
         }
       }
 
@@ -4498,9 +4498,9 @@ u32 sithVehicleControls_FindRaftExitSurfacePos(u8 *actor, f32 scalar_arg_2, f32 
         {
           f32 d = scalar_arg_2 + 0.05f;
           s32 sec2;
-          vecBuf5.x = -probes[best_idx].nrm.x;
-          vecBuf5.y = -probes[best_idx].nrm.y;
-          vecBuf5.z = -probes[best_idx].nrm.z;
+          vecBuf5.x = -probes[best_idx].faceNormal.x;
+          vecBuf5.y = -probes[best_idx].faceNormal.y;
+          vecBuf5.z = -probes[best_idx].faceNormal.z;
           vecBuf3.x = vecBuf4.x + (vecBuf5.x * d);
           vecBuf3.y = vecBuf4.y + (vecBuf5.y * d);
           vecBuf3.z = vecBuf4.z + (vecBuf5.z * d);
@@ -4520,7 +4520,7 @@ u32 sithVehicleControls_FindRaftExitSurfacePos(u8 *actor, f32 scalar_arg_2, f32 
                 if ((slot != 0) && ((slot[0] & 1) != 0))
                 {
                   WpCtx *ctx = F5_PTR_GET(wp_ctx_ptr, WpCtx);
-                  u32 idx = ((SithPlayerCollSurfNode *)slot)->norm_idx & SITH_SURF_NRM_IDX_MASK;
+                  u32 idx = ((SithSurfRec *)slot)->norm_idx & SITH_SURF_NRM_IDX_MASK;
                   u32 base = (u32)ctx->normals;
                   WpVertS16 *nrm = F5_PTR(WpVertS16, (idx * sizeof(WpVertS16)) + base);
                   f32 sc = 6.1035156e-05f;
@@ -4544,7 +4544,7 @@ u32 sithVehicleControls_FindRaftExitSurfacePos(u8 *actor, f32 scalar_arg_2, f32 
       {
         break;
       }
-      probes[best_idx].hit = 0;
+      probes[best_idx].pSurface = 0;
     }
 
     if (flag_2)
@@ -4553,20 +4553,20 @@ u32 sithVehicleControls_FindRaftExitSurfacePos(u8 *actor, f32 scalar_arg_2, f32 
       u32 cnt;
       u16 *walk;
       f32 sc;
-      dot = ((probes[best_idx].nrm.x * vecBuf1.x) + (probes[best_idx].nrm.y * vecBuf1.y)) + (probes[best_idx].nrm.z * vecBuf1.z);
+      dot = ((probes[best_idx].faceNormal.x * vecBuf1.x) + (probes[best_idx].faceNormal.y * vecBuf1.y)) + (probes[best_idx].faceNormal.z * vecBuf1.z);
       result = 0;
       if (dot <= 0.0f)
       {
         result = 1;
       }
-      arg_base_4[0] = probes[best_idx].nrm.x;
-      arg_base_4[1] = probes[best_idx].nrm.y;
-      arg_base_4[2] = probes[best_idx].nrm.z;
+      arg_base_4[0] = probes[best_idx].faceNormal.x;
+      arg_base_4[1] = probes[best_idx].faceNormal.y;
+      arg_base_4[2] = probes[best_idx].faceNormal.z;
       arg_base_3[2] = 0.0f;
       arg_base_3[1] = 0.0f;
       arg_base_3[0] = 0.0f;
       cnt = attemptIdxWord;
-      walk = link_word_tile_cell_lookup(probes[best_idx].hit);
+      walk = link_word_tile_cell_lookup(probes[best_idx].pSurface);
       {
         u16 w;
         do
@@ -4618,7 +4618,7 @@ void sithPhysics_AdvanceAlongTrackSegment(s32 unusedSender, void *pTrackSegmentR
     f32 scaledRemainingAdvanceFloat;
 
     scaledRemainingAdvanceFloat = advanceScaleFloat * *pRemainingAdvanceFloat;
-    segmentRemainingAfterLenFloat = scaledRemainingAdvanceFloat - ((SolverResult *)pTrackSegmentRec)->segLen;
+    segmentRemainingAfterLenFloat = scaledRemainingAdvanceFloat - ((SithTrackSegmentSolver *)pTrackSegmentRec)->distToFront;
 #ifdef PC_PORT
     /* N64 fixed-30Hz MIPS stepping never lands a stopped cart past a track seam; on PC guard
      * divide-by-zero when advanceScaleFloat == 0 and segLen < 0 so dt cannot become inf/NaN. */
@@ -4626,15 +4626,15 @@ void sithPhysics_AdvanceAlongTrackSegment(s32 unusedSender, void *pTrackSegmentR
 #else
     if (segmentRemainingAfterLenFloat <= 0.0f) {
 #endif
-        ((rdVector3 *)pOutputPosFloats)->x = (f32) (((SolverResult *)pTrackSegmentRec)->posA.x + (((SolverResult *)pTrackSegmentRec)->dir.x * segmentRemainingAfterLenFloat));
-        ((rdVector3 *)pOutputPosFloats)->y = (f32) (((SolverResult *)pTrackSegmentRec)->posA.y + (((SolverResult *)pTrackSegmentRec)->dir.y * segmentRemainingAfterLenFloat));
-        ((rdVector3 *)pOutputPosFloats)->z = (f32) (((SolverResult *)pTrackSegmentRec)->posA.z + (((SolverResult *)pTrackSegmentRec)->dir.z * segmentRemainingAfterLenFloat));
+        ((rdVector3 *)pOutputPosFloats)->x = (f32) (((SithTrackSegmentSolver *)pTrackSegmentRec)->mid0.x + (((SithTrackSegmentSolver *)pTrackSegmentRec)->dir.x * segmentRemainingAfterLenFloat));
+        ((rdVector3 *)pOutputPosFloats)->y = (f32) (((SithTrackSegmentSolver *)pTrackSegmentRec)->mid0.y + (((SithTrackSegmentSolver *)pTrackSegmentRec)->dir.y * segmentRemainingAfterLenFloat));
+        ((rdVector3 *)pOutputPosFloats)->z = (f32) (((SithTrackSegmentSolver *)pTrackSegmentRec)->mid0.z + (((SithTrackSegmentSolver *)pTrackSegmentRec)->dir.z * segmentRemainingAfterLenFloat));
         *pRemainingAdvanceFloat = 0.0f;
         return;
     }
-    ((rdVector3 *)pOutputPosFloats)->x = (f32) ((SolverResult *)pTrackSegmentRec)->posA.x;
-    ((rdVector3 *)pOutputPosFloats)->y = (f32) ((SolverResult *)pTrackSegmentRec)->posA.y;
-    ((rdVector3 *)pOutputPosFloats)->z = (f32) ((SolverResult *)pTrackSegmentRec)->posA.z;
+    ((rdVector3 *)pOutputPosFloats)->x = (f32) ((SithTrackSegmentSolver *)pTrackSegmentRec)->mid0.x;
+    ((rdVector3 *)pOutputPosFloats)->y = (f32) ((SithTrackSegmentSolver *)pTrackSegmentRec)->mid0.y;
+    ((rdVector3 *)pOutputPosFloats)->z = (f32) ((SithTrackSegmentSolver *)pTrackSegmentRec)->mid0.z;
     remainingAdvanceBeforeStepFloat = *pRemainingAdvanceFloat;
-    *pRemainingAdvanceFloat = remainingAdvanceBeforeStepFloat - ((((SolverResult *)pTrackSegmentRec)->segLen / scaledRemainingAdvanceFloat) * remainingAdvanceBeforeStepFloat);
+    *pRemainingAdvanceFloat = remainingAdvanceBeforeStepFloat - ((((SithTrackSegmentSolver *)pTrackSegmentRec)->distToFront / scaledRemainingAdvanceFloat) * remainingAdvanceBeforeStepFloat);
 }

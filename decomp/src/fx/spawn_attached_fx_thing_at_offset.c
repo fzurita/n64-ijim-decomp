@@ -19,11 +19,11 @@ void spawn_attached_fx_thing_at_offset(SithThing *pOwnerThing, rdVector3 *pAttac
     spawnPosScratchBuf.z += pOwnerThing->pos.z;
     pSpawnedFxThing = sithThing_CreateFromTemplate(pFxTemplateThing, ((f32 *)&spawnPosScratchBuf.x), pFxTemplateThing + 0x40, pOwnerThing->inSector.sectorIndex, 0);
     if (pSpawnedFxThing != 0) {
-        SithAttachedFxSub *pSpawnedFxSub104 = ((SithAttachedFxSub *)&pSpawnedFxThing->flags2U.flags2);
-        pSpawnedFxSub104->attached_fx_offset_vec = pAttachedFxOffsetVec->x;
-        pSpawnedFxSub104->offsetY = pAttachedFxOffsetVec->y;
-        F5_PTR_STORE(&pSpawnedFxSub104->owner_thing, void, pOwnerThing);
+        SithFxAttachInfo *pSpawnedFxSub104 = ((SithFxAttachInfo *)&pSpawnedFxThing->flags2U.flags2);
+        pSpawnedFxSub104->attachOffset[0] = pAttachedFxOffsetVec->x;
+        pSpawnedFxSub104->attachOffset[1] = pAttachedFxOffsetVec->y;
+        F5_PTR_STORE(&pSpawnedFxSub104->ovl76_obj_ptr, void, pOwnerThing);
         pSpawnedFxSub104->flags_u32 |= 3;
-        pSpawnedFxSub104->offsetZ = pAttachedFxOffsetVec->z;
+        pSpawnedFxSub104->attachOffset[2] = pAttachedFxOffsetVec->z;
     }
 }

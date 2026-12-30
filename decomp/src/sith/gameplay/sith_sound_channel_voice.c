@@ -23,7 +23,7 @@ extern s32 sndStreamAlloc(u16, s32, s32, s32, s32, s32, s32, s32);
 extern void sndStreamFree();
 extern void sndStreamMixParameter(u32, u8, u8, u8, u8);
 extern s32 sndStreamCheck(s32);
-extern void audio_seq_unload(WorldSub *, s32);
+extern void audio_seq_unload(AudioMusicCtx *, s32);
 extern void audio_seq_fade_volume(void *, s32, s32, f32);
 extern void sithSoundMixer_CalcCameraRelativeSoundMix(F5Vec3f *pSrcPos, f32 baseVol, f32 minDist, f32 maxDist, f32 *pOutVol, s16 *pOutPan1, s16 *pOutPan2);
 extern u8 sithSoundMixer_QuantizeVolumeByte(f32 gainFloatValue, s32 gainKindSelector);
@@ -153,14 +153,14 @@ void sithSoundMixer_Update(void) {
                 if (ch->block_post_u8 != 0) {
                     break;
                 }
-                if (sndSeqGetValid(F5_PTR(WorldSub, ((WorldCtx *)world_ptr)->queue_ctx)->seq_id_table[ch->handle]) == 0) {
-                    audio_seq_unload(F5_PTR(WorldSub, ((WorldCtx *)world_ptr)->queue_ctx), ch->handle);
+                if (sndSeqGetValid(F5_PTR(AudioMusicCtx, ((WorldCtx *)world_ptr)->queue_ctx)->seq_handles[ch->handle]) == 0) {
+                    audio_seq_unload(F5_PTR(AudioMusicCtx, ((WorldCtx *)world_ptr)->queue_ctx), ch->handle);
                     goto fail_chan;
                 }
                 if (ch->flags & 0x40) {
                     f32 s = math_sin((frame_dt_accum_f * 0.05f) - F5_HALF_PI_F);
                     sndSeqSpeed(
-                        F5_PTR(WorldSub, ((WorldCtx *)world_ptr)->queue_ctx)->seq_id_table[ch->handle],
+                        F5_PTR(AudioMusicCtx, ((WorldCtx *)world_ptr)->queue_ctx)->seq_handles[ch->handle],
                         (u16)(u32)(((s * 0.275f) + 0.95f) * 256.0f));
                 }
                 goto update_envelopes;
@@ -190,7 +190,7 @@ void sithSoundMixer_Update(void) {
                         }
                         break;
                     case SITH_SOUND_KIND_SEQ:
-                        audio_seq_fade_volume(F5_PTR(WorldSub, ((WorldCtx *)world_ptr)->queue_ctx), ch->handle, sithSoundMixer_QuantizeVolumeByte(ch->vol, 1), 0);
+                        audio_seq_fade_volume(F5_PTR(AudioMusicCtx, ((WorldCtx *)world_ptr)->queue_ctx), ch->handle, sithSoundMixer_QuantizeVolumeByte(ch->vol, 1), 0);
                         break;
                     case SITH_SOUND_KIND_STREAM:
                         if (ch->vol > 0.0f) {
@@ -544,22 +544,22 @@ static inline s32 find_audio_channel_slot_by_id(s32 id) {
 
 void sithSoundMixer_UpdateSectorAmbient(void) {
     if (sithSound_bMixerMuted == 0) {
-        if (((SithSectorMusicSlice *)(F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing))->inSector.pInSector) != (SithSectorMusicSlice *)sithSound_pCurSectorMusicDesc) {
+        if (((SithSectorRec *)(F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing))->inSector.pInSector) != (SithSectorRec *)sithSound_pCurSectorMusicDesc) {
             f32 old_gain;
             u16 old_id = 0;
             u16 new_id;
             f32 new_gain;
-            SithSectorMusicSlice *cur;
+            SithSectorRec *cur;
             u8 b;
 
             if (sithSound_pCurSectorMusicDesc != 0) {
-                old_id = ((SithSectorMusicSlice *)sithSound_pCurSectorMusicDesc)->ambient_snd_id;
-                old_gain = (f32)((SithSectorMusicSlice *)sithSound_pCurSectorMusicDesc)->ambient_snd_vol * 0.004f;
+                old_id = ((SithSectorRec *)sithSound_pCurSectorMusicDesc)->ambient_snd_id;
+                old_gain = (f32)((SithSectorRec *)sithSound_pCurSectorMusicDesc)->ambient_snd_vol * 0.004f;
             } else {
                 old_gain = 0.0f;
             }
 
-            cur = ((SithSectorMusicSlice *)(F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing))->inSector.pInSector);
+            cur = ((SithSectorRec *)(F5_PTR_LOAD(F5_PTR_GET(cur_actor_ptr, F5_PTR_CELL(SithThing)), SithThing))->inSector.pInSector);
             sithSound_pCurSectorMusicDesc = (u32)cur;
 #ifdef PC_PORT
             /* During transitions/vehicle swaps the player can briefly have pInSector == NULL;
@@ -888,7 +888,7 @@ s32 sithSoundMixer_IsThingFadingVol(s32 ownerThingPtrWord, u16 channelHandleWord
 /* --- member 13: sithSoundMixer_SetSectorAmbientSound --- */
 
 
-void sithSoundMixer_SetSectorAmbientSound(SithSectorMusicSlice *pChannelSlot, u16 soundId, f32 volumeFloat) {
+void sithSoundMixer_SetSectorAmbientSound(SithSectorRec *pChannelSlot, u16 soundId, f32 volumeFloat) {
     s32 volume250RawInt;
     s32 clampedVolume250;
 
@@ -898,12 +898,12 @@ void sithSoundMixer_SetSectorAmbientSound(SithSectorMusicSlice *pChannelSlot, u1
         if (clampedVolume250 >= 0xFB) {
             clampedVolume250 = 0xFA;
         }
-        pChannelSlot->ambient_snd_vol = (s8) clampedVolume250;
+        pChannelSlot->ambient_snd_vol = (u8) clampedVolume250;
     } else {
         pChannelSlot->ambient_snd_vol = 0;
     }
-    pChannelSlot->ambient_snd_id = (s16) soundId;
-    if ((SithSectorMusicSlice *)sithSound_pCurSectorMusicDesc == pChannelSlot) {
+    pChannelSlot->ambient_snd_id = soundId;
+    if ((SithSectorRec *)sithSound_pCurSectorMusicDesc == pChannelSlot) {
         sithSound_pCurSectorMusicDesc = 0;
     }
 }

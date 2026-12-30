@@ -31,9 +31,9 @@ extern s32 stream_buffer;
 extern s32 queue_sync_acquire_gate(void *);
 extern u32 drive_sync_wait_result();
 extern s32 drive_completion_release(void *, void *, void *, u16);
-extern s32 mesh_omod_record_build(Rs3dMeshMgr *, Rs3dMeshRec *, u32);
-extern void atlas_tex_reload_pending_mask_slots(WorldAnimTable *);
-extern void atlas_tmem_run_alloc_compact_and_dl_reemit(WorldAnimTable *);
+extern s32 mesh_omod_record_build(WorldMeshMgr *, Rs3dMeshRec *, u32);
+extern void atlas_tex_reload_pending_mask_slots(AtlasCtx *);
+extern void atlas_tmem_run_alloc_compact_and_dl_reemit(AtlasCtx *);
 extern void *heap_alloc();
 extern s32 drive_ring_post_open();
 extern s32 engine_mutex_create();
@@ -59,54 +59,54 @@ extern s32 scene_mutex_depth_w;
 extern s32 scene_mutex_owner_tcb_w;
 extern u32 os_running_thread;
 
-void sector_tiles_load_new(WpAsyncTaskCtx *pTileLoadCtx) {
+void sector_tiles_load_new(DynTaskCtx *pTileLoadCtx) {
     u8 *src;
     s32 i;
 
     if (!(((ModeTableEntry *)mode_desc_tbl_pp)->mode_flags & 8) || g_sith_mempakExpansionEnabled != 0) {
         F5_PTR_GET(wp_ctx_ptr, WpCtx)->sector_idx = containing_sector_index_resolve(F5_PTR_GET(player_ctrl_ptr, u8) + 0x64, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sector_idx);
-        c_memcpy(pTileLoadCtx->buf120, rom_block_cache_fetch_lru(F5_PTR_GET(wp_ctx_ptr, WpCtx)->rom_cache, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sector_idx), pTileLoadCtx->copy_len);
+        c_memcpy(pTileLoadCtx->hi_mem_bitmap, rom_block_cache_fetch_lru(F5_PTR_GET(wp_ctx_ptr, WpCtx)->rom_cache, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sector_idx), pTileLoadCtx->pvs_row_bytes);
     } else {
-        c_memcpy(pTileLoadCtx->buf120, pTileLoadCtx->buf240, pTileLoadCtx->copy_len);
+        c_memcpy(pTileLoadCtx->hi_mem_bitmap, pTileLoadCtx->lo_mem_bitmap, pTileLoadCtx->pvs_row_bytes);
     }
-    src = pTileLoadCtx->buf120;
-    osRecvMesg(((s32)pTileLoadCtx->mesg), 0, 1);
-    for (i = 0; i < (s32)F5_PTR(WpResCountHdr, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->count; i++) {
+    src = pTileLoadCtx->hi_mem_bitmap;
+    osRecvMesg(((s32)pTileLoadCtx->mutex), 0, 1);
+    for (i = 0; i < (s32)F5_PTR(WpInner, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->sector_count; i++) {
         s32 byte_idx = (i >> 3);
         s32 bit = i & 7;
-        if (((src[byte_idx] >> bit) & 1) && !((pTileLoadCtx->bits[byte_idx] >> bit) & 1)) {
+        if (((src[byte_idx] >> bit) & 1) && !((pTileLoadCtx->loaded_bitmap[byte_idx] >> bit) & 1)) {
             if (mesh_entry_vertex_load(F5_PTR_GET(wp_ctx_ptr, WpCtx), (u16)i) != 0) {
-                pTileLoadCtx->bits[byte_idx] |= (1 << bit);
+                pTileLoadCtx->loaded_bitmap[byte_idx] |= (1 << bit);
             }
         }
     }
-    osSendMesg(((s32)pTileLoadCtx->mesg), 0, 0);
+    osSendMesg(((s32)pTileLoadCtx->mutex), 0, 0);
 }
 /* --- member 1: sector_tile_window_update --- */
 
 
 void sector_tile_window_update(WpCtx *pWpCtx, u16 tileWindowIdxWord) {
-    Rs3dSectorTileWindowSub *sectorTileWindowSub = F5_PTR(Rs3dSectorTileWindowSub, pWpCtx->dyn_task_ctx);
+    DynTaskCtx *sectorTileWindowSub = F5_PTR(DynTaskCtx, pWpCtx->dyn_task_ctx);
     u8 *src;
     s32 i;
 
     if (!(((ModeTableEntry *)mode_desc_tbl_pp)->mode_flags & 8) || g_sith_mempakExpansionEnabled != 0) {
-        u8 *p120 = sectorTileWindowSub->buf120;
+        u8 *p120 = sectorTileWindowSub->hi_mem_bitmap;
         if (tileWindowIdxWord != pWpCtx->sector_idx) {
-            c_memcpy(p120, rom_block_cache_fetch_lru(pWpCtx->rom_cache, tileWindowIdxWord), sectorTileWindowSub->copy_len);
+            c_memcpy(p120, rom_block_cache_fetch_lru(pWpCtx->rom_cache, tileWindowIdxWord), sectorTileWindowSub->pvs_row_bytes);
         }
         src = p120;
     } else {
-        src = sectorTileWindowSub->buf240;
+        src = sectorTileWindowSub->lo_mem_bitmap;
     }
-    g_sys_bLowMemForceEvict = ((u32)coldtbl_record_bytes_total() <= 0x17BFFU || F5_PTR(Rs3dTileWindowWorldCtx, ((WorldCtx *)world_ptr)->atlas_ctx)->bytes_total_u8 != 0 || pWpCtx->free_cnt < 6U);
-    g_sys_bLowMemSkipFx = ((u32)coldtbl_record_bytes_total() <= 0x17BFFU || F5_PTR(Rs3dTileWindowWorldCtx, ((WorldCtx *)world_ptr)->atlas_ctx)->bytes_total_u8 != 0 || level_change_state_w < 6);
+    g_sys_bLowMemForceEvict = ((u32)coldtbl_record_bytes_total() <= 0x17BFFU || F5_PTR(AtlasCtx, ((WorldCtx *)world_ptr)->atlas_ctx)->tex_atlas != 0 || pWpCtx->free_cnt < 6U);
+    g_sys_bLowMemSkipFx = ((u32)coldtbl_record_bytes_total() <= 0x17BFFU || F5_PTR(AtlasCtx, ((WorldCtx *)world_ptr)->atlas_ctx)->tex_atlas != 0 || level_change_state_w < 6);
     for (i = 0; i < 0xC0; i++) {
         s32 idx = sectorTileWindowSub->scan_idx + i;
         s32 byte_idx;
         if ((i & 7) == 0) {
             s32 b = idx >> 3;
-            if (sectorTileWindowSub->bits[b] == 0 || src[b] == 0xFF) {
+            if (sectorTileWindowSub->loaded_bitmap[b] == 0 || src[b] == 0xFF) {
                 i += 7;
                 continue;
             }
@@ -114,45 +114,45 @@ void sector_tile_window_update(WpCtx *pWpCtx, u16 tileWindowIdxWord) {
         byte_idx = idx >> 3;
         {
             s32 bit = idx & 7;
-            if (!((src[byte_idx] >> bit) & 1) && ((sectorTileWindowSub->bits[byte_idx] >> bit) & 1)) {
-                if ((s32)(sectorTileWindowSub->id_u16 - sectorTileWindowSub->tile_stamps[idx]) >= 0x709 || g_sys_bLowMemForceEvict != 0) {
+            if (!((src[byte_idx] >> bit) & 1) && ((sectorTileWindowSub->loaded_bitmap[byte_idx] >> bit) & 1)) {
+                if ((s32)(sectorTileWindowSub->cur_stamp - sectorTileWindowSub->slot_stamp[idx]) >= 0x709 || g_sys_bLowMemForceEvict != 0) {
                     tile_slot_release_notify(pWpCtx, idx);
                 }
             }
         }
     }
     sectorTileWindowSub->scan_idx += 0xC0;
-    if (sectorTileWindowSub->scan_idx >= (s32)F5_PTR(WpResCountHdr, pWpCtx->wp08ca0_or_res_count_ptr)->count) {
+    if (sectorTileWindowSub->scan_idx >= (s32)F5_PTR(WpInner, pWpCtx->wp08ca0_or_res_count_ptr)->sector_count) {
         sectorTileWindowSub->scan_idx = 0;
     }
-    sectorTileWindowSub->id_u16 += 1;
-    if (sectorTileWindowSub->id_u16 == 0) {
-        mem_zero_dcache(sectorTileWindowSub->tile_stamps, F5_PTR(WpResCountHdr, pWpCtx->wp08ca0_or_res_count_ptr)->count * 2);
+    sectorTileWindowSub->cur_stamp += 1;
+    if (sectorTileWindowSub->cur_stamp == 0) {
+        mem_zero_dcache(sectorTileWindowSub->slot_stamp, F5_PTR(WpInner, pWpCtx->wp08ca0_or_res_count_ptr)->sector_count * 2);
     }
 }
 /* --- member 2: mesh_stream_worker --- */
 
 
 void mesh_stream_worker(s32 *pSyncWordPtr) {
-    Rs3dMeshMgr *mgr;
-    Rs3dWpStream *st;
+    WorldMeshMgr *mgr;
+    DynTaskCtx *st;
     u8 *mask;
 
     drive_sync_wait_result(*pSyncWordPtr);
-    mgr = ((Rs3dMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr);
-    st = F5_PTR(Rs3dWpStream, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx);
+    mgr = ((WorldMeshMgr *)((WorldCtx *)world_ptr)->mesh_mgr);
+    st = F5_PTR(DynTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx);
     if (!(((ModeTableEntry *)mode_desc_tbl_pp)->mode_flags & 8) || g_sith_mempakExpansionEnabled != 0) {
-        mask = st->mask0;
+        mask = st->hi_mem_bitmap;
     } else {
-        mask = st->mask1;
+        mask = st->lo_mem_bitmap;
     }
 
     while (1) {
         u32 i;
-        if (queue_sync_acquire_gate(F5_PTR(void, st->sync_q)) != 0) {
+        if (queue_sync_acquire_gate(F5_PTR(void, st->task)) != 0) {
             goto done;
         }
-        osRecvMesg(F5_PTR(void, st->mesg_q), 0, 1);
+        osRecvMesg(F5_PTR(void, st->mutex), 0, 1);
         for (i = 0; i < F5_PTR(ModeTableEntry, F5_PTR_GET(wp_ctx_ptr, WpCtx)->wp08ca0_or_res_count_ptr)->mode_flags; i++) {
             if (mgr->count != 0 && (coldtbl_record_bytes_total() > 0x14000U || scene_mode_progress_latch == 2)) {
                 Rs3dMeshRec *rec;
@@ -165,7 +165,7 @@ void mesh_stream_worker(s32 *pSyncWordPtr) {
                 mgr->count = n;
                 id = rec->model_id;
                 osSendMesg((F5_PTR_LOAD(&(mgr->mq), F5_PTR_CELL(void))), 0, 0);
-                if (mesh_omod_record_build(mgr, rec, mgr->mesh_data_base + F5_PTR(u16, mgr->mesh_offsets)[id]) != 0) {
+                if (mesh_omod_record_build(mgr, rec, mgr->base + F5_PTR(u16, mgr->indices)[id]) != 0) {
                     u32 bit;
                     osRecvMesg((F5_PTR_LOAD(&(mgr->mq), F5_PTR_CELL(void))), 0, 1);
                     bit = 1 << (id & 0x1F);
@@ -180,38 +180,38 @@ void mesh_stream_worker(s32 *pSyncWordPtr) {
                 mgr->busy = 0;
             }
 
-            if (((WorldAnimTable *)((WorldCtx *)world_ptr)->atlas_ctx)->mode_code_u8 == 0) {
+            if (((AtlasCtx *)((WorldCtx *)world_ptr)->atlas_ctx)->atlas_locked == 0) {
                 u32 bit_idx = i & 7;
                 u32 byte_idx = i >> 3;
                 if (bit_idx == 0) {
-                    if (mask[byte_idx] == 0 || st->done[byte_idx] == 0xFF) {
+                    if (mask[byte_idx] == 0 || st->loaded_bitmap[byte_idx] == 0xFF) {
                         i += 7;
                         continue;
                     }
                 }
                 {
                     u32 bit = 1 << bit_idx;
-                    if ((mask[byte_idx] & bit) && !(st->done[byte_idx] & bit)) {
+                    if ((mask[byte_idx] & bit) && !(st->loaded_bitmap[byte_idx] & bit)) {
                         if (coldtbl_record_bytes_total() > 0x14000U) {
                             if (F5_PTR_GET(wp_ctx_ptr, WpCtx)->free_cnt >= 2U) {
                                 if (mesh_entry_vertex_load(F5_PTR_GET(wp_ctx_ptr, WpCtx), i) != 0) {
-                                    st->stamps[i] = st->cur_stamp;
-                                    st->done[byte_idx] |= bit;
+                                    st->slot_stamp[i] = st->cur_stamp;
+                                    st->loaded_bitmap[byte_idx] |= bit;
                                 }
                             }
                         }
                     }
                 }
-                atlas_tmem_run_alloc_compact_and_dl_reemit(((WorldAnimTable *)((WorldCtx *)world_ptr)->atlas_ctx));
-                atlas_tex_reload_pending_mask_slots(((WorldAnimTable *)((WorldCtx *)world_ptr)->atlas_ctx));
+                atlas_tmem_run_alloc_compact_and_dl_reemit(((AtlasCtx *)((WorldCtx *)world_ptr)->atlas_ctx));
+                atlas_tex_reload_pending_mask_slots(((AtlasCtx *)((WorldCtx *)world_ptr)->atlas_ctx));
             }
         }
-        osSendMesg(F5_PTR(void, st->mesg_q), 0, 0);
+        osSendMesg(F5_PTR(void, st->mutex), 0, 0);
     }
 
 done:
     mem_zero_dcache(&stream_buffer, 0xC);
-    drive_completion_release(F5_PTR(void, st->sync_q), ((u32)gamemain_selfcopy_arg_w), &stream_buffer, 0);
+    drive_completion_release(F5_PTR(void, st->task), ((u32)gamemain_selfcopy_arg_w), &stream_buffer, 0);
     while (1) {
 #ifdef PC_PORT
         /* PC_PORT: On N64 higher-priority threads preempt this idle park loop until
@@ -234,7 +234,7 @@ void gameplay_dyn_task(WpCtx *ownerCtx, s32 dynSlotIdArg, u8 taskCtxByteArg) {
     mem_zero_dcache(dynCtx, sizeof(DynTaskCtx));
     dyn_task_msg_queue_init_release();
     dynCtx->mutex = (u32)engine_mutex_create();
-    dynCtx->pvs_row_bytes = (s16)((s32)(((WpWrldHeader *)F5_PTR_LOAD(&ownerCtx->wp08ca0_or_res_count_ptr, WpWrldHeader))->sector_count + 7) >> 3);
+    dynCtx->pvs_row_bytes = (s16)((s32)(((WpInner *)F5_PTR_LOAD(&ownerCtx->wp08ca0_or_res_count_ptr, WpInner))->sector_count + 7) >> 3);
     fmt_snprintf(path_buf, &g_level_pnts_path_fmt, dynIdByteVal);
     dynCtx->pnts_handle = (u32)drive_ring_post_open(0, drive_ring_active_slot, path_buf, 0);
     fmt_snprintf(path_buf, &g_level_gsrf_path_fmt, dynIdByteVal);
@@ -258,7 +258,7 @@ void engine_task_kickoff_completion_release(WpCtx *ownerCtx) {
 void wp_ctx_drive_close_sync(void *wpCtxPtr) {
     void *driveStatePtr;
 
-    driveStatePtr = F5_PTR(void, ((struct Rs3dWpDriveStateView *)(wpCtxPtr))->drive_state);
+    driveStatePtr = F5_PTR(void, ((WpCtx *)(wpCtxPtr))->dyn_task_ctx);
     osRecvMesg(((struct Rs3dDriveSyncView *)(driveStatePtr))->sync_acquire_s32, 0, 1);
     engine_task_completion_block.kickoff_done = 1;
     drive_completion_release(((u32)gamemain_selfcopy_arg_w), F5_PTR(void, F5_PTR(struct Rs3dDriveTaskView, driveStatePtr)->completion_release_s32), &engine_task_completion_block, 0);

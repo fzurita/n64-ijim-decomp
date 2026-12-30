@@ -2133,28 +2133,13 @@ void coldtbl_instance_row_flush(u16 *coldSlotPtr) {
 }
 
 /* --- member 9: obj_texture_instance_coldtbl_register --- */
-typedef struct TexRegisterRenderNode {
-    u32 pad_00;
-    u32 pad_04;
-    u32 dl_cmd;
-    s32 flags;
-    u32 pad_10;
-    u32 color;
-    u32 pad_18;
-    u32 alloc_byte_view;
-    u32 owner;
-    u32 verts;
-    u8 pad_28[0x06];
-    u16 inst_head;
-    u8 pad_30[0x14];
-} TexRegisterRenderNode;
 typedef struct TexMatSlot {
     /* 0x00 */ u16 flags;
     /* 0x02 */ u16 inst_idx;
 } TexMatSlot;
 
 
-void obj_texture_instance_coldtbl_register(TexRegisterRenderNode *obj) {
+void obj_texture_instance_coldtbl_register(HobNode *obj) {
     u8 saved_state;
     ColdTblFlaggedTexOwner *sub_b;
     ColdTblTexOwner *sub_a;
@@ -2165,7 +2150,7 @@ void obj_texture_instance_coldtbl_register(TexRegisterRenderNode *obj) {
 
     coldtbl_sync_acquire_gate();
     saved_state = tex_state_id_edc;
-    if (!(obj->dl_cmd & F5_RNODE_FLAG_ALT_STATE_SKIP) && g_coldtbl_tex_state_alt_flag != 0) {
+    if (!(obj->flags & F5_RNODE_FLAG_ALT_STATE_SKIP) && g_coldtbl_tex_state_alt_flag != 0) {
         tex_state_id_edc = 0x82;
     } else {
         tex_state_id_edc = 1;
@@ -2173,11 +2158,11 @@ void obj_texture_instance_coldtbl_register(TexRegisterRenderNode *obj) {
     sub_b = 0;
     sub_a = 0;
     mode = 2;
-    if (obj->dl_cmd & F5_RNODE_FLAG_TEX_MODE_B) {
-        sub_a = F5_PTR(ColdTblTexOwner, obj->owner);
+    if (obj->flags & F5_RNODE_FLAG_TEX_MODE_B) {
+        sub_a = F5_PTR(ColdTblTexOwner, obj->desc);
         tex_idx = sub_a->tex_idx;
-    } else if (obj->dl_cmd & (F5_RNODE_FLAG_TEX_MODE_C_ALT | F5_RNODE_FLAG_TEX_MODE_C)) {
-        sub_b = F5_PTR(ColdTblFlaggedTexOwner, obj->owner);
+    } else if (obj->flags & (F5_RNODE_FLAG_TEX_MODE_C_ALT | F5_RNODE_FLAG_TEX_MODE_C)) {
+        sub_b = F5_PTR(ColdTblFlaggedTexOwner, obj->desc);
         tex_idx = sub_b->tex_idx;
     }
     rec_idx = ((TexMatSlot *)texmat_table)[tex_idx].inst_idx;
@@ -2191,11 +2176,11 @@ void obj_texture_instance_coldtbl_register(TexRegisterRenderNode *obj) {
     if (sub_a != 0 || (sub_b != 0 && (sub_b->flags & 1))) {
         mode |= 8;
     }
-    head_p = &obj->inst_head;
+    head_p = &obj->u2c.slot.inst_head;
     if (coldtbl_find_instance((u16)rec_idx, mode, head_p, 1) == 0) {
         inst_bucket_insert((u16)rec_idx, mode, head_p, 1);
     }
-    obj->dl_cmd |= F5_RNODE_FLAG_TEX_REGISTERED;
+    obj->flags |= F5_RNODE_FLAG_TEX_REGISTERED;
     tex_state_id_edc = saved_state;
     coldtbl_sync_release_gate();
 }
@@ -2880,37 +2865,17 @@ void instance_notify_ctx_ptr_store(u32 ctxWord)
 void coldtbl_instance_flush_and_clear_obj_flag(HobNode *objRec)
 {
   coldtbl_sync_acquire_gate();
-  coldtbl_instance_row_flush((u16 *)&objRec->u2c.slot.inst_slot_idx);
+  coldtbl_instance_row_flush(&objRec->u2c.slot.inst_head);
   objRec->flags &= 0xfffffbffU;
   coldtbl_sync_release_gate();
 }
 
 /* --- member 24: tex_record_alloc_gate --- */
-typedef struct TexDesc {
-    /* 0x00 */ u32 pixels;
-    /* 0x04 */ u32 aux_pixels;
-    /* 0x08 */ u32 pad_08;
-    /* 0x0c */ u8 pad_0c[0xc];
-    /* 0x18 */ u32 pad_18;
-    /* 0x1c */ u8 pad_1c[0x4];
-    /* 0x20 */ u32 palette;
-    /* 0x24 */ u32 name_ptr;
-    /* 0x28 */ u16 tile_w;
-    /* 0x2a */ u16 tile_h;
-    /* 0x2c */ s8 mips;
-    /* 0x2d */ u8 fmt;
-    /* 0x2e */ u8 pad_2e[0x2];
-    /* 0x30 */ s32 flags;
-    /* 0x34 */ F5ColorRGBA color;
-    /* 0x38 */ u8 pad_38[0x4];
-    /* 0x3c */ s32 ref_count;
-} TexDesc;
-
 void tex_record_alloc_gate(s32 texmatIndex, TexMatSlot *texRecordOut, TexDesc *texDesc) {
     TexMatSlot *texmatEntry;
 
     if (texDesc != NULL) {
-        texRecordOut->inst_idx = alloc_texture_records(texDesc, texDesc->palette, texDesc->tile_w, texDesc->tile_h, texDesc->flags, (s32)(u8)texDesc->mips, (s32)texDesc->fmt, &texDesc->color, texDesc->name_ptr);
+        texRecordOut->inst_idx = alloc_texture_records(texDesc, texDesc->palette, texDesc->tile_w, texDesc->tile_h, texDesc->flags, (s32)(u8)texDesc->mip_count, (s32)texDesc->fmt, &texDesc->color, texDesc->name_ptr);
         texRecordOut->flags |= 1;
     }
     texmatEntry = (TexMatSlot *)((u32)(texmatIndex * (s32)sizeof(TexMatSlot)) + (u32)texmat_table);

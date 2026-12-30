@@ -195,7 +195,7 @@ void layer_record_dispatch(Rs3dLayerTableHdr *hdr, s32 match_id, u8 state_val) {
 Rs3dTexEventLayerCtx *tex_ctx_construct(u8 texIdxByte) {
     Rs3dTexEventLayerCtx *p = (Rs3dTexEventLayerCtx *)heap_alloc(0x3C4, 0);
     u8 i;
-    CaptionRec *s;
+    LayerRec *s;
     mem_zero_dcache(p, 0x3C4);
     p->count = 0;
     p->enabled = 0;
@@ -217,12 +217,12 @@ Rs3dTexEventLayerCtx *tex_ctx_construct(u8 texIdxByte) {
     for (i = 0; i < 8; i++) {
         s = &p->dir_slots[i];
         s->flags |= 3;
-        F5_PTR_STORE(&s->tiles, void, (void *)&p->rect_tex_id);
+        F5_PTR_STORE(&s->tile_table, void, (void *)&p->rect_tex_id);
         (*(F5ColorRGBA *)&s->r) = caption_default_color_rgba;
         s->h = 1;
-        s->count = 1;
-        s->sy = 1.0f;
-        s->sx = 1.0f;
+        s->w = 1;
+        s->scale_y = 1.0f;
+        s->scale_x = 1.0f;
         record_dl_handoff(F5_PTR(void, p->slot_layer_hdr), s, 0xF);
         layer_record_dispatch(F5_PTR(void, p->slot_layer_hdr), s, 0);
     }
@@ -231,16 +231,16 @@ Rs3dTexEventLayerCtx *tex_ctx_construct(u8 texIdxByte) {
         f32 h;
         s = &p->caption_slot;
         s->flags |= 3;
-        F5_PTR_STORE(&s->tiles, void, (void *)&p->circle_tex_id);
-        p->caption_slot.p_stick_ctx_f5_color_rgba = caption_default_color_rgba;
+        F5_PTR_STORE(&s->tile_table, void, (void *)&p->circle_tex_id);
+        (*(F5ColorRGBA *)&p->caption_slot.r) = caption_default_color_rgba;
         s->h = 1;
-        s->count = 1;
+        s->w = 1;
         w = (f32)F5_PTR(CaptionCtx, g_caption_ctx_table[p->cap_idx])->line_h * 0.5f / 7.0f;
         h = w * -16.0f;
-        s->sy = w;
-        s->sx = w;
-        s->y = h;
-        s->x = h;
+        s->scale_y = w;
+        s->scale_x = w;
+        s->pos_y = h;
+        s->pos_x = h;
         record_dl_handoff(F5_PTR(void, p->caption_layer_hdr), s, 0xF);
         layer_record_dispatch(F5_PTR(void, p->caption_layer_hdr), s, 1);
     }
@@ -288,7 +288,7 @@ void object_event_layer_dispatch(Rs3dTexEventLayerCtx *ctx, u8 layer_id) {
 
     ctx->count = 0;
     for (i = 0; i < 8; i++) {
-        layer_record_dispatch(F5_PTR(void, ctx->slot_layer_hdr), ((Rs3dEventLayerTileSlot *)&ctx->dir_slots[i]), 0);
+        layer_record_dispatch(F5_PTR(void, ctx->slot_layer_hdr), &ctx->dir_slots[i], 0);
         layer_record_dispatch(F5_PTR(void, ctx->caption_layer_hdr), &F5_PTR(CaptionRec, F5_PTR(CaptionCtx, g_caption_ctx_table[ctx->cap_idx])->recs)[i], 0);
     }
 
@@ -368,16 +368,16 @@ void object_event_layer_dispatch(Rs3dTexEventLayerCtx *ctx, u8 layer_id) {
 
     for (i = 0; i < ctx->count; i++) {
             CaptionCtx *cap = F5_PTR(CaptionCtx, g_caption_ctx_table[ctx->cap_idx]);
-            Rs3dEventLayerTileSlot *slot = &F5_PTR(CaptionRec, cap->recs)[i];
-            u8 len = slot->len;
+            LayerRec *slot = &F5_PTR(LayerRec, cap->recs)[i];
+            u8 len = F5_U16_LO8(&slot->w);
             f32 width;
             f32 cosv;
             f32 rx;
             f32 sinv;
             f32 yval;
-            Rs3dEventLayerTileSlot *rec2;
-            width = (f32)(caption_advance_for_tile_id(((s32)cap->font_obj_or_cap_entry_ptr), F5_PTR(u16, slot->tiles)[len - 1]) + F5_PTR(s16, slot->xs)[(len - 1) * 2]);
-            slot = ((Rs3dEventLayerTileSlot *)&ctx->dir_slots[i]);
+            LayerRec *rec2;
+            width = (f32)(caption_advance_for_tile_id(((s32)cap->font_obj_or_cap_entry_ptr), F5_PTR(u16, slot->tile_table)[len - 1]) + F5_PTR(s16, slot->coords)[(len - 1) * 2]);
+            slot = &ctx->dir_slots[i];
             cosv = __cosf((2.0f * ctx->angles[i] * F5_PI_F) / 360.0f);
             if (width > 35.0f) {
                 rx = cosv * width;
@@ -385,15 +385,15 @@ void object_event_layer_dispatch(Rs3dTexEventLayerCtx *ctx, u8 layer_id) {
                 rx = cosv * 35.0f;
             }
             sinv = math_sin((2.0f * ctx->angles[i] * F5_PI_F) / 360.0f) * 1.2f * 3.0f * ((f32)F5_PTR(CaptionCtx, g_caption_ctx_table[ctx->cap_idx])->line_h + 3.0f);
-            slot->x = (f32)(s32)(rx - width * 0.5f);
+            slot->pos_x = (f32)(s32)(rx - width * 0.5f);
             yval = sinv - (f32)F5_PTR(CaptionCtx, g_caption_ctx_table[ctx->cap_idx])->line_h * 0.5f;
-            slot->sx = (width + 6.0f) * 0.0078125f;
-            slot->y = (f32)(s32)yval;
-            slot->sy = ((f32)F5_PTR(CaptionCtx, g_caption_ctx_table[ctx->cap_idx])->line_h + 3.0f) * 0.03125f;
+            slot->scale_x = (width + 6.0f) * 0.0078125f;
+            slot->pos_y = (f32)(s32)yval;
+            slot->scale_y = ((f32)F5_PTR(CaptionCtx, g_caption_ctx_table[ctx->cap_idx])->line_h + 3.0f) * 0.03125f;
             layer_record_dispatch(F5_PTR(void, ctx->slot_layer_hdr), slot, 1);
-            rec2 = &F5_PTR(CaptionRec, F5_PTR(CaptionCtx, g_caption_ctx_table[ctx->cap_idx])->recs)[i];
-            rec2->x = (f32)(s32)(slot->x + 3.0f);
-            rec2->y = (f32)(s32)(slot->y + 8.0f);
+            rec2 = &F5_PTR(LayerRec, F5_PTR(CaptionCtx, g_caption_ctx_table[ctx->cap_idx])->recs)[i];
+            rec2->pos_x = (f32)(s32)(slot->pos_x + 3.0f);
+            rec2->pos_y = (f32)(s32)(slot->pos_y + 8.0f);
     }
 }
 /* --- member 7: radial_wheel_stick_update --- */
@@ -468,7 +468,10 @@ Rs3dStickRet *radial_wheel_stick_update(Rs3dTexEventLayerCtx *pStickCtx) {
         q[3].y = stickPosVec.y + 0.02f;
 
         for (i = 0; i < pStickCtx->count; i++) {
-            pStickCtx->dir_slots[i].p_stick_ctx_f5_color_rgba = caption_default_color_rgba;
+            {
+                u32 off = (u32)i * sizeof(LayerRec);
+                *(F5ColorRGBA *)((u8 *)pStickCtx + off + ((u8 *)&pStickCtx->dir_slots[0].r - (u8 *)pStickCtx)) = caption_default_color_rgba;
+            }
             F5_PTR(CaptionRec, F5_PTR(CaptionCtx, g_caption_ctx_table[pStickCtx->cap_idx])->recs)[i].r = caption_text_color_rgb[0];
             F5_PTR(CaptionRec, F5_PTR(CaptionCtx, g_caption_ctx_table[pStickCtx->cap_idx])->recs)[i].g = caption_text_color_rgb[1];
             F5_PTR(CaptionRec, F5_PTR(CaptionCtx, g_caption_ctx_table[pStickCtx->cap_idx])->recs)[i].b = caption_text_color_rgb[2];
@@ -509,7 +512,10 @@ Rs3dStickRet *radial_wheel_stick_update(Rs3dTexEventLayerCtx *pStickCtx) {
 
         sel = pStickCtx->sel_idx;
         if (sel != 0xFF) {
-            pStickCtx->dir_slots[sel].p_stick_ctx_f5_color_rgba = f5_color_rgba_color;
+            {
+                u32 off = (u32)sel * sizeof(LayerRec);
+                *(F5ColorRGBA *)((u8 *)pStickCtx + off + ((u8 *)&pStickCtx->dir_slots[0].r - (u8 *)pStickCtx)) = f5_color_rgba_color;
+            }
             F5_PTR(CaptionRec, F5_PTR(CaptionCtx, g_caption_ctx_table[pStickCtx->cap_idx])->recs)[sel].r = g_ui_highlight_color_rgba.r;
             F5_PTR(CaptionRec, F5_PTR(CaptionCtx, g_caption_ctx_table[pStickCtx->cap_idx])->recs)[sel].g = g_ui_highlight_color_rgba.g;
             F5_PTR(CaptionRec, F5_PTR(CaptionCtx, g_caption_ctx_table[pStickCtx->cap_idx])->recs)[sel].b = g_ui_highlight_color_rgba.b;

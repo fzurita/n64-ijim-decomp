@@ -19,7 +19,7 @@ extern f32 math_sin(f32);
 extern f32 float_fmod_wrap(f32, f32);
 extern void rgb_selector_blend_calc(u8 *, f32, f32, f32);
 extern s32 rand_next(void);
-extern void record_table16_insert(SithSpriteTintAgeSub *);
+extern void record_table16_insert(Rs3dTexQuadInstObj *);
 
 extern F5_PTR_CELL(F5Vec3f) motion_cull_ctx_pp;
 extern f32 g_sithRender_fadeEndDistScale;
@@ -34,16 +34,16 @@ extern s32 sithSector_GetSectorIndex(s32);
 void sithFX_UpdateSpriteTintPulse(SithThing *pActor) {
     SithActorCombatState *actorState = ((SithActorCombatState *)&pActor->flags2U.flags2);
     SithThing *thing;
-    SithSpriteTintPulseSub *spriteTintPulseSub;
-    SithSpriteTintAgeSub *spriteTintAgeSub;
+    WorldSpriteRecord *spriteTintPulseSub;
+    Rs3dTexQuadInstObj *spriteTintAgeSub;
 
     if ((pActor->aux90U.aux90 & 7) != 4) {
         sithThing_DestroyThing(pActor);
         return;
     }
     thing = ((SithThing *)pActor->flags2U.flags2);
-    spriteTintPulseSub = F5_PTR(SithSpriteTintPulseSub, pActor->aux88U.aux88p);
-    spriteTintAgeSub = F5_PTR(SithSpriteTintAgeSub, actorState->linked_thing_or_deadline_word);
+    spriteTintPulseSub = F5_PTR(WorldSpriteRecord, pActor->aux88U.aux88p);
+    spriteTintAgeSub = F5_PTR(Rs3dTexQuadInstObj, actorState->linked_thing_or_deadline_word);
     if (thing != 0 && thing->type != SITH_THING_FREE) {
         get_node_world_matrix_via_link_chain_to_dst(thing, actorState->color_bytes_view.b.b4, ((u8 *)&pActor->orient));
         {
@@ -63,12 +63,12 @@ void sithFX_UpdateSpriteTintPulse(SithThing *pActor) {
         if (thing->type == SITH_THING_PLAYER) {
             f32 valF3 = (f32)(thing->alpha * spriteTintPulseSub->alpha_byte) / 65025.0f;
             actorState->pos.z = valF3;
-            if (spriteTintPulseSub->mode_code_u8 == 0x7C) {
-                actorState->pos.z = valF3 * ((SithSpriteTintWorld *)((WorldCtx *)world_ptr)->glow_sub)->pos_z;
+            if (spriteTintPulseSub->key_byte == 0x7C) {
+                actorState->pos.z = valF3 * ((WorldGlowCtx *)((WorldCtx *)world_ptr)->glow_sub)->glow_fade_t;
             }
         }
     }
-    switch (spriteTintPulseSub->mode_code_u8) {
+    switch (spriteTintPulseSub->key_byte) {
         case SITH_SPRITE_TINT_RAINBOW_GLOW_3C:
         case SITH_SPRITE_TINT_RAINBOW_GLOW_3E:
         case SITH_SPRITE_TINT_RAINBOW_GLOW_3F:
@@ -105,7 +105,7 @@ void sithFX_UpdateSpriteTintPulse(SithThing *pActor) {
         spriteTintAgeSub->ageSec += frame_dt;
         if (spriteTintAgeSub->ageSec > 15.0f) {
             record_table16_insert(spriteTintAgeSub);
-            F5_PTR_STORE(&pActor->head_pyr_vec_x.y, SithSpriteTintAgeSub, 0);
+            F5_PTR_STORE(&pActor->head_pyr_vec_x.y, Rs3dTexQuadInstObj, 0);
         }
     }
 }
@@ -287,9 +287,9 @@ u32 sithWorld_allocRenderTrailStateIfEnabled(s32 worldAllocMode) {
 void sithThing_initSpriteFromModel(void *thingPtrWord) {
     SithActorCombatState *sub104Ptr = (SithActorCombatState *)&((SithThing *)thingPtrWord)->flags2U;
 
-    sub104Ptr->pos.x = F5_PTR(SithSpriteTintPulseSub, ((SithThing *)thingPtrWord)->aux88U.aux88p)->pos_x;
-    sub104Ptr->pos.y = F5_PTR(SithSpriteTintPulseSub, ((SithThing *)thingPtrWord)->aux88U.aux88p)->height;
-    sub104Ptr->pos.z = (f32)(F5_PTR(SithSpriteTintPulseSub, ((SithThing *)thingPtrWord)->aux88U.aux88p)->alpha_byte) / 255.0f;
+    sub104Ptr->pos.x = F5_PTR(WorldSpriteRecord, ((SithThing *)thingPtrWord)->aux88U.aux88p)->pos_x;
+    sub104Ptr->pos.y = F5_PTR(WorldSpriteRecord, ((SithThing *)thingPtrWord)->aux88U.aux88p)->height;
+    sub104Ptr->pos.z = (f32)(F5_PTR(WorldSpriteRecord, ((SithThing *)thingPtrWord)->aux88U.aux88p)->alpha_byte) / 255.0f;
     sub104Ptr->color_bytes_view.b.b5 = 0;
     sub104Ptr->headPitchU.headPitch = 0;
     sub104Ptr->color_bytes_view.b.b6 = 0xFF;

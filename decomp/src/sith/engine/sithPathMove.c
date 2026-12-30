@@ -20,7 +20,7 @@ extern void rs3d_forward_then_zero_trio(SithVec3Padded *, SithVec3Padded *);
 extern void math_scalar_util_3(void *, void *, void *);
 extern f32 vec3_normalize();
 extern f32 sithCollision_MoveThing(void *, void *, f32, s32);
-extern void sithCollision_ApplyThingOrient(SithThing *, SithPathMatPad *);
+extern void sithCollision_ApplyThingOrient(SithThing *, SithMtx34Padded *);
 extern u32 sithCog_ThingSendMessageEx();
 extern s32 sithSoundClass_PlayModeFirst();
 extern s8 sithCog_cutsceneSkipCountdown;
@@ -111,7 +111,7 @@ void sithPathMove_RotateToPYR(SithThing *pThing, rdVector3 *goalPYR, f32 rotateT
 
 
 void sithPathMove_UpdateRotate(SithThing *pThing) {
-    SithPathMatPad orientMtx;
+    SithMtx34Padded orientMtx;
     SithVec3Padded pathOffsetVec;
     SithVec3Padded pathForwardVec;
     SithVec3Padded moveNorm;

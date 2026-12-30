@@ -825,7 +825,7 @@ static void ptr_to_puppet_track_id(u32 p, int32_t *out_thing_idx, int8_t *out_tr
         if (things[i].type == 0 || things[i].puppetEntriesU.puppetEntries == 0)
             continue;
         u32 pup = things[i].puppetEntriesU.puppetEntries;
-        u32 tr0 = pup + (u32)offsetof(RdPuppet, tracks[0]);
+        u32 tr0 = pup + (u32)offsetof(RdPuppet, aTracks[0]);
         if (p >= tr0 && p < tr0 + 4u * (u32)sizeof(RdPuppetTrack)) {
             u32 diff = p - tr0;
             if ((diff % (u32)sizeof(RdPuppetTrack)) == 0) {
@@ -851,7 +851,7 @@ static u32 puppet_track_id_to_ptr(int32_t thing_idx, int8_t track_idx)
         return 0;
     }
     return t->puppetEntriesU.puppetEntries
-         + (u32)offsetof(RdPuppet, tracks[0])
+         + (u32)offsetof(RdPuppet, aTracks[0])
          + (u32)track_idx * (u32)sizeof(RdPuppetTrack);
 }
 
@@ -1381,15 +1381,14 @@ static void write_chunk_THNG(ws_buf_t *b, uint16_t *out_live_count)
             uint8_t has_pup = (src->puppetEntriesU.puppetEntries != 0) ? 1u : 0u;
             wb_u8(b, has_pup);
             if (has_pup) {
-                const u8 *pup_raw = (const u8 *)(uintptr_t)src->puppetEntriesU.puppetEntries;
-                const RdPuppet *pup = (const RdPuppet *)pup_raw;
-                wb_u8(b, pup_raw[0x194]); /* paused byte */
+                const RdPuppet *pup = (const RdPuppet *)(uintptr_t)src->puppetEntriesU.puppetEntries;
+                wb_u8(b, pup->bPaused);
                 for (int tr = 0; tr < 4; tr++) {
-                    RdPuppetTrack tcopy = pup->tracks[tr];
-                    int32_t kf_idx = ptr_to_ktrk_idx(tcopy.u16_array);
-                    uint8_t cb_id = puppet_cb_to_enum(tcopy.done_callback);
-                    tcopy.u16_array = 0;
-                    tcopy.done_callback = 0;
+                    RdPuppetTrack tcopy = pup->aTracks[tr];
+                    int32_t kf_idx = ptr_to_ktrk_idx(tcopy.pKFTrack);
+                    uint8_t cb_id = puppet_cb_to_enum(tcopy.pfCallback);
+                    tcopy.pKFTrack = 0;
+                    tcopy.pfCallback = 0;
                     wb_bytes(b, &tcopy, sizeof(RdPuppetTrack));
                     wb_s32(b, kf_idx);
                     wb_u8(b, cb_id);
@@ -2329,22 +2328,21 @@ static int read_chunk_THNG(ws_rd_t *r)
             uint8_t has_pup = wr_u8(r);
             if (has_pup) {
                 sub88_child_block_alloc_link((s32)(u32)(uintptr_t)&dst->aux88U);
-                u8 *pup_raw = (u8 *)(uintptr_t)dst->puppetEntriesU.puppetEntries;
-                RdPuppet *pup = (RdPuppet *)pup_raw;
+                RdPuppet *pup = (RdPuppet *)(uintptr_t)dst->puppetEntriesU.puppetEntries;
                 if (!pup) {
                     return 0;
                 }
-                pup_raw[0x194] = wr_u8(r);
+                pup->bPaused = wr_u8(r);
                 for (int tr = 0; tr < 4; tr++) {
-                    if (!wr_bytes(r, &pup->tracks[tr], sizeof(RdPuppetTrack))) {
+                    if (!wr_bytes(r, &pup->aTracks[tr], sizeof(RdPuppetTrack))) {
                         return 0;
                     }
                     int32_t kf_idx = wr_s32(r);
                     uint8_t cb_id  = wr_u8(r);
                     u32 kptr = ktrk_idx_to_ptr(kf_idx);
-                    pup->tracks[tr].u16_array = kptr;
-                    pup->tracks[tr].done_callback = puppet_enum_to_cb(cb_id);
-                    if (pup->tracks[tr].flags != 0 && kptr != 0 && w->paged_cache != 0) {
+                    pup->aTracks[tr].pKFTrack = kptr;
+                    pup->aTracks[tr].pfCallback = puppet_enum_to_cb(cb_id);
+                    if (pup->aTracks[tr].status != 0 && kptr != 0 && w->paged_cache != 0) {
                         paged_file_cache_load((void *)(uintptr_t)w->paged_cache,
                                               (void *)(uintptr_t)kptr);
                     }
@@ -3157,7 +3155,7 @@ int pc_worldsnap_poll_frame(void *scene_ctx_ptr, void *boot_ctx_buf)
         mode_cell_ptr = (s32)target_level;
         g_engine_game_state.mode_advance_flag = 0;
         if (scene_ctx_ptr) {
-            ((Rs3dSceneStepCtx *)scene_ctx_ptr)->quit_flag = 1;
+            ((HudCtx *)scene_ctx_ptr)->load_selected = 1;
         }
         return 1; /* caller jumps to done: -> world_ctx_teardown_all() -> returns 1 -> immediate reload */
     }

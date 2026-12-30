@@ -149,7 +149,7 @@ Rs3dDlInst *dl_instance_create(DlInstMaskArg *pInstanceMask, Rs3dDlCtx *ctx, u16
         }
     } else if (hdr->header & 0x1000) {
         s32 built = 0;
-        osRecvMesg(F5_PTR(void, F5_PTR(WpAsyncTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->mesg), NULL, 1);
+        osRecvMesg(F5_PTR(void, F5_PTR(DynTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->mutex), NULL, 1);
         if ((coldtbl_record_bytes_total() > 0x14000U) &&
             (mesh_omod_record_build(ctx, inst, (Rs3dDlInstModelHdr *)(F5_PTR(u8, ctx->data_base) + F5_PTR(u16, ctx->offsets)[id])) != 0)) {
             {
@@ -159,7 +159,7 @@ Rs3dDlInst *dl_instance_create(DlInstMaskArg *pInstanceMask, Rs3dDlCtx *ctx, u16
             ctx->omod_bits[id >> 5] |= 1 << (id & 0x1F);
             built = 1;
         }
-        osSendMesg(F5_PTR(void, F5_PTR(WpAsyncTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->mesg), NULL, 0);
+        osSendMesg(F5_PTR(void, F5_PTR(DynTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->mutex), NULL, 0);
         if (built == 0) {
             goto do_pending;
         }
@@ -183,7 +183,7 @@ do_pending:
 /* --- member 1: mesh_omod_record_build --- */
 
 
-s32 mesh_omod_record_build(Rs3dDlInstAllocCtx *pSrcRec, Rs3dGroupRec *pGroupRec, Rs3dOmodHdr *pOmodHdr) {
+s32 mesh_omod_record_build(WorldMeshMgr *pSrcRec, Rs3dGroupRec *pGroupRec, Rs3dOmodHdr *pOmodHdr) {
     u8 nameStrBuf[0x40];
     u8 colorPackBuf[0x40];
     s32 flag6;
@@ -207,7 +207,7 @@ s32 mesh_omod_record_build(Rs3dDlInstAllocCtx *pSrcRec, Rs3dGroupRec *pGroupRec,
         if (buf == 0) {
             return 0;
         }
-        drive_ring_post_read(0, pSrcRec->post_read_u32, off, sz, buf);
+        drive_ring_post_read(0, pSrcRec->u16_ptr, off, sz, buf);
         cur = buf;
         next_src = 0;
     }
@@ -244,7 +244,7 @@ s32 mesh_omod_record_build(Rs3dDlInstAllocCtx *pSrcRec, Rs3dGroupRec *pGroupRec,
         sub->dl_cmd = F5_RNODE_CMD_GROUP_SUB_B;
         base_flags = dl_instance_mesh_omod_table[(*entry_hdr & 0x6000) >> 13];
         flags = base_flags | 0x81;
-        if (pSrcRec->mode_code_u8 == 0) {
+        if (pSrcRec->dirty_a == 0) {
             flags = base_flags | 0x85;
         }
         sub->render_flags = flags;
@@ -373,7 +373,7 @@ s32 mesh_omod_record_build(Rs3dDlInstAllocCtx *pSrcRec, Rs3dGroupRec *pGroupRec,
                         p_idx[j] = ((u16 *)(cur + j * 8))[0];
                         ((u16 *)&p_uv[j])[0] = ((u16 *)(cur + j * 8))[1];
                         ((u16 *)&p_uv[j])[1] = ((u16 *)(cur + j * 8))[2];
-                        col16 = (pSrcRec->white_vtx_override != 0) ? 0xFFFF : ((u16 *)(cur + j * 8))[3];
+                        col16 = (pSrcRec->dirty_b != 0) ? 0xFFFF : ((u16 *)(cur + j * 8))[3];
                         p_col[j * 4 + 0] = (u8)((col16 >> 8) & 0xF8);
                         p_col[j * 4 + 1] = (u8)((col16 >> 3) & 0xFC);
                         p_col[j * 4 + 2] = (u8)(col16 << 3);
@@ -674,7 +674,7 @@ void ctx_record_head_teardown(u32 *record_base)
 
 s32 world_table_entry_read(SithMeshSwapModelHdr *rec) {
     u32 idx = rec->model_key_packed >> 7;
-    return (F5_PTR(WorldMeshFlagTbl, ((WorldCtx *)world_ptr)->mesh_mgr)->flags[idx] != 0) ? ((WorldMeshFlagTbl *)((WorldCtx *)world_ptr)->mesh_mgr)->vals[idx] : 0;
+    return (F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr)->refcnt[idx] != 0) ? (s32)F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr)->inst_rec_or_group_rec_array[idx] : 0;
 }
 /* --- member 9: sub40_entry_link_bind --- */
 

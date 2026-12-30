@@ -56,7 +56,7 @@ void mesh_sector_cmd_sort_emit(Rs3dCamRangeParams *pSectorParams, Rs3dMeshCmdSor
     Rs3dMesh *mesh;
     MeshBatchPoolHdr *sub20;
     Rs3dVert *verts;
-    SithAiDangerAlertFlags *cmd;
+    Rs3dGlowBatchCmd *cmd;
     u16 total;
     s32 i;
     s32 j;
@@ -71,24 +71,24 @@ void mesh_sector_cmd_sort_emit(Rs3dCamRangeParams *pSectorParams, Rs3dMeshCmdSor
     }
 
     total = 0;
-    cmd = F5_PTR(SithAiDangerAlertFlags, sub20->items);
+    cmd = F5_PTR(Rs3dGlowBatchCmd, sub20->items);
     for (i = 0; (u32)i < ((u32)sub20->count); i++) {
-        Rs3dTriIdx *tri = (Rs3dTriIdx *)((u8 *)cmd + (F5_U32_HI16(&cmd->msecNextUpdate) & 0xFC));
+        Rs3dTriIdx *tri = (Rs3dTriIdx *)((u8 *)cmd + (F5_U32_HI16(&cmd->hdr_word) & 0xFC));
         u32 len;
         mid[0] = verts[tri->idx[0]].x + ((verts[tri->idx[1]].x + verts[tri->idx[2]].x) - verts[tri->idx[0]].x * 2) / 2;
         mid[2] = verts[tri->idx[0]].z + ((verts[tri->idx[1]].z + verts[tri->idx[2]].z) - verts[tri->idx[0]].z * 2) / 2;
         j = (s32)(math_scalar_util_1((f32)mid[0], (f32)mid[2]) / F5_QUARTER_PI_F) & 7;
         bins[j][counts[j]] = total;
-        len = (cmd->msecNextUpdate >> 22) & 0xFC;
-        cmd = (SithAiDangerAlertFlags *)&((u8 *)cmd)[len];
+        len = (cmd->hdr_word >> 22) & 0xFC;
+        cmd = (Rs3dGlowBatchCmd *)&((u8 *)cmd)[len];
         counts[j]++;
         total += len;
     }
 
     buf = heap_alloc(total, 0);
-    c_memcpy(buf, F5_PTR(SithAiDangerAlertFlags, sub20->items), total);
+    c_memcpy(buf, F5_PTR(Rs3dGlowBatchCmd, sub20->items), total);
     mem_zero_dcache(&batchCtx, 0x10);
-    cmd = F5_PTR(SithAiDangerAlertFlags, sub20->items);
+    cmd = F5_PTR(Rs3dGlowBatchCmd, sub20->items);
 
     for (i = 0; i < 8; i++) {
         RenderNode *rec = &pSectorRecs->recs[i];
@@ -99,10 +99,10 @@ void mesh_sector_cmd_sort_emit(Rs3dCamRangeParams *pSectorParams, Rs3dMeshCmdSor
         batchCtx.cmd_ptr = cmd;
         batchCtx.count = counts[i];
         for (j = 0; j < counts[i]; j++) {
-            SithAiDangerAlertFlags *src = (SithAiDangerAlertFlags *)&((u8 *)buf)[bins[i][j]];
-            c_memcpy(cmd, src, (src->msecNextUpdate & 0x3F000000) >> 22);
-            cmd->flags_u32 &= ~0x20;
-            cmd = (SithAiDangerAlertFlags *)&((u8 *)cmd)[(cmd->msecNextUpdate & 0x3F000000) >> 22];
+            Rs3dGlowBatchCmd *src = (Rs3dGlowBatchCmd *)&((u8 *)buf)[bins[i][j]];
+            c_memcpy(cmd, src, (src->hdr_word & 0x3F000000) >> 22);
+            cmd->flags &= ~0x20;
+            cmd = (Rs3dGlowBatchCmd *)&((u8 *)cmd)[(cmd->hdr_word & 0x3F000000) >> 22];
         }
         g_dl_cam_near_z = pSectorParams->cam_near_z;
         g_dl_cam_far_z = pSectorParams->cam_far_z;

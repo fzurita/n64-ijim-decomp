@@ -302,103 +302,12 @@ u32 synthStartSound(u32 id_prio_max, u8 key, u8 vol, u8 panning, u8 midi, u8 mid
 
 
 
-typedef struct SynthVoiceFaderView {
-  u32 addr;
-  u32 curAddr;
-  u32 callStackDummy;
-  u32 pad_0c;
-  u32 trapEventAddr;
-  u32 trapEventCurAddr;
-  u32 cFlags;
-  u32 child;
-  u32 parent;
-  u32 id;
-  u32 vidList;
-  u8 block;
-  u8 vGroup;
-  u8 studio;
-  u8 midi;
-  u8 midiSet;
-  u8 fxFlag;
-  u8 section;
-  u8 prio;
-  s32 age;
-  u32 sAddr;
-  u32 sInfo;
-  u16 ageSpeed;
-  u16 allocId;
-  u16 macroId;
-  u16 pad_46;
-  u16 curNote;
-  u16 orgNote;
-  s8 curDetune;
-  u8 lastNote;
-  u16 pad_4e;
-  s32 volume;
-  s32 orgVolume;
-  s32 envDelta;
-  s32 envTarget;
-  s32 envTime;
-  s32 panning[2];
-  s32 panDelta[2];
-  u32 panTime[2];
-  s32 panTarget[2];
-  s32 sweepOff[2];
-  s32 sweepAdd[2];
-  u8 sweepNum[2];
-  u8 sweepCnt[2];
-  SYNTH_LFO lfo[2];
-  u8 vibKeyRange;
-  u8 vibCentRange;
-  u8 lfoUsedByInput[2];
-  u32 vibCurTime;
-  u32 vibPeriod;
-  s32 vibMod;
-  s32 portTime;
-  s32 portDuration;
-  u32 portCurPitch;
-  u8 portType;
-  u8 pbLowerKeyRange;
-  u8 pbUpperKeyRange;
-  u8 pad_cf;
-  u16 pbLast;
-  u8 revVolScale;
-  u8 revVolOffset;
-  u16 loop;
-  u8 timeUsedByInput;
-  u8 track;
-  u32 wait;
-  u32 waitTime;
-  u32 curTime;
-  struct {
-    u8 vol;
-    u8 pan;
-    u8 midi;
-    u8 midiSet;
-    u8 section;
-    u8 vGroup;
-    u8 studio;
-    u8 itdMode;
-  } setup;
-  CTRL_DEST inpVolume;
-  CTRL_DEST inpPanning;
-  CTRL_DEST inpSurroundPanning;
-  CTRL_DEST inpPitchBend;
-  CTRL_DEST inpDoppler;
-  CTRL_DEST inpModulation;
-  CTRL_DEST inpPedal;
-  CTRL_DEST inpPortamento;
-  CTRL_DEST inpReverb;
-  s16 local_vars[16];
-  s16 curOutputVolume;
-} SynthVoiceFaderView;
-
 void HandleVoices(void) {
   s32 i;
-  SynthVoiceFaderView *s;
+  SYNTH_VOICE *s;
   SynthMasterFaderVoiceView *smf;
 
-  s = (SynthVoiceFaderView *)synthVoice;
+  s = synthVoice;
   for (i = 0; i < msx_synthInfo_voiceNum; ++i, ++s) {
     if (s->addr != 0) {
       macHandleActive(s);
@@ -490,7 +399,7 @@ void HandleVoices(void) {
 
       if (s->age != 0) {
         s->age -= s->ageSpeed * cached_block_stride;
-        if (s->age < 0) {
+        if ((s32)s->age < 0) {
           s->age = 0;
         }
       }
@@ -498,7 +407,7 @@ void HandleVoices(void) {
       for (j = 0; j < 2; ++j) {
         if (s->panning[j] != s->panTarget[j]) {
           s->panning[j] = s->panTarget[j] - ((s->panTime[j] >> 8) * s->panDelta[j]);
-          s->panning[j] = CLAMP_INV(s->panning[j], 0, 0x7F0000u);
+          s->panning[j] = CLAMP_INV((s32)s->panning[j], 0, 0x7F0000u);
           s->panTime[j] -= cached_block_stride;
           if (s->panTime[j] == 0) {
             s->panning[j] = s->panTarget[j];
@@ -523,7 +432,7 @@ do_pb:
       }
 
       if (s->cFlags & 0x4000) {
-        s32 range = (s->vibKeyRange << 8) + ((s->vibCentRange << 8) / 100);
+        s32 range = (((u8)s->vibKeyRange) << 8) + ((((u8)s->vibCentRange) << 8) / 100);
         s32 mod;
         if ((s->cFlags & 0x8000) && s->midi != MUSYX_MIDI_NONE) {
           mod = (s32)(s->vibMod * ((inpGetModulation(s) >> 7) & 0xFFFF)) >> 7;
@@ -565,9 +474,9 @@ do_pb:
 
       if (s->cFlags & 0x10000) {
         s->volume = s->envTarget - (((u32)s->envTime >> 8) * s->envDelta);
-        s->volume = CLAMP_INV(s->volume, 0, 0x7F0000u);
+        s->volume = CLAMP_INV((s32)s->volume, 0, 0x7F0000u);
         s->envTime -= cached_block_stride;
-        if (s->envTime <= 0) {
+        if ((s32)s->envTime <= 0) {
           s->cFlags &= ~0x10000;
           s->volume = s->envTarget;
         }

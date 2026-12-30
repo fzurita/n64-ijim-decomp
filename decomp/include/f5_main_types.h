@@ -508,24 +508,7 @@ typedef struct CoordPair {
     s16 y;
 } CoordPair;
 
-typedef struct SpriteLayerRec {
-    u32 next;
-    u16 w;
-    u16 h;
-    u32 tiles;
-    u32 coords;
-    u32 flags;
-    f32 pos_x;
-    f32 pos_y;
-    f32 depth;
-    f32 scale_x;
-    f32 scale_y;
-    F5ColorRGBA colors[3];
-    F5ColorRGBA shadow_col;
-    s8 shadow_dx;
-    s8 shadow_dy;
-    u8 alpha;
-} SpriteLayerRec; /* sizeof == 0x3C */
+/* LayerRec: promoted to f5_shared_types.h canon (replaces SpriteLayerRec) */
 
 /* ---- VI frame table (vi_fb_mode.c) ---- */
 
@@ -580,9 +563,8 @@ typedef struct HobNode {
     /* 0x2C */ union {
         u32 state_word;
         struct {
-            u16 pad_2c;
-            u8 inst_slot_idx;
-            u8 pad_2f;
+            u16 flags_hi;
+            u16 inst_head;
         } slot;
     } u2c;
     /* 0x30 */ s32 frame_id;

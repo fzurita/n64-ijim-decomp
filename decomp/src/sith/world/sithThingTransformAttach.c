@@ -46,7 +46,7 @@ void sithSurface_GetFaceVertexAndNormal(u32 packedKeyWord, F5Vec3f *pOutVertex, 
     sub = (sPropInst *)&((u8 *)((SithThingMeshHeader *)F5_PTR(SithThing, ((WorldCtx *)world_ptr)->things)[(packedKeyWord >> 0x10) & 0xFFF].aux88U.aux88p))[(sub_off = (((packedKeyWord & 0x3C00) >> 0xA) | ((packedKeyWord >> 0x18) & 0xF0)) * 0x16 + 0x22)];
     face_off = (packedKeyWord & 0x3FF) * 2;
     if (sub->util_3_u8_idx != 0xFFFF) {
-        pFaceIndices = (u16 *)(F5_PTR(WorldMeshCtx, ((WorldCtx *)world_ptr)->mesh_ctx)->face_indices_base + sub->util_3_u8_idx + face_off);
+        pFaceIndices = (u16 *)(F5_PTR(MeshCtx, ((WorldCtx *)world_ptr)->mesh_ctx)->data_aligned + sub->util_3_u8_idx + face_off);
     } else {
         pFaceIndices = (u16 *)((u32)face_off);
     }

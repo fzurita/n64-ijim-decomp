@@ -11,24 +11,9 @@
 /* MATCHING TIER-1 C FUNCTION: level_shadow_ctx_build (profile=gcc295_w32_o2_r4k_asn64) */
 typedef struct 
 {
-  u8 pad0[8];
-  s32 dl_cmd;
-  u8 padC[0x14];
-  union {
-      s32 i;
-      f32 f;
-  } mesh_desc;
-  union {
-      s32 i;
-      f32 f;
-  } verts;
-  u8 pad28[0x1C];
-} ShadowQuadRenderNode;
-typedef struct 
-{
   s32 sector_shadows;
   F5Ptr32 sshw_buf;
-  ShadowQuadRenderNode items[3];
+  RenderNode items[3];
   s32 default_group;
 } ShadowCtx;
 typedef struct 
@@ -95,13 +80,13 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
   s32 off;
   s32 idx;
   SithSectorRec *node;
-  ShadowQuadRenderNode *sub;
+  RenderNode *sub;
   ctx = (ShadowCtx *) heap_alloc(0xD8, 0U);
   mem_zero_dcache(ctx, 0xD8);
-  if ((F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(Rs3dWpHdr)), Rs3dWpHdr))->static_shadow_count != 0)
+  if ((F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(WpInner)), WpInner))->static_shadow_count != 0)
   {
-    void *p = heap_alloc((F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(Rs3dWpHdr)), Rs3dWpHdr))->static_shadow_count * 0x44, 0U);
-    s32 n = (F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(Rs3dWpHdr)), Rs3dWpHdr))->static_shadow_count * 0x44;
+    void *p = heap_alloc((F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(WpInner)), WpInner))->static_shadow_count * 0x44, 0U);
+    s32 n = (F5_PTR_LOAD(F5_PTR_LOAD((&wp_ctx_ptr), F5_PTR_CELL(WpInner)), WpInner))->static_shadow_count * 0x44;
     ctx->sector_shadows = (s32)p;
     mem_zero_dcache(p, n);
     sprintf(buf, "level/l%02ld/sshw", levelNum);
@@ -158,8 +143,8 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
   verts[2].y = -0.09f;
   verts[3].x = 0.01f;
   verts[3].y = 0.005f;
-  sub->mesh_desc.i = (s32) &meshDesc;
-  sub->verts.i = (s32) verts;
+  ((union { s32 i; f32 f; } *)&sub->owner)->i = (s32) &meshDesc;
+  ((union { s32 i; f32 f; } *)&sub->verts)->i = (s32) verts;
   node_pending_pair_clear(sub);
   record_emit_driver(sub);
   verts[0].z = 0.0f;
@@ -177,8 +162,8 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
   primDesc.mat_packed = F5_PACK_MAT_ONLY(tex_desc_load_register("shad_round", 0, F5_TEX_FLAG_XLU_INTENSITY));
   sub = &ctx->items[1];
   sub->dl_cmd = F5_RNODE_CMD_SHADOW_QUAD;
-  sub->mesh_desc.i = (s32) &meshDesc;
-  sub->verts.i = (s32) verts;
+  ((union { s32 i; f32 f; } *)&sub->owner)->i = (s32) &meshDesc;
+  ((union { s32 i; f32 f; } *)&sub->verts)->i = (s32) verts;
   node_pending_pair_clear(sub);
   record_emit_driver(sub);
   verts[0].x = -0.05f;
@@ -196,8 +181,8 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
   primDesc.mat_packed = F5_PACK_MAT_ONLY(tex_desc_load_register("shad_square", 0, F5_TEX_FLAG_XLU_INTENSITY));
   sub = &ctx->items[2];
   sub->dl_cmd = F5_RNODE_CMD_SHADOW_QUAD;
-  sub->mesh_desc.i = (s32) &meshDesc;
-  sub->verts.i = (s32) verts;
+  ((union { s32 i; f32 f; } *)&sub->owner)->i = (s32) &meshDesc;
+  ((union { s32 i; f32 f; } *)&sub->verts)->i = (s32) verts;
   node_pending_pair_clear(sub);
   record_emit_driver(sub);
   ctx->default_group = group_rec_alloc_init(ctx, 0, 1);
@@ -207,7 +192,7 @@ ShadowCtx *level_shadow_ctx_build(s32 levelNum)
 /* --- member 1: mesh_poly_stream_emit --- */
 
 
-void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dMeshPolyEmitArg *pMeshDesc, Rs3dShadowStreamArg *pEmitCtx) {
+void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dMeshPolyEmitArg *pMeshDesc, RenderNode *pEmitCtx) {
     PolyStreamLocalCtx local;
     u32 *out;
     u8 *p;
@@ -218,15 +203,15 @@ void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dMeshPolyEmitArg *pMeshDe
 
     buf = (u32 *)mesh_stream_buf_base;
     count = pMeshDesc->poly_count;
-    pEmitCtx->f20_u.f20_h = (u32)((u8 *)&local);
+    ((union { u32 f20; u32 f20_h; } *)&pEmitCtx->owner)->f20_h = (u32)((u8 *)&local);
     local.reserved = 0;
     local.next = 0;
     local.out_buf = (u32)buf;
     local.count = count;
     pEmitCtx->dl_cmd = F5_RNODE_CMD_SHADOW_EMIT;
-    pEmitCtx->dl_flags = 0x1000;
+    pEmitCtx->flags = 0x1000;
     if (*(F5_PTR_LOAD(&((WorldCtx *)world_ptr)->color_ramp, u8)) != 0) {
-        pEmitCtx->dl_flags = 0x1010;
+        pEmitCtx->flags = 0x1010;
     }
 
     out = (u32 *)mesh_stream_buf_base;
@@ -268,12 +253,12 @@ void mesh_poly_stream_emit(WorldMeshMgr *pMeshBase, Rs3dMeshPolyEmitArg *pMeshDe
         } while (i < local.count);
     }
 
-    pEmitCtx->stream_end = (u32)p;
+    pEmitCtx->verts = (u32)p;
     node_pending_pair_clear((int)pEmitCtx);
     record_emit_driver((s32)pEmitCtx);
-    temp = pEmitCtx->driver_out;
-    pEmitCtx->driver_out = 0;
-    pEmitCtx->saved_driver_out = temp;
+    temp = (s32)pEmitCtx->dl_xlu;
+    pEmitCtx->dl_xlu = 0;
+    pEmitCtx->dl_opaque = (u32)temp;
 }
 /* --- member 2: group_rec_alloc_init --- */
 

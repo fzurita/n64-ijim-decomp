@@ -47,7 +47,7 @@ FontObj *font_loader(char *name, u8 lang, s32 flags) {
     name_table_entry_walk(font, name_buf);
     font->flags = flags;
     tex_arg.flags = 0x20000104;
-    tex_arg.mips = 1;
+    tex_arg.mip_count = 1;
     tex_arg.name_ptr = name_buf;
     if (flags & 1) {
         tex_arg.flags = 0x20020104;

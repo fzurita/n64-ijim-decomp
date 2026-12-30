@@ -171,7 +171,7 @@
  
 @@ -74,8 +76,12 @@
      g_engine_game_state.mode_advance_flag = 0;
-     scene_ctx = F5_PTR(Rs3dSceneStepCtx, ((WorldCtx *)world_ptr)->tex_rec_sub);
+     scene_ctx = F5_PTR(HudCtx, ((WorldCtx *)world_ptr)->tex_rec_sub);
      step_sealed = 0;
 +    pc_worldsnap_set_in_gameplay(title_timeout_flag == 0);
  

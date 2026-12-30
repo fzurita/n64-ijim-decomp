@@ -66,7 +66,7 @@ typedef enum OptionsMenuPage {
 
 extern void * heap_alloc(u32, u16);
 extern f32 vec3_normalize();
-extern s16 tex_desc_relay(TexNameBuf *rec, Rs3dTexDescReq *req);
+extern s16 tex_desc_relay(TexNameBuf *rec, TexDesc *req);
 extern void texmat_link_consumer_a(u32 key, s32 val);
 extern s32 vi_ready_slot_fetch();
 extern void mem_zero_dcache();
@@ -211,9 +211,9 @@ extern s32 eeprom_settings_sync_save();
 extern void basis_orthonormalize();
 extern int math_scalar_util_6();
 
-Rs3dTexRecCtx *inv_menu_ctx_create(void) {
+HudCtx *inv_menu_ctx_create(void) {
     char path[0x40];
-    Rs3dTexDescReq req;
+    TexDesc req;
     TexNameBuf rec;
     u16 scr_w;
     u16 scr_h;
@@ -223,26 +223,26 @@ Rs3dTexRecCtx *inv_menu_ctx_create(void) {
     s32 x, y;
     u16 rem;
     s32 saved_rewind;
-    Rs3dTileSpriteRec *spr;
+    LayerRec *spr;
     Rs3dLightRec *l;
-    Rs3dTexRecCtx *ctx;
+    HudCtx *ctx;
 
     ctx = heap_alloc(0xADC, 0);
     mem_zero_dcache(ctx, 0xADC);
 
-    ctx->font = (u32)font_loader("inv", 0xC, 1);
-    ctx->title_text = (u32)text_object_alloc_init(0x40, 1, -9, 0xA);
-    F5_PTR(Rs3dTextNode, ctx->title_text)->r = tween_target_red_b.r;
-    F5_PTR(Rs3dTextNode, ctx->title_text)->g = tween_target_red_b.g;
-    F5_PTR(Rs3dTextNode, ctx->title_text)->b = tween_target_red_b.b;
-    F5_PTR(Rs3dTextNode, ctx->title_text)->a = 0xFF;
-    glyph_advance_deltas_apply(F5_PTR(void, ctx->font), &tex_record_ptr_value);
-    font_desc_constructor(F5_PTR(void, ctx->font), -1, 0);
-    text_object_canvas_pos_set(F5_PTR(Rs3dTextNode, ctx->title_text), 0.5f, 0.6f);
+    ctx->layout_ctx = (u32)font_loader("inv", 0xC, 1);
+    ctx->msg_draw_node_ptr = (u32)text_object_alloc_init(0x40, 1, -9, 0xA);
+    F5_PTR(LayerRec, ctx->msg_draw_node_ptr)->r = tween_target_red_b.r;
+    F5_PTR(LayerRec, ctx->msg_draw_node_ptr)->g = tween_target_red_b.g;
+    F5_PTR(LayerRec, ctx->msg_draw_node_ptr)->b = tween_target_red_b.b;
+    F5_PTR(LayerRec, ctx->msg_draw_node_ptr)->a = 0xFF;
+    glyph_advance_deltas_apply(F5_PTR(void, ctx->layout_ctx), &tex_record_ptr_value);
+    font_desc_constructor(F5_PTR(void, ctx->layout_ctx), -1, 0);
+    text_object_canvas_pos_set(F5_PTR(LayerRec, ctx->msg_draw_node_ptr), 0.5f, 0.6f);
 
     for (i = 1; i <= 8; i++) {
-        ctx->slots[i - 1] = (u32)text_object_alloc_init(0x30, 1, -9, 0xA);
-        text_object_canvas_pos_set(F5_PTR(Rs3dTextNode, ctx->slots[i - 1]), 0.65f, 0.75f);
+        ctx->row_objs[i - 1] = (u32)text_object_alloc_init(0x30, 1, -9, 0xA);
+        text_object_canvas_pos_set(F5_PTR(LayerRec, ctx->row_objs[i - 1]), 0.65f, 0.75f);
     }
 
     vi_ready_slot_fetch(&slot, &scr_w, &scr_h);
@@ -287,11 +287,11 @@ Rs3dTexRecCtx *inv_menu_ctx_create(void) {
     for (y = 0; y < ctx->rows; y++) {
         for (x = 0; x < ctx->cols; x++, i++) {
             sprintf(rec.name, "bgrnd_%02ld_%02ld", x, y);
-            req.name = (u32)rec.name;
-            req.tex_pool_ctx = ((s32)(F5_PTR_LOAD(&((WorldCtx *)world_ptr)->atlas_ctx, void))) + 0x20B0;
-            req.w = ctx->tile_w[x];
-            req.h = ctx->tile_h[y];
-            req.pixel_fmt = 1;
+            req.name_ptr = (u32)rec.name;
+            req.pixels = (u32)((s32)(F5_PTR_LOAD(&((WorldCtx *)world_ptr)->atlas_ctx, void))) + 0x20B0;
+            req.tile_w = ctx->tile_w[x];
+            req.tile_h = ctx->tile_h[y];
+            req.mip_count = 1;
             req.flags = 0x104;
             ctx->tile_ids[i] = tex_desc_relay(&rec, &req);
             texmat_link_consumer_a((u16)ctx->tile_ids[i], slot);
@@ -301,13 +301,13 @@ Rs3dTexRecCtx *inv_menu_ctx_create(void) {
     }
 
     spr = &ctx->spr;
-    spr->tile_ids = (u32)ctx->tile_ids;
-    spr->cols = ctx->cols;
-    spr->rows = ctx->rows;
-    spr->sy = 1.0f;
-    spr->sx = 1.0f;
-    spr->x = (f32)(-(s32)scr_w) * 0.5f;
-    spr->y = (f32)(-(s32)scr_h) * 0.5f;
+    spr->tile_table = (u32)ctx->tile_ids;
+    spr->w = ctx->cols;
+    spr->h = ctx->rows;
+    spr->scale_y = 1.0f;
+    spr->scale_x = 1.0f;
+    spr->pos_x = (f32)(-(s32)scr_w) * 0.5f;
+    spr->pos_y = (f32)(-(s32)scr_h) * 0.5f;
     spr->r = 0x80;
     spr->g = 0x5D;
     spr->b = 0x40;
@@ -355,13 +355,13 @@ Rs3dTexRecCtx *inv_menu_ctx_create(void) {
     l->color.z = 1.0f;
 
     sprintf(path, "level/l%02ld/invm", mode_cell_ptr);
-    ctx->invm_res = res_load_by_name(path);
+    ctx->msg_slots = res_load_by_name(path);
     ctx->mode_idx = -1;
 
     for (i = 0; i < 12; i++) {
         char icon_name[0x40];
         sprintf(icon_name, "tr_%02ld", i);
-        ctx->icons[i] = tex_desc_load_register(icon_name, 0, F5_TEX_FLAG_DYNAMIC_CACHE);
+        ctx->texmat_ids[i] = tex_desc_load_register(icon_name, 0, F5_TEX_FLAG_DYNAMIC_CACHE);
     }
 
     ctx->item1_tile = tex_desc_load_register("iq_gr", 0, 0);
@@ -374,7 +374,7 @@ Rs3dTexRecCtx *inv_menu_ctx_create(void) {
 /* --- member 1: vi_frame_grayscale_dither_pack --- */
 
 
-u8 *vi_frame_grayscale_dither_pack(Rs3dTexRecCtx *pTileInfo, u8 *dst) {
+u8 *vi_frame_grayscale_dither_pack(HudCtx *pTileInfo, u8 *dst) {
     u16 w;
     u16 h;
     u16 *src;
@@ -434,13 +434,13 @@ u8 *vi_frame_grayscale_dither_pack(Rs3dTexRecCtx *pTileInfo, u8 *dst) {
 /* --- member 2: inv_menu_open --- */
 
 
-void inv_menu_open(Rs3dFrontendModeInitCtx *ctx, Rs3dCamRangeParams *swap, s32 mode_sel) {
+void inv_menu_open(HudCtx *ctx, Rs3dCamRangeParams *swap, s32 mode_sel) {
     char buf[0x40];
     u32 raw;
     s32 seed;
     u32 i;
 
-    osRecvMesg(F5_PTR(void, F5_PTR(WpAsyncTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->mesg), 0, 1);
+    osRecvMesg(F5_PTR(void, F5_PTR(DynTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->mutex), 0, 1);
     sithSoundMixer_StopAll(0.15f, 0.3f);
     pad_controllers_reset_all();
     present_barrier_and_frame_record_drain();
@@ -451,11 +451,11 @@ void inv_menu_open(Rs3dFrontendModeInitCtx *ctx, Rs3dCamRangeParams *swap, s32 m
     seed = vi_frame_grayscale_dither_pack(ctx, ((u32)seed));
     for (i = 0; i < 0xC; i++) {
         sprintf(buf, "tr_%02ld", i);
-        seed = texmat_link_consumer_c(buf, ctx->consumer_c_u16[i], seed);
+        seed = texmat_link_consumer_c(buf, ctx->texmat_ids[i], seed);
     }
     texmat_block_entries_instantiate(F5_PTR(void, ctx->layout_ctx), seed);
     obj_flag1_set_inverted(F5_PTR(void, ((WorldCtx *)world_ptr)->color_ramp), 0);
-    ctx->open_t = 0;
+    ctx->open_t = 0.0f;
     ctx->menu_mode = mode_sel;
     switch (mode_sel) {
         case INGAME_MENU_MODE_INVENTORY:
@@ -481,24 +481,24 @@ void inv_menu_open(Rs3dFrontendModeInitCtx *ctx, Rs3dCamRangeParams *swap, s32 m
     if (g_engine_game_state.alt_mode_flag == 0) {
         attract_state_word_set_a(4);
     }
-    osSendMesg(F5_PTR(void, F5_PTR(WpAsyncTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->mesg), 0, 0);
+    osSendMesg(F5_PTR(void, F5_PTR(DynTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->mutex), 0, 0);
 }
 /* --- member 3: inv_ring_rows_build --- */
 
 
-void inv_ring_rows_build(InvRingMenuCtx *ctx) {
+void inv_ring_rows_build(HudCtx *ctx) {
     s32 i;
     s32 row;
     s32 j;
     s32 tbl;
     s32 key_idx;
 
-    ctx->idx_u8[3] = 0;
-    ctx->idx_u8[2] = 0;
-    ctx->idx_u8[1] = 0;
-    ctx->idx_u8[0] = 0;
+    ctx->row_counts[3] = 0;
+    ctx->row_counts[2] = 0;
+    ctx->row_counts[1] = 0;
+    ctx->row_counts[0] = 0;
     for (i = 0; i < 0x86; i++) {
-        if (F5_PTR(InvRingItemRec, ctx->rec_entries_ptr)[i].id != -1 && inv_ring_item_is_available(ctx, i) != 0) {
+        if (F5_PTR(InvRingItemRec, ctx->msg_slots)[i].id != -1 && inv_ring_item_is_available(ctx, i) != 0) {
                         if ((u32)i < 0xC) {
                 row = 0;
             } else if ((u32)(i - 0x15) < 5 || i == 0x27) {
@@ -513,20 +513,20 @@ void inv_ring_rows_build(InvRingMenuCtx *ctx) {
             if (row == 2 && i >= 0x2F && sith_lo_flag8_ca0_entries[mode_cell_ptr].flags_u8 == 0xFF) {
                 continue;
             }
-            ctx->item_ids[row][ctx->idx_u8[row]++] = i;
+            ctx->item_ids[row][ctx->row_counts[row]++] = i;
         }
     }
     ctx->action_mode = 0;
-    ctx->active_ring = 0;
+    ctx->hud_msgcode_string_array_idx = 0;
     ctx->scale_quantize_state = 0;
     ctx->prev_slot_id = -2;
     ctx->preview_slot_id = -1;
     ctx->menu_state = 3;
-    ctx->col_expand_t = 0;
-    ctx->row_expand_t = 0;
+    ctx->alpha_scale_flt = 0.0f;
+    ctx->health_scale_flt = 0.0f;
     ctx->preview_inst = 0;
     ctx->preview_alpha = 0;
-    ctx->assigned_slot_id = 0xFF;
+    ctx->saved_action_id = 0xFF;
     ctx->fly_anim_t = -1.0f;
     if ((*(F5_PTR_LOAD(&(F5_PTR_LOAD(F5_PTR_LOAD((&cur_actor_ptr), F5_PTR_CELL(SithThing)), SithThing))->inSector.pInSector, u16)) & 2) != 0 && inv_ring_item_is_available(ctx, 6) != 0) {
         while (ctx->item_ids[0][0] != 6) {
@@ -535,25 +535,25 @@ void inv_ring_rows_build(InvRingMenuCtx *ctx) {
     }
     for (row = 0; row < 4; row++) {
         key_idx = ctx->item_ids[row][0];
-        ctx->item_dl_insts[row][0] = dl_instance_create(0, ((s32)((WorldCtx *)world_ptr)->mesh_mgr), (u16)F5_PTR(InvRingItemRec, ctx->rec_entries_ptr)[key_idx].id);
+        ctx->item_dl_insts[row][0] = dl_instance_create(0, ((s32)((WorldCtx *)world_ptr)->mesh_mgr), (u16)F5_PTR(InvRingItemRec, ctx->msg_slots)[key_idx].id);
         if (row == 0) {
-            for (j = 1; j < ctx->idx_u8[row]; j++) {
+            for (j = 1; j < ctx->row_counts[row]; j++) {
                 key_idx = ctx->item_ids[row][j];
-                ctx->item_dl_insts[row][j] = dl_instance_create(0, ((s32)((WorldCtx *)world_ptr)->mesh_mgr), (u16)F5_PTR(InvRingItemRec, ctx->rec_entries_ptr)[key_idx].id);
+                ctx->item_dl_insts[row][j] = dl_instance_create(0, ((s32)((WorldCtx *)world_ptr)->mesh_mgr), (u16)F5_PTR(InvRingItemRec, ctx->msg_slots)[key_idx].id);
             }
         }
     }
     for (row = 0; row < 4; row++) {
-        for (i = 0; i < ctx->idx_u8[row]; i++) {
-            ctx->item_rot_angles[row][i] = ((f32)i * 180.0f) / (f32)ctx->idx_u8[row];
+        for (i = 0; i < ctx->row_counts[row]; i++) {
+            ctx->item_rot_angles[row][i] = ((f32)i * 180.0f) / (f32)ctx->row_counts[row];
             ctx->item_spin_speeds[row][i] = 30.0f;
         }
     }
     sithSoundMixer_PlaySound(0x16C, 0, 0, 0.7f, 0, 0, 0, 0, 0);
     tbl = ((s32)((WorldCtx *)world_ptr)->sprite_tex);
-    ctx->store_bind_u32 = hud_quick_slot_first_dimmed_get(tbl);
-    if (ctx->store_bind_u32 != 0) {
-        hud_slot_dim_flag_set(tbl, ctx->store_bind_u32, 0);
+    ctx->active_slot_idx = hud_quick_slot_first_dimmed_get(tbl);
+    if (ctx->active_slot_idx != 0) {
+        hud_slot_dim_flag_set(tbl, ctx->active_slot_idx, 0);
     }
     hud_bars_vertical_layout_set(tbl, 1);
 }
@@ -588,10 +588,10 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
   }
   {
     f32 t = pCamCtx->bg_fade_t;
-    Rs3dCamSceneSub *sub = &pCamCtx->bg_quad_sub;
+    LayerRec *sub = &pCamCtx->bg_quad_sub;
     s32 a = (u32) ((t * t) * 255.0f);
-    Rs3dCamSceneSub *old_head;
-    sub->alpha = (s8) a;
+    LayerRec *old_head;
+    sub->a = (u8) a;
     {
       s32 f = 0x400002;
       if ((a & 0xFF) != 0xFF)
@@ -600,8 +600,8 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
       }
       sub->flags = f;
     }
-    old_head = (F5_PTR_LOAD(&(pDrawNode->scene_sub_head), F5_PTR_CELL(Rs3dCamSceneSub)));
-    F5_PTR_STORE(&(pDrawNode->scene_sub_head), F5_PTR_CELL(Rs3dCamSceneSub), sub);
+    old_head = (F5_PTR_LOAD(&(pDrawNode->scene_sub_head), F5_PTR_CELL(LayerRec)));
+    F5_PTR_STORE(&(pDrawNode->scene_sub_head), F5_PTR_CELL(LayerRec), sub);
     sub->next = (u32)old_head;
     if ((F5_PTR_LOAD(&(pCamCtx->press_slot_ptr), F5_PTR_CELL(Rs3dCamPressStateSlot))) == 0)
     {
@@ -1051,7 +1051,7 @@ s32 inv_menu_process(Rs3dCamSceneDrawNode *pDrawNode, Rs3dCamSceneStepCtx *pCamC
       dl_segment_begin(pDrawNode);
       i = 0;
       frame_counter_reset();
-      F5_PTR_STORE(&(pDrawNode->scene_sub_head), F5_PTR_CELL(Rs3dCamSceneSub), (void *) 0);
+      F5_PTR_STORE(&(pDrawNode->scene_sub_head), F5_PTR_CELL(LayerRec), (void *) 0);
       pDrawNode->u8_array = 0;
       pDrawNode->next = (u32)(void *) 0;
       dl_clear_pass_enable_set(0);
@@ -1230,7 +1230,7 @@ void inv_ring_item_render(Rs3dCamSceneStepCtx *ctx, F5_PTR_CELL(Rs3dMatrixNodeOb
       }
     }
   }
-  alpha *= F5_PTR(Rs3dHudMsgWorld, ((WorldCtx *)world_ptr)->sprite_tex)->alpha_scale;
+  alpha *= F5_PTR(InGameHudCtx, ((WorldCtx *)world_ptr)->sprite_tex)->fade_alpha;
   if (alpha > 0.0f)
   {
     dl_instance_set_alpha(pDlInstance, (s32) (math_ease_in_out_quad(alpha) * 255.0f));
@@ -1294,11 +1294,11 @@ void inv_menu_item_label_render(HudCtx *ctx, GfxMatrixListNode *q, s32 msg_id) {
     } else {
         name_table_entry_walk(buf, str_table_get(0x80));
     }
-    text_string_layout_build(buf, hud_msgcode_string_float_table[ctx->hud_msgcode_string_array_idx], 1.15f, F5_PTR(void, ctx->layout_ctx), F5_PTR(Rs3dHudMsgDrawNode, ctx->msg_draw_node_ptr), 1);
+    text_string_layout_build(buf, hud_msgcode_string_float_table[ctx->hud_msgcode_string_array_idx], 1.15f, F5_PTR(void, ctx->layout_ctx), F5_PTR(LayerRec, ctx->msg_draw_node_ptr), 1);
     {
-        LayerRec *node = F5_PTR(Rs3dHudMsgDrawNode, ctx->msg_draw_node_ptr);
-        if ((node->a = (u32)(ctx->alpha_scale_flt * 200.0f * ((Rs3dHudMsgWorld *)((WorldCtx *)world_ptr)->sprite_tex)->alpha_scale)) != 0) {
-            LayerRec *old = F5_PTR(Rs3dHudMsgDrawNode, q->matrix_buf_or_pal_item_ptr);
+        LayerRec *node = F5_PTR(LayerRec, ctx->msg_draw_node_ptr);
+        if ((node->a = (u32)(ctx->alpha_scale_flt * 200.0f * ((InGameHudCtx *)((WorldCtx *)world_ptr)->sprite_tex)->fade_alpha)) != 0) {
+            LayerRec *old = F5_PTR(LayerRec, q->matrix_buf_or_pal_item_ptr);
             q->matrix_buf_or_pal_item_ptr = (u32)node;
             F5_PTR_STORE(&node->next, LayerRec, old);
         }
@@ -1439,7 +1439,7 @@ void inv_quick_slot_fly_anim_step(u8 *raw_arg0, F5_PTR_CELL(GfxMatrixListNode) *
     }
 
     inst = F5_PTR(GfxMatrixListNode, F5_PTR(Rs3dCamDissolveMgrInst, pCamShotState->rs3d_lo_mgr_inst_camera_shot_dissolve_lerp_s)->node);
-    idx = ((Rs3dHudSlotBarWorld *)raw_arg0)->cur_row;
+    idx = ((HudCtx *)raw_arg0)->hud_msgcode_string_array_idx;
     src = &((u8 *)(F5_PTR_LOAD((u32)pCamShotState->slots[idx].ptr, void)))[0x10];
     dst = (Rs3dQuadPosView *)&F5_PTR(u8, inst->matrix_buf_or_pal_item_ptr)[4];
     c_memcpy(dst, src, 0x30);
@@ -1475,7 +1475,7 @@ void inv_quick_slot_fly_anim_step(u8 *raw_arg0, F5_PTR_CELL(GfxMatrixListNode) *
         }
     }
 
-    rot_matrix_angle_neg_call(dst, -pCamShotState->slots2[((Rs3dHudSlotBarWorld *)raw_arg0)->cur_row].val);
+    rot_matrix_angle_neg_call(dst, -pCamShotState->slots2[((HudCtx *)raw_arg0)->hud_msgcode_string_array_idx].val);
     eased = pCamShotState->dissolve_t;
     if (eased > 0.5f) {
         eased = 1.0f - (eased - 0.5f) * 0.95f;
@@ -1494,22 +1494,22 @@ void inv_quick_slot_fly_anim_step(u8 *raw_arg0, F5_PTR_CELL(GfxMatrixListNode) *
 
 
 void inv_treasures_panel_build(HudCtx *pCamCtx) {
-    Rs3dHudItem *item;
+    LayerRec *item;
     s32 i;
     s16 x;
     s32 total;
     u16 *ptr;
     s32 limit;
 
-    item = ((Rs3dHudItem *)&pCamCtx->item0);
+    item = ((LayerRec *)&pCamCtx->item0);
     item->w = 10;
     item->h = 1;
     item->flags = 0xA93;
-    item->p_cam_ctx = (u32)pCamCtx->item0_tiles;
-    item->p_cam_ctx_f0_c = (u32)pCamCtx->item0_coords;
+    item->tile_table = (u32)pCamCtx->item0_tiles;
+    item->coords = (u32)pCamCtx->item0_coords;
     item->shadow_dx = -0xE;
     item->shadow_dy = 0x12;
-    item->shadow_alpha = 0x80;
+    item->alpha = 0x80;
     item->scale_x = ((f32)((s16)canvas_display_mode_cfg_block.w) * 0.9f) / 416.0f;
     item->scale_y = ((f32)((s16)canvas_display_mode_cfg_block.h) * 0.8f) / 224.0f;
     item->pos_x = 0.0f;
@@ -1543,8 +1543,8 @@ void inv_treasures_panel_build(HudCtx *pCamCtx) {
         pCamCtx->item0_coords[i].x -= x >> 1;
     }
 
-    item = ((Rs3dHudItem *)&pCamCtx->item1);
-    item->p_cam_ctx = (u32)(&pCamCtx->item1_tile);
+    item = ((LayerRec *)&pCamCtx->item1);
+    item->tile_table = (u32)(&pCamCtx->item1_tile);
     item->h = 1;
     item->w = 1;
     item->scale_x = ((f32)((s16)canvas_display_mode_cfg_block.w) * 1.3f) / 416.0f;
@@ -1554,9 +1554,9 @@ void inv_treasures_panel_build(HudCtx *pCamCtx) {
     item->flags = 3;
     pCamCtx->item2_coords[1].x = 0x40;
 
-    item = ((Rs3dHudItem *)&pCamCtx->item2);
-    item->p_cam_ctx = (u32)pCamCtx->item2_tiles;
-    item->p_cam_ctx_f0_c = (u32)pCamCtx->item2_coords;
+    item = ((LayerRec *)&pCamCtx->item2);
+    item->tile_table = (u32)pCamCtx->item2_tiles;
+    item->coords = (u32)pCamCtx->item2_coords;
     item->w = 2;
     item->h = 1;
     item->scale_x = ((f32)((s16)canvas_display_mode_cfg_block.w) * 1.3f) / 416.0f;
@@ -1565,7 +1565,7 @@ void inv_treasures_panel_build(HudCtx *pCamCtx) {
     item->pos_y = item->scale_y * -10.0f;
     item->shadow_dx = -0x18;
     item->shadow_dy = 0x18;
-    item->shadow_alpha = 0x80;
+    item->alpha = 0x80;
     item->flags = 0x293;
 
     total = total_treasure_points_calc();
@@ -1627,7 +1627,7 @@ s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
     s32 i;
     s8 prev;
     s8 cur;
-    Rs3dMenuItem *item;
+    LayerRec *item;
     u8 *vol = g_audio_gain_volumes;
 
     switch (((s8)ctx->state)) {
@@ -1645,7 +1645,7 @@ s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
         if (ctx->exit_action == 11 && ctx->exit_confirm_lock != 0) {
             f32 f;
             rate = 1.0f;
-            item = ((Rs3dMenuItem *)&ctx->banner[0]);
+            item = &ctx->spr;
             f = (ctx->fade_t < 0.0f) ? 0.0f : ctx->fade_t;
             item->r = (u8)(u32)(f * 128.0f);
             item->g = (u8)(u32)(f * 93.0f);
@@ -1871,7 +1871,7 @@ s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
         f32 w;
         f32 e;
         f32 fi;
-        item = F5_PTR(Rs3dMenuItem, ctx->row_objs[i]);
+        item = F5_PTR(LayerRec, ctx->row_objs[i]);
 
         {
             u32 a;
@@ -1906,10 +1906,10 @@ s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
         w = (f32)((s16)canvas_display_mode_cfg_block.w);
         e = math_ease_in_out_quad(1.0f - ctx->open_t);
         fi = (f32)(i + 1);
-        item->x_off = ((i & 1) ? (-w * e) : (w * e)) * fi * 0.07f;
+        item->pos_x = ((i & 1) ? (-w * e) : (w * e)) * fi * 0.07f;
 
         if (item->a != 0) {
-            Rs3dMenuItem *prev = rctx->head_base;
+            LayerRec *prev = rctx->head_base;
             rctx->head_base = item;
             item->next = (u32)prev;
         }
@@ -1921,8 +1921,8 @@ s32 options_menu_state_tick_and_render(HudCtx *ctx, WorldCtx *rctx) {
 
     if (ctx->slider_t != 0.0f) {
         u8 idx = ctx->slider_idx;
-        Rs3dMenuItem *item = F5_PTR(Rs3dMenuItem, ctx->row_objs[idx]);
-        options_volume_slider_render(ctx, rctx, ctx->slider_t, ((f32)F5_PTR(Rs3dItemMetric, item->metric)->h * item->scale) + 1.0f, g_audio_gain_volumes[idx]);
+        LayerRec *item = F5_PTR(LayerRec, ctx->row_objs[idx]);
+        options_volume_slider_render(ctx, rctx, ctx->slider_t, ((f32)F5_PTR(Rs3dItemMetric, item->coords)->h * item->scale_y) + 1.0f, g_audio_gain_volumes[idx]);
     }
 
     return -1;
@@ -2094,17 +2094,17 @@ Rs3dSliderCtx *options_volume_slider_ctx_create(HudCtx *pCaptionSrcCtx) {
     *(Rs3dRgba *)&ctx->track_layer.r = caption_mixer_const_c_w;
     *(Rs3dRgba *)&ctx->bar_layer.r = caption_mixer_const_a_w;
     ctx->off_label_node = (u32)text_object_alloc_init(4, 1, -0xA, 0xA);
-    F5_PTR_STORE(&(ctx->max_label_node), F5_PTR_CELL(Rs3dTextNode), text_object_alloc_init(4, 1, -0xA, 0xA));
-    text_string_layout_build("Off", 0.0f, 0.0f, F5_PTR(void, pCaptionSrcCtx->layout_ctx), F5_PTR(Rs3dTextNode, ctx->off_label_node), 0x11);
-    text_string_layout_build("Max", 0.0f, 0.0f, F5_PTR(void, pCaptionSrcCtx->layout_ctx), F5_PTR(Rs3dTextNode, ctx->max_label_node), 0x11);
-    text_object_canvas_pos_set(F5_PTR(Rs3dTextNode, ctx->off_label_node), 0.5f, 0.6f);
-    text_object_canvas_pos_set(F5_PTR(Rs3dTextNode, ctx->max_label_node), 0.5f, 0.6f);
-    F5_PTR(Rs3dTextNode, ctx->off_label_node)->r = tween_target_red_b.r;
-    F5_PTR(Rs3dTextNode, ctx->off_label_node)->g = tween_target_red_b.g;
-    F5_PTR(Rs3dTextNode, ctx->off_label_node)->b = tween_target_red_b.b;
-    F5_PTR(Rs3dTextNode, ctx->max_label_node)->r = tween_target_red_b.r;
-    F5_PTR(Rs3dTextNode, ctx->max_label_node)->g = tween_target_red_b.g;
-    F5_PTR(Rs3dTextNode, ctx->max_label_node)->b = tween_target_red_b.b;
+    F5_PTR_STORE(&(ctx->max_label_node), F5_PTR_CELL(LayerRec), text_object_alloc_init(4, 1, -0xA, 0xA));
+    text_string_layout_build("Off", 0.0f, 0.0f, F5_PTR(void, pCaptionSrcCtx->layout_ctx), F5_PTR(LayerRec, ctx->off_label_node), 0x11);
+    text_string_layout_build("Max", 0.0f, 0.0f, F5_PTR(void, pCaptionSrcCtx->layout_ctx), F5_PTR(LayerRec, ctx->max_label_node), 0x11);
+    text_object_canvas_pos_set(F5_PTR(LayerRec, ctx->off_label_node), 0.5f, 0.6f);
+    text_object_canvas_pos_set(F5_PTR(LayerRec, ctx->max_label_node), 0.5f, 0.6f);
+    F5_PTR(LayerRec, ctx->off_label_node)->r = tween_target_red_b.r;
+    F5_PTR(LayerRec, ctx->off_label_node)->g = tween_target_red_b.g;
+    F5_PTR(LayerRec, ctx->off_label_node)->b = tween_target_red_b.b;
+    F5_PTR(LayerRec, ctx->max_label_node)->r = tween_target_red_b.r;
+    F5_PTR(LayerRec, ctx->max_label_node)->g = tween_target_red_b.g;
+    F5_PTR(LayerRec, ctx->max_label_node)->b = tween_target_red_b.b;
     return ctx;
 }
 /* --- member 17: vi_grayscale_buf_size_calc --- */
@@ -2120,14 +2120,14 @@ int vi_grayscale_buf_size_calc(void)
 
 /* --- member 18: inv_menu_close --- */
 
-void inv_menu_close(Rs3dSceneBuildArg *pSceneCtx, Rs3dCamRangeParams *pBootCtx) {
-    osRecvMesg(F5_PTR(void, F5_PTR(WpAsyncTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->mesg), 0, 1);
+void inv_menu_close(HudCtx *pSceneCtx, Rs3dCamRangeParams *pBootCtx) {
+    osRecvMesg(F5_PTR(void, F5_PTR(DynTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->mutex), 0, 1);
     present_barrier_and_frame_record_drain();
     if (g_sith_mempakExpansionEnabled == 0) {
         attract_state_word_set_b(4);
     }
     obj_flag1_set_inverted(F5_PTR(void, ((WorldCtx *)world_ptr)->color_ramp), 1);
-    ctx_record_snapshot_adopt(((s32)((WorldCtx *)world_ptr)->mesh_mgr), pSceneCtx->snapshot_adopt_u32);
+    ctx_record_snapshot_adopt(((s32)((WorldCtx *)world_ptr)->mesh_mgr), pSceneCtx->mesh_mgr_snapshot);
     tex_atlas_reload_pump(((s32)((WorldCtx *)world_ptr)->atlas_ctx));
     hud_action_mode_set(((s32)((WorldCtx *)world_ptr)->sprite_tex), -1, -1);
     switch (pSceneCtx->menu_mode) {
@@ -2138,7 +2138,7 @@ void inv_menu_close(Rs3dSceneBuildArg *pSceneCtx, Rs3dCamRangeParams *pBootCtx) 
         options_menu_close_and_save(pSceneCtx);
         break;
     }
-    osSendMesg(F5_PTR(void, F5_PTR(WpAsyncTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->mesg), 0, 0);
+    osSendMesg(F5_PTR(void, F5_PTR(DynTaskCtx, F5_PTR_GET(wp_ctx_ptr, WpCtx)->dyn_task_ctx)->mutex), 0, 0);
     pBootCtx->cam_near_z = pSceneCtx->saved_near_z;
     pBootCtx->cam_far_z = pSceneCtx->saved_far_z;
     sithSoundMixer_FlushPendingFades(0.3f);

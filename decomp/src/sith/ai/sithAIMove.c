@@ -196,9 +196,9 @@ void sithAIMove_UpdateMineCar(SithAIControlBlock *pLocal) {
     SithVec3Padded v1D0;
     SithVec3Padded vecBuf6;
     SithVec3Padded vecBuf7;
-    SithAiTransformPad mtx290;
+    SithMtx34Padded mtx290;
     SithThing *obj;
-    SithAIMoveVelocityCfg *sub;
+    SithActorSub *sub;
     s32 joint_idx;
     f32 dot;
     f32 abs_dot;
@@ -212,8 +212,8 @@ void sithAIMove_UpdateMineCar(SithAIControlBlock *pLocal) {
     f32 out_ang;
 
     obj = F5_PTR(SithThing, pLocal->pOwner);
-    sub = ((SithAIMoveVelocityCfg *)&obj->flags2U.flags2);
-    if (sub->flags & 0x40000) {
+    sub = ((SithActorSub *)&obj->flags2U.flags2);
+    if (sub->flags2 & 0x40000) {
         return;
     }
 
@@ -230,9 +230,9 @@ void sithAIMove_UpdateMineCar(SithAIControlBlock *pLocal) {
     joint_idx = sithModel_FindMeshEntryByKey(F5_PTR(u16, obj->aux88U.aux88p), sithModel_GetMeshIndex(obj, 0xE));
     get_node_world_matrix_via_link_chain_to_dst(obj, joint_idx, &mtx290);
 
-    vD0.x = mtx290.tx;
-    vD0.y = mtx290.ty;
-    vD0.z = mtx290.tz;
+    vD0.x = mtx290.pos.x;
+    vD0.y = mtx290.pos.y;
+    vD0.z = mtx290.pos.z;
     vecBuf0.x = pLocal->lookPos.x - vD0.x;
     vecBuf0.y = pLocal->lookPos.y - vD0.y;
     vecBuf0.z = pLocal->lookPos.z - vD0.z;
@@ -264,8 +264,8 @@ void sithAIMove_UpdateMineCar(SithAIControlBlock *pLocal) {
         vec3_normalize(&vecBuf1.x);
 
         angle = dot_class_signed_result(&vecBuf1.x, &vecBuf5.x, &v1D0.x);
-        step = frame_dt * sub->max_rot_vel;
-        slow_thresh = sub->max_rot_vel * 0.07f;
+        step = frame_dt * sub->maxRotVelocity;
+        slow_thresh = sub->maxRotVelocity * 0.07f;
 
         if (FABS(angle) <= slow_thresh && FABS(angle) >= 1.0f) {
             step *= FABS(angle) / slow_thresh;
@@ -328,7 +328,7 @@ void sithAIMove_UpdateTurn(SithAIControlBlock *pLocal) {
     SithVec3Padded actorFwdVec;
     SithVec3Padded rotOutVec;
     SithThing *actor;
-    SithAIMoveVelocityCfg *sub;
+    SithActorSub *sub;
     s32 state;
     f32 dot;
     f32 t;
@@ -341,8 +341,8 @@ void sithAIMove_UpdateTurn(SithAIControlBlock *pLocal) {
     goalPosVec.y = pLocal->goalLVec.y;
     goalPosVec.z = pLocal->goalLVec.z;
 
-    sub = ((SithAIMoveVelocityCfg *)&actor->flags2U.flags2);
-    if (sub->flags & 0x40000) {
+    sub = ((SithActorSub *)&actor->flags2U.flags2);
+    if (sub->flags2 & 0x40000) {
         return;
     }
 
@@ -380,8 +380,8 @@ void sithAIMove_UpdateTurn(SithAIControlBlock *pLocal) {
         return;
     }
 
-    step = frame_dt * sub->max_rot_vel;
-    max_step = sub->max_rot_vel * 0.07f;
+    step = frame_dt * sub->maxRotVelocity;
+    max_step = sub->maxRotVelocity * 0.07f;
     if (ABSF(ang) <= max_step && ABSF(ang) >= 1.0f) {
         step *= (ang < 0.0f ? -ang : ang) / max_step;
     }
@@ -995,15 +995,15 @@ f32 sithAIMove_UpdateAIMove(SithAIControlBlock *pLocal) {
     f32 res = 0.0f;
 
     if (*((s32 *)&p->inSector) != 0) {
-        SithAiVelVectorState *sub = ((SithAiVelVectorState *)&p->flags3U.flags3);
-        if ((sub->flags_rd_vector3.x == 0.0f && sub->flags_rd_vector3.y == 0.0f && sub->flags_rd_vector3.z == 0.0f && !(pLocal->modeU.mode & SITHAI_MODE_TURNING)) || (p->flags2U.flags2 & SITH_AF_IMMOBILE)) {
+        SithPhysicsInfo *sub = ((SithPhysicsInfo *)&p->flags3U.flags3);
+        if ((sub->velocity.x == 0.0f && sub->velocity.y == 0.0f && sub->velocity.z == 0.0f && !(pLocal->modeU.mode & SITHAI_MODE_TURNING)) || (p->flags2U.flags2 & SITH_AF_IMMOBILE)) {
             goto after_call;
         }
         {
             SithVec3Padded v;
             s32 mode;
-            mat3_transform_vec(((rdVector3 *)&v.x), &sub->flags_rd_vector3, ((rdVector3 *)&p->orient.rvec));
-            if (sub->flags_u32 & 0x2000) {
+            mat3_transform_vec(((rdVector3 *)&v.x), &sub->velocity, ((rdVector3 *)&p->orient.rvec));
+            if (sub->flagsU.flags_u & 0x2000) {
                 if (((v.z < 0.0f) ? -v.z : v.z) > ((v.y < 0.0f) ? -v.y : v.y) &&
                     ((v.z < 0.0f) ? -v.z : v.z) > ((v.x < 0.0f) ? -v.x : v.x)) {
                     res = v.z;
@@ -1078,7 +1078,7 @@ after_call:
             return 0.0f;
         }
     do_call:
-        if (F5_PTR(SithPuppetSubSlot, p->pSubE0)->event_slot_id_word != b) {
+        if (F5_PTR(SithPuppetSubSlot, p->pSubE0)->submode != b) {
             sithAIMove_SetSubMode(pLocal, a, b);
         }
     }
@@ -1207,10 +1207,10 @@ def_ret:
 /* --- member 11: sithAIMove_SetSubMode --- */
 
 
-void sithAIMove_SetSubMode(SithAiMoveAnimHolder *holder, u32 state_byte, u32 anim_id)
+void sithAIMove_SetSubMode(SithAIControlBlock *holder, u32 state_byte, u32 anim_id)
 {
   SithThing *actor;
-  SithAiMoveAnimSlot *anim_rec;
+  SithPuppetSubSlot *anim_rec;
   s32 anim_type;
   s32 anim_slot;
   s32 new_anim;
@@ -1221,7 +1221,7 @@ void sithAIMove_SetSubMode(SithAiMoveAnimHolder *holder, u32 state_byte, u32 ani
   flag23 = 0;
   new_anim = 0;
   cb = 0;
-  actor = F5_PTR(SithThing, holder->sith_thing_ptr);
+  actor = F5_PTR(SithThing, holder->pOwner);
   if (actor == 0)
   {
     return;
@@ -1236,8 +1236,8 @@ void sithAIMove_SetSubMode(SithAiMoveAnimHolder *holder, u32 state_byte, u32 ani
     return;
   }
   new_state = 0;
-  anim_type = anim_rec->anim_type;
-  anim_slot = (*anim_rec).anim_slot;
+  anim_type = anim_rec->submode;
+  anim_slot = (*anim_rec).majorMode;
   switch (anim_type)
   {
     case SITHPUPPETSUBMODE_STAND:
@@ -1338,9 +1338,9 @@ void sithAIMove_SetSubMode(SithAiMoveAnimHolder *holder, u32 state_byte, u32 ani
   {
     sithPuppet_PlayMode(actor, anim_id, (s32) cb, 0.05f);
   }
-  if (F5_PTR(SithPuppetSubSlot, actor->pSubE0)->event_slot_id_word != ((s32) anim_id))
+  if (F5_PTR(SithPuppetSubSlot, actor->pSubE0)->submode != ((s32) anim_id))
   {
-    F5_PTR(SithPuppetSubSlot, actor->pSubE0)->event_slot_id_word = (s8) anim_id;
+    F5_PTR(SithPuppetSubSlot, actor->pSubE0)->submode = (s8) anim_id;
   }
   if (actor->moveStatusU.moveStatus != state_byte)
   {
@@ -1351,7 +1351,7 @@ void sithAIMove_SetSubMode(SithAiMoveAnimHolder *holder, u32 state_byte, u32 ani
 
 void sithAIMove_PuppetCallback(SithThing *pThing, s32 trackNumWord, s32 markerTypeWord) {
     SithAIControlBlock *sub = F5_PTR(SithAIControlBlock, pThing->pAIControl);
-    SithCollDistBoundRec *vec = ((SithCollDistBoundRec *)&pThing->flags3U.flags3);
+    SithPhysicsInfo *vec = ((SithPhysicsInfo *)&pThing->flags3U.flags3);
 
     if (sub == 0) {
         sithPuppet_DefaultCallback(pThing, trackNumWord, markerTypeWord);
@@ -1455,23 +1455,23 @@ void sithAIMove_PuppetCallback(SithThing *pThing, s32 trackNumWord, s32 markerTy
             sithPuppet_PlayMode(pThing, SITHPUPPETSUBMODE_STAND, 0, 0.05f);
             break;
         case SITHPLAYERMOVE_WALKING:
-            if (vec->velX == 0.0f && vec->velY == 0.0f && vec->velZ == 0.0f) {
-                vec->velY = 0.06f;
-            } else if (vec3_length(&vec->velX) < 0.06f) {
-                vec->velX *= 1.06f;
-                vec->velY *= 1.06f;
-                vec->velZ *= 1.06f;
+            if (vec->velocity.x == 0.0f && vec->velocity.y == 0.0f && vec->velocity.z == 0.0f) {
+                vec->velocity.y = 0.06f;
+            } else if (vec3_length(&vec->velocity.x) < 0.06f) {
+                vec->velocity.x *= 1.06f;
+                vec->velocity.y *= 1.06f;
+                vec->velocity.z *= 1.06f;
             }
             sithPuppet_PlayMode(pThing, SITHPUPPETSUBMODE_WALK, 0, 0.05f);
             break;
         case SITHPLAYERMOVE_RUNNING:
-            if (vec->velX == 0.0f && vec->velY == 0.0f && vec->velZ == 0.0f) {
-                vec->velY = 0.27f;
+            if (vec->velocity.x == 0.0f && vec->velocity.y == 0.0f && vec->velocity.z == 0.0f) {
+                vec->velocity.y = 0.27f;
             }
-            if (vec3_length(&vec->velX) < 0.27f) {
-                vec->velX *= 1.27f;
-                vec->velY *= 1.27f;
-                vec->velZ *= 1.27f;
+            if (vec3_length(&vec->velocity.x) < 0.27f) {
+                vec->velocity.x *= 1.27f;
+                vec->velocity.y *= 1.27f;
+                vec->velocity.z *= 1.27f;
             }
             sithPuppet_PlayMode(pThing, SITHPUPPETSUBMODE_RUN, 0, 0.05f);
             break;
@@ -1697,10 +1697,10 @@ s32 sithAIMove_StartSpecialMove(SithAIControlBlock *pLocal, u32 armedModeState) 
     }
 
     {
-        s16 *ret1 = world_row_u16_scaled_address(phys->pAnimTable, F5_PTR(SithPuppetSubSlot, phys->pSubE0)->scaled_address_s16, submode);
+        s16 *ret1 = world_row_u16_scaled_address(phys->pAnimTable, F5_PTR(SithPuppetSubSlot, phys->pSubE0)->majorMode, submode);
         s32 ok = (ret1[0] != -1);
         if (bHaveSecond == 0) {
-            s16 *ret2 = world_row_u16_scaled_address(phys->pAnimTable, F5_PTR(SithPuppetSubSlot, phys->pSubE0)->scaled_address_s16, submode2);
+            s16 *ret2 = world_row_u16_scaled_address(phys->pAnimTable, F5_PTR(SithPuppetSubSlot, phys->pSubE0)->majorMode, submode2);
             ok = (ret2[0] != -1);
         }
         if ((ok == 0) || (bHaveSecond == 0)) {

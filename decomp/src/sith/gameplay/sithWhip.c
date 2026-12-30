@@ -73,16 +73,14 @@ extern s32 sith_whip_whip_climb_ptr_value;
 void sithWhip_UpdateWhipAim(SithThing *actorPtr) {
     s32 trackIdx;
     for (trackIdx = 0; trackIdx < 4; trackIdx++) {
-        u8 *base = (u8 *)F5_PTR(SithPuppetAnimTrack, actorPtr->puppetEntriesU.pool7850_array);
-        s32 off = trackIdx * 0x64;
-        if (((SithPuppetAnimTrack *)(base + off))->trackKey == 0x3E) {
+        RdPuppet *puppet = F5_PTR(RdPuppet, actorPtr->puppetEntriesU.pool7850_array);
+        if (puppet->aTracks[trackIdx].submode == 0x3E) {
             break;
         }
     }
     if (trackIdx != 4) {
-        u8 *base = (u8 *)F5_PTR(SithPuppetAnimTrack, actorPtr->puppetEntriesU.pool7850_array);
-        s32 off = trackIdx * 0x64;
-        if (((SithPuppetAnimTrack *)(base + off))->flags_u32_field_4 & 0x10) {
+        RdPuppet *puppet = F5_PTR(RdPuppet, actorPtr->puppetEntriesU.pool7850_array);
+        if (puppet->aTracks[trackIdx].status & 0x10) {
         if (sithWhip_SearchWhipSwingThing(actorPtr)) {
             sithCamera_SetExtCameraOffset(&sithWhip_vecCameraOffsetWhipSwingAim);
             sithCamera_SetExtCameraLookOffset(&sithWhip_vecCameraLookOffsetWhipSwingAim);
@@ -283,7 +281,7 @@ s32 sithWhip_SearchWhipSwingThing(SithThing *pThing) {
     f32 dist_near;
     s32 box_res;
     u32 iter;
-    Rs3dDrawSlot *slot;
+    SithCollSlot *slot;
 
     vx = pThing->orient.rvec.y;
     vy = pThing->orient.lvec.y;
@@ -319,8 +317,8 @@ s32 sithWhip_SearchWhipSwingThing(SithThing *pThing) {
         }
         if (sithCollision_SearchForCollisions((void *)((u32)box_res), 0, (s32)&vecBuf1, (s32)&vecBuf0, dist_near, dist_far, cmd) <= dist_near) {
             while ((slot = sithCollision_PopStack()) != NULL) {
-                if ((slot->hit_kind_view.kind & 1) && (((SithThing *)slot->hit_actor_view.actor) != pThing) && (((SithThing *)slot->hit_actor_view.actor)->flagsU.flags & SITH_TF_WHIPSWING)) {
-                    F5_PTR_STORE((&sithWhip_pSwingTargetThing), SithThing, ((SithThing *)slot->hit_actor_view.actor));
+                if ((slot->hitType & 1) && (((SithThing *)slot->pThingCollided) != pThing) && (((SithThing *)slot->pThingCollided)->flagsU.flags & SITH_TF_WHIPSWING)) {
+                    F5_PTR_STORE((&sithWhip_pSwingTargetThing), SithThing, ((SithThing *)slot->pThingCollided));
                     break;
                 }
             }

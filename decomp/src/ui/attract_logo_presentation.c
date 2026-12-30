@@ -653,7 +653,7 @@ void backdrop_tex_loader(AttractBackdropTable *pBackdrop) {
     u8 *p;
 
     F5_PTR_STORE(&pBackdrop->t0, void, texture_loader_main("i_big", 0x40, 0x40, 0U));
-    F5_PTR_STORE(&pBackdrop->g0, void, grid_node_constructor(0, 0, 0, 0x100, 0x100, 0x40, 0x40, F5_PTR(SithPuppetState, pBackdrop->t0)->msecLastFidgetStillMoveTime));
+    F5_PTR_STORE(&pBackdrop->g0, void, grid_node_constructor(0, 0, 0, 0x100, 0x100, 0x40, 0x40, F5_PTR(TextPageObj, pBackdrop->t0)->tile_table));
     F5_PTR(Grid, pBackdrop->g0)->color_r = 0xA0;
     F5_PTR(Grid, pBackdrop->g0)->color_g = 0xA0;
     F5_PTR(Grid, pBackdrop->g0)->color_b = 0xA0;
@@ -662,31 +662,31 @@ void backdrop_tex_loader(AttractBackdropTable *pBackdrop) {
     vec3_add_inplace(p, 0.375f, 0.1f, 0.1f);
 
     F5_PTR_STORE(&pBackdrop->t1, void, texture_loader_main("i_upleft", 0x30, 0x40, 0U));
-    F5_PTR_STORE(&pBackdrop->g1, void, grid_node_constructor(0, 0, 0, 0x60, 0x40, 0x30, 0x40, F5_PTR(SithPuppetState, pBackdrop->t1)->msecLastFidgetStillMoveTime));
+    F5_PTR_STORE(&pBackdrop->g1, void, grid_node_constructor(0, 0, 0, 0x60, 0x40, 0x30, 0x40, F5_PTR(TextPageObj, pBackdrop->t1)->tile_table));
     p = F5_PTR(Grid, pBackdrop->g1)->xform_mtx;
     matrix_scale_init(p, 0.95f, 0.95f, 1.0f);
     vec3_add_inplace(p, -1.0669999f, -1.63f, -0.3f);
 
     F5_PTR_STORE(&pBackdrop->t2, void, texture_loader_main("i_body", 0x30, 0x40, 0U));
-    F5_PTR_STORE(&pBackdrop->g2, void, grid_node_constructor(0, 0, 0, 0x60, 0x80, 0x30, 0x40, F5_PTR(SithPuppetState, pBackdrop->t2)->msecLastFidgetStillMoveTime));
+    F5_PTR_STORE(&pBackdrop->g2, void, grid_node_constructor(0, 0, 0, 0x60, 0x80, 0x30, 0x40, F5_PTR(TextPageObj, pBackdrop->t2)->tile_table));
     p = F5_PTR(Grid, pBackdrop->g2)->xform_mtx;
     matrix_scale_init(p, 0.9f, 1.21f, 1.0f);
     vec3_add_inplace(p, 0.38f, -0.14f, -0.3f);
 
     F5_PTR_STORE(&pBackdrop->t3, void, texture_loader_main("i_feet", 0x28, 0x28, 0U));
-    F5_PTR_STORE(&pBackdrop->g3, void, grid_node_constructor(0, 0, 0, 0x50, 0x50, 0x28, 0x28, F5_PTR(SithPuppetState, pBackdrop->t3)->msecLastFidgetStillMoveTime));
+    F5_PTR_STORE(&pBackdrop->g3, void, grid_node_constructor(0, 0, 0, 0x50, 0x50, 0x28, 0x28, F5_PTR(TextPageObj, pBackdrop->t3)->tile_table));
     p = F5_PTR(Grid, pBackdrop->g3)->xform_mtx;
     matrix_scale_init(p, 0.7f, 0.7f, 1.0f);
     vec3_add_inplace(p, 0.49899998f, 1.72f, -0.3f);
 
     F5_PTR_STORE(&pBackdrop->t4, void, texture_loader_main("i_upright", 0x30, 0x30, 0U));
-    F5_PTR_STORE(&pBackdrop->g4, void, grid_node_constructor(0, 0, 0, 0x30, 0x30, 0x30, 0x30, F5_PTR(SithPuppetState, pBackdrop->t4)->msecLastFidgetStillMoveTime));
+    F5_PTR_STORE(&pBackdrop->g4, void, grid_node_constructor(0, 0, 0, 0x30, 0x30, 0x30, 0x30, F5_PTR(TextPageObj, pBackdrop->t4)->tile_table));
     p = F5_PTR(Grid, pBackdrop->g4)->xform_mtx;
     matrix_scale_init(p, 0.82f, 0.92f, 1.0f);
     vec3_add_inplace(p, 1.4f, -1.39f, -0.6f);
 
     F5_PTR_STORE(&pBackdrop->t5, void, texture_loader_main("i_head", 0x30, 0x31, 0U));
-    F5_PTR_STORE(&pBackdrop->g5, void, grid_node_constructor(0, 0, 0, 0x30, 0x31, 0x30, 0x31, F5_PTR(SithPuppetState, pBackdrop->t5)->msecLastFidgetStillMoveTime));
+    F5_PTR_STORE(&pBackdrop->g5, void, grid_node_constructor(0, 0, 0, 0x30, 0x31, 0x30, 0x31, F5_PTR(TextPageObj, pBackdrop->t5)->tile_table));
     p = F5_PTR(Grid, pBackdrop->g5)->xform_mtx;
     matrix_scale_init(p, 0.75f, 0.75f, 1.0f);
     rot_matrix_angle_scaled_call(p, -140.0f);
@@ -694,7 +694,7 @@ void backdrop_tex_loader(AttractBackdropTable *pBackdrop) {
     F5_PTR(Grid, pBackdrop->g5)->flags_s32 &= ~0x40000;
 
     F5_PTR_STORE(&pBackdrop->t6, void, texture_loader_main("i_hand", 0x28, 0x1A, 0U));
-    F5_PTR_STORE(&pBackdrop->g6, void, grid_node_constructor(0, 0, 0, 0x28, 0x1A, 0x28, 0x1A, F5_PTR(SithPuppetState, pBackdrop->t6)->msecLastFidgetStillMoveTime));
+    F5_PTR_STORE(&pBackdrop->g6, void, grid_node_constructor(0, 0, 0, 0x28, 0x1A, 0x28, 0x1A, F5_PTR(TextPageObj, pBackdrop->t6)->tile_table));
     p = F5_PTR(Grid, pBackdrop->g6)->xform_mtx;
     matrix_scale_init(p, 0.75f, 0.75f, 1.0f);
     vec3_add_inplace(p, 2.05f, -1.81f, -0.8f);

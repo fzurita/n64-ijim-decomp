@@ -19,7 +19,7 @@ extern F5_PTR_CELL(s32) cur_actor_ptr;
 extern F5Vec3f def_plane_org_x;
 extern F5Vec3f global_vec3_scratch;
 
-void sithCogFunctionSector_SetSectorLight(s32 unusedArg0, f32 transitionTimeFloat, rdVector3 *pSrcColor, SithSectorTintBytes *pSector) {
+void sithCogFunctionSector_SetSectorLight(s32 unusedArg0, f32 transitionTimeFloat, rdVector3 *pSrcColor, SithSectorRec *pSector) {
     SithVec3Padded colorVec;
     f32 scaledRedFloat;
     f32 scaledGreenFloat;
@@ -57,10 +57,10 @@ void sithCogFunctionSector_SetSectorLight(s32 unusedArg0, f32 transitionTimeFloa
         }
         colorVec.z = clampedBlue;
         if (transitionTimeFloat <= 0.0f) {
-            pSector->diff_x = (s8) (u32) colorVec.x;
+            pSector->extraTintRgb[0] = (u8) (u32) colorVec.x;
             greenByte = (u32) colorVec.y;
-            pSector->diff_y = (s8) greenByte;
-            pSector->diff_z = (s8) (u32) colorVec.z;
+            pSector->extraTintRgb[1] = (u8) greenByte;
+            pSector->extraTintRgb[2] = (u8) (u32) colorVec.z;
             return;
         }
         sithAnimate_StartSectorLightAnim((s32) pSector, (s32) &colorVec, transitionTimeFloat, 0);

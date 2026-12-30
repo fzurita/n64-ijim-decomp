@@ -19,9 +19,9 @@
 @@ -597,7 +606,7 @@
    {
      s32 h = (canvas_display_mode_cfg_block.screenH + canvas_display_mode_cfg_block.padTop) + canvas_display_mode_cfg_block.padBot;
-     s32 num = cam->viewH * canvas_display_mode_cfg_block.screenW;
--    g_cam_proj_aspect_scale = ((f32) num) / ((((f32) cam->viewW) * 1.3333334f) * ((f32) h));
-+    g_cam_proj_aspect_scale = ((f32) num) / ((((f32) cam->viewW) * 1.3333334f * pc_widescreen_aspect_scale()) * ((f32) h));
+     s32 num = (s16)cam->height * canvas_display_mode_cfg_block.screenW;
+-    g_cam_proj_aspect_scale = ((f32) num) / ((((f32) (s16)cam->width) * 1.3333334f) * ((f32) h));
++    g_cam_proj_aspect_scale = ((f32) num) / ((((f32) (s16)cam->width) * 1.3333334f * pc_widescreen_aspect_scale()) * ((f32) h));
    }
    curSlot = 0x40;
    g_sector_queue_slot_mask = 0ULL;
@@ -47,12 +47,12 @@
          seenCnt++;
          g_sector_visible_bitset[((u32) curSec) >> 5] |= 1 << (curSec & 0x1F);
 @@ -777,7 +786,7 @@
-               link->col = obj->col;
+               link->color = obj->color;
                link->flags = obj->flags;
-               link->alpha = obj->alpha;
--              link->order = (s8) (orderCnt++);
-+              link->order = (s8) ((orderCnt < 63) ? (orderCnt++) : 63);
-               link->rect = (u32)r;
+               link->alloc_byte_view.b.b1C = obj->alloc_byte_view.b.b1C;
+-              link->alloc_byte_view.b.xlu_sort_bucket = (u8) (orderCnt++);
++              link->alloc_byte_view.b.xlu_sort_bucket = (u8) ((orderCnt < 63) ? (orderCnt++) : 63);
+               link->sector_recs_end = (u32)r;
                link->next = (u32)(*headPtr);
                *headPtr = (F5Ptr32)(u32)link;
 @@ -925,6 +934,14 @@
@@ -68,7 +68,7 @@
 +                        continue;
 +                      }
                        sector_resolution_table_third[nextSec] = (u8) (slot + 1);
-                       sec = &F5_PTR(Rs3dSector, ctx->sectors)[nextSec];
+                       sec = &F5_PTR(SithSectorRec, ctx->sectors)[nextSec];
                        g_sector_portal_queue[qCnt++] = (nextSec << 16) | slot;
 @@ -979,13 +996,21 @@
      {
@@ -100,11 +100,11 @@
 +++ b/ui/hud_value_health_render.c
 @@ -1332,7 +1332,7 @@
  
-   s = &obj->c_memcpy_rs3d_lo_slot3_c_sprite_tex_obj_buil;
-   obj->item_icon_tex_ids[0] = 0xFFFF;
--  s->flags_u32 = 0x13;
-+  s->flags_u32 = 0x13U | 0x80000000U;
-   obj->active_icon_tex_ids[0] = 0xFFFF;
+   s = &obj->quick_box_layer;
+   obj->flagged_tex_ids[0] = 0xFFFF;
+-  s->flags = 0x13;
++  s->flags = 0x13U | 0x80000000U;
+   obj->icon_tex_ids[0] = 0xFFFF;
    s->w = 3;
    s->h = 1;
 @@ -1606,6 +1606,11 @@
@@ -121,7 +121,7 @@
                  s32 c = (s32)(F5_PTR_GET(wp_ctx_ptr, WpCtx)->tint_scale * 255.0f);
 @@ -1843,7 +1848,7 @@
      s->h = 1;
-     s->tex_ids = (u32)(&pHudObj->tex_hr);
+     s->tile_table = (u32)(&pHudObj->tex_hr);
      s->coords = (u32)(&pHudObj->layer_coords[0]);
 -    s->flags = 0x1851;
 +    s->flags = 0x1851U | 0x40000000U;
@@ -130,7 +130,7 @@
      s->scale_y = (f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f;
 @@ -1861,7 +1866,7 @@
      s->w = 1;
-     s->tex_ids = (u32)(&pHudObj->tex_hm);
+     s->tile_table = (u32)(&pHudObj->tex_hm);
      s->coords = (u32)(&pHudObj->layer_coords[4]);
 -    s->flags = 0x1013;
 +    s->flags = 0x1013U | 0x40000000U;
@@ -139,7 +139,7 @@
      s->scale_y = ((f32)((s16)canvas_display_mode_cfg_block.h) / 448.0f) * 1.46f;
 @@ -1887,7 +1892,7 @@
      s->h = 1;
-     s->tex_ids = (u32)(&pHudObj->tex_hb);
+     s->tile_table = (u32)(&pHudObj->tex_hb);
      s->coords = (u32)(&pHudObj->layer_coords[6]);
 -    s->flags = 0x13;
 +    s->flags = 0x13U | 0x80000000U;
@@ -148,20 +148,20 @@
      s->scale_x = (f32)((s16)canvas_display_mode_cfg_block.w) / 640.0f;
 @@ -1895,7 +1900,7 @@
  
-     s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[4]);
+     s = &pHudObj->layers[4];
      c_memcpy(s, hudTexSlot1, 0x3C);
 -    s->flags = 0x13;
 +    s->flags = 0x13U | 0x80000000U;
-     s->tex_ids = (u32)((s16 *)&pHudObj->endur_tex);
+     s->tile_table = (u32)((s16 *)&pHudObj->endur_tex);
      s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.3645f;
      s->pos_y = (f32)((s16)canvas_display_mode_cfg_block.h) * 0.3649f;
 @@ -1904,7 +1909,7 @@
  
-     s = ((Rs3dHudTexScaleSlot *)&pHudObj->layers[5]);
+     s = &pHudObj->layers[5];
      c_memcpy(s, hudTexSlot0, 0x3C);
 -    s->flags = 0x13;
 +    s->flags = 0x13U | 0x80000000U;
-     s->tex_ids = (u32)(&pHudObj->tex_ha);
+     s->tile_table = (u32)(&pHudObj->tex_ha);
      s->pos_x = (f32)((s16)canvas_display_mode_cfg_block.w) * 0.366f;
  
 @@ -2281,6 +2286,7 @@
@@ -206,23 +206,23 @@
 @@ -75,7 +75,7 @@
          s32 byte_idx = (i >> 3);
          s32 bit = i & 7;
-         if (((src[byte_idx] >> bit) & 1) && !((pTileLoadCtx->bits[byte_idx] >> bit) & 1)) {
+         if (((src[byte_idx] >> bit) & 1) && !((pTileLoadCtx->loaded_bitmap[byte_idx] >> bit) & 1)) {
 -            if (mesh_entry_vertex_load(F5_PTR_GET(wp_ctx_ptr, WpCtx), (u16)i) != 0) {
 +            if (F5_PTR_GET(wp_ctx_ptr, WpCtx)->free_cnt >= 2U && mesh_entry_vertex_load(F5_PTR_GET(wp_ctx_ptr, WpCtx), (u16)i) != 0) {
-                 pTileLoadCtx->bits[byte_idx] |= (1 << bit);
+                 pTileLoadCtx->loaded_bitmap[byte_idx] |= (1 << bit);
              }
          }
 --- a/sys/named_res.c
 +++ b/sys/named_res.c
 @@ -282,7 +282,7 @@
-     ((MainWorldCtxBlock *)world_ptr)->audio_ctx = audio_music_ctx_init();
-     ((MainWorldCtxBlock *)world_ptr)->paged_cache = paged_file_cache_construct((*(u16 *)&((ModeTableEntry *)mode_desc_tbl_pp)->cache_construct_u8));
-     ((MainWorldCtxBlock *)world_ptr)->entry_record_ctx = entry_record_construct(displayModeByte, levelIdxWord);
--    ((MainWorldCtxBlock *)world_ptr)->lighting_pool = lighting_entry_pool_init(8);
-+    ((MainWorldCtxBlock *)world_ptr)->lighting_pool = lighting_entry_pool_init(24);
-     ((MainWorldCtxBlock *)world_ptr)->inv_menu_ctx = inv_menu_ctx_create();
-     ((MainWorldCtxBlock *)world_ptr)->mesh_ctx = mesh_ctx_construct(0x6000);
-     ((MainWorldCtxBlock *)world_ptr)->swap_entry_table = sithThing_AllocSwapEntryTable(0x20);
+     ((WorldCtx *)world_ptr)->queue_ctx = (u32)audio_music_ctx_init();
+     ((WorldCtx *)world_ptr)->paged_cache = (u32)paged_file_cache_construct((*(u16 *)&((ModeTableEntry *)mode_desc_tbl_pp)->cache_construct_u8));
+     ((WorldCtx *)world_ptr)->sub74_ctx = (u32)entry_record_construct(displayModeByte, levelIdxWord);
+-    ((WorldCtx *)world_ptr)->glow_sub = (u32)lighting_entry_pool_init(8);
++    ((WorldCtx *)world_ptr)->glow_sub = (u32)lighting_entry_pool_init(24);
+     ((WorldCtx *)world_ptr)->tex_rec_sub = (u32)inv_menu_ctx_create();
+     ((WorldCtx *)world_ptr)->mesh_ctx = (u32)mesh_ctx_construct(0x6000);
+     ((WorldCtx *)world_ptr)->ovl77_mgr = (u32)sithThing_AllocSwapEntryTable(0x20);
 --- a/gfx/coldtbl_tex.c
 +++ b/gfx/coldtbl_tex.c
 @@ -28,6 +28,8 @@

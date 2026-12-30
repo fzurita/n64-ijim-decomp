@@ -31,18 +31,6 @@ typedef struct SithPuppetTrackTarget {
   u8 pad0[0x38];
 } SithPuppetTrackTarget;
 
-/* AnimTrack: first seen 0x41090d40 */
-typedef RdPuppetTrack AnimTrack;
-
-/* AnimSys: first seen 0x41090d40 */
-typedef struct UiAnimSys {
-
-  u32 pad0;
-  RdPuppetTrack tracks[4];
-} UiAnimSys;
-
-/* SithPuppetTableHdr: first seen 0x41090d40 */
-
 /* Actor91970: first seen 0x41091970 */
 
 /* SithThingPathFrameEntry: first seen 0x410929dc */
@@ -162,36 +150,7 @@ typedef struct SithThingAuxPosS16 {
 
 /* Arg936B0: first seen 0x410936b0 */
 
-/* TitleMenuSeedRecord: first seen 0x4109a480 */
-typedef struct TitleMenuSeedRecord {
-
-    u8 pad_0[0x4];
-    s32 menu_state;
-    s32 back_action_state;
-    u32 name_buf_ptr;
-    u32 title_str_a;
-    u32 title_str_b;
-    u8 pad_18[0x14];
-    s32 slot_action_codes[8];
-    struct {
-        s16 x;
-        s16 y;
-    } slot_y_offsets[8];
-    u32 pad_6C;
-    f32 color_r;
-    f32 color_g;
-    f32 color_b;
-    u8 pad_7C[0x14];
-    s32 slot_actions[8];
-    u8 sel_idx;
-    u8 sel_count;
-    s16 y_scroll_offset;
-    u16 slot_enable_mask;
-    f32 anim_timer_a;
-    f32 anim_timer_b;
-    u8 pad_C0[0x54];
-    u8 dispatch_pending;
-} TitleMenuSeedRecord;
+/* TitleMenuSeedRecord merged into TitleMenuCfgScratch */
 
 
 
@@ -328,23 +287,11 @@ typedef struct BundlePtrSlot {
 } BundlePtrSlot;
 
 /* CacheSlot: first seen 0x4108bb90 */
+/* CacheSlot: 0x200-byte SithThing template cache slot (0x1FC B SithThing + 4 B stride pad). */
 typedef struct CacheSlot {
-
-    u8 pad0[0x40];
-    u8 forward_trio_buf[0x48];
-    u32 mesh_idx_key;
-    u8 pad8C[4];
-    u8 load_kind_low3;
-    u8 pad91[0x3B];
-    u32 sub11c_idx_key;
-    u8 padD0[4];
-    u32 wp_idx_key;
-    u8 padD8[4];
-    u32 sub23_idx_key;
-    u8 padE0[0x114];
-    u32 subd30_idx_key;
-    u8 pad1F8[8];
-} CacheSlot;
+    SithThing tmpl;
+    u8 pad_1fc[4];
+} CacheSlot; /* sizeof == 0x200 */
 
 /* Ring: first seen 0x4108bb90 */
 
@@ -478,9 +425,6 @@ typedef struct CtxInner {
 
 /* CaptionCtxTable: first seen 0x41099f80 */
 
-/* CreditsLayerRec: first seen 0x4109963c */
-typedef LayerRec CreditsLayerRec;
-
 /* CaptionCtx_4109963c: first seen 0x4109963c */
 
 /* CaptionRec_410adec0: first seen 0x410adec0 */
@@ -529,41 +473,7 @@ typedef struct TitleCaptionMetricsRec {
 /* CaptionCtx_c27c: first seen 0x4109c27c */
 
 /* TitleMenuCaptionCtx: first seen 0x4109e438 */
-typedef struct TitleMenuCaptionCtx {
-
-  u8 pad00[0x0c];
-  u32 name_buf;
-  u32 str10;
-  u32 str14;
-  u32 str18;
-  u32 str1c;
-  u8 pad20[0x0c];
-  s32 action_slot0;
-  u8 pad30[4];
-  s32 action_slot2;
-  s32 action_slot3;
-  s32 action_slot4;
-  u8 pad40[0x14];
-  s16 chan0_pos_x;
-  s16 chan0_pos_y;
-  s16 chan1_pos_x;
-  s16 chan1_pos_y;
-  s16 chan2_pos_x;
-  s16 chan2_pos_y;
-  u8 pad60[0x18];
-  f32 chan_scale_0;
-  f32 chan_scale_1;
-  f32 chan_scale_2;
-  u8 pad84[0x2c];
-  u8 name_len;
-  u8 padb1[3];
-  u16 chan_enable_mask;
-  f32 anim_t;
-  u8 padbc[4];
-  f32 str_delay_t;
-  u8 padc4[4];
-  u32 pending_str_ptr;
-} TitleMenuCaptionCtx;
+/* TitleMenuCaptionCtx merged into TitleMenuCfgScratch */
 
 /* CaptionLayer: first seen 0x410aa00c */
 
@@ -699,14 +609,11 @@ typedef struct DrawList {
 
 /* DriverCtx_fc88: first seen 0x4109fc88 */
 
-/* DualBoxLayerRec: first seen 0x410a0540 */
-typedef UiLayerRec DualBoxLayerRec;
-
 /* DualLayerBox: first seen 0x410a0540 */
 typedef struct DualLayerBox {
 
-    UiLayerRec a;
-    UiLayerRec b;
+    LayerRec a;
+    LayerRec b;
     u8 pad_78[0x14];
     s8 active_flag;
     u16 tex_id;
@@ -719,16 +626,6 @@ typedef struct PanelSpinTransformNode {
     u8 pad4[0xC];
     u8 transform_mtx[4];
 } PanelSpinTransformNode;
-
-/* PanelSpinTextObj: first seen 0x410a853c */
-typedef struct PanelSpinTextObj {
-
-    u32 next;
-    u8 pad4[0x24];
-    u8 tint_byte_r_u8;
-    u8 tint_byte_g_u8;
-    u8 tint_byte_b_u8;
-} PanelSpinTextObj;
 
 /* PanelSpinSlotElem: first seen 0x410a853c */
 typedef struct PanelSpinSlotElem {
@@ -1048,28 +945,12 @@ typedef struct TitleArtworkMenuFrame {
 
 /* M2cAutoStruct_init_sound_channel_slot_volume250_and_id_clear_current_arg0: first seen 0x41088f90 */
 
-/* SithSwapTableMgrView: first seen 0x4108fad0 */
-typedef struct SithSwapTableMgrView {
-
-  u8 pad_0[0x8];
-  s32 swap_table_ptr_s32;
-  s32 swap_offset_s32;
-} SithSwapTableMgrView;
-
 /* SithTemplateSwapSlot: first seen 0x4108fad0 */
 typedef struct SithTemplateSwapSlot {
 
   s16 entry_id_masked_s16;
   s8 entry_code_s8;
 } SithTemplateSwapSlot;
-
-/* SithSectorTintBytes: first seen 0x4108ff10 */
-typedef struct SithSectorTintBytes {
- u8 pad_0[0x8];
- s8 diff_x;
- s8 diff_y;
- s8 diff_z;
-} SithSectorTintBytes;
 
 /* TitleLetterWheelCtx: first seen 0x4109d990 */
 typedef struct TitleLetterWheelCtx {
@@ -1151,24 +1032,7 @@ typedef struct MedalObj {
 } MedalObj;
 
 /* MenuCtx: first seen 0x4109ccec */
-typedef struct MenuCtx {
-
-    u8 pad_00[0x04];
-    s32 menu_id;
-    u8 pad_08[0x24];
-    s32 slot_actions[8];
-    u8 pad_4C[0x64];
-    u8 sel_idx;
-    u8 sel_count;
-    u8 pad_B2[0x02];
-    u16 slot_enable_mask;
-    f32 shadow_t;
-    f32 sine_phase_t;
-    u8 pad_C0[0x0C];
-    f32 slot_x_bases[8];
-    u8 pad_EC[0x20];
-    f32 title_cur_x;
-} MenuCtx;
+/* MenuCtx merged into TitleMenuCfgScratch */
 
 /* LevelSelectPanelCtx: promoted 0x200 level-select menu-panel object.
  * One object, four TU spellings anchored in level_select_screen_run
@@ -1752,12 +1616,6 @@ typedef struct RectCmd {
 
 /* RenderCtx: first seen 0x410a7220 */
 
-/* SithPuppetRowEntry: first seen 0x41090d40 */
-typedef struct SithPuppetRowEntry {
-
-  s16 puppet_row_idx_s16;
-} SithPuppetRowEntry;
-
 /* SaveHeader: first seen 0x410a5250 */
 
 /* SaveHeader_6280: first seen 0x410a6280 */
@@ -1921,14 +1779,6 @@ typedef struct SithSoundClassEntry {
 
 /* Sub68: first seen 0x4108bb90 */
 
-/* SithAiClassTableEntry: first seen 0x4108bb90 */
-typedef struct SithAiClassTableEntry {
-
-    u8 pad0[0x2E];
-    u8 lookup_key_u8;
-    u8 pad2F[0xD30 - 0x2F];
-} SithAiClassTableEntry;
-
 /* HobSubmeshNode: first seen 0x410a25ac */
 typedef struct HobSubmeshNode {
 
@@ -2042,19 +1892,7 @@ typedef struct TexDescReq {
 } TexDescReq;
 
 /* TexDescGradReq: first seen 0x410976f8 */
-typedef struct TexDescGradReq {
-
-    u32 pixels;
-    u32 palette;
-    u8 pad_8[0x1C];
-    u32 name_ptr;
-    u16 tile_w;
-    u16 tile_h;
-    s8 mips;
-    s32 flags;
-    s32 color_rgba;
-    u8 pad_38[8];
-} TexDescGradReq;
+/* TexDescGradReq merged into canonical TexDesc (f5_shared_types.h) */
 
 /* TexDesc_410acd10: first seen 0x410acd10 */
 
@@ -2170,11 +2008,7 @@ typedef struct Vec3s {
 /* VecPad40_41088dcc: first seen 0x41088dcc */
 
 /* WorldSub: first seen 0x41087430 */
-typedef struct WorldSub {
-
-    u8 pad00[0x268];
-    s32 seq_id_table[1];
-} WorldSub;
+/* WorldSub merged into AudioMusicCtx */
 
 /* World: first seen 0x41087430 */
 
@@ -2185,23 +2019,6 @@ typedef struct WorldSub {
 /* WorldA8248: first seen 0x410a8248 */
 
 /* WorldCtx_4108bb90: first seen 0x4108bb90 */
-
-/* WorldSub_WorldCtxLevelChangeInit: first seen 0x410982ac */
-typedef UiWorldSub WorldSub_WorldCtxLevelChangeInit;
-
-/* LevelChangeWorldCtx: first seen 0x410982ac */
-typedef struct LevelChangeWorldCtx {
-
-    u8 pad_0[0x48];
-    u16 res_header_word_u16;
-    u8 pad_4a[0x1E];
-    u32 ui_sub_ptr_u32;
-    u8 pad_6c[0xC];
-    s32 paged_ctx_ptr_s32;
-    u8 pad_7c[0x10];
-    s32 tex_ctx_result_s32;
-    u8 pad_90[0x58];
-} LevelChangeWorldCtx;
 
 /* WorldE2A4: first seen 0x4108e2a4 */
 
@@ -2235,8 +2052,8 @@ typedef struct LevelChangeWorldCtx {
  * the scratch arrays at reserved_bc+0x10/+0x30, ending exactly at cur_x). */
 typedef struct TitleMenuCfgScratch {
     u32 title;
-    u32 id;
-    u32 parent_id;
+    s32 id;
+    s32 parent_id;
     u32 label[8];
     s32 action[8];
     CaptionPair pos[8];
@@ -2248,18 +2065,17 @@ typedef struct TitleMenuCfgScratch {
     u8 count;
     s16 base_y;
     u16 mask;
-    s32 anim_state;
-    union {
-        u8 reserved_bc[0x50];
-        struct {
-            u8 pad_bc0[0x10];
-            f32 scratch_xs[8];
-            f32 scratch_ys[8];
-        } scratch;
-    } scratch_u;
+    f32 anim_state;
+    f32 sine_phase_t;
+    f32 str_delay_t;
+    u32 pad_c4;
+    u32 pending_str_ptr;
+    f32 scratch_xs[8];
+    f32 scratch_ys[8];
     f32 cur_x;
     f32 cur_y;
-    u32 dispatch_pending_word;
+    u8 dispatch_pending;
+    u8 pad_115[3];
 } TitleMenuCfgScratch;
 
 /* LevelGridItem (0x18 B): level-select grid element, one object three views:

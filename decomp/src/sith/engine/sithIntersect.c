@@ -21,7 +21,7 @@ extern s32 sithIntersect_CheckSphereIntersection(rdVector3 *startPos, rdVector3 
 extern void mtx_inverse_3x3(f32 *, f32 *);
 extern void math_scalar_util_4(f32 *, f32 *, f32 *);
 extern void math_scalar_util_5(f32 *, void *, void *);
-extern s32 sithIntersect_CheckSphereThingIntersection(s32 rayOriginVecWord, s32 rayDirLocalVecWord, f32 moveDistFloat, f32 radiusFloat, F5_PTR_CELL(SithCollMeshHdr) *ppMeshHdr, f32 *pOutHitDistFloat, s32 pOutHitNormVecWord);
+extern s32 sithIntersect_CheckSphereThingIntersection(s32 rayOriginVecWord, s32 rayDirLocalVecWord, f32 moveDistFloat, f32 radiusFloat, F5_PTR_CELL(Rs3dAnimHdr) *ppMeshHdr, f32 *pOutHitDistFloat, s32 pOutHitNormVecWord);
 extern u32 world_ptr;
 extern u32 tri_nrm_table_base_cell;
 extern rdVector3 candidate_tri_nrm_x;
@@ -33,7 +33,7 @@ extern s32 sithIntersect_CheckSphereFaceIntersectionEx(rdVector3 *ray_origin, rd
 extern void sithIntersect_GetProjectionAxes(f32 *pNormal, s32 *pAxis1, s32 *pAxis2);
 extern s32 sithIntersect_CheckSphereFaceEdgeHit(rdVector3 *pRayOriginVec, rdVector3 *pPlaneDirVec, f32 maxTFloat, f32 snapDistFloat, u32 vertPairCountWord, f32 *pBestTOut, rdVector3 *pHitPosVec);
 extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
-extern void mesh_vertex_slot_alloc(SithCollMeshHdr *, s32 *, s32 *);
+extern void mesh_vertex_slot_alloc(Rs3dAnimHdr *, s32 *, s32 *);
 extern u8 sith_intersect_projection_axes_table[3][2];
 
 s32 sithIntersect_CheckSphereFaceHitVerticesIntersection(rdVector3 *pPointVec, f32 testRadiusFloat, u32 edgeFlagsWord, rdVector3 *pOutClosestVec) {
@@ -226,13 +226,13 @@ s32 sithIntersect_CheckSphereThingModelIntersection(SithThing *pAltObj, rdVector
 /* --- member 2: sithIntersect_CheckSphereMeshIntersection --- */
 
 
-s32 sithIntersect_CheckSphereMeshIntersection(s32 startPosWord, rdVector3 *pMoveNormVec, f32 moveDistFloat, f32 radiusFloat, f32 *pHitDistFloat, SithIntersectCountArg *pMeshDesc, rdVector3 *pHitNormVec)
+s32 sithIntersect_CheckSphereMeshIntersection(s32 startPosWord, rdVector3 *pMoveNormVec, f32 moveDistFloat, f32 radiusFloat, f32 *pHitDistFloat, Rs3dBoneNode *pMeshDesc, rdVector3 *pHitNormVec)
 {
   SithVec3Padded hitNormLocal;
   f32 best_dot = 1.0f;
   s32 best_type = 0;
   u32 count = pMeshDesc->tri_count_packed >> 6;
-  u16 *p = (pMeshDesc->idx_u16 != 0xFFFF) ? ((u16 *) &F5_PTR(u8, ((WorldMeshCtx *)((WorldCtx *)world_ptr)->mesh_ctx)->face_indices_base)[pMeshDesc->idx_u16]) : (0);
+  u16 *p = (pMeshDesc->face_idx != 0xFFFF) ? ((u16 *) &F5_PTR(u8, ((MeshCtx *)((WorldCtx *)world_ptr)->mesh_ctx)->data_aligned)[pMeshDesc->face_idx]) : (0);
   u16 *start = p;
   u32 i;
   for (i = 0; i < count; i++)
@@ -988,55 +988,16 @@ next_edge:
 /* --- member 9: sithIntersect_IsSphereInSector --- */
 /* MATCHING TIER-1 C FUNCTION: sithIntersect_IsSphereInSector (profile=gcc295_fpfix_o2_r4k_cop1_gas0) */
 
-typedef struct {
-    f32 x;
-    f32 y;
-    f32 z;
-} Vec3;
-
-typedef struct {
-    s16 x;
-    s16 y;
-    s16 z;
-} Vec3s;
-
-typedef struct {
-    u16 pad_00;
-    u16 nrm_idx;    /* 0x02 */
-    u16 pad_04;
-    u16 vtx_idx;    /* 0x06 */
-} PlaneRec;
-
-typedef struct {
-    u16 pad_00;
-    u16 pad_02;
-    u16 nrm_idx;    /* 0x04 */
-    u16 pad_06;
-} TileRec;          /* size 0x08 */
-
-typedef struct {
-    u32 wrld_hdr;
-    F5Ptr32 verts;   /* 0x04 */
-    union {
-        F5Ptr32 p;
-        F5Ptr32 v;
-    } norms;   /* 0x08 */
-    F5Ptr32 tiles; /* 0x0C */
-    F5Ptr32 secs; /* 0x10 */
-    F5Ptr32 planes;    /* 0x14 */
-    F5Ptr32 entries;   /* 0x18 */
-} IntersectWpCtx;
-
-s32 sithIntersect_IsSphereInSector(Vec3 *pt, u16 sec_idx) {
+s32 sithIntersect_IsSphereInSector(rdVector3 *pt, u16 sec_idx) {
     SithVec3Padded d;
     SithVec3Padded diff;
     SithSectorRec *sec;
     f32 rad;
     f32 inv_len;
     f32 dot;
-    Vec3s *n;
+    SithWpNorm *n;
 
-    sec = &F5_PTR(SithSectorRec, ((IntersectWpCtx *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->secs)[sec_idx];
+    sec = &F5_PTR(SithSectorRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->sectors)[sec_idx];
     diff.x = (f32)sec->cx * F5_INV_FX8_F - pt->x;
     diff.y = (f32)sec->cy * F5_INV_FX8_F - pt->y;
     diff.z = (f32)sec->cz * F5_INV_FX8_F - pt->z;
@@ -1049,15 +1010,15 @@ s32 sithIntersect_IsSphereInSector(Vec3 *pt, u16 sec_idx) {
         u32 idx = sec->pairIdx;
         u32 entry;
         do {
-            entry = F5_PTR(u32, ((IntersectWpCtx *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->entries)[idx++];
+            entry = F5_PTR(u32, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portal_lists)[idx++];
             if (!(entry & 0x10000000)) {
-                PlaneRec *pr = (PlaneRec *)(F5_PTR(u16, ((IntersectWpCtx *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->planes) + (entry & 0xFFFF));
-                Vec3s *v = &F5_PTR(Vec3s, ((IntersectWpCtx *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->verts)[pr->vtx_idx];
+                SithPortalRec *pr = (SithPortalRec *)(F5_PTR(u16, F5_PTR_GET(wp_ctx_ptr, WpCtx)->portals) + (entry & 0xFFFF));
+                SithWpNorm *v = &F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[pr->vtx_idx];
                 s32 fail;
 
                 d.x = pt->x - (f32)v->x * F5_INV_FX8_F;
                 d.y = pt->y - (f32)v->y * F5_INV_FX8_F;
-                n = &F5_PTR(Vec3s, ((IntersectWpCtx *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->norms.p)[pr->nrm_idx];
+                n = &F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[pr->norm_idx];
                 d.z = pt->z - (f32)v->z * F5_INV_FX8_F;
                 inv_len = F5_INV_FX14_F / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
                 dot = ((f32)n->x * d.x + (f32)n->y * d.y + (f32)n->z * d.z) * inv_len;
@@ -1075,13 +1036,13 @@ s32 sithIntersect_IsSphereInSector(Vec3 *pt, u16 sec_idx) {
     {
         u32 i;
         for (i = sec->surfBaseIdx; i < (u32)(sec->surfBaseIdx + sec->numSurfs); i++) {
-            TileRec *tr = &F5_PTR(TileRec, ((IntersectWpCtx *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->tiles)[i];
+            SithSurfRec *tr = &F5_PTR(SithSurfRec, F5_PTR_GET(wp_ctx_ptr, WpCtx)->surfaces)[i];
             u16 vidx = *link_word_tile_cell_lookup(tr) & 0x7FFF;
-            Vec3s *v = &F5_PTR(Vec3s, ((IntersectWpCtx *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->verts)[vidx];
+            SithWpNorm *v = &F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->verts)[vidx];
 
             d.x = pt->x - (f32)v->x * F5_INV_FX8_F;
             d.y = pt->y - (f32)v->y * F5_INV_FX8_F;
-            n = &F5_PTR(Vec3s, ((IntersectWpCtx *)F5_PTR_GET(wp_ctx_ptr, WpCtx))->norms.p)[tr->nrm_idx & SITH_SURF_NRM_IDX_MASK];
+            n = &F5_PTR(SithWpNorm, F5_PTR_GET(wp_ctx_ptr, WpCtx)->normals)[tr->norm_idx & SITH_SURF_NRM_IDX_MASK];
             d.z = pt->z - (f32)v->z * F5_INV_FX8_F;
             inv_len = F5_INV_FX14_F / sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
             dot = ((f32)n->x * d.x + (f32)n->y * d.y + (f32)n->z * d.z) * inv_len;
@@ -1094,7 +1055,7 @@ s32 sithIntersect_IsSphereInSector(Vec3 *pt, u16 sec_idx) {
     return 1;
 }
 
-s32 sithIntersect_CheckSphereHit(Vec3 *ray_orig, Vec3 *ray_dir, f32 max_t, f32 radius, Vec3 *plane_nrm, Vec3 *plane_pt, f32 *out_t, u32 flags) {
+s32 sithIntersect_CheckSphereHit(rdVector3 *ray_orig, rdVector3 *ray_dir, f32 max_t, f32 radius, rdVector3 *plane_nrm, rdVector3 *plane_pt, f32 *out_t, u32 flags) {
     f32 dist;
     f32 d0;
     f32 denom;
@@ -1134,22 +1095,22 @@ s32 sithIntersect_CheckSphereHit(Vec3 *ray_orig, Vec3 *ray_dir, f32 max_t, f32 r
 /* --- member 10: sithIntersect_CheckSphereThingIntersection --- */
 
 
-s32 sithIntersect_CheckSphereThingIntersection(s32 rayOriginVecWord, s32 rayDirLocalVecWord, f32 moveDistFloat, f32 radiusFloat, F5_PTR_CELL(SithCollMeshHdr) *ppMeshHdr, f32 *pOutHitDistFloat, s32 pOutHitNormVecWord)
+s32 sithIntersect_CheckSphereThingIntersection(s32 rayOriginVecWord, s32 rayDirLocalVecWord, f32 moveDistFloat, f32 radiusFloat, F5_PTR_CELL(Rs3dAnimHdr) *ppMeshHdr, f32 *pOutHitDistFloat, s32 pOutHitNormVecWord)
 {
-    SithCollMeshHdr *hdr = F5_PTR_LOAD(ppMeshHdr, SithCollMeshHdr);
-    SithTriEntry *tris;
+    Rs3dAnimHdr *hdr = F5_PTR_LOAD(ppMeshHdr, Rs3dAnimHdr);
+    Rs3dBoneNode *tris;
     u32 i;
     s32 ret;
     u32 count;
 
     mesh_vertex_slot_alloc(hdr, &vert_pool_ptr, &tri_nrm_table_base_cell);
     vert_pos_scale_f = F5_INV_FX12_F;
-    count = hdr->flags & 0x3F;
-    tris = hdr->tris;
+    count = hdr->flags_s16 & 0x3F;
+    tris = hdr->bones;
     ret = 0;
     for (i = 0; i < count; i++) {
-        SithTriEntry *tri = &tris[i];
-        if (tri->id_u16 != 0xFFFF) {
+        Rs3dBoneNode *tri = &tris[i];
+        if (tri->face_idx != 0xFFFF) {
             s32 hit = sithIntersect_CheckSphereMeshIntersection(rayOriginVecWord, F5_PTR(void, rayDirLocalVecWord), moveDistFloat, radiusFloat, pOutHitDistFloat, tri, F5_PTR(void, pOutHitNormVecWord));
             if (hit != 0) {
                 moveDistFloat = *pOutHitDistFloat;

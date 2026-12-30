@@ -337,7 +337,7 @@ void build_orient_basis_matrix_from_dir_vec(f32 *pOutMat, f32 *pDirVec) {
 
 /* --- member 6: rs3d_forward_then_store_trio --- */
 
-f32 rs3d_forward_then_store_trio(SithWorldMat4x3Pad *mat, F5Vec3f *euler, F5Vec3f *pos) {
+f32 rs3d_forward_then_store_trio(SithMtx34 *mat, F5Vec3f *euler, F5Vec3f *pos) {
     f32 z;
 
     euler_to_rotation_matrix(mat, euler);
@@ -353,9 +353,9 @@ void rs3d_forward_then_zero_trio(s32 record_base, F5Vec3f *euler) {
     euler_to_rotation_matrix(F5_PTR(void, record_base), euler);
     {
         f32 z = 0.0f;
-        F5_PTR(SithWorldMat4x3Pad, record_base)->pos.z = z;
-        F5_PTR(SithWorldMat4x3Pad, record_base)->pos.y = z;
-        F5_PTR(SithWorldMat4x3Pad, record_base)->pos.x = z;
+        F5_PTR(SithMtx34, record_base)->pos.z = z;
+        F5_PTR(SithMtx34, record_base)->pos.y = z;
+        F5_PTR(SithMtx34, record_base)->pos.x = z;
     }
 }
 
