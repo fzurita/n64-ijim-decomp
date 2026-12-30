@@ -26,8 +26,20 @@ jobs:
             echo "$BIG" >&2
             exit 1
           fi
+          # No forbidden binary/ROM/extracted asset extensions tracked in VCS
+          BAD_FILES=$(git ls-files | grep -E '(\.(z64|n64|v64|bin|dat|raw|elf|o|a|so|dll|exe)$|^decomp/extracted/)' || true)
+          if [ -n "$BAD_FILES" ]; then
+            echo "ERROR: Forbidden binary/ROM/extracted file tracked in git:" >&2
+            echo "$BAD_FILES" >&2
+            exit 1
+          fi
+          # No hardcoded MusyX retail resample LUT or legacy pc_embedded_blob
+          if git grep -nE '\b(kMsxResampleLut|pc_embedded_blob)\b' -- ':!.github/workflows/ci.yml' ':!tools/create_release.py'; then
+            echo "ERROR: Hardcoded retail data symbol detected!" >&2
+            exit 1
+          fi
           # No personal host paths, private LAN IPs, or local scratch paths
-          if git grep -nE '(/home/[a-zA-Z0-9._-]+/|/Users/[a-zA-Z0-9._-]+/|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]+\.[0-9]+|192\.168\.[0-9]+\.[0-9]+|ijim_runs|ijm_builds|/opt/ijim|/opt/n64_match|ij_wt_cmatch)' -- ':!.github/workflows/ci.yml'; then
+          if git grep -nE '(/home/[a-zA-Z0-9._-]+/|/Users/[a-zA-Z0-9._-]+/|~/git_repos/|~/opt/[a-zA-Z0-9._-]+|~/ijim|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]+\.[0-9]+|192\.168\.[0-9]+\.[0-9]+|ijim_runs|ijm_builds|/opt/ijim|/opt/n64_match|ij_wt_cmatch)' -- ':!.github/workflows/ci.yml'; then
             echo "ERROR: Host-specific path or private network reference leaked!" >&2
             exit 1
           fi

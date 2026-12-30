@@ -20,7 +20,27 @@ the build scripts retain their respective licenses:
 | **SDL3** | `libsdl-org/SDL` (`release-3.2.10`) | zlib License | Windowing, input, and audio for `pc_port` and `recomp`. |
 | **Dear ImGui** | `ocornut/imgui` (`docking`) | MIT | Front-end UI overlay for `pc_port` and `recomp`. |
 | **N64Recomp** & `recomp/patches/n64recomp/` | `N64Recomp/N64Recomp` (`598ce208`) | MIT | Cloned and patched by `recomp/scripts/build_n64recomp.sh` to generate the static recompilation corpus from the user's ROM + built ELF. |
-| **paraLLEl-RDP & Granite** & `recomp/patches/prdp/` | `Themaister/parallel-rdp` (`1cecd042`), `Themaister/Granite` (`cf71dee7`) | MIT | Cloned and patched by `recomp/scripts/prepare_prdp.sh` for the static recompilation RDP backend. |
+| **paraLLEl-RDP & Granite** & `recomp/third_party/prdp_patches/` | `Themaister/parallel-rdp` (`1cecd042`), `Themaister/Granite` (`cf71dee7`) | MIT | Cloned and patched by `recomp/third_party/prdp_patches/prepare_pinned_sources.sh` for the static recompilation RDP backend; `recomp/src/l2_substrate/rdp_backend/upstream_blit_shaders.inc` includes a verbatim MIT SPIR-V blit excerpt from `Themaister/parallel-rdp@1cecd042`. |
+| **ares** (RSP vector arithmetic reference) | `ares-emulator/ares` | ISC License | Reference for SISD RSP vector op semantics in `recomp/src/rsp_exec/ijim_rspexec_{vecops,core}.c`. Upstream ISC copyright and permission notice applies to derived RSP vector helper logic. |
+| **ultralib** (decompiled N64 `libultra`) | `decompals/ultralib` | Public community decompilation | Reference source basis for matched `decomp/src/libultra/` TUs and `pc_port/src/matched_compat/libultra/io/{pimgr,vimgr}.c`. |
 | **zlib** (decompiled retail copy) | Jean-loup Gailly & Mark Adler | zlib License | Matched retail C in `decomp/src/zlib/`. |
 | **IJG libjpeg** (decompiled retail copy) | Independent JPEG Group | IJG License | Matched retail C in `decomp/src/libjpeg/`. |
 | **Jones3D / Sith canonical naming reference** | `infernal-machine-decomp-public` | Public reference | Used solely for canonical engine/enum identifier naming cross-checks (no code copied). |
+
+### Upstream ISC License Notice (ares)
+
+```text
+Copyright (c) 2004-2026 ares team, Near et al.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```

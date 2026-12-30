@@ -4,13 +4,13 @@ The entire *Indiana Jones and the Infernal Machine* (USA) matching corpus
 compiles with **three authentic retail toolchains** locked to **six build profiles**
 (`ACTIVE_PROFILES` in `../rom_build/tools/sn64_cc_wrap.py`):
 
-1. **GCC 2.95.1 (`gcc2951_w32_o2_r4k_asn64`):** All **2,272** Factor 5 game,
+1. **GCC 2.95.1 (`gcc2951_w32_o2_r4k_asn64`):** All **2,276** Factor 5 game,
    engine, Sith, MusyX, and libjpeg functions (unmodified FSF GCC 2.95.1
    semantics, `-O2 -mips2 -mcpu=r4000 -mgas -msplit-addresses -mno-abicalls
    -fno-pic -fstrict-aliasing`, host-ported to Linux x86_64 via
    `gcc2951_w32/gcc-2.95.1-w32.patch`).
 2. **SGI IDO 5.3 (`ido53_o1_mul`, `ido53_o1_m3`, `ido53_o2_mul`, `ido53_o3_mul`):**
-   All **131** precompiled Nintendo `libultra` functions (stock static
+   All **130** precompiled Nintendo `libultra` functions (stock static
    recompilation matching Nintendo's SDK build rules: 103 `-O1 -mips2`,
    10 `-O1 -mips3 -32`, 13 `-O2 -mips2`, 5 `-O3 -mips2`, all with
    `-Wab,-r4300_mul -Xcpluscomm`).
@@ -40,7 +40,7 @@ full verified build recipe. Pristine base: FSF `gcc-core-2.95.1.tar.gz`
 
 Retained for historical provenance only. Earlier matching waves used a
 GCC 2.95.2 LP64 patch (`fpfix/BUILD.md`) before archaeology established
-unmodified FSF GCC 2.95.1 as Factor 5's true retail compiler and all 2,272
+unmodified FSF GCC 2.95.1 as Factor 5's true retail compiler and all 2,276
 Factor 5 functions were migrated to `gcc2951_w32_o2_r4k_asn64` (0 GCC 2.95.2
 functions remain).
 

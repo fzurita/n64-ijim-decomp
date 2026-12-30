@@ -86,24 +86,33 @@ def audit_pc_port_no_retail_bytes(exe_path: Path, retail_rom: Path | None) -> No
     print(f"[audit] PASS: pc_embedded_blob absent from {exe_path.name}")
 
     # 2. If a local retail .z64 is available, verify zero 64-byte slices from
-    #    ROM 0x1000..0x10c290 (.main/.ovl .text/.data) appear in the executable.
+    #    ROM 0x1000..0x10c290 (.main/.ovl .text/.data) appear in the executable
+    #    (checking raw BE, 16-bit byte-swapped, and 32-bit byte-swapped forms
+    #    at a 256-byte stride so small retail LUTs like 512 B resample tables
+    #    cannot slip through).
     if retail_rom and retail_rom.is_file():
         rom = retail_rom.read_bytes()
         exe = exe_path.read_bytes()
         checked = 0
         hits = 0
-        for off in range(0x1000, min(0x10C290, len(rom)) - 64, 4096):
+        for off in range(0x1000, min(0x10C290, len(rom)) - 64, 256):
+            # Skip standard RFC 1951 DEFLATE cplens/cpdist tables in retail zlib
+            # (ROM 0x4D900..0x4DC00), which identically appear in host zlib/RT64.
+            if 0x4D900 <= off < 0x4DC00:
+                continue
             chunk = rom[off:off + 64]
-            if len(set(chunk)) < 4:
+            if len(set(chunk)) < 8:
                 continue
             checked += 1
-            if chunk in exe:
+            bs16 = b"".join(chunk[i:i + 2][::-1] for i in range(0, 64, 2))
+            bs32 = b"".join(chunk[i:i + 4][::-1] for i in range(0, 64, 4))
+            if chunk in exe or bs16 in exe or bs32 in exe:
                 hits += 1
         if hits != 0:
             raise RuntimeError(
                 f"AUDIT FAILED: {hits}/{checked} retail ROM 64-byte slices matched in {exe_path}"
             )
-        print(f"[audit] PASS: 0/{checked} retail ROM slices matched in {exe_path.name}")
+        print(f"[audit] PASS: 0/{checked} retail ROM slices (BE/LE16/LE32) matched in {exe_path.name}")
     else:
         print("[audit] INFO: no local retail ROM present; skipped raw-slice scan (symbol check passed)")
 

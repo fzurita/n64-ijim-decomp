@@ -172,7 +172,7 @@ static void msx_init_catmull_rom_fallback(void)
 static uint32_t msx_find_audio_ucode_data(void)
 {
     uint32_t tw[8];
-    const uint8_t *dmem_task = (const uint8_t *)pc_guest_ptr(0x44000FC0u);
+    const uint8_t *dmem_task = (const uint8_t *)pc_guest_ptr(DMEM_VA_BASE + SP_OSTASK_DMEM_OFF);
     if (dmem_task) {
         memcpy(tw, dmem_task, sizeof(tw));
         if (tw[0] == 2u && tw[6] != 0u)
@@ -198,11 +198,14 @@ static void msx_ensure_resample_lut(void)
     if (ucode_data != 0u) {
         const uint8_t *src = NULL;
         uint32_t addr = ucode_data + 0x20u;
-        if (addr >= 0x40000000u && addr < 0xA0000000u)
+        if (addr >= PC_KUSEG_BASE_VA && addr < PC_KSEG1_BASE_VA)
             src = (const uint8_t *)pc_guest_ptr(addr);
-        else if (addr < 0x00800000u)
-            src = (const uint8_t *)pc_guest_ptr(0x80000000u | addr);
+        else if (addr < PC_RDRAM_8MB_LIMIT)
+            src = (const uint8_t *)pc_guest_ptr(PC_KSEG0_BASE_VA | addr);
         if (src) {
+            /* .main.data words covering msx_hw_ucode_data+0x20 (0x40047720..0x40047920)
+             * are 32-bit swapped by pc_loader (elem_size=4), so each host u32 holds
+             * (hi16 << 16) | lo16. */
             for (unsigned w = 0; w < 128u; ++w) {
                 uint32_t v;
                 memcpy(&v, src + w * 4u, 4u);
@@ -887,6 +890,7 @@ int pc_spdma_exec_audio_task(uint32_t data_ptr, uint32_t data_size)
         return 0;
     }
     s_msx_tasks++;
+    msx_ensure_resample_lut();
     for (r = 0; r < nrec; r++) {
         const uint8_t *rec = tbl + (size_t)r * MSX_REC_BYTES;
         uint16_t sfx_index   = msx_u16(rec, 0x02u);
@@ -1194,6 +1198,7 @@ int pc_spdma_state_rw(int save, void *buf, unsigned int *io_len)
         s_wr = w.wr;
         s_refused = w.refused;
         s_pending_charge = w.pending_charge;
+        s_msx_resample_lut_ready = 0;
     }
     pthread_mutex_unlock(&s_lock);
     *io_len = need;

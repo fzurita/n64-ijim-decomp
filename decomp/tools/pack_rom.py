@@ -6,7 +6,7 @@ CRITICAL HONESTY GUARANTEE:
   Every single byte of the 33,554,432-byte output image is synthesized from:
     1. Spec-built 64-byte N64 big-endian ROM header (`NIJE`, LibUltra 2.0D `0x00001444`,
        title `"Indiana Jones       "`, boot PC `0x80000400`)
-    2. Linked `ipl3.bin` (4,032 B, assembled & linked from `src/boot/ipl3_6102.s`)
+    2. Extracted `ipl3.bin` (4,032 B, extracted from the user's retail ROM into `extracted/boot/ipl3.bin`)
     3. Linked `game_segments.bin` (1,094,288 B, compiled & linked from named C +
        named symbolic MIPS assembly via `ijim_rom.ld`)
     4. Volume 1 (`0x10C290..0x1FFD320`) & Volume 2 (`0x1FFD320..0x1FFDA70`) packed

@@ -79,7 +79,7 @@ pc_port/third_party/rt64/
 pc_port/third_party/libultraship/
 recomp/third_party/prdp_src/
 recomp/third_party/N64Recomp/
-recomp/third_party/imgui/
+recomp/third_party/imgui
 tools/m2c/src/
 tools/permuter/src/
 
