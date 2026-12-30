@@ -35,14 +35,14 @@ void mem_zero_dcache(void *dst, int32_t n)
         memset(dst, 0, (size_t)n);
 }
 
-/* math_scalar_util_3 — asm/nonmatchings/main/math_scalar_util_3.s.
+/* mtx34_mul — asm/nonmatchings/main/mtx34_mul.s.
  * Matrices are 12 floats: 3x3 rotation (indices 0..8, stride 3) +
  * translation vec3 (indices 9..11). out rotation = A3x3 * B3x3;
  * out_t = A3x3 * B_t + A_t.
  * Retail MIPS ASM loads all 12 floats of a and b into FP registers before
  * storing to out, and callers routinely alias out == b or out == a
  * (e.g. matrix_scale_mul, attract_logo_presentation). Buffer in tmp[12]. */
-void math_scalar_util_3(const float *a, const float *b, float *out)
+void mtx34_mul(const float *a, const float *b, float *out)
 {
     float tmp[12];
     int r, c;
@@ -56,9 +56,9 @@ void math_scalar_util_3(const float *a, const float *b, float *out)
     memcpy(out, tmp, sizeof(tmp));
 }
 
-/* math_scalar_util_4 — .../math_scalar_util_4.s: out = A3x3 * v + A_t.
+/* mtx34_xform_point — .../mtx34_xform_point.s: out = A3x3 * v + A_t.
  * Alias-safe (callers pass out == v, e.g. attract_logo_presentation). */
-void math_scalar_util_4(const float *a, const float *v, float *out)
+void mtx34_xform_point(const float *a, const float *v, float *out)
 {
     float tmp[3];
     int r;
@@ -68,9 +68,9 @@ void math_scalar_util_4(const float *a, const float *v, float *out)
     memcpy(out, tmp, sizeof(tmp));
 }
 
-/* math_scalar_util_5 — .../math_scalar_util_5.s: out = A3x3 * v.
+/* mtx34_xform_vec — .../mtx34_xform_vec.s: out = A3x3 * v.
  * Alias-safe (callers may pass out == v). */
-void math_scalar_util_5(const float *a, const float *v, float *out)
+void mtx34_xform_vec(const float *a, const float *v, float *out)
 {
     float tmp[3];
     int r;
@@ -80,9 +80,9 @@ void math_scalar_util_5(const float *a, const float *v, float *out)
     memcpy(out, tmp, sizeof(tmp));
 }
 
-/* math_scalar_util_6 — .../math_scalar_util_6.s: out = b x c (cross).
+/* vec3_cross — .../vec3_cross.s: out = b x c (cross).
  * Alias-safe (retail ASM loads b[0..2] and c[0..2] before storing out). */
-void math_scalar_util_6(float *out, const float *b, const float *c)
+void vec3_cross(float *out, const float *b, const float *c)
 {
     float x = b[1] * c[2] - b[2] * c[1];
     float y = b[2] * c[0] - b[0] * c[2];

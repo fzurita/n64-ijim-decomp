@@ -1,6 +1,5 @@
 /* MATCHING TIER-1 GROUP TU (16 fns): engine_task_alloc + engine_task_roster_and_id_counter_zero + engine_task_alloc_thunk + engine_task_start + validate_task_sentinel_magic_pair + queue_sync_acquire_gate + drive_sync_wait_result + drive_completion_release + packet_flag40_mark_and_queue_send + engine_task_destroy + engine_task_self + msgq_return_zero_stub + msgq_heap_init + blocking_acquire_wrapper + status_checked_acquire_wrapper + sync_release_pair_post
    union 0x40005ba0..0x40006048 (1192 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
-#include "f5_main_ext_types.h"
 #include "f5_main_types.h"
 #include "types.h"
 

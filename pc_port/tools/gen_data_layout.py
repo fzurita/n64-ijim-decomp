@@ -55,7 +55,7 @@ def extract_dwarf_structs(inc_dir):
     GCC -g -gdwarf-4 -fno-eliminate-unused-debug-types and parse DWARF DIEs
     into {type_name: (sizeof, [width_per_byte])}."""
     headers = [
-        "f5_shared_types.h", "f5_main_types.h", "f5_main_ext_types.h",
+        "f5_shared_types.h", "f5_main_types.h",
         "f5_ovl_types.h", "f5_ovl_ui_types.h", "f5_ovl_rs3d_types.h",
         "f5_ovl_gs_types.h", "f5jpeg_types.h", "musyx_types.h",
         "sith_types.h", "sith_world_types.h", "sith_ai_types.h",

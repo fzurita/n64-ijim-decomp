@@ -26,7 +26,7 @@ extern f32 frame_dt;
 extern F5_PTR_CELL(s32) g_sithRender_pActiveCameraCtx;
 extern void matrix_scale_init(void *, f32, f32, f32);
 extern void rot_matrix_angle_scaled_call(void *, f32);
-extern void math_scalar_util_3(void *, void *, void *);
+extern void mtx34_mul(void *, void *, void *);
 extern void vec3_add_inplace(void *, f32, f32, f32);
 
 Rs3dParticleLut *particle_lut_build(void) {
@@ -541,7 +541,7 @@ s32 simple_quad_node_build(SithThing *quadObjPtr) {
     matrix_scale_init(m, s, s, s);
     rot_matrix_angle_scaled_call(m, actorState->pos.y);
     if (actorState->flags_view.flags & 2) {
-        math_scalar_util_3(m, F5_PTR(void, actorState->util_3_s32 + 0x40), m);
+        mtx34_mul(m, F5_PTR(void, actorState->util_3_s32 + 0x40), m);
         z = 0.0f;
         m[11] = z;
         m[10] = z;

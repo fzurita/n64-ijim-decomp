@@ -1,7 +1,6 @@
 /* MATCHING TIER-1 GROUP TU (16 fns): pad_motor_ramp_tick_all_channels + pad_press_record_author + sync_acquire_release_cycle + pad_pak_eeprom_reset_all_channels + pad_controllers_reset_all + event_gate_service_daemon + pad_records_zero_and_event_service_spawn + pad_records_pump + drive_mount_cells_store + get_pad_record_active_flag + pad_record_flags_clear_by_channel + set_pad_gate_flag_and_release_active_pad_records + post_to_event_service_queue_if_active + event_gate_idle_stop_thread + event_gate_reset_start_thread + pad_gate_msgq_init
    union 0x400026e0..0x40003330 (3152 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
 #include "f5_main_types.h"
-#include "f5_main_ext_types.h"
 
 /* --- member 0 (head): pad_motor_ramp_tick_all_channels --- */
 

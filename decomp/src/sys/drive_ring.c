@@ -13,7 +13,7 @@ extern f32 frame_dt;
 extern u32 input_held_buttons(u32 a0);
 extern f32 pad_stick_x_get(u8 a0);
 extern f32 pad_stick_y_get(u8 a0);
-extern void math_scalar_util_6(F5Vec3fPadded *dst, F5Vec3f *a, F5Vec3f *b);
+extern void vec3_cross(F5Vec3fPadded *dst, F5Vec3f *a, F5Vec3f *b);
 extern f32 vec3_normalize(void *v);
 extern void drive_trig_pair_step(void *mat, void *axis, f32 angle);
 extern void quat_rotate_vector(void *mat, void *dst, void *src);
@@ -25,7 +25,7 @@ extern f32 math_sin(f32);
 extern f32 __cosf(f32);
 extern void matrix_scale_init(f32 *, f32, f32, f32);
 extern void rot_matrix_angle_scaled_call(f32 *, f32);
-extern void math_scalar_util_3(s32, f32 *, s32);
+extern void mtx34_mul(s32, f32 *, s32);
 extern void color_ramp_underwater_mode_set(s32, u8);
 extern void *heap_alloc(u32, u16);
 extern void mem_zero_dcache();
@@ -94,7 +94,7 @@ void drive_register_movement(Rs3dDriveRingVec3Triad *pDriveObj) {
         sy = 0.0f;
     }
 
-    math_scalar_util_6(&vecBuf, &pDriveObj->util_6_f5_vec3f, &pDriveObj->fwd);
+    vec3_cross(&vecBuf, &pDriveObj->util_6_f5_vec3f, &pDriveObj->fwd);
     vec3_normalize(&vecBuf);
     drive_trig_pair_step(mat, &vecBuf, sy * 8.5f * dt * 25.0f);
     quat_rotate_vector(mat, &pDriveObj->fwd, &pDriveObj->fwd);
@@ -141,7 +141,7 @@ void sine_osc_anim_step(SineOscAnimCtx *ctx, s32 dstMtxWord) {
         sz = w * __cosf(ctx->osc_time * 0.65f) * 0.015f + 1.0f;
         matrix_scale_init(mtx, sx, sy, sz);
         rot_matrix_angle_scaled_call(mtx, math_sin(ctx->osc_time * 0.666f) * 2.5f);
-        math_scalar_util_3(dstMtxWord, mtx, dstMtxWord);
+        mtx34_mul(dstMtxWord, mtx, dstMtxWord);
         color_ramp_underwater_mode_set(((s32)((WorldCtx *)world_ptr)->color_ramp), 1);
     } else {
         if (((s32)F5_PTR_GET(player_ctrl_ptr, SithPlayerControlBlock)->mode) == 0x200) {

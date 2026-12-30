@@ -51,7 +51,7 @@ extern u8 rdroid_xVector3;
 extern s32 sithWeapon_ReflectMophiaProjectile(SithThing *pProjectile, SithThing *pTargetThing, s32 unusedArg2Word, u8 unusedArg3Byte);
 extern s32 sithSoundClass_PlayModeFirst(SithThing *arg0, u32 arg1);
 extern s32 sithSoundClass_PlayModeRandom();
-extern void math_scalar_util_5();
+extern void mtx34_xform_vec();
 extern u16 sithSurface_getDefaultMaterialIndex();
 extern s32 sithCollision_ThingCollisionHandler(SithThing *arg0, SithThing *arg1, SithCollSlot *arg2, u8 arg3);
 extern f32 sithThing_ScaleCombatDamage(SithThing *arg0, SithThing *arg1);
@@ -70,7 +70,7 @@ extern SithThing *sithThing_CreateThing(SithThing *, SithThing *);
 extern f32 vec3_length(SithVec3Padded *);
 extern f32 vec3_normalize();
 extern f32 sithCollision_MoveThing(void *, void *, f32, s32);
-extern f32 math_scalar_util_2();
+extern f32 vec3_normalize_copy();
 extern s32 sithSoundMixer_PlaySoundThing(u16, void *, f32, f32, f32, s32);
 extern rdVector3 def_plane_nrm_x;
 extern F5_PTR_CELL(F5_PTR_CELL(SithThing)) cur_actor_ptr;
@@ -96,7 +96,7 @@ extern s32 sithPuppet_PlayForceMoveMode(void *, s32, s32, f32);
 extern int sithInventory_GetCurrentWeapon();
 extern u8 sithCollision_bFoundHit;
 extern void rs3d_forward_then_zero_trio(Mtx4f *, rdVector3 *);
-extern void math_scalar_util_3(Mtx4f *, Mtx4f *, Mtx4f *);
+extern void mtx34_mul(Mtx4f *, Mtx4f *, Mtx4f *);
 extern void c_memcpy(void *, void *, s32);
 extern s32 sithWeapon_GetAimOrient(rdMatrix34 *outMatrix, SithThing *actorStateObj, void *srcMatrixBytes, f32 *originPosVec, f32 autoAimFovX, f32 autoAimFovZ);
 extern s32 sithWhip_GetWhipSwingThing(void);
@@ -390,7 +390,7 @@ s32 sithWeapon_ThingCollisionHandler(SithThing *pWeaponThing, SithThing *pCollid
                 void *p = sithTemplate_CacheLoadByIndex(((SithWeaponParams *)&pWeaponThing->flags2U)->explodeTemplateIdx - 1);
                 if (F5_PTR(void, pCollisionCtx->pSurfaceCollided) != 0) {
                     SithThing *res;
-                    math_scalar_util_5(&pCollidedThing->orient, &pCollisionCtx->surfNormal, &hitOffsetVec);
+                    mtx34_xform_vec(&pCollidedThing->orient, &pCollisionCtx->surfNormal, &hitOffsetVec);
                     res = sithWeapon_CreateWeaponExplosion(pWeaponThing, p, &hitOffsetVec, 1);
                     if (res != 0 && (res->flags2U.explosionFlags & 0x400)) {
                         res->slotId = sithSurface_getDefaultMaterialIndex(F5_PTR(void, pCollisionCtx->pSurfaceCollided));
@@ -597,7 +597,7 @@ s32 sithWeapon_ReflectMophiaProjectile(SithThing *pProjectile, SithThing *pTarge
             sithCollision_MoveThing(res, &v2, 0.06f, 5);
         }
     } else {
-        f32 spd = math_scalar_util_2(&v3, &pProjectile->physVelX);
+        f32 spd = vec3_normalize_copy(&v3, &pProjectile->physVelX);
         f32 dot;
         v2.x = pTargetThing->orient.rvec.y;
         v2.y = pTargetThing->orient.lvec.y;
@@ -791,17 +791,17 @@ void *sithWeapon_WeaponFireProjectile(void *pSrcThing, void *pTemplateThing, s32
         if (flagsWord & 0x80)
         {
           get_node_world_matrix_via_link_chain_to_dst(pSrcThing, sithThing_GetThingJointIndex(pSrcThing, 0xC), &xformOffsetVec);
-          math_scalar_util_5(&xformOffsetVec, &srcOffsetVec, &srcOffsetVec);
+          mtx34_xform_vec(&xformOffsetVec, &srcOffsetVec, &srcOffsetVec);
         }
         else
           if (flagsWord & 0x100)
         {
           get_node_world_matrix_via_link_chain_to_dst(pSrcThing, sithThing_GetThingJointIndex(pSrcThing, 0xD), &jointMat);
-          math_scalar_util_5(&jointMat, &srcOffsetVec, &srcOffsetVec);
+          mtx34_xform_vec(&jointMat, &srcOffsetVec, &srcOffsetVec);
         }
         else
         {
-          math_scalar_util_5(pOrient, &srcOffsetVec, &srcOffsetVec);
+          mtx34_xform_vec(pOrient, &srcOffsetVec, &srcOffsetVec);
         }
         (((rdVector3 *)pHitPosVec)->x) = (f32) (((((rdVector3 *)pHitPosVec)->x)) + srcOffsetVec.x);
         (((rdVector3 *)pHitPosVec)->y) = (f32) (((((rdVector3 *)pHitPosVec)->y)) + srcOffsetVec.y);
@@ -815,7 +815,7 @@ void *sithWeapon_WeaponFireProjectile(void *pSrcThing, void *pTemplateThing, s32
     curShooterOffset.x = 0.022f;
     srcThingPtr = pSrcThing;
     curShooterOffset.z = 0.05f;
-    math_scalar_util_5(&((SithThing *)pSrcThing)->orient, &curShooterOffset, &curShooterOffset);
+    mtx34_xform_vec(&((SithThing *)pSrcThing)->orient, &curShooterOffset, &curShooterOffset);
     srcPosVec.x += curShooterOffset.x;
     srcPosVec.y += curShooterOffset.y;
     srcPosVec.z += curShooterOffset.z;
@@ -860,13 +860,13 @@ void *sithWeapon_WeaponFireProjectile(void *pSrcThing, void *pTemplateThing, s32
     if (deltaTimeFloat > 0.02f)
     {
       sithPhysics_UpdateThing(pProjectile, deltaTimeFloat);
-      distFloat = math_scalar_util_2(&utilOutVec, &((SithThing *)pProjectile)->physDispX);
+      distFloat = vec3_normalize_copy(&utilOutVec, &((SithThing *)pProjectile)->physDispX);
       if (distFloat > 0.0f)
       {
         sithCollision_MoveThing(pProjectile, &utilOutVec, distFloat, (((SithThing *)pProjectile)->flags3U.flags3));
       }
     }
-    searchDist = math_scalar_util_2(&utilOutVec, &((SithThing *)pProjectile)->physVelX) * 3.0f;
+    searchDist = vec3_normalize_copy(&utilOutVec, &((SithThing *)pProjectile)->physVelX) * 3.0f;
     if (!(searchDist < 5.0f))
     {
       searchDist = 5.0f;
@@ -962,7 +962,7 @@ F5_RET_ABI(void *, s32) sithWeapon_FireProjectileEx(SithThing *pShooter, void *p
             reusedDotFireOffsetVec.x = pShooter->fireOffset.x;
             reusedDotFireOffsetVec.y = pShooter->fireOffset.y;
             reusedDotFireOffsetVec.z = pShooter->fireOffset.z;
-            math_scalar_util_5((u8 *)&((SithThing *)pShooter)->orient.rvec.x, &reusedDotFireOffsetVec, &reusedDotFireOffsetVec);
+            mtx34_xform_vec((u8 *)&((SithThing *)pShooter)->orient.rvec.x, &reusedDotFireOffsetVec, &reusedDotFireOffsetVec);
             pFirePos->x += reusedDotFireOffsetVec.x;
             pFirePos->y += reusedDotFireOffsetVec.y;
             pFirePos->z += reusedDotFireOffsetVec.z;
@@ -1068,7 +1068,7 @@ void sithWeapon_FireProjectile(SithThing *pShooter, SithThing *pProjectileTempla
         scratchFireVec.m[2] = 0.0f;
         scratchFireVec.m[1] = -90.0f;
         rs3d_forward_then_zero_trio(&aimErrorEulerVec, (rdVector3 *)&scratchFireVec);
-        math_scalar_util_3(&muzzleOrientMat, &aimErrorEulerVec, &muzzleOrientMat);
+        mtx34_mul(&muzzleOrientMat, &aimErrorEulerVec, &muzzleOrientMat);
     } else if (flags & 0x100) {
         s32 jointIdx = sithThing_GetThingJointIndex(pShooter, 0xD);
         get_node_world_matrix_via_link_chain_to_dst(pShooter, jointIdx, &muzzleOrientMat);
@@ -1088,13 +1088,13 @@ void sithWeapon_FireProjectile(SithThing *pShooter, SithThing *pProjectileTempla
         }
         if (pAimError->x != 0.0f || pAimError->y != 0.0f || pAimError->z != 0.0f) {
             rs3d_forward_then_zero_trio(&aimErrorEulerVec, pAimError);
-            math_scalar_util_3(&aimOrientMat, &aimErrorEulerVec, &aimOrientMat);
+            mtx34_mul(&aimOrientMat, &aimErrorEulerVec, &aimOrientMat);
         }
     } else {
         c_memcpy(&aimOrientMat, &muzzleOrientMat, 0x30);
         if (pAimError->x != 0.0f || pAimError->y != 0.0f || pAimError->z != 0.0f) {
             rs3d_forward_then_zero_trio(&aimErrorEulerVec, pAimError);
-            math_scalar_util_3(&aimOrientMat, &aimErrorEulerVec, &aimOrientMat);
+            mtx34_mul(&aimOrientMat, &aimErrorEulerVec, &aimOrientMat);
         }
     }
 

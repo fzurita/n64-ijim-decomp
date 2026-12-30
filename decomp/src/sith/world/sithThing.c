@@ -37,14 +37,14 @@ extern void sithThing_ExitWater(s8 *pThing, u8 bNoSplash);
 extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern f32 sithThing_jeepPosOffset;
 extern f32 sithThing_raftPosOffset;
-extern f32 math_scalar_util_2(void *, void *);
+extern f32 vec3_normalize_copy(void *, void *);
 extern f32 sithCollision_MoveThing(void *, void *, f32, u32);
 extern u32 sithCollision_FindSectorAtThing(s32, void *, void *, f32);
 extern void *sithCollision_FindSectorInRadiusByTrace(s32, void *, void *, f32);
 extern void sithPhysics_FindFloor(void *, s32);
 extern void active_chain_node_record_table_build(void *);
 extern void sithThing_SetPos(void *, void *);
-extern void math_scalar_util_5(void *, void *, void *);
+extern void mtx34_xform_vec(void *, void *, void *);
 extern void sithThing_UpdateQuetzUserBlock(void *);
 extern f32 vec3_normalize();
 extern s32 input_held_buttons(s32 pad);
@@ -318,7 +318,7 @@ void sithThing_UpdateThingPhysicsMove(u8 *obj_ptr) {
     if (((SithThing *)obj_ptr)->moveDir.x != 0.0f ||
         ((SithThing *)obj_ptr)->moveDir.y != 0.0f ||
         ((SithThing *)obj_ptr)->moveDir.z != 0.0f) {
-        f32 trace_result = math_scalar_util_2(&v_trace, &((SithThing *)obj_ptr)->moveDir);
+        f32 trace_result = vec3_normalize_copy(&v_trace, &((SithThing *)obj_ptr)->moveDir);
         f32 flt_res;
         if (((SithThing *)obj_ptr)->type == SITH_THING_PLAYER) {
             mode_bits |= 0x200;
@@ -361,7 +361,7 @@ void sithThing_UpdateThingPhysicsMove(u8 *obj_ptr) {
                     v_push.x = (f32)node_walk->attachOffX * sc;
                     v_push.y = (f32)node_walk->attachOffY * sc;
                     v_push.z = (f32)node_walk->attachOffZ * sc;
-                    math_scalar_util_5(&((SithThing *)obj_ptr)->orient, &v_push, &node_walk->pos);
+                    mtx34_xform_vec(&((SithThing *)obj_ptr)->orient, &v_push, &node_walk->pos);
                     node_walk->pos.x += ((SithThing *)obj_ptr)->pos.x;
                     node_walk->pos.y += ((SithThing *)obj_ptr)->pos.y;
                     node_walk->pos.z += ((SithThing *)obj_ptr)->pos.z;

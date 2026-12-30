@@ -1,7 +1,6 @@
 /* MATCHING TIER-1 GROUP TU (24 fns): fb_mode_apply_tweak_words + vi_mode_record_setup + frame_record_table_scan + vi_slot_claim_dispatch + vi_framebuffer_best_slot_install_loop + ai_done_rsp_task_launch_loop + vring_slot_broadcast_and_vi_latch_arm + attract_state_word_set_a + attract_state_word_set_b + fb_display_mode_reinit_cycle + dc0_lock_round + vi_ready_slot_fetch + coldtbl_wh_frame_size_bytes + vi_mutex_acquire + sync_release_pair_post_b + vi_slot_claim_wait_value + present_head_barrier + mix_tweak_word_pair_zero + fb_reinit_then_dc0_lock_sequence + post_vi_ring_type2_msg + vi_free_slot_wait_value + vi_mutex_static_init + msg_delivery_launch_poll_cycle + rs3d_overlay_park_dispatch_daemon
    union 0x4001fb60..0x40021a38 (7896 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
 #include "f5_main_types.h"
-#include "f5_main_ext_types.h"
 #include "types.h"
 #ifdef PC_PORT
 /* N64 shares unified RDRAM between CPU and VI; PC renders on GPU via RT64 and needs pc_gfx readback. */

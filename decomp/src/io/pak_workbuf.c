@@ -1,6 +1,6 @@
 /* MATCHING TIER-1 GROUP TU (8 fns): pak_workbuf_eeprom_format_verify + set_engine_event_callback + pak_workbuf_write_gated_dispatch + pak_workbuf_read_gated_dispatch + invoke_engine_event_cb_if_set + pak_workbuf_globals_bind + drive_workbuf_copy_tag_dispatch + drive_workbuf_read_crc_verify_copy
    union 0x40005520..0x40005b98 (1656 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
-#include "f5_main_ext_types.h"
+#include "f5_main_types.h"
 #include "types.h"
 
 /* --- member 0 (head): pak_workbuf_eeprom_format_verify --- */

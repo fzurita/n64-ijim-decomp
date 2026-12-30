@@ -495,15 +495,13 @@ typedef struct GridState {
 
 /* ListPair: first seen 0x410a853c */
 
-/* Local_col: first seen 0x4108c878 */
-typedef struct Local_col {
-
-        u8 r;
-        u8 g;
-        u8 b;
-        u8 pad[0x3d];
-    
-} Local_col;
+/* ColorRampRgbBuf: stack RGB buffer passed to color_ramp_state_retarget (sithCogFunction_SetFog) */
+typedef struct ColorRampRgbBuf {
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 pad[0x3d];
+} ColorRampRgbBuf;
 
 /* SithAttachTransformFrame: first seen 0x4108b934 */
 typedef struct SithAttachTransformFrame {

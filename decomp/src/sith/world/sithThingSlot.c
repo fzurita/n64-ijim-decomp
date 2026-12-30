@@ -41,7 +41,7 @@ extern Vec4 sithRender_aSectorClipRects[];
 extern u16 sector_resolution_table_fourth[];
 extern f32 tint_stage_scale_f;
 extern void matrix_scale_mul(SithMtx34 *, f32, f32, f32);
-extern void math_scalar_util_3(void *, SithMtx34 *, SithMtx34 *);
+extern void mtx34_mul(void *, SithMtx34 *, SithMtx34 *);
 extern void distance_fade_alpha_update();
 extern s32 cull_range_instance_create(void *, F5Vec3f *);
 extern void euler_to_rotation_matrix(SithMtx34 *, F5Vec3f *);
@@ -217,7 +217,7 @@ void sithRender_BuildSectorThingList(WpCtx *pSectorCtx) {
                             SithMtx34 *mat = (SithMtx34 *)(F5_PTR(u8, F5_PTR(sPropInst, p->draw.inst)->mat) + 0x10);
                             if (mat->pos.x != p->pos.x || mat->pos.y != p->pos.y || mat->pos.z != p->pos.z) {
                                 euler_to_rotation_matrix(mat, &p->rot);
-                                math_scalar_util_3(&((u8 (*)[0x30])(u32)F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr)->node_xforms)[F5_PTR(sPropInst, p->draw.inst)->util_3_u8_idx], mat, mat);
+                                mtx34_mul(&((u8 (*)[0x30])(u32)F5_PTR(WorldMeshMgr, ((WorldCtx *)world_ptr)->mesh_mgr)->node_xforms)[F5_PTR(sPropInst, p->draw.inst)->util_3_u8_idx], mat, mat);
                                 matrix_scale_mul(mat, 0.0625f, 0.0625f, 0.0625f);
                                 mat->pos.x = p->pos.x;
                                 mat->pos.y = p->pos.y;

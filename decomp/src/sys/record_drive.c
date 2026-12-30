@@ -15,7 +15,7 @@ extern void node_pending_pair_clear(void *);
 extern void obj_texture_instance_coldtbl_register(void *);
 
 extern F5_PTR_CELL(F5_PTR_CELL(Rs3dTexQuadInstObj)) g_sithRender_pActiveCameraCtx;
-extern void math_scalar_util_4(f32 *, f32 *, f32 *);
+extern void mtx34_xform_point(f32 *, f32 *, f32 *);
 extern s32 heap_free();
 extern s32 coldtbl_instance_flush_and_clear_obj_flag();
 extern f32 frame_dt;
@@ -127,7 +127,7 @@ void sprite_billboard_node_update(SithThing *pSpriteActor) {
     billboardPosArr[0] = meshHdr->v_x;
     billboardPosArr[1] = meshHdr->v_z;
     billboardPosArr[2] = -meshHdr->v_y;
-    math_scalar_util_4(((f32 *)&pSpriteActor->orient), billboardPosArr, node->pos);
+    mtx34_xform_point(((f32 *)&pSpriteActor->orient), billboardPosArr, node->pos);
 
     {
         F5_PTR_CELL(Rs3dTexQuadInstObj) *head = F5_PTR_GET(g_sithRender_pActiveCameraCtx, F5_PTR_CELL(Rs3dTexQuadInstObj));

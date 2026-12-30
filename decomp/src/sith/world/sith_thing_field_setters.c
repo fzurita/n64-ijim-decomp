@@ -36,7 +36,7 @@ extern void *sithThing_CreateThing();
 extern void world_cell_vec3_read_scaled(u32, F5Vec3fPadded *);
 extern void sprite_rec_vec3_copy(u32, F5Vec3fPadded *);
 extern void rs3d_forward_then_zero_trio();
-extern void math_scalar_util_5();
+extern void mtx34_xform_vec();
 extern void * sithFX_CreateLaserThing(s32, u16, s32, s32, f32, f32, f32);
 extern void * sithFX_CreatePolylineThing(s32, s32, s32, u16, f32, f32, f32);
 extern f32 sithThing_DamageThing(s32 arg0, s32 arg1, f32 arg2, s32 arg3);
@@ -582,7 +582,7 @@ s32 sithCogFunctionThing_CreateThingAtPos(s32 unusedArg0, s32 orientArg, F5Vec3f
             break;
         }
         rs3d_forward_then_zero_trio(&mat, orientArg);
-        math_scalar_util_5(&mat, &off, &off);
+        mtx34_xform_vec(&mat, &off, &off);
         posVec->x += off.x;
         posVec->y += off.y;
         posVec->z += off.z;
@@ -1627,7 +1627,7 @@ void sithCogFunctionThing_Rotate(s32 unusedArg0, f32 speedScale, u32 axisIndex, 
                 insertPos.y = 0.0f;
                 insertPos.x = 0.0f;
             }
-            math_scalar_util_5((void *)&((SithThing *)actorPtr)->orient, &insertPos, &insertPos);
+            mtx34_xform_vec((void *)&((SithThing *)actorPtr)->orient, &insertPos, &insertPos);
             relPos.x = ((SithThing *)actorPtr)->pos.x - insertPos.x;
             relPos.y = ((SithThing *)actorPtr)->pos.y - insertPos.y;
             relPos.z = ((SithThing *)actorPtr)->pos.z - insertPos.z;

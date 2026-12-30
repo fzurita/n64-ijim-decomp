@@ -22,7 +22,7 @@ extern void scene_mutex_unlock(void);
 extern F5_PTR_CELL(F5Vec3f) motion_cull_ctx_pp;
 extern F5_PTR_CELL(F5_PTR_CELL(Rs3dTrailQuadOutNode)) g_sithRender_pActiveCameraCtx;
 extern f32 vec3_normalize(void *v);
-extern void math_scalar_util_6(void *dst, void *a, void *b);
+extern void vec3_cross(void *dst, void *a, void *b);
 extern s32 heap_free();
 extern s32 desc_chunk_list_append();
 
@@ -142,7 +142,7 @@ s32 target_pos_quad_node_build(SithThing *pTargetQuadObj) {
     vecBuf2.y = p19->dvec.y - F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->y;
     vecBuf2.z = p19->dvec.z - F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->z;
     vec3_normalize(&vecBuf2);
-    math_scalar_util_6(&vecBuf1, &vecBuf0, &vecBuf2);
+    vec3_cross(&vecBuf1, &vecBuf0, &vecBuf2);
     vec3_normalize(&vecBuf1);
 
     vecBuf1.x *= 0.125f;

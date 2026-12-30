@@ -55,7 +55,7 @@ extern u32 actor_rec_ptr_arr[];
 extern u32 sithPlayerActions_msecLastActivateTime;
 extern f32 gate_thresh_f;
 
-extern void math_scalar_util_5();
+extern void mtx34_xform_vec();
 extern void sithPlayerActions_PlayFootstepSound();
 extern void sithThing_DetachThing();
 extern void sithThing_AttachThingToClimbSurface();
@@ -541,7 +541,7 @@ void sithPlayerActions_ClimbMove(SithThing *pThing, f32 pSurf, s32 climbDir) {
     climbMoveDirVec.y = 0.0f;
     climbMoveDirVec.z = 2.4f;
     if (climbDir != 0) {
-        math_scalar_util_5(((u8 *)&pThing->orient), &localClimbDirVec, &worldClimbDirVec);
+        mtx34_xform_vec(((u8 *)&pThing->orient), &localClimbDirVec, &worldClimbDirVec);
         climbMoveDirVec.x += worldClimbDirVec.x;
         climbMoveDirVec.y += worldClimbDirVec.y;
         climbMoveDirVec.z += worldClimbDirVec.z;
@@ -628,7 +628,7 @@ void sithPlayerActions_UnmountWall(SithThing *actorPtr) {
     smallOffsetVec.x = 0.0f;
     smallOffsetVec.y = -0.075f;
     smallOffsetVec.z = 0.01f;
-    math_scalar_util_5(((u8 *)&actorPtr->orient), &smallOffsetVec, &rotatedOutVec);
+    mtx34_xform_vec(((u8 *)&actorPtr->orient), &smallOffsetVec, &rotatedOutVec);
     actorPtr->physVelX = rotatedOutVec.x;
     actorPtr->physVelY = rotatedOutVec.y;
     actorPtr->physVelZ = rotatedOutVec.z;
@@ -722,7 +722,7 @@ void sithPlayerActions_Jump(SithThing *pActor) {
         localJumpVel[1] = 0.77f;
         localJumpVel[2] = 0.75f;
     }
-    math_scalar_util_5(((u8 *)&pActor->orient), localJumpVel, &worldJumpVel);
+    mtx34_xform_vec(((u8 *)&pActor->orient), localJumpVel, &worldJumpVel);
     px = worldJumpVel.x;
     py = worldJumpVel.y;
     pz = worldJumpVel.z;
@@ -1494,7 +1494,7 @@ void sithPlayerActions_ActorGrabLedge(SithThing *pThing, f32 unusedArg1Word, rdV
         ledgePointVec.x = ((f32) ((s32) pVertElem->x)) * F5_INV_FX12_F;
         ledgePointVec.y = ((f32) ((s32) pVertElem->y)) * F5_INV_FX12_F;
         ledgePointVec.z = ((f32) ((s32) pVertElem->z)) * F5_INV_FX12_F;
-        math_scalar_util_5((u8 *)&((SithThing *)pHitMesh)->orient.rvec.x, &ledgePointVec, &ledgePointVec);
+        mtx34_xform_vec((u8 *)&((SithThing *)pHitMesh)->orient.rvec.x, &ledgePointVec, &ledgePointVec);
         pVertIndices += 1;
         topZ = (ledgePointVec.z < topZ) ? (topZ) : (ledgePointVec.z);
       }
@@ -2045,7 +2045,7 @@ f32 sithPlayerActions_GetFaceTopZ(u32 packedHitId, SithThing *hitThing) {
             vec[0] = (f32)F5_PTR_GET(verts, SithWpNorm)[idx].x * F5_INV_FX12_F;
             vec[1] = (f32)F5_PTR_GET(verts, SithWpNorm)[idx].y * F5_INV_FX12_F;
             vec[2] = (f32)F5_PTR_GET(verts, SithWpNorm)[idx].z * F5_INV_FX12_F;
-            math_scalar_util_5(((u8 *)&hitThing->orient), vec, vec);
+            mtx34_xform_vec(((u8 *)&hitThing->orient), vec, vec);
             ptr++;
             max_z = (vec[2] < max_z) ? max_z : vec[2];
         } while (!(v & 0x8000));

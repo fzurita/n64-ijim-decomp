@@ -1,6 +1,5 @@
-/* MATCHING TIER-1 GROUP TU (102 fns): dl_parity_buffer_set_activate + cblift_guarded_deref_host + dl_chunk_pop + dl_inflight_batch_freelist_drain + desc_chunk_list_append + dl_second_ctx_chunk_append + dl_stream_chunk_copy + dl_group_open_vertex_hash_reserve + dl_prim_group_flush + dl_vertex_slot_hash_lookup + dl_group_open_both_ctx + dl_cmd_append + frame_bucket_splicer + ring_cursor_zeroer + dl_frame_consume + dl_record_subwalk + dl_frame_seal + present_barrier_and_frame_record_drain + frame_post_seal_gc + scene_node_meshpart_xform_walk + matrix_invert_scale_rsp_pack + dl_scissor_state_cmd_emit + dl_segment_begin + vi_count_timing_ratio_delta + cblift_guarded_assign_site + dl_matrix_cmd_pair_emit + dl_tri_quad_vertex_slot_emit + dl_mesh_prim_emit + dl_chunk_light_chain_emit + rsp_light_record_pack + rsp_render_state_block_build + bucket_dl_emit + material_stamp_pair_emit + sprite_layer_tile_dl_emit + sprite_render_dispatch + dl_quad_emit + stamp_tag_sweep + stamp_bucket_writer + tile_stream_emit + thng_build_dispatch + child_link_walk + bucket_record_emit + texmat_cell_consumer + walk_sprite_rec_chain + hob_model_dl_emit + actor_node_builder + coldtbl_init_caller + dl_chunk_new + vi_mode_apply_with_coldtbl + vi_mode_reinit_with_coldtbl + dc0_retry_wait + tertiary_heap_gate_flag_set_one + frame_counter_reset + node_pending_pair_clear + record_emit_driver + dl_color_store_and_coldtbl_gradient_set + coldtbl_gradient_range_set + dl_color_bytes_store + tex_alt_state_flag_set + color_rgb_bytes_store + dl_clear_pass_enable_set + dl_append_rect_arg_b_set + dl_append_rect_arg_a_set + dl_ushort_table_ptr_set + canvas_scale_word_store + render_state_operand_a_select_from_table + render_state_operand_b_select_from_table + sample_frame_time_ratios + audio_callback_slot_claim + coldtbl_f64_slots_zero_first_match + coldtbl_record_bytes_total + logo_float_table_fill + coldtbl_sync_acquire_gate + coldtbl_sync_release_gate + frame_time_delta_latch + coldtbl_f64_slots_zero_all + seal_tail_consumer + othermode_flag22e_assign_wrapper + resolve_tex_hash_keys_to_slot_indices + bump_vertex_cache_generation + coldtbl_ctrl_block_init + dl_chunk_arena_init + free_list_pair_unlink + append_dl_chunk_to_lane_list_and_return_cmds + dl_chunk_pop_head_link_return_cmds + reset_inflight_record_list + clamp_perspective_z_to_ndc + quantize_perspective_z_to_depth16 + quantize_perspective_z_return_tail + tex_hash_table_alloc_and_reset + advance_vertex_hash_cursor_and_clear_slot_gen + dl_prim_flush_then_group_open_vertex_hash_reserve + emit_dl_link_command_and_bump_vtx_gen + dl_vertex_raw8_append + stamp_index_reset + dl_slot_reserve_and_stamp_offsets + pack_color_from_s8_triplet + pack_color_from_u16_triplet + pack_color_from_f32_triplet + xform_rec_vec3_transform + thng_record_builder_dispatch + reset_stamp_table_heads_and_cursors
+/* MATCHING TIER-1 GROUP TU (102 fns): dl_parity_buffer_set_activate + dl_parity_chunks_reclaim + dl_chunk_pop + dl_inflight_batch_freelist_drain + desc_chunk_list_append + dl_second_ctx_chunk_append + dl_stream_chunk_copy + dl_group_open_vertex_hash_reserve + dl_prim_group_flush + dl_vertex_slot_hash_lookup + dl_group_open_both_ctx + dl_cmd_append + frame_bucket_splicer + ring_cursor_zeroer + dl_frame_consume + dl_record_subwalk + dl_frame_seal + present_barrier_and_frame_record_drain + frame_post_seal_gc + scene_node_meshpart_xform_walk + matrix_invert_scale_rsp_pack + dl_scissor_state_cmd_emit + dl_segment_begin + vi_count_timing_ratio_delta + dl_attr_batch_open + dl_matrix_cmd_pair_emit + dl_tri_quad_vertex_slot_emit + dl_mesh_prim_emit + dl_chunk_light_chain_emit + rsp_light_record_pack + rsp_render_state_block_build + bucket_dl_emit + material_stamp_pair_emit + sprite_layer_tile_dl_emit + sprite_render_dispatch + dl_quad_emit + stamp_tag_sweep + stamp_bucket_writer + tile_stream_emit + thng_build_dispatch + child_link_walk + bucket_record_emit + texmat_cell_consumer + walk_sprite_rec_chain + hob_model_dl_emit + actor_node_builder + coldtbl_init_caller + dl_chunk_new + vi_mode_apply_with_coldtbl + vi_mode_reinit_with_coldtbl + dc0_retry_wait + tertiary_heap_gate_flag_set_one + frame_counter_reset + node_pending_pair_clear + record_emit_driver + dl_color_store_and_coldtbl_gradient_set + coldtbl_gradient_range_set + dl_color_bytes_store + tex_alt_state_flag_set + color_rgb_bytes_store + dl_clear_pass_enable_set + dl_append_rect_arg_b_set + dl_append_rect_arg_a_set + dl_ushort_table_ptr_set + canvas_scale_word_store + render_state_operand_a_select_from_table + render_state_operand_b_select_from_table + sample_frame_time_ratios + audio_callback_slot_claim + coldtbl_f64_slots_zero_first_match + coldtbl_record_bytes_total + logo_float_table_fill + coldtbl_sync_acquire_gate + coldtbl_sync_release_gate + frame_time_delta_latch + coldtbl_f64_slots_zero_all + seal_tail_consumer + dl_attr_batch_flush_and_reopen + resolve_tex_hash_keys_to_slot_indices + bump_vertex_cache_generation + coldtbl_ctrl_block_init + dl_chunk_arena_init + free_list_pair_unlink + append_dl_chunk_to_lane_list_and_return_cmds + dl_chunk_pop_head_link_return_cmds + reset_inflight_record_list + clamp_perspective_z_to_ndc + quantize_perspective_z_to_depth16 + quantize_perspective_z_return_tail + tex_hash_table_alloc_and_reset + advance_vertex_hash_cursor_and_clear_slot_gen + dl_prim_flush_then_group_open_vertex_hash_reserve + emit_dl_link_command_and_bump_vtx_gen + dl_vertex_raw8_append + stamp_index_reset + dl_slot_reserve_and_stamp_offsets + pack_color_from_s8_triplet + pack_color_from_u16_triplet + pack_color_from_f32_triplet + xform_rec_vec3_transform + thng_record_builder_dispatch + reset_stamp_table_heads_and_cursors
    union 0x40006050..0x400185f0 (75168 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
-#include "f5_main_ext_types.h"
 #include "f5_main_types.h"
 #include "types.h"
 #include "f5_fpu_intrinsics.h"
@@ -64,7 +63,7 @@ extern void c_memcpy(void *, void *, s32);
 extern DlPrimCursor dl_cmd_cursor_b_pp;
 extern u16 vtx_cache_gen_w;
 extern u32 tex_hash_tbl_pp;
-extern void * othermode_flag22e_assign_wrapper();
+extern void * dl_attr_batch_flush_and_reopen();
 extern F5_PTR_CELL(Gfx) dl_capacity_watermark;
 extern u32 ushort_tbl_p;
 extern s16 rec_edge_lo_a;
@@ -147,7 +146,7 @@ extern u32 scene_seal_handle_p;
 extern volatile u8 g_vi_reset_halt_flag;
 extern u8 g_dl_vtx_hash_gc_cursor;
 extern u8 scene_node_meshpart_xform_ptr_value[0x40];
-extern F5_PTR_CELL(MeshPart) te4_cursor;
+extern F5_PTR_CELL(HobNode) te4_cursor;
 extern F5_PTR_CELL(u8) xform_rec_array_base_pp;
 extern u32 g_dl_cur_rsp_mtx_ptr;
 extern u32 g_dl_parent_rsp_mtx_ptr;
@@ -155,7 +154,7 @@ struct Mtx4x3;
 extern void matrix_invert_scale_rsp_pack(GridNodeMtxLink *part, struct Mtx4x3 *parent_mtx, void *parent_rsp, struct Mtx4x3 *local_mtx, void *local_rsp);
 extern void thng_build_dispatch();
 extern void mtx_inverse_3x3(void *, void *);
-extern void math_scalar_util_3(void *, void *, void *);
+extern void mtx34_mul(void *, void *, void *);
 extern void rsp_matrix_pack(void *, void *);
 extern f32 g_dl_viewport_width_f;
 extern f32 lvlscene_divisor_f;
@@ -251,8 +250,8 @@ extern f32 vec3_normalize();
 struct Rs3dMtxF;
 extern void walk_sprite_rec_chain(HobNode *obj, struct Rs3dMtxF *mtx, u8 *pOutFlag2Byte, u8 *pOutFlag3Byte, u8 *pOutFlag4Byte, u8 *pOutFlag5Byte, u16 *pOutMinIdxWord, u16 *pOutMaxIdxWord);
 extern Gfx * texmat_cell_consumer();
-extern void math_scalar_util_4();
-extern void math_scalar_util_5();
+extern void mtx34_xform_point();
+extern void mtx34_xform_vec();
 extern f32 three_component_dot_product(F5Vec3fPadded *a, F5Vec3fPadded *b);
 extern f32 vec2_cross_product(F5Vec3fPadded *a, F5Vec3fPadded *b);
 extern f32 math_sin(f32 x);
@@ -294,7 +293,7 @@ void dl_parity_buffer_set_activate(void) {
     g_dl_pool_a_lane_tail_ptr_slots[paritySlotIdx] = (s32) &(&g_dl_parity_pool_a_tails)[coldtbl_ptr.dl_parity];
 }
 
-/* --- member 1: cblift_guarded_deref_host --- */
+/* --- member 1: dl_parity_chunks_reclaim --- */
 
 
 static __inline__ void dl_freelist_prepend_chain(DisplayListChunk *head) {
@@ -315,7 +314,7 @@ static __inline__ void dl_freelist_prepend_chain(DisplayListChunk *head) {
     }
 }
 
-void cblift_guarded_deref_host(void) {
+void dl_parity_chunks_reclaim(void) {
     u8 p;
     if ((void *)dl_mutex_owner_tcb_w != (void *)F5_RUNNING_THREAD() || ++dl_mutex_recursion_count == 1) {
         osRecvMesg(&resource_mgr_port, 0, 1);
@@ -727,7 +726,7 @@ Gfx *dl_vertex_slot_hash_lookup(Gfx *pGfxCur, Vtx **pOutVtxPtrArr, u8 *pOutSlotI
       pGfxCur = dl_group_open_vertex_hash_reserve(pGfxCur, pDispObj, ppGfxEnd);
       if (!(pDispObj->flags & 0x100000))
       {
-        pGfxCur = othermode_flag22e_assign_wrapper(pGfxCur, pDispObj, ppGfxEnd);
+        pGfxCur = dl_attr_batch_flush_and_reopen(pGfxCur, pDispObj, ppGfxEnd);
       }
       flushed = 1;
     } else {
@@ -1070,7 +1069,7 @@ void ring_cursor_zeroer(void) {
     dl_cursor_snapshot = 0;
     rec_edge_hi_a = coldtbl_ptr.w - 1;
     rec_span_hi_b = coldtbl_ptr.h - 1;
-    cblift_guarded_deref_host();
+    dl_parity_chunks_reclaim();
     ring_write_cursor = (u32)coldtbl_ptr.u78_view.dl_parity_ptr[coldtbl_ptr.dl_parity];
     child_link_cursor = (u32)g_dl_child_link_bufs[coldtbl_ptr.dl_parity];
     child_link_ring_count = 0;
@@ -1953,13 +1952,13 @@ void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void
     f32 local_world[12];
     f32 model16[16];
     do {
-        F5_PTR_CELL(MeshPart) *part_pp = (F5_PTR_CELL(MeshPart) *)(u32)node->part_head;
+        F5_PTR_CELL(HobNode) *part_pp = (F5_PTR_CELL(HobNode) *)(u32)node->part_head;
         u32 pc_part_mtx_key = (u32)(unsigned long long)part_pp;
         matrix_invert_scale_rsp_pack(part_pp, parent_mtx, parent_rsp, local_mtx, local_rsp);
         if (g_pc_seg_split_active) {
             const f32 *part_m = (const f32 *)((const u8 *)part_pp + 4);
             u32 mtx_key = pc_part_mtx_key;
-            math_scalar_util_3(g_pc_world_stack[g_pc_world_depth], part_m, local_world);
+            mtx34_mul(g_pc_world_stack[g_pc_world_depth], part_m, local_world);
             {
                 u32 hist_key = (((u32)dl_segment_count + 1U) << 28) ^ mtx_key;
                 u32 gen = pc_xform_discontinuity_gen(hist_key, local_world[9], local_world[10], local_world[11]);
@@ -1971,9 +1970,9 @@ void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void
                                     pc_mix_naboo_mtx_id((u32)dl_segment_count, mtx_key),
                                     g_pc_seg_cam_slot, model16, 0);
         }
-        if (F5_PTR_LOAD(part_pp, MeshPart) != 0) {
+        if (F5_PTR_LOAD(part_pp, HobNode) != 0) {
             s32 first = 1;
-            if (F5_PTR_LOAD(part_pp, MeshPart)->render_flags & 0x1000) {
+            if (F5_PTR_LOAD(part_pp, HobNode)->render_flags & 0x1000) {
                 matrix_invert_scale_rsp_pack(part_pp, ctx->inv_scale_mtx, (void *)0, scene_node_meshpart_xform_ptr_value, (void *)0);
                 if (g_pc_seg_split_active) {
                     const f32 *part_m = (const f32 *)((const u8 *)part_pp + 4);
@@ -1985,11 +1984,11 @@ void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void
                     }
                 }
             }
-            F5_PTR_SET(te4_cursor, MeshPart, F5_PTR_LOAD(part_pp, MeshPart));
-            while (F5_PTR_GET(te4_cursor, MeshPart) != 0) {
-                if (!(F5_PTR_GET(te4_cursor, MeshPart)->render_flags & 8) && !(F5_PTR_GET(te4_cursor, MeshPart)->flags & 0x100000) && (F5_PTR_GET(te4_cursor, MeshPart)->draw_enable != 0 || ctx->light_list != 0)) {
+            F5_PTR_SET(te4_cursor, HobNode, F5_PTR_LOAD(part_pp, HobNode));
+            while (F5_PTR_GET(te4_cursor, HobNode) != 0) {
+                if (!(F5_PTR_GET(te4_cursor, HobNode)->render_flags & 8) && !(F5_PTR_GET(te4_cursor, HobNode)->flags & 0x100000) && (F5_PTR_GET(te4_cursor, HobNode)->light_list != 0 || ctx->light_list != 0)) {
                     u32 flags_c;
-                    F5_BE_U32_HI16_AND_EQ(F5_PTR_GET(te4_cursor, MeshPart)->packed_xform, 0xF000U);
+                    F5_BE_U32_HI16_AND_EQ(F5_PTR_GET(te4_cursor, HobNode)->u2c.state_word, 0xF000U);
                     if (first != 0) {
                         s32 cnt = g_dl_xform_rec_counter.w;
                         if (cnt < (s32)coldtbl_ptr.xform_count) {
@@ -1999,16 +1998,16 @@ void scene_node_meshpart_xform_walk(XformSceneNode *node, void *parent_mtx, void
                             cnt = cnt - 1;
                         }
                         first = 0;
-                        F5_BE_U32_HI16_OR_EQ(F5_PTR_GET(te4_cursor, MeshPart)->packed_xform, cnt);
+                        F5_BE_U32_HI16_OR_EQ(F5_PTR_GET(te4_cursor, HobNode)->u2c.state_word, cnt);
                     } else {
-                        F5_BE_U32_HI16_OR_EQ(F5_PTR_GET(te4_cursor, MeshPart)->packed_xform, g_dl_xform_rec_counter.w - 1);
+                        F5_BE_U32_HI16_OR_EQ(F5_PTR_GET(te4_cursor, HobNode)->u2c.state_word, g_dl_xform_rec_counter.w - 1);
                     }
-                    flags_c = F5_PTR_GET(te4_cursor, MeshPart)->render_flags;
-                    F5_PTR_GET(te4_cursor, MeshPart)->xform_parent = (flags_c & 2) ? (u16)g_dl_saved_xform_parent :
+                    flags_c = F5_PTR_GET(te4_cursor, HobNode)->render_flags;
+                    F5_PTR_GET(te4_cursor, HobNode)->xform_idx2 = (flags_c & 2) ? (u16)g_dl_saved_xform_parent :
                                                ((flags_c & 0x100) ? (u16)te4_state_cell_p : -1);
                 }
-                thng_build_dispatch(local_mtx, F5_PTR_GET(te4_cursor, MeshPart));
-                F5_PTR_SET(te4_cursor, MeshPart, F5_PTR(struct MeshPart, F5_PTR_GET(te4_cursor, MeshPart)->next));
+                thng_build_dispatch(local_mtx, F5_PTR_GET(te4_cursor, HobNode));
+                F5_PTR_SET(te4_cursor, HobNode, F5_PTR(struct HobNode, F5_PTR_GET(te4_cursor, HobNode)->next));
             }
         } else {
             if (g_dl_xform_rec_counter.w < (s32)coldtbl_ptr.xform_count) {
@@ -2070,12 +2069,12 @@ void matrix_invert_scale_rsp_pack(GridNodeMtxLink *part, Mtx4x3 *parent_mtx, voi
     if (local_rsp != 0) {
         if (parent_rsp != 0) {
             mtx_inverse_3x3(tmp, m);
-            math_scalar_util_3(tmp, parent_rsp, local_rsp);
+            mtx34_mul(tmp, parent_rsp, local_rsp);
         } else {
             mtx_inverse_3x3(local_rsp, m);
         }
     }
-    math_scalar_util_3(parent_mtx, m, local_mtx);
+    mtx34_mul(parent_mtx, m, local_mtx);
     for (i = 0; i < 3; i++) {
         scaled.matrix[0][i] = local_mtx->matrix[0][i] * matrix_scale_diagonal_block.matrix[0][0];
         scaled.matrix[1][i] = local_mtx->matrix[1][i] * matrix_scale_diagonal_block.matrix[1][1];
@@ -2524,10 +2523,10 @@ f32 vi_count_timing_ratio_delta(void) {
     return ratio;
 }
 
-/* --- member 24: cblift_guarded_assign_site --- */
+/* --- member 24: dl_attr_batch_open --- */
 
 
-Gfx *cblift_guarded_assign_site(Gfx *cur, HobNode *desc, F5_PTR_CELL(Gfx) *wm, u8 mode) {
+Gfx *dl_attr_batch_open(Gfx *cur, HobNode *desc, F5_PTR_CELL(Gfx) *wm, u8 mode) {
     dl_cmd_state_block.slot_count = 0;
     dl_cmd_state_block.has_stamp_pair = 0;
     dl_cmd_state_block.mode_byte = mode;
@@ -2784,7 +2783,7 @@ DlVertexEmitGfx *dl_tri_quad_vertex_slot_emit(DlVertexEmitGfx *pDlCursor, MeshSu
         base_p = &base_idx;
         if ((dl_cmd_state_block.slot_count + n_norms_b) >= 0x41) {
             dl_matrix_cmd_pair_emit(pGeom);
-            dl_cur = cblift_guarded_assign_site(pDlCursor, pGeom, pMtxWords, dl_cmd_state_block.mode_byte);
+            dl_cur = dl_attr_batch_open(pDlCursor, pGeom, pMtxWords, dl_cmd_state_block.mode_byte);
         }
         {
             s32 off = dl_cmd_state_block.slot_count * 4;
@@ -4922,14 +4921,14 @@ void tile_stream_emit(void *ctxWord, HobNode *obj, u8 hasOpaqueFlag, void *pFall
                 if (!(obj->flags & 0x100000))
                 {
                   dl_matrix_cmd_pair_emit(obj);
-                  cur = cblift_guarded_assign_site(cur, obj, &wm, dl_cmd_state_block.mode_byte);
+                  cur = dl_attr_batch_open(cur, obj, &wm, dl_cmd_state_block.mode_byte);
                 }
               }
             }
             else
             {
               cur = dl_group_open_vertex_hash_reserve(cur, obj, &wm);
-              cur = cblift_guarded_assign_site(cur, obj, &wm, coldtbl_ptr.cblift_mode);
+              cur = dl_attr_batch_open(cur, obj, &wm, coldtbl_ptr.dl_attr_mode);
               prev_mode = ~prim->flags;
             }
             prev_mat = mat_idx;
@@ -5018,14 +5017,14 @@ void tile_stream_emit(void *ctxWord, HobNode *obj, u8 hasOpaqueFlag, void *pFall
                 if (!(obj->flags & 0x100000))
                 {
                   dl_matrix_cmd_pair_emit(obj);
-                  cur = cblift_guarded_assign_site(cur, obj, &wm, dl_cmd_state_block.mode_byte);
+                  cur = dl_attr_batch_open(cur, obj, &wm, dl_cmd_state_block.mode_byte);
                 }
               }
             }
             else
             {
               cur = dl_group_open_vertex_hash_reserve(cur, obj, &wm);
-              cur = cblift_guarded_assign_site(cur, obj, &wm, 0);
+              cur = dl_attr_batch_open(cur, obj, &wm, 0);
               prev_mode = ~prim->flags;
             }
             prev_mat = mat_idx;
@@ -5803,7 +5802,7 @@ Gfx *texmat_cell_consumer(Gfx *dl, TexMatRec *rec, void *mtx) {
     pos_in.x = (f32)rec->pos_x * F5_INV_FX8_F;
     pos_in.y = (f32)rec->pos_y * F5_INV_FX8_F;
     pos_in.z = (f32)rec->pos_z * F5_INV_FX8_F;
-    math_scalar_util_4(mtx, &pos_in, &pos_xf);
+    mtx34_xform_point(mtx, &pos_in, &pos_xf);
 
     if (coldtbl_ptr.pos_scale_en != 0) {
         pos_xf.x *= 256.0f;
@@ -5816,7 +5815,7 @@ Gfx *texmat_cell_consumer(Gfx *dl, TexMatRec *rec, void *mtx) {
         dir_in.x = (f32)rec->dir_x * F5_INV_FX8_F;
         dir_in.y = (f32)rec->dir_y * F5_INV_FX8_F;
         dir_in.z = (f32)rec->dir_z * F5_INV_FX8_F;
-        math_scalar_util_5(mtx, &dir_in, &dir_xf);
+        mtx34_xform_vec(mtx, &dir_in, &dir_xf);
         dir_xf.z = 0.0f;
         if (dir_xf.x == dir_xf.z && dir_xf.y == dir_xf.z) {
             return dl;
@@ -7168,7 +7167,7 @@ void vi_mode_apply_with_coldtbl(
     mix_tweak_word_pair_zero();
     bit12 = (modeFlags >> 12) & 1;
     coldtbl_ptr.sealed_frame_pending = 0;
-    coldtbl_ptr.cblift_mode = bit12;
+    coldtbl_ptr.dl_attr_mode = bit12;
     coldtbl_ptr.pos_scale_en = bit12;
     vi_mode_record_setup(
         width, height, (u16)vTop, (u16)vBot,
@@ -7198,7 +7197,7 @@ void vi_mode_reinit_with_coldtbl(
     mix_tweak_word_pair_zero();
     bit12 = (modeFlags >> 12) & 1;
     coldtbl_ptr.sealed_frame_pending = 0;
-    coldtbl_ptr.cblift_mode = bit12;
+    coldtbl_ptr.dl_attr_mode = bit12;
     coldtbl_ptr.pos_scale_en = bit12;
     vi_mode_record_setup(
         width, height, (u16)vTop, (u16)vBot,
@@ -7498,13 +7497,13 @@ Gfx *seal_tail_consumer(Gfx *dlEmitChanArg, HobNode *sealArgPtrArg) {
     return dl_chunk_light_chain_emit(dlEmitChanArg, sealArgPtrArg);
 }
 
-/* --- member 77: othermode_flag22e_assign_wrapper --- */
+/* --- member 77: dl_attr_batch_flush_and_reopen --- */
 
-void *othermode_flag22e_assign_wrapper(void *fwd_a,void *fwd_b,F5_PTR_CELL(void) *fwd_c)
+void *dl_attr_batch_flush_and_reopen(void *fwd_a,void *fwd_b,F5_PTR_CELL(void) *fwd_c)
 
 {
   dl_matrix_cmd_pair_emit(fwd_b);
-  return cblift_guarded_assign_site(fwd_a,fwd_b,fwd_c,g_dl_othermode_sel_flag);
+  return dl_attr_batch_open(fwd_a,fwd_b,fwd_c,g_dl_othermode_sel_flag);
 }
 
 /* --- member 78: resolve_tex_hash_keys_to_slot_indices --- */
@@ -7807,7 +7806,7 @@ void *dl_slot_reserve_and_stamp_offsets(void *pDlCursor, u8 *pOffsetStamps, u8 s
 
     if ((s32)(dl_cmd_state_block.slot_count + slotCountWord) >= 0x41) {
         dl_matrix_cmd_pair_emit(pDispObj);
-        pDlCursor = cblift_guarded_assign_site(pDlCursor, pDispObj, pDlLimit, dl_cmd_state_block.mode_byte);
+        pDlCursor = dl_attr_batch_open(pDlCursor, pDispObj, pDlLimit, dl_cmd_state_block.mode_byte);
     }
     {
         u32 base = dl_cmd_state_block.slot_count * 4;
@@ -7927,11 +7926,11 @@ void xform_rec_vec3_transform(LightXformRec *xformRec, f32 *srcVec, f32 *dstVec)
         {
         f32 *p1 = &xformRec->dir.x;
         f32 *p2 = xformRec->xformed_vec;
-        math_scalar_util_5(srcVec, p1, p2);
+        mtx34_xform_vec(srcVec, p1, p2);
         vec3_normalize(p2);
         if (dstVec != NULL) {
             f32 *p3 = xformRec->xformed_alt;
-            math_scalar_util_5(dstVec, p1, p3);
+            mtx34_xform_vec(dstVec, p1, p3);
             vec3_normalize(p3);
         }
         break;
@@ -7941,7 +7940,7 @@ void xform_rec_vec3_transform(LightXformRec *xformRec, f32 *srcVec, f32 *dstVec)
         {
         f32 *p1 = &xformRec->pos.x;
         f32 a, b, c, d, s;
-        math_scalar_util_4(srcVec, p1, xformRec->xformed_vec);
+        mtx34_xform_point(srcVec, p1, xformRec->xformed_vec);
         d = xformRec->radius;
         a = srcVec[0];
         b = srcVec[3];
@@ -7952,7 +7951,7 @@ void xform_rec_vec3_transform(LightXformRec *xformRec, f32 *srcVec, f32 *dstVec)
             xformRec->radius_sq = 0.0001f;
         }
         if (dstVec != NULL) {
-            math_scalar_util_4(dstVec, p1, xformRec->xformed_alt);
+            mtx34_xform_point(dstVec, p1, xformRec->xformed_alt);
         }
         break;
     }

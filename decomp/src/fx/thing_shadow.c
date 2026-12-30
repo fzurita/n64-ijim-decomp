@@ -51,7 +51,7 @@ extern u8 sithThing_GetThingJointIndex(s32, u8);
 extern u8 g_sys_bLowMemSkipFx;
 extern F5_PTR_CELL(F5_PTR_CELL(Rs3dDlInstNode)) g_sithRender_pActiveCameraCtx;
 extern s32 shadow_surface_cast(SithThing *pEnt, f32 *pOutNormalArr, f32 *pOutVertPosArr, f32 extraDistFloat);
-extern void math_scalar_util_6();
+extern void vec3_cross();
 extern f32 sithPhysics_GetThingHeight();
 extern f32 vec3_normalize(void *arg0);
 extern void get_node_world_matrix_via_link_chain_to_dst(void *arg0, s32 arg1, void *arg2);
@@ -333,8 +333,8 @@ void thing_shadow_quad_build(SithThing *pThing, Rs3dShadowGroupRec *pShadowWrap,
     vecBuf2.x = pThing->orient.rvec.y;
     vecBuf2.y = pThing->orient.lvec.y;
     vecBuf2.z = pThing->orient.uvec.y;
-    math_scalar_util_6(((F5Vec3f *)&vecBuf1.x), ((F5Vec3f *)&vecBuf2.x), ((F5Vec3f *)&vD0.x));
-    math_scalar_util_6(((F5Vec3f *)&vecBuf2.x), ((F5Vec3f *)&vD0.x), ((F5Vec3f *)&vecBuf1.x));
+    vec3_cross(((F5Vec3f *)&vecBuf1.x), ((F5Vec3f *)&vecBuf2.x), ((F5Vec3f *)&vD0.x));
+    vec3_cross(((F5Vec3f *)&vecBuf2.x), ((F5Vec3f *)&vD0.x), ((F5Vec3f *)&vecBuf1.x));
 
     dot = (vD0.x * (pThing->pos.x - vecBuf0.x) + vD0.y * (pThing->pos.y - vecBuf0.y) + vD0.z * (pThing->pos.z - vecBuf0.z)) / vD0.z;
     {
@@ -439,8 +439,8 @@ void walk_shadow_pair_build(SithThing *pThing, s32 *pRecTableBase, Rs3dShadowSrc
                         clampedLen = deltaLenFloat;
                     }
                     deltaLenFloat = 2.0f * clampedLen;
-                    math_scalar_util_6(&crossVec, &deltaDirVec, &surfNormal);
-                    math_scalar_util_6(&deltaDirVec, &surfNormal, &crossVec);
+                    vec3_cross(&crossVec, &deltaDirVec, &surfNormal);
+                    vec3_cross(&deltaDirVec, &surfNormal, &crossVec);
                     footIdx = 0;
                     pNodePtrTbl = (u8 *)pRecTableBase + 5;
                     for (; footIdx < 2; footIdx++) {

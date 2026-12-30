@@ -16,8 +16,8 @@ extern void record_emit_driver(s32 arg0);
 
 extern void matrix_scale_mul(void *, f32, f32, f32);
 extern void rot_matrix_angle_fill(void *, f32);
-extern void math_scalar_util_3(void *, void *, void *);
-extern void math_scalar_util_4(void *, void *, void *);
+extern void mtx34_mul(void *, void *, void *);
+extern void mtx34_xform_point(void *, void *, void *);
 extern void get_node_world_matrix_via_link_chain_to_dst(SithThing *, s32, void *);
 extern s32 sithModel_GetMeshIndex(SithThing *, s32);
 extern s32 sithModel_FindMeshEntryByKey(s32, s32);
@@ -119,11 +119,11 @@ void weapon_muzzle_quad_place(SithThing *pThing) {
                 muzzleOffsetVec.x = muzzleQuadPlaceCfg->muzzle_offset_vec_x * 0.1f;
                 muzzleOffsetVec.y = muzzleQuadPlaceCfg->muzzle_offset_vec_y * 0.1f;
                 muzzleOffsetVec.z = muzzleQuadPlaceCfg->muzzle_offset_vec_z * 0.1f;
-                math_scalar_util_4(ptr2, &muzzleOffsetVec, &muzzleOffsetVec);
+                mtx34_xform_point(ptr2, &muzzleOffsetVec, &muzzleOffsetVec);
                 rot_matrix_angle_fill(&muzzleMat, -muzzleQuadPlaceCfg->roll_angle);
                 s = muzzleQuadPlaceCfg->scale * 0.008f;
                 matrix_scale_mul(&muzzleMat, s, s, s);
-                math_scalar_util_3(&muzzleMat, ptr2, ptr2);
+                mtx34_mul(&muzzleMat, ptr2, ptr2);
                 muzzleQuadSlot->node.mtx.rows[3].x = muzzleOffsetVec.x;
                 muzzleQuadSlot->node.mtx.rows[3].y = muzzleOffsetVec.y;
                 muzzleQuadSlot->node.mtx.rows[3].z = muzzleOffsetVec.z;

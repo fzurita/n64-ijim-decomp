@@ -328,7 +328,7 @@ typedef struct ColdTblState {
     /* 0x26 */ u8 status_mask_sel_b;
     /* 0x27 */ u8 status_mask_sel_c;
     /* 0x28 */ u8 status_mask_sel_d;
-    /* 0x29 */ u8 cblift_mode;
+    /* 0x29 */ u8 dl_attr_mode;
     /* 0x2A */ u8 pos_scale_en;
     /* 0x2B */ u8 pad_2b;
     /* 0x2C */ u8 fill_r;
@@ -779,6 +779,83 @@ typedef struct
     } b;
   } u5C;
 } HobBuilderModel;
+
+typedef void (*ColdCallback)(void);
+
+typedef struct TaskArg {
+#if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
+    /* Big-endian N64 stores the low byte of the 16-bit task-kind arg at +1;
+     * little-endian x86-64 hosts store the low byte at +0. */
+    u8 kind;
+    u8 pad0;
+#else
+    u8 pad0;
+    u8 kind;
+#endif
+} TaskArg;
+
+typedef struct PakCfg {
+    u32 header_magic;
+    s32 eeprom_data_size;
+    u32 entry_data_size;
+    u16 entry_pad;
+    u16 entry_count;
+    u8 pad10[0x10];
+} PakCfg;
+
+typedef struct MeshChunk {
+    u32 next;
+    u32 pad_4;
+    u32 prims;
+    u32 prim_count;
+} MeshChunk;
+
+typedef struct ProjMtx {
+    u16 pair1_hi;
+    u8 pad2[8];
+    u16 pair1_lo;
+    u8 padC[0x14];
+    u16 pair2_hi;
+    u8 pad22[8];
+    u16 pair2_lo;
+} ProjMtx;
+
+typedef struct ColdTblSpriteRec {
+    u8 pad0[0xC];
+    u16 mat_idx;
+    u16 flags;
+    s16 pos_x;
+    s16 pos_y;
+    s16 pos_z;
+    u8 pad16[0x12];
+    u32 next;
+} ColdTblSpriteRec;
+
+typedef struct SpriteDesc {
+    f32 width;
+    f32 height;
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 a;
+    u16 mat_idx;
+} SpriteDesc;
+
+typedef struct TexChan {
+    u32 w[3];
+} TexChan;
+
+typedef struct TexRelayArg {
+    u16 flags;
+    u16 pad2;
+    TexChan ch;
+    u8 pad10[0x30];
+} TexRelayArg;
+
+typedef struct ColdTblTexOwner {
+    u8 pad_0[4];
+    u16 tex_idx;
+} ColdTblTexOwner;
 
 #endif
 

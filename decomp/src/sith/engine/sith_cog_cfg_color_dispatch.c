@@ -28,9 +28,9 @@ extern void free_delayed_record_to_pool(void *arg0);
 extern s32 sithEvent_pFirstQueuedEvent;
 extern s32 rand_next();
 extern F5Vec3f global_vec3_scratch;
-extern void math_scalar_util_5(void *a0, s32 a1, F5Vec3f *a2);
+extern void mtx34_xform_vec(void *a0, s32 a1, F5Vec3f *a2);
 extern F5Vec3f def_plane_org_x;
-extern f32 math_scalar_util_2(void *, void *);
+extern f32 vec3_normalize_copy(void *, void *);
 extern int xform_euler_wrap_trio();
 extern f32 vec3_length(void *);
 extern void *sithAnimate_StartMaterialAnim(u16 arg0, f32 arg1, s32 arg2);
@@ -169,7 +169,7 @@ static __inline__ u32 sithCogFunction_ClampColorChannel(f32 v) {
 }
 
 void sithCogFunction_SetFog(s32 unusedArg0, f32 rampParam1F, f32 rampParam2F, f32 *pRgbFloats, u8 useRampFlag) {
-    Local_col col;
+    ColorRampRgbBuf col;
 
     if (useRampFlag != 0) {
         col.r = sithCogFunction_ClampColorChannel(pRgbFloats[0]);
@@ -574,7 +574,7 @@ f32 *sithCogFunction_RandVec(void) {
 F5Vec3f *sithCogFunction_VectorTransformToOrient(s32 unusedSender, s32 pSrcVecAddr, u8 *pThingBody) {
     F5Vec3f *ret;
     if (pThingBody != NULL) {
-        math_scalar_util_5(pThingBody + 0x40, pSrcVecAddr, &global_vec3_scratch);
+        mtx34_xform_vec(pThingBody + 0x40, pSrcVecAddr, &global_vec3_scratch);
         ret = &global_vec3_scratch;
     } else {
         ret = &def_plane_org_x;
@@ -597,7 +597,7 @@ u8 * sithCogFunction_VectorNorm(s32 unusedArg0, void *srcVec)
 
 {
   (void)unusedArg0;
-  math_scalar_util_2(((int *)(&global_vec3_scratch)), srcVec);
+  vec3_normalize_copy(((int *)(&global_vec3_scratch)), srcVec);
   return ((int *)(&global_vec3_scratch));
 }
 

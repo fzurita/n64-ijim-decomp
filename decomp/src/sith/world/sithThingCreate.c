@@ -36,10 +36,10 @@ extern void mem_zero_dcache();
 extern f32 matrix_identity_init();
 extern void aux88_record_zero_init();
 extern f32 sithThing_SetPosAndOrient();
-extern void math_scalar_util_3(void *arg0, void *arg1, void *arg2);
+extern void mtx34_mul(void *arg0, void *arg1, void *arg2);
 extern void sithThing_EnterSector(SithThing *arg0, void *arg1, s32 arg2, s32 arg3);
 extern void sithExplosion_CreateSpriteThing(SithThing *arg0);
-extern void math_scalar_util_5();
+extern void mtx34_xform_vec();
 extern SithThing *sithTemplate_CacheLoadByIndex(s32 arg0);
 extern void sithPlayerControls_AddAutoAimTarget(SithThing *arg0);
 extern u8 g_sys_bLowMemSkipFx;
@@ -234,10 +234,10 @@ SithThing *sithThing_CreateFromTemplate(SithThing *pTemplateThing, s32 posWord, 
         /* On N64 passing &pTemplateThing->orient when pTemplateThing == NULL reads RDRAM 0x40;
          * on x86-64 it faults (only apply template orient when pTemplateThing != NULL). */
         if (pTemplateThing != NULL) {
-            math_scalar_util_3(mat, ((u8 *)&pTemplateThing->orient), mat);
+            mtx34_mul(mat, ((u8 *)&pTemplateThing->orient), mat);
         }
 #else
-        math_scalar_util_3(mat, ((u8 *)&pTemplateThing->orient), mat);
+        mtx34_mul(mat, ((u8 *)&pTemplateThing->orient), mat);
 #endif
         sithThing_EnterSector(obj, pSector, 1, 0);
         if (parentThingWord != 0) {
@@ -248,7 +248,7 @@ SithThing *sithThing_CreateFromTemplate(SithThing *pTemplateThing, s32 posWord, 
             sithExplosion_CreateSpriteThing(obj);
         }
         if ((obj->state_5 == SITH_MT_PHYSICS) && !(obj->flags3U.flags3_s & SITH_PF_STARTORIENTMOVE)) {
-            math_scalar_util_5(mat, ((u8 *)&obj->physVelX), ((u8 *)&obj->physVelX));
+            mtx34_xform_vec(mat, ((u8 *)&obj->physVelX), ((u8 *)&obj->physVelX));
         }
         if (((void *)obj->pCog) != NULL) {
             sithCog_SendMessageEx(F5_PTR(void, obj->pCog), SITHCOG_MSG_CREATED, 3, obj->idx, 0, 0, 0, 0, 0, 0, 0);
@@ -320,7 +320,7 @@ SithThing *sithThing_CreateThing(SithThing *pTemplateThing, SithThing *pMarkerTh
     vec.x -= v2.x;
     vec.y -= v2.y;
     vec.z -= v2.z;
-    math_scalar_util_5(((s32 *)&pMarkerThing->orient), &vec, &v3);
+    mtx34_xform_vec(((s32 *)&pMarkerThing->orient), &vec, &v3);
     v4.x = pMarkerThing->pos.x + v3.x;
     v4.y = pMarkerThing->pos.y + v3.y;
     v4.z = pMarkerThing->pos.z + v3.z;

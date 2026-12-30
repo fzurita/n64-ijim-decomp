@@ -181,15 +181,15 @@ extern s32 caption_advance_for_char(s32 caption_res_blk_ptr, u32 glyph_char_code
 extern f32 __cosf(f32 arg0);
 extern f32 math_sin(f32);
 extern f32 vec3_normalize(F5Vec3f *v);
-extern void math_scalar_util_6(F5Vec3f *out, F5Vec3f *a, F5Vec3f *b);
+extern void vec3_cross(F5Vec3f *out, F5Vec3f *a, F5Vec3f *b);
 extern float float_fmod_wrap(f32, f32);
 extern void vec3_add_inplace(void *, f32, f32, f32);
 extern void sincos_rotate_buffer_scaled(void *, f32);
 extern void rot_matrix_angle_neg_call(void *, f32);
 extern void matrix_scale_init(void *, f32, f32, f32);
 extern void rot_matrix_angle_fill_b(f32 *, f32);
-extern void math_scalar_util_3(s32, void *, void *);
-extern void math_scalar_util_4(void *, void *, void *);
+extern void mtx34_mul(s32, void *, void *);
+extern void mtx34_xform_point(void *, void *, void *);
 extern LightXformRec rs3d_lo_sub50_block;
 extern void record_dl_handoff();
 extern void rec_fields_dl_handoff_pack(s32 arg0, s32 arg1, s32 arg2, u16 arg3, s32 arg4, f32 arg5, s32 arg6);
@@ -1567,7 +1567,7 @@ void title_letter_wheel_char_scale_set(CapMixerBlock *pEmitter, u8 channelIdxByt
   vec.x = vx;
   vec.z = vz;
   vec3_normalize((F5Vec3f *) (&vec));
-  math_scalar_util_6((F5Vec3f *) (&v3), (F5Vec3f *) (&vec), (F5Vec3f *) (&v2));
+  vec3_cross((F5Vec3f *) (&v3), (F5Vec3f *) (&vec), (F5Vec3f *) (&v2));
   scale = (adv * 0.0125f) * 0.8f;
   v3.x *= scale;
   v3.y *= scale;
@@ -1675,14 +1675,14 @@ snap_angle:
         sincos_rotate_buffer_scaled(pWheelMatBuf, pWheelCtx->wheel_tilt_angle);
         vec3_add_inplace(pWheelMatBuf, 0.0f, pWheelCtx->wheel_y_offset, 2.41421f - (fadeInvFloat * 0.8172f));
         if (utilCtxWord != 0) {
-            math_scalar_util_3(utilCtxWord, pWheelMatBuf, pWheelMatBuf);
+            mtx34_mul(utilCtxWord, pWheelMatBuf, pWheelMatBuf);
         }
         c_memcpy(pWheelCtx->mtx_b, pWheelMatBuf, 0x30);
         identityMatArr[0] = 1.0f;
         identityMatArr[1] = 0.0f;
         identityMatArr[2] = 0.0f;
         rot_matrix_angle_fill_b(rotMatArr, time_accum_f * 85.0f);
-        math_scalar_util_4(rotMatArr, identityMatArr, identityMatArr);
+        mtx34_xform_point(rotMatArr, identityMatArr, identityMatArr);
         rs3d_lo_sub50_block.dir = *(F5Vec3f *)identityMatArr;
         title_letter_wheel_alpha_set(pWheelCtx, alphaFloat);
         savedObjWord = F5_PTR(void, *F5_PTR(s32, ppPrevSlotObj));
@@ -2471,7 +2471,7 @@ void title_save_slots_carousel_render(TitleAnimCtx *pAnimCtx, s32 slotIdxWord, C
     slotLocalPosVec.y = -3.0f;
     for (i = 0; i < 3; i++) {
         rot_matrix_angle_fill(mtx90, (f32)i * 120.0f);
-        math_scalar_util_4(mtx90, &slotLocalPosVec, &xformedPosVec);
+        mtx34_xform_point(mtx90, &slotLocalPosVec, &xformedPosVec);
         matrix_scale_mul(mtx90, 0.65f, 0.65f, 0.65f);
         dst = &((u8 *)(pAnimCtx->ptrs[i]))[0x24];
         c_memcpy(dst, mtx90, 0x30);
@@ -2493,7 +2493,7 @@ void title_save_slots_carousel_render(TitleAnimCtx *pAnimCtx, s32 slotIdxWord, C
     slotLocalPosVec.y *= math_ease_in_out_quad(pAnimCtx->fade_t);
     slotLocalPosVec.z *= math_ease_in_out_quad(pAnimCtx->fade_t);
     rot_matrix_angle_fill(mtx90, pAnimCtx->angle);
-    math_scalar_util_4(mtx90, &slotLocalPosVec, &slotLocalPosVec);
+    mtx34_xform_point(mtx90, &slotLocalPosVec, &slotLocalPosVec);
     vec3_add_inplace(mtx90, slotLocalPosVec.x, slotLocalPosVec.y, math_ease_in_out_quad(pAnimCtx->fade_t) * 14.0f);
     mtx_inverse_3x3(((u8 *)&pOutRec->sy), mtx90);
 

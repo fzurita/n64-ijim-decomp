@@ -19,8 +19,8 @@ extern f32 vec3_normalize();
 extern rdVector3 accepted_tri_nrm_x;
 extern s32 sithIntersect_CheckSphereIntersection(rdVector3 *startPos, rdVector3 *moveNorm, f32 moveDist, f32 radius, rdVector3 *endPos, f32 sizeArg, f32 *hitDistancePtr, u8 bCheckEndPos, s32 colFlags);
 extern void mtx_inverse_3x3(f32 *, f32 *);
-extern void math_scalar_util_4(f32 *, f32 *, f32 *);
-extern void math_scalar_util_5(f32 *, void *, void *);
+extern void mtx34_xform_point(f32 *, f32 *, f32 *);
+extern void mtx34_xform_vec(f32 *, void *, void *);
 extern s32 sithIntersect_CheckSphereThingIntersection(s32 rayOriginVecWord, s32 rayDirLocalVecWord, f32 moveDistFloat, f32 radiusFloat, F5_PTR_CELL(Rs3dAnimHdr) *ppMeshHdr, f32 *pOutHitDistFloat, s32 pOutHitNormVecWord);
 extern u32 world_ptr;
 extern u32 tri_nrm_table_base_cell;
@@ -204,12 +204,12 @@ s32 sithIntersect_CheckSphereThingModelIntersection(SithThing *pAltObj, rdVector
         obj->orient.dvec.y = obj->pos.y;
         obj->orient.dvec.z = obj->pos.z;
         mtx_inverse_3x3(invMtxArr, &obj->orient.rvec.x);
-        math_scalar_util_4(invMtxArr, rayOriginLocalArr, rayOriginLocalArr);
-        math_scalar_util_5(invMtxArr, rayDirLocalArr, rayDirLocalArr);
+        mtx34_xform_point(invMtxArr, rayOriginLocalArr, rayOriginLocalArr);
+        mtx34_xform_vec(invMtxArr, rayDirLocalArr, rayDirLocalArr);
         ret = sithIntersect_CheckSphereThingIntersection(rayOriginLocalArr, rayDirLocalArr, moveDistFloat, radiusFloat, ((u8 *)&obj->aux88U.aux88), pOutHitDistFloat, pOutHitNormVec);
         if (ret != 0) {
-            math_scalar_util_5(&obj->orient.rvec.x, pOutHitNormVec, pOutHitNormVec);
-            math_scalar_util_5(&obj->orient.rvec.x, &accepted_tri_nrm_x, &accepted_tri_nrm_x);
+            mtx34_xform_vec(&obj->orient.rvec.x, pOutHitNormVec, pOutHitNormVec);
+            mtx34_xform_vec(&obj->orient.rvec.x, &accepted_tri_nrm_x, &accepted_tri_nrm_x);
             if (flip != 0) {
                 accepted_tri_nrm_x.x = -accepted_tri_nrm_x.x;
                 accepted_tri_nrm_x.y = -accepted_tri_nrm_x.y;

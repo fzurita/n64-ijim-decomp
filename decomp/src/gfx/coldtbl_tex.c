@@ -1,6 +1,5 @@
 /* MATCHING TIER-1 GROUP TU (33 fns): texture_rec_fill_from_format + tex_subdl_emitter + dl_timg_texture_load_commands_emit + free_list_pair_push + coldtbl_find_instance + coldtbl_reclaim_one + inst_bucket_insert + dl_instance_material_state_emit + coldtbl_instance_row_flush + obj_texture_instance_coldtbl_register + texture_upload_mip_levels_swizzled + coldtbl_init + alloc_texture_records + tex_subdl_cmd_writer + tex_desc_relay + get_palette_texel_cursor_gap + texmat_inst_palette_fill_from_format + texmat_link_consumer_a + texmat_link_consumer_b + texture_mip_chain_upload_with_extra_level + dl_advance_cursor_by_count_refilling + dl_cursor_refill_prev_chunk_when_past_end + instance_notify_ctx_ptr_store + coldtbl_instance_flush_and_clear_obj_flag + tex_record_alloc_gate + palette_entry_alloc_and_fill + inst_rec_pool_free_list_build + instpool_pop + instance_row_store_and_notify + coldtbl_age_pump + inst_node_has_tex_state_for_mode + inst_node_alloc_from_freelist_link_at_head + coldtbl_evict_unlink
    union 0x40019da0..0x4001fb58 (23992 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
-#include "f5_main_ext_types.h"
 #include "f5_main_types.h"
 #include "types.h"
 

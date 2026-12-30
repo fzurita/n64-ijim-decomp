@@ -1,7 +1,6 @@
 /* MATCHING TIER-1 GROUP TU (16 fns): drive_mount_load + drive_mount_release + drive_ring_post_open + drive_ring_post_close + drive_ring_post_read + drive_entry_stored_size + drive_entry_size_field_select + rom_block_read_wait + drive_dma_slot_request_then_remainder_pump + drive_handle_position_compute + heap_alloc_with_fallback + heap_free_forward_arg_thunk + heap_sized_zero_alloc_with_flag_fallback + get_drive_dma_busy_flag + engine_mutex_create + msgq_sync_init_pair
    union 0x40004620..0x4000513c (2844 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
 #include "f5_main_types.h"
-#include "f5_main_ext_types.h"
 
 /* --- member 0 (head): drive_mount_load --- */
 

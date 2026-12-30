@@ -1,6 +1,6 @@
 --- a/gfx/coldtbl_tex.c
 +++ b/gfx/coldtbl_tex.c
-@@ -2759,7 +2759,21 @@
+@@ -2758,7 +2758,21 @@
          tbl_idx |= 0x40;
      }
      DL_CHECK_END(cur, wm);

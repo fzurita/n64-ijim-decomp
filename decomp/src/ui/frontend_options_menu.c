@@ -209,7 +209,7 @@ extern void hud_pickup_anim_start(void *, s32, s32);
 extern void hud_slot_item_set();
 extern s32 eeprom_settings_sync_save();
 extern void basis_orthonormalize();
-extern int math_scalar_util_6();
+extern int vec3_cross();
 
 HudCtx *inv_menu_ctx_create(void) {
     char path[0x40];
@@ -2397,8 +2397,8 @@ void basis_orthonormalize(int orth_basis_rec_ptr)
   
   copy_val_1 = orth_basis_rec_ptr + 0xc;
   vec3_normalize(copy_val_1);
-  math_scalar_util_6(swap_tmp_buf,orth_basis_rec_ptr + 0x18,copy_val_1);
+  vec3_cross(swap_tmp_buf,orth_basis_rec_ptr + 0x18,copy_val_1);
   vec3_normalize(swap_tmp_buf);
-  math_scalar_util_6(orth_basis_rec_ptr + 0x18,copy_val_1,swap_tmp_buf);
+  vec3_cross(orth_basis_rec_ptr + 0x18,copy_val_1,swap_tmp_buf);
   return;
 }

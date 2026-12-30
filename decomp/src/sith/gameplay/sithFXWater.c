@@ -18,13 +18,13 @@ extern void build_orient_basis_matrix_from_dir_vec();
 extern void * sithAnimate_StartSpriteSizeAnim(void *, void *, void *, f32);
 
 extern rdVector3 rdroid_xVector3;
-extern void math_scalar_util_2(SithVec3Padded *, rdVector3 *);
+extern void vec3_normalize_copy(SithVec3Padded *, rdVector3 *);
 extern f32 dot_class_signed_result(rdVector3 *, SithVec3Padded *, rdVector3 *);
 extern f32 time_accum_f;
 extern f32 sithFX_secLastCreatedRowRipple;
 extern rdVector3 water_row_fx_last_spawn_pos_vec3;
 extern f32 sithPhysics_GetThingHeight(SithThing *);
-extern void math_scalar_util_4(void *, SithVec3Padded *, SithVec3Padded *);
+extern void mtx34_xform_point(void *, SithVec3Padded *, SithVec3Padded *);
 extern void sithFX_CreatePaddleSplash();
 
 void sithFX_CreateRipple(SithThing *pThing, f32 sizeFloat)
@@ -107,7 +107,7 @@ void sithFX_CreateRaftWake(SithThing *pThing) {
         ret = sithThing_CreateFromTemplate(act, &wakePosVec, ((u8 *)&act->orient), pThing->inSector.sectorIndex, 0);
         if (ret != 0) {
             build_orient_basis_matrix_from_dir_vec(((u8 *)&ret->orient), &def_plane_nrm_x);
-            math_scalar_util_2(&velDirVec, ((rdVector3 *)&pThing->physVelX));
+            vec3_normalize_copy(&velDirVec, ((rdVector3 *)&pThing->physVelX));
             ret->head_pyr_vec_x.x = dot_class_signed_result(&rdroid_xVector3, &velDirVec, &def_plane_nrm_x) + 180.0f;
             sithAnimate_StartSpriteSizeAnim(ret, &startVec, &endVec, 0.5f);
         }
@@ -157,7 +157,7 @@ void sithFX_CreateRowWaterFx(SithThing *pObj, f32 startTimeFloat) {
             return;
     }
 
-    math_scalar_util_4(((u8 *)&pObj->orient), &spawnPosVec, &spawnPosVec);
+    mtx34_xform_point(((u8 *)&pObj->orient), &spawnPosVec, &spawnPosVec);
     spawnPosVec.x += pObj->pos.x;
     spawnPosVec.y += pObj->pos.y;
     spawnPosVec.z = spawnPosVec.z + pObj->pos.z + 0.001f;

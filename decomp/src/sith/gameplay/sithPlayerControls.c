@@ -9,7 +9,7 @@
 /* --- member 0 (head): sithPlayerControls_StartJumpVelocity --- */
 
 
-extern void math_scalar_util_5();
+extern void mtx34_xform_vec();
 extern void sithPlayerActions_PlayFootstepSound(SithThing *);
 extern void sithThing_DetachThing();
 
@@ -194,8 +194,8 @@ extern u32 target_sticky_lock_pp;
 extern void sithPhysics_SetThingLook(void *, void *, f32);
 extern void sithFX_CreateWaterRipple();
 extern void sithPlayerControls_ExitWaterState();
-extern void math_scalar_util_3(void *, void *, void *);
-extern f32 math_scalar_util(f32);
+extern void mtx34_mul(void *, void *, void *);
+extern f32 math_asinf(f32);
 extern s32 sithPlayerActions_ProbeClimbMove(SithThing *, SithVec3Padded *, s32 *);
 extern s32 stick_climb_turn_sentinel_word;
 extern void sithPlayerActions_ClimbOn2m(s8 *);
@@ -224,7 +224,7 @@ extern s8 sithPlayerControls_targetChainFreeHead;
 extern s32 sithPlayerControls_stickyTargetCount;
 extern SithClimbShimmyPadSample pad_slot_hardware_records;
 extern rdVector3 g_sithPlayerControls_stickMoveVec;
-extern f32 math_scalar_util_1(f32, f32);
+extern f32 math_atan2_cw(f32, f32);
 extern f32 sine_curve_range_norm_f64(f32, f32, f32);
 extern f32 math_acos_via_asin_complement(f32 arg_1);
 extern f32 sithPhysics_curMoveSpeed;
@@ -251,7 +251,7 @@ void sithPlayerControls_StartJumpVelocity(SithThing *pThing) {
     srcVecIn.x = 0.0f;
     srcVecIn.y = y;
     srcVecIn.z = z;
-    math_scalar_util_5(((u8 *)&pThing->orient), &srcVecIn, &velocityOutVec);
+    mtx34_xform_vec(((u8 *)&pThing->orient), &srcVecIn, &velocityOutVec);
     pThing->movesizeU.movesize = 0x147;
     pThing->physVelX = velocityOutVec.x;
     pThing->physVelY = velocityOutVec.y;
@@ -1426,7 +1426,7 @@ void sithPlayerControls_ProcessJewelFlyMove(SithThing *ent, f32 secDeltaTime) {
         vec2.x = 0.0f;
         vec2.y = 0.5f;
         vec2.z = 0.0f;
-        math_scalar_util_5(((u8 *)&ent->orient), &vec2, &vec2);
+        mtx34_xform_vec(((u8 *)&ent->orient), &vec2, &vec2);
         sub->velocity.x = vec2.x;
         sub->velocity.y = vec2.y;
         sub->velocity.z = vec2.z;
@@ -2800,7 +2800,7 @@ try_water_ledge:
             pyrVecArr[0] = 0.0f;
             pyrVecArr[1] = frame_dt * 75.0f * -sithPlayerControls_vecStickInput.x;
             rs3d_forward_then_zero_trio(orientMatBuf, pyrVecArr);
-            math_scalar_util_3(orientMatBuf, &pThing->orient, &pThing->orient);
+            mtx34_mul(orientMatBuf, &pThing->orient, &pThing->orient);
         } else {
             pPhysicsInfo->angularVelocity.y = 0.0f;
         }
@@ -2808,10 +2808,10 @@ try_water_ledge:
             pyrVecArr[2] = 0.0f;
             pyrVecArr[1] = 0.0f;
             pyrVecArr[0] = frame_dt * 60.0f * -sithPlayerControls_vecStickInput.y;
-            pitchAngleFloat = (math_scalar_util(pThing->orient.uvec.y) * F5_RAD2DEG_F) + pyrVecArr[0];
+            pitchAngleFloat = (math_asinf(pThing->orient.uvec.y) * F5_RAD2DEG_F) + pyrVecArr[0];
             if ((pitchAngleFloat < 75.0f) & (pitchAngleFloat > -75.0f)) {
                 rs3d_forward_then_zero_trio(orientMatBuf, pyrVecArr);
-                math_scalar_util_3(&pThing->orient, orientMatBuf, &pThing->orient);
+                mtx34_mul(&pThing->orient, orientMatBuf, &pThing->orient);
             }
         }
         if (input_held_buttons(0) & A_BUTTON) {
@@ -4048,7 +4048,7 @@ void sithPlayerControls_UpdateStickSmoothing(void) {
     SithVec3Padded secondStickVec;
     f32 x = (f32)pad_slot_hardware_records.axis_x;
     f32 y = (f32)pad_slot_hardware_records.axis_y;
-    f32 ang = math_scalar_util_1(y, x);
+    f32 ang = math_atan2_cw(y, x);
     f32 s = math_sin(ang);
     f32 c = __cosf(ang);
     f32 ax = c * 10.0f;

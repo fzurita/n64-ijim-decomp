@@ -14,7 +14,7 @@
  /* 0x1FC */
 
 
-extern void math_scalar_util_5();
+extern void mtx34_xform_vec();
 extern void mesh_vertex_slot_alloc(SithThingMeshHeader *hdr, s32 *out_verts, s32 *out_extra);
 extern u32 world_ptr;
 
@@ -60,7 +60,7 @@ void sithSurface_GetFaceVertexAndNormal(u32 packedKeyWord, F5Vec3f *pOutVertex, 
         pOutVertex->x = (f32)pVertVec->x * F5_INV_FX12_F;
         pOutVertex->y = (f32)pVertVec->y * F5_INV_FX12_F;
         pOutVertex->z = (f32)pVertVec->z * F5_INV_FX12_F;
-        math_scalar_util_5(((u8 *)&pWorldObj->orient), pOutVertex, pOutVertex);
+        mtx34_xform_vec(((u8 *)&pWorldObj->orient), pOutVertex, pOutVertex);
         pOutVertex->x += pWorldObj->pos.x;
         pOutVertex->y += pWorldObj->pos.y;
         pOutVertex->z += pWorldObj->pos.z;
@@ -70,7 +70,7 @@ void sithSurface_GetFaceVertexAndNormal(u32 packedKeyWord, F5Vec3f *pOutVertex, 
         pOutNormal->x = (f32)((f64)pNormVec->x * 0.015625);
         pOutNormal->y = (f32)((f64)pNormVec->y * 0.015625);
         pOutNormal->z = (f32)((f64)pNormVec->z * 0.015625);
-        math_scalar_util_5(((u8 *)&pWorldObj->orient), pOutNormal, pOutNormal);
+        mtx34_xform_vec(((u8 *)&pWorldObj->orient), pOutNormal, pOutNormal);
     }
 }
 /* --- member 1: sithThing_SetPosAndOrientWithChildren --- */
@@ -120,7 +120,7 @@ void sithThing_SetPosAndOrientWithChildren(void *pThing, s32 orientSrcWord, f32 
         _sf.attach_off_x = ((f32) ((s32) (((SithThing *)pChildThing)->attachOffX))) * F5_INV_FX8_F;
         _sf.attach_off_y = ((f32) ((s32) (((SithThing *)pChildThing)->attachOffY))) * F5_INV_FX8_F;
         _sf.attach_off_z = ((f32) (((SithThing *)pChildThing)->attachOffZ)) * F5_INV_FX8_F;
-        math_scalar_util_5(&((SithThing *)pThing)->orient, &_sf.attach_off_x, &_sf.world_pos_x);
+        mtx34_xform_vec(&((SithThing *)pThing)->orient, &_sf.attach_off_x, &_sf.world_pos_x);
         _sf.world_pos_x += pThingPos[0];
         _sf.world_pos_y += pThingPos[1];
         _sf.world_pos_z += pThingPos[2];

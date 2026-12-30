@@ -406,25 +406,25 @@
     ],
     [
      756,
-     "math_scalar_util_3",
+     "mtx34_mul",
      "FUNC",
      548
     ],
     [
      1304,
-     "math_scalar_util_4",
+     "mtx34_xform_point",
      "FUNC",
      188
     ],
     [
      1492,
-     "math_scalar_util_5",
+     "mtx34_xform_vec",
      "FUNC",
      164
     ],
     [
      1656,
-     "math_scalar_util_6",
+     "vec3_cross",
      "FUNC",
      76
     ],

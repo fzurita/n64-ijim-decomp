@@ -34,13 +34,13 @@ extern void aux88_attach_table_lazy_alloc(void *arg_base_1);
 extern void xform_euler_wrap_trio(void *arg0, void *arg1, void *arg2);
 extern f32 vec3_normalize();
 extern f32 dot_class_signed_result();
-extern f32 math_scalar_util(f32 x);
+extern f32 math_asinf(f32 x);
 extern void xform_euler_wrap_pair(void *arg0, void *arg1);
 extern rdVector3 def_plane_org_x;
 extern s32 sithAIMove_AIGetMoveState();
 extern s32 sithAIMove_TrySpecialTurn(void *pLocal, f32 angle);
 extern void rs3d_forward_then_zero_trio();
-extern void math_scalar_util_3();
+extern void mtx34_mul();
 extern void matrix34_orthonormalize();
 extern f32 gate_thresh_f;
 extern f32 vec3_length();
@@ -82,7 +82,7 @@ extern void sithAIMove_PuppetCallback();
 extern void sithPuppet_DefaultCallback(SithThing *arg0, s32 arg1, s32 arg2);
 extern void sithAIMove_FinishSpecialMove();
 extern s32 sithSoundClass_PlayModeRandom(SithThing *arg0, u32 arg1);
-extern void math_scalar_util_5();
+extern void mtx34_xform_vec();
 extern void sithAIUtil_AISetMode(SithAIControlBlock *, u32);
 extern s32 rand_next(void);
 extern void sithAIMove_ResetAILook();
@@ -274,7 +274,7 @@ void sithAIMove_UpdateMineCar(SithAIControlBlock *pLocal) {
         if (FABS(angle) <= step * 1.05f) {
             dot_fwd = vecBuf1.x * vecBuf6.x + vecBuf1.y * vecBuf6.y + vecBuf1.z * vecBuf6.z;
             dot_right = vecBuf1.x * vecBuf7.x + vecBuf1.y * vecBuf7.y + vecBuf1.z * vecBuf7.z;
-            out_ang = 90.0f - math_scalar_util(dot_fwd) * F5_RAD2DEG_F;
+            out_ang = 90.0f - math_asinf(dot_fwd) * F5_RAD2DEG_F;
             F5_PTR(SithJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx].yaw = out_ang;
             if (dot_right > 0.0f) {
                 F5_PTR(SithJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx].yaw = -out_ang;
@@ -291,7 +291,7 @@ void sithAIMove_UpdateMineCar(SithAIControlBlock *pLocal) {
 
             dot_fwd = vecBuf5.x * vecBuf6.x + vecBuf5.y * vecBuf6.y + vecBuf5.z * vecBuf6.z;
             dot_right = vecBuf5.x * vecBuf7.x + vecBuf5.y * vecBuf7.y + vecBuf5.z * vecBuf7.z;
-            out_ang = 90.0f - math_scalar_util(dot_fwd) * F5_RAD2DEG_F;
+            out_ang = 90.0f - math_asinf(dot_fwd) * F5_RAD2DEG_F;
             F5_PTR(SithJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx].yaw = out_ang;
             if (dot_right >= 0.0f) {
                 F5_PTR(SithJointEntry, obj->quetz_v1_or_vec3_array_ptr)[joint_idx].yaw = -out_ang;
@@ -414,7 +414,7 @@ void sithAIMove_UpdateTurn(SithAIControlBlock *pLocal) {
     }
     stepVec.z = 0.0f;
     rs3d_forward_then_zero_trio(&rotOutVec, &stepVec);
-    math_scalar_util_3(((f32 *)&actor->orient), &rotOutVec, ((f32 *)&actor->orient));
+    mtx34_mul(((f32 *)&actor->orient), &rotOutVec, ((f32 *)&actor->orient));
     matrix34_orthonormalize(((f32 *)&actor->orient));
     if (state == 0) {
         if (ang < 0.0f) {
@@ -1511,7 +1511,7 @@ void sithAIMove_AISetLookPosEyeLevel(SithAIControlBlock *pLocal, f32 *targetPos)
   curlookPos[1] = targetPos[1];
   curlookPos[2] = targetPos[2];
   eyePos[2] = obj->eyeOffset.z;
-  math_scalar_util_5(&obj->orient.rvec.x, eyePos, eyePos);
+  mtx34_xform_vec(&obj->orient.rvec.x, eyePos, eyePos);
   eyePos[0] += obj->pos.x;
   eyePos[1] += obj->pos.y;
   eyePos[2] += obj->pos.z;
@@ -1785,7 +1785,7 @@ after_probe:
         child = F5_PTR(SithThing, pLocal->pTargetThing);
         if (child != NULL) {
             if ((child->type == SITH_THING_ACTOR) || (child->type == SITH_THING_PLAYER)) {
-                math_scalar_util_5(&child->orient.rvec.x, ((u8 *)&child->eyeOffset), &childOffsetVec);
+                mtx34_xform_vec(&child->orient.rvec.x, ((u8 *)&child->eyeOffset), &childOffsetVec);
                 lookTargetPos.x = child->pos.x + childOffsetVec.x;
                 lookTargetPos.y = child->pos.y + childOffsetVec.y;
                 lookTargetPos.z = child->pos.z + childOffsetVec.z;
@@ -1963,7 +1963,7 @@ void sithAIMove_FinishSpecialMove(SithAIControlBlock *pLocal, u32 cmd) {
         }
             rs3d_forward_then_zero_trio(dst, &pyr);
             p16 = (SithThing *)&p16->orient;
-            math_scalar_util_3(p16, dst, p16);
+            mtx34_mul(p16, dst, p16);
         }
         matrix34_orthonormalize(p16);
         break;
@@ -2081,7 +2081,7 @@ void sithAIMove_UpdateBoss(SithAIControlBlock *pLocalAiBlock) {
         }
         vecBuf2.z = z;
         rs3d_forward_then_zero_trio(mat, &vecBuf2);
-        math_scalar_util_3(&sub->orient.rvec.x, mat, &sub->orient.rvec.x);
+        mtx34_mul(&sub->orient.rvec.x, mat, &sub->orient.rvec.x);
         matrix34_orthonormalize(&sub->orient.rvec.x);
     }
 }
@@ -2125,7 +2125,7 @@ void sithAIMove_UpdateHeadTrackTarget(SithAIControlBlock *pLocal) {
     eyePos.x = 0.0f;
     eyePos.y = 0.0f;
     eyePos.z = actor->eyeOffset.z;
-    math_scalar_util_5(&actor->orient.rvec.x, &eyePos, &eyePos);
+    mtx34_xform_vec(&actor->orient.rvec.x, &eyePos, &eyePos);
     eyePos.x += actor->pos.x;
     eyePos.y += actor->pos.y;
     eyePos.z += actor->pos.z;
@@ -2153,7 +2153,7 @@ void sithAIMove_UpdateHeadTrackTarget(SithAIControlBlock *pLocal) {
 
     if (target != NULL) {
         if ((target->type == SITH_THING_ACTOR) | (target->type == SITH_THING_PLAYER)) {
-            math_scalar_util_5(&target->orient.rvec.x, &target->eyeOffset, &targetPos);
+            mtx34_xform_vec(&target->orient.rvec.x, &target->eyeOffset, &targetPos);
             targetPos.x += target->pos.x;
             targetPos.y += target->pos.y;
             targetPos.z += target->pos.z;
@@ -2327,7 +2327,7 @@ void sithAIMove_UpdateHeadTrackLookPos(void *pLocal) {
     upVec.x = 0.0f;
     upVec.y = 0.0f;
     upVec.z = ((SithThing *)obj)->eyeOffset.z;
-    math_scalar_util_5(&((SithThing *)obj)->orient, &upVec, &upVec);
+    mtx34_xform_vec(&((SithThing *)obj)->orient, &upVec, &upVec);
     upVec.x += ((SithThing *)obj)->pos.x;
     upVec.y += ((SithThing *)obj)->pos.y;
     upVec.z += ((SithThing *)obj)->pos.z;
@@ -2464,7 +2464,7 @@ void sithAIMove_AISetLookThing(void *pLocal, void *pLookThingPtr) {
     if (pLookThingPtr != NULL) {
         u8 kind = ((SithThing *)pLookThingPtr)->type;
         if (kind == 2 || kind == 0xA) {
-            math_scalar_util_5(&((SithThing *)pLookThingPtr)->orient, &((SithThing *)pLookThingPtr)->eyeOffset, &lookOffsetVec);
+            mtx34_xform_vec(&((SithThing *)pLookThingPtr)->orient, &((SithThing *)pLookThingPtr)->eyeOffset, &lookOffsetVec);
             lookPosVec.x = ((SithThing *)pLookThingPtr)->pos.x + lookOffsetVec.x;
             lookPosVec.y = ((SithThing *)pLookThingPtr)->pos.y + lookOffsetVec.y;
             lookPosVec.z = ((SithThing *)pLookThingPtr)->pos.z + lookOffsetVec.z;

@@ -1,7 +1,6 @@
 /* MATCHING TIER-1 GROUP TU (9 fns): spawn_boot_asset_tasks + drive_dma_read_slot_request + drive_dma_remainder_chunk_pump + drive_dma_single_chunk_step + dir_tree_find_entry_by_name + drive_task_ring_stage_by_kind + drive_handle_slot_allocate + inst_rec_table_author_family + drive_task_ring_worker_loop
    union 0x40003330..0x40004620 (4848 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
 #include "f5_main_types.h"
-#include "f5_main_ext_types.h"
 
 /* --- member 0 (head): spawn_boot_asset_tasks --- */
 

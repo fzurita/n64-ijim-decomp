@@ -1,14 +1,14 @@
-/* MATCHING TIER-1 GROUP TU (26 fns): math_scalar_util + math_scalar_util_1 + mtx_inverse_3x3_rebuild + quat_rotate_vector + float_fmod_wrap + math_acos_via_asin_complement + matrix_identity_init + vec3_add_inplace + matrix_scale_mul + sincos_rotate_buffer_scaled + rot_matrix_angle_neg_call + rot_matrix_angle_scaled_call + cast_walk_rec_init_triple + matrix_scale_init + sincos_rotate_buffer_apply + rot_matrix_angle_fill_b + rot_matrix_angle_fill + coldtbl_ratio_scale_f32 + drive_trig_pair_step + quat_to_matrix_convert + quat_to_matrix_convert_b + quat_slerp_step + vec3_length + vec3_normalize + math_scalar_util_2 + perspective_matrix_build
+/* MATCHING TIER-1 GROUP TU (26 fns): math_asinf + math_atan2_cw + mtx_inverse_3x3_rebuild + quat_rotate_vector + float_fmod_wrap + math_acos_via_asin_complement + matrix_identity_init + vec3_add_inplace + matrix_scale_mul + sincos_rotate_buffer_scaled + rot_matrix_angle_neg_call + rot_matrix_angle_scaled_call + cast_walk_rec_init_triple + matrix_scale_init + sincos_rotate_buffer_apply + rot_matrix_angle_fill_b + rot_matrix_angle_fill + coldtbl_ratio_scale_f32 + drive_trig_pair_step + quat_to_matrix_convert + quat_to_matrix_convert_b + quat_slerp_step + vec3_length + vec3_normalize + vec3_normalize_copy + perspective_matrix_build
    union 0x400185f0..0x400196e8 (4344 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
 #include "f5_fpu_intrinsics.h"
 #include "types.h"
-#include "f5_main_ext_types.h"
+#include "f5_main_types.h"
 
 extern s16 rsp_current_matrix_coeff_words[3];
 extern void mtx_inverse_3x3(void *, void *);
 extern void mem_zero_dcache();
 extern void matrix_scale_init(f32 *m, f32 sx, f32 sy, f32 sz);
-extern void math_scalar_util_3();
+extern void mtx34_mul();
 extern void sincos_rotate_buffer_apply(f32 *m, f32 deg);
 extern void rot_matrix_angle_fill_b(f32 *m, f32 deg);
 extern void rot_matrix_angle_fill(f32 *m, f32 deg);
@@ -17,9 +17,9 @@ extern f32 math_cos(f32);
 extern f32 __cosf(f32);
 extern ColdTblState coldtbl_ptr;
 
-/* --- member 0 (head): math_scalar_util --- */
+/* --- member 0 (head): math_asinf --- */
 
-f32 math_scalar_util(f32 x) {
+f32 math_asinf(f32 x) {
     f32 y = x;
     f32 res;
     s32 is_in_range;
@@ -57,8 +57,8 @@ f32 math_scalar_util(f32 x) {
     return res;
 }
 
-/* --- member 1: math_scalar_util_1 --- */
-f32 math_scalar_util_1(f32 x, f32 y)
+/* --- member 1: math_atan2_cw --- */
+f32 math_atan2_cw(f32 x, f32 y)
 {
   f32 len = (x * x) + (y * y);
   f32 out;
@@ -74,37 +74,37 @@ f32 math_scalar_util_1(f32 x, f32 y)
       {
         if (ny >= 0.0f)
         {
-          return math_scalar_util(len);
+          return math_asinf(len);
         }
-        out = F5_PI_F - math_scalar_util(len);
+        out = F5_PI_F - math_asinf(len);
       }
       else if (ny >= 0.0f)
       {
-        out = F5_TWO_PI_F - math_scalar_util(-len);
+        out = F5_TWO_PI_F - math_asinf(-len);
       }
       else
       {
-        out = math_scalar_util(-len) + F5_PI_F;
+        out = math_asinf(-len) + F5_PI_F;
       }
     }
     else if (len >= 0.0f)
     {
       if (ny >= 0.0f)
       {
-        out = F5_HALF_PI_F - math_scalar_util(ny);
+        out = F5_HALF_PI_F - math_asinf(ny);
       }
       else
       {
-        out = math_scalar_util(-ny) + F5_HALF_PI_F;
+        out = math_asinf(-ny) + F5_HALF_PI_F;
       }
     }
     else if (ny >= 0.0f)
     {
-      out = math_scalar_util(ny) + 4.712389f;
+      out = math_asinf(ny) + 4.712389f;
     }
     else
     {
-      out = 4.712389f - math_scalar_util(-ny);
+      out = 4.712389f - math_asinf(-ny);
     }
   }
   else
@@ -180,7 +180,7 @@ float math_acos_via_asin_complement(f32 cosVal)
 {
   float asinVal;
   
-  asinVal = (float)math_scalar_util(cosVal);
+  asinVal = (float)math_asinf(cosVal);
   return F5_HALF_PI_F - asinVal;
 }
 
@@ -208,7 +208,7 @@ void vec3_add_inplace(f32 *m, f32 delta_x, f32 delta_y, f32 delta_z)
 void matrix_scale_mul(s32 dst, f32 x, f32 y, f32 z) {
     f32 tmp_mtx[16];
     matrix_scale_init(tmp_mtx, x, y, z);
-    math_scalar_util_3(tmp_mtx, dst, dst);
+    mtx34_mul(tmp_mtx, dst, dst);
 }
 
 /* --- member 9: sincos_rotate_buffer_scaled --- */
@@ -219,7 +219,7 @@ void sincos_rotate_buffer_scaled(s32 scalar_operand, f32 aux_operand)
   u8 tmp_mtx [64];
   
   sincos_rotate_buffer_apply(tmp_mtx,aux_operand);
-  math_scalar_util_3(tmp_mtx,scalar_operand,scalar_operand);
+  mtx34_mul(tmp_mtx,scalar_operand,scalar_operand);
   return;
 }
 
@@ -231,7 +231,7 @@ void rot_matrix_angle_neg_call(s32 scalar_operand, f32 aux_operand)
   u8 tmp_mtx [64];
   
   rot_matrix_angle_fill_b(tmp_mtx,aux_operand);
-  math_scalar_util_3(tmp_mtx,scalar_operand,scalar_operand);
+  mtx34_mul(tmp_mtx,scalar_operand,scalar_operand);
   return;
 }
 
@@ -239,7 +239,7 @@ void rot_matrix_angle_neg_call(s32 scalar_operand, f32 aux_operand)
 void rot_matrix_angle_scaled_call(s32 dst, f32 deg) {
     f32 tmp_mtx[16];
     rot_matrix_angle_fill(tmp_mtx, deg);
-    math_scalar_util_3(tmp_mtx, dst, dst);
+    mtx34_mul(tmp_mtx, dst, dst);
 }
 
 /* --- member 12: cast_walk_rec_init_triple --- */
@@ -426,7 +426,7 @@ static inline void quat_to_mtx33(f32 *dst, f32 *q) {
 void quat_to_matrix_convert_b(void *pNodeMatrix, f32 *q) {
     f32 m[16];
     quat_to_mtx33(m, q);
-    math_scalar_util_3(m, pNodeMatrix, pNodeMatrix);
+    mtx34_mul(m, pNodeMatrix, pNodeMatrix);
 }
 
 /* --- member 21: quat_slerp_step --- */
@@ -450,7 +450,7 @@ void quat_slerp_step(f32 *q0, f32 *q1, f32 t, f32 *out) {
         dot = 1.0f;
     }
     if (1.0f - dot > 0.00001f) {
-        f32 theta = F5_HALF_PI_F - math_scalar_util(dot);
+        f32 theta = F5_HALF_PI_F - math_asinf(dot);
         f32 sin_t = math_sin(theta);
         angle = math_sin((1.0f - t) * theta) / sin_t;
         angle2 = math_sin(t * theta) / sin_t;
@@ -484,8 +484,8 @@ f32 vec3_normalize(f32 *v) {
     }
     return len_sq;
 }
-/* --- member 24: math_scalar_util_2 --- */
-f32 math_scalar_util_2(f32 *dst, f32 *src) {
+/* --- member 24: vec3_normalize_copy --- */
+f32 vec3_normalize_copy(f32 *dst, f32 *src) {
     f32 x = src[0];
     f32 y = src[1];
     f32 z = src[2];

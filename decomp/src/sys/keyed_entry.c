@@ -77,7 +77,7 @@ extern char g_debug_menu_lbl_treasure_10[];
 extern f32 math_acos_via_asin_complement(f32);
 extern f32 vec3_length(SithVec3Padded *);
 extern f32 vec3_normalize(SithVec3Padded *);
-extern void math_scalar_util_6(SithVec3Padded *, SithVec3Padded *, SithVec3Padded *);
+extern void vec3_cross(SithVec3Padded *, SithVec3Padded *, SithVec3Padded *);
 extern s32 input_pressed_buttons(s32);
 extern f32 pad_stick_x_get(s32);
 extern f32 pad_stick_y_get(s32);
@@ -444,7 +444,7 @@ Rs3dStickRet *radial_wheel_stick_update(Rs3dTexEventLayerCtx *pStickCtx) {
         zeroVec.x = 0.0f;
         zeroVec.y = 0.0f;
         zeroVec.z = 1.0f;
-        math_scalar_util_6(&moveDeltaVec, &deltaVec, &zeroVec);
+        vec3_cross(&moveDeltaVec, &deltaVec, &zeroVec);
         moveDeltaVec.x *= 0.007f;
         moveDeltaVec.y *= 0.007f;
         moveDeltaVec.z *= 0.007f;

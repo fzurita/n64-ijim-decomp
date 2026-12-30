@@ -57,7 +57,7 @@ extern SithWpNorm *puppet_track_record_ptr_by_key(s32);
 extern void anim_slot_instant_flag_set(RdPuppet *, s32);
 extern u32 sithPlayerActions_pCurClimbSurface;
 extern u8 sithCamera_bCutsceneDisabled;
-extern void math_scalar_util_5(void *, void *, void *);
+extern void mtx34_xform_vec(void *, void *, void *);
 extern void anim_channel_reverse_start(void *, s32, f32);
 extern void sithPhysics_FindFloor(void *, s32);
 extern void sithPhysics_ResetThingMovement();
@@ -1177,7 +1177,7 @@ void sithPuppet_StopForceMove(u8 *attach_rec, u8 branch_flag) {
             ((SithThing *)attach_rec)->physVelX = 0.0f;
             ((SithThing *)attach_rec)->physVelZ = 0.0f;
             ((SithThing *)attach_rec)->physVelY = -0.35f;
-            math_scalar_util_5(&((SithThing *)attach_rec)->orient, &((SithThing *)attach_rec)->physVelX, &((SithThing *)attach_rec)->physVelX);
+            mtx34_xform_vec(&((SithThing *)attach_rec)->orient, &((SithThing *)attach_rec)->physVelX, &((SithThing *)attach_rec)->physVelX);
             break;
 
         case SITHPLAYERMOVE_STRAFING_LEFT:

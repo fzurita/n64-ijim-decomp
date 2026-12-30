@@ -78,7 +78,7 @@ extern f32 sithPhysics_GetThingHeight(SithThing *a0);
 extern s32 g_sithAIInstinct_snakeSearchMaxSteps;
 extern f32 g_sithAIInstinct_snakeSearchStepAngle;
 extern f32 g_sithAIInstinct_snakeSearchProbeDist;
-extern f32 math_scalar_util_2(void *a, void *b);
+extern f32 vec3_normalize_copy(void *a, void *b);
 extern void sithAIMove_AISetLookPos(SithAIControlBlock *, rdVector3 *);
 extern s32 sithSoundMixer_PlaySoundThing(u16, SithThing *, f32, f32, f32, u8);
 extern f32 sithAIInstinct_snakePrevTurnSide;
@@ -2809,14 +2809,14 @@ void sithAIInstinct_SnakeFindMovePos(SithAIControlBlock *pLocal, rdVector3 *pMov
     diff.x = pMovePos->x - sub->pos.x;
     diff.y = pMovePos->y - sub->pos.y;
     diff.z = pMovePos->z - sub->pos.z;
-    if (sithAIInstinct_SnakeMungeTestCheck(pLocal, &probe, math_scalar_util_2(&probe, &diff), pMovePos)) {
+    if (sithAIInstinct_SnakeMungeTestCheck(pLocal, &probe, vec3_normalize_copy(&probe, &diff), pMovePos)) {
         return;
     }
 
     diff.x = pAltPos->x - sub->pos.x;
     diff.y = pAltPos->y - sub->pos.y;
     diff.z = pAltPos->z - sub->pos.z;
-    if (sithAIInstinct_SnakeMungeTestCheck(pLocal, &probe, math_scalar_util_2(&probe, &diff), pMovePos)) {
+    if (sithAIInstinct_SnakeMungeTestCheck(pLocal, &probe, vec3_normalize_copy(&probe, &diff), pMovePos)) {
         return;
     }
 

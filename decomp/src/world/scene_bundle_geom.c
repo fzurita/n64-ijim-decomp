@@ -28,7 +28,7 @@ extern void rot_matrix_angle_neg_call(void *, f32);
 extern void sincos_rotate_buffer_apply(F5Mtx4x4Buf *m, f32 angle);
 extern void cast_walk_rec_init_triple(void *, f32, f32, f32);
 extern void rot_matrix_angle_fill_b(F5Mtx4x4Buf *m, f32 angle);
-extern void math_scalar_util_4();
+extern void mtx34_xform_point();
 extern f32 page_grid_transition_table[4][9];
 extern f32 page_grid_transition_table_first[4][9];
 extern void matrix_scale_init(s32, f32, f32, f32);
@@ -43,7 +43,7 @@ extern s16 canvas_height_px;
 extern SceneBundleZoomOffsetEntry g_scene_bundle_zoom_offset_table[];
 extern f32 __cosf(f32);
 extern f32 math_sin(f32);
-extern f32 math_scalar_util_1(f32, f32);
+extern f32 math_atan2_cw(f32, f32);
 extern void rot_matrix_angle_scaled_call(void *, f32);
 extern f32 time_accum_f;
 extern GfxMatrixListNode *hob_submesh_name_lookup(s32 arg0, char *arg1, F5_PTR_CELL(Rs3dTransformTreeNodeExt) *arg2);
@@ -316,28 +316,28 @@ void page_grid_transition_update(SceneBundle *pPage, CanvasCtx *pDrawList, f32 b
             switch (modeCode) {
             case PAGE_FLIP_RIGHT:
                 rot_matrix_angle_fill_b(&m, ((f32)x / (f32)pPage->grid_cols) * 180.0f);
-                math_scalar_util_4(&m, &v, &v);
+                mtx34_xform_point(&m, &v, &v);
                 v.x = (v.x * 2.0f + 1.0f) * (f32)((pPage->grid_cols + 1) / 2);
                 v.y = (f32)(y - (pPage->grid_rows + 1) / 2);
                 v.z = (v.z - inv_pi) * 9.5f;
                 break;
             case PAGE_FLIP_LEFT:
                 rot_matrix_angle_fill_b(&m, ((f32)x / (f32)pPage->grid_cols) * -180.0f);
-                math_scalar_util_4(&m, &v, &v);
+                mtx34_xform_point(&m, &v, &v);
                 v.x = (v.x * 2.0f - 1.0f) * (f32)((pPage->grid_cols + 1) / 2);
                 v.y = (f32)(y - (pPage->grid_rows + 1) / 2);
                 v.z = (-v.z - inv_pi) * 9.5f;
                 break;
             case PAGE_FLIP_UP:
                 sincos_rotate_buffer_apply(&m, ((f32)y / (f32)pPage->grid_rows) * 180.0f);
-                math_scalar_util_4(&m, &v, &v);
+                mtx34_xform_point(&m, &v, &v);
                 v.x = (f32)(x - (pPage->grid_cols + 1) / 2);
                 v.y = (v.y * 2.0f - 1.0f) * (f32)((pPage->grid_rows + 1) / 2);
                 v.z = (-v.z - inv_pi) * 9.5f;
                 break;
             case PAGE_FLIP_DOWN:
                 sincos_rotate_buffer_apply(&m, ((f32)y / (f32)pPage->grid_rows) * -180.0f);
-                math_scalar_util_4(&m, &v, &v);
+                mtx34_xform_point(&m, &v, &v);
                 v.x = (f32)(x - (pPage->grid_cols + 1) / 2);
                 v.y = (v.y * 2.0f + 1.0f) * (f32)((pPage->grid_rows + 1) / 2) - 1.0f;
                 v.z = (v.z - inv_pi) * 9.5f;
@@ -849,7 +849,7 @@ s32 projection_zoom_interp_step(CanvasCtx *pCamObj, SceneBundleGradQuadObj *pObj
     f32 z;
     f32 v;
     matrix_scale_init(pObj->mat_block, ((len / half_h) * 1.333f) * 1.04f, 0.020833334f, 1.0f);
-    z = math_scalar_util_1(-zoomOffsetVec.y, (zoomOffsetVec.x * 1.333f) / (240.0f / half_h));
+    z = math_atan2_cw(-zoomOffsetVec.y, (zoomOffsetVec.x * 1.333f) / (240.0f / half_h));
     rot_matrix_angle_scaled_call(pObj->mat_block, (-z) * F5_RAD2DEG_F);
     pPosVecBytes = pObj->mat_block;
     vec3_add_inplace(pPosVecBytes, (((((f32) pObj->vtx4_x) / half_h) - 1.0f) * 1.333f) * 1.04f, (((f32) pObj->vtx4_y) / half_h) - 1.0f, a);
@@ -877,7 +877,7 @@ s32 projection_zoom_interp_step(CanvasCtx *pCamObj, SceneBundleGradQuadObj *pObj
       camBasisVec.x = 1.0f;
       camBasisVec.y = 0.0f;
       camBasisVec.z = 0.0f;
-      math_scalar_util_4(pPosVecBytes, &camBasisVec, &camBasisVec);
+      mtx34_xform_point(pPosVecBytes, &camBasisVec, &camBasisVec);
       px = ((((camBasisVec.x / 1.333f) + 1.0f) * half_h) - half_h) - 11.0f;
       py = (((camBasisVec.y + 1.0f) * half_h) - half_h) - 13.0f;
       n->pos_y = py;

@@ -16,7 +16,7 @@ extern void record_table16_insert(s32);
 extern void record_table64_insert(s32);
 extern void anim_channel_block_free(Rs3dAuxZeroInitObj *);
 extern s32 rand_next();
-extern void math_scalar_util_4(void *, f32 *, SithVec3Padded *);
+extern void mtx34_xform_point(void *, f32 *, SithVec3Padded *);
 extern s32 g_sithRender_pActiveCameraCtx;
 extern s32 wp_ctx_ptr;
 extern f32 g_cam_proj_cot_half_fov;
@@ -124,7 +124,7 @@ s32 frustum_rect_visibility_test(f32 *world_pos, f32 radius, f32 x_min, f32 x_ma
     f32 inv_z;
     f32 px, py;
 
-    math_scalar_util_4(F5_PTR(CanvasCtx, g_sithRender_pActiveCameraCtx)->mtx, world_pos, &projectedPosVec);
+    mtx34_xform_point(F5_PTR(CanvasCtx, g_sithRender_pActiveCameraCtx)->mtx, world_pos, &projectedPosVec);
     projectedPosVec.x *= F5_PTR(WpCtx, wp_ctx_ptr)->v_z;
     projectedPosVec.y *= F5_PTR(WpCtx, wp_ctx_ptr)->v_z;
     projectedPosVec.z *= F5_PTR(WpCtx, wp_ctx_ptr)->v_z;

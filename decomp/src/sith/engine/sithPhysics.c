@@ -38,7 +38,7 @@ extern void sithPhysics_UpdateJeepPhysics(SithThing *arg0);
 extern void sithPhysics_UpdateMineCarPhysics(SithThing *ent);
 extern void sithPhysics_UpdateRaftPhysics(SithThing *arg0);
 extern s32 sithTime_curFrame;
-extern void math_scalar_util_5();
+extern void mtx34_xform_vec();
 extern f32 vec3_length();
 extern f32 vec3_normalize();
 extern void rs3d_forward_then_zero_trio();
@@ -342,7 +342,7 @@ void sithPhysics_ApplyThrust(SithThing *pPhysicsObj, f32 deltaTimeFloat) {
     thrustVelVec.z = ((thrustVelVec.z < 0.0f) ? (-thrustVelVec.z > 1e-5f) : (thrustVelVec.z > 1e-5f)) ? thrustVelVec.z : 0.0f;
 
     if (thrustVelVec.x != 0.0f || thrustVelVec.y != 0.0f || thrustVelVec.z != 0.0f) {
-        math_scalar_util_5(&pPhysicsObj->orient, &thrustVelVec, &thrustVelVec);
+        mtx34_xform_vec(&pPhysicsObj->orient, &thrustVelVec, &thrustVelVec);
     }
 
     if (physInfo->mass != 0.0f && (F5_PTR(SithSectorRec, pPhysicsObj->inSector.pInSector)->flags & SITH_SECTOR_USETHRUST) && !(physInfo->flagsU.flags_u & SITH_PF_NOTHRUST)) {
@@ -512,7 +512,7 @@ void sithPhysics_UpdateAttachedThingPhysics(SithThing *pThing, f32 secDeltaTime)
       {
         f32 inv = 1.0f - dragScaleFloat;
         f32 vx, vy, vz;
-        math_scalar_util_5(&rotTrioVec, ((rdVector3 *)&phys->velocity), &rotVelVec);
+        mtx34_xform_vec(&rotTrioVec, ((rdVector3 *)&phys->velocity), &rotVelVec);
         vx = phys->velocity.x * inv;
         vy = phys->velocity.y * inv;
         vz = phys->velocity.z * inv;
@@ -522,7 +522,7 @@ void sithPhysics_UpdateAttachedThingPhysics(SithThing *pThing, f32 secDeltaTime)
       }
       else
       {
-        math_scalar_util_5(&rotTrioVec, ((rdVector3 *)&phys->velocity), ((rdVector3 *)&phys->velocity));
+        mtx34_xform_vec(&rotTrioVec, ((rdVector3 *)&phys->velocity), ((rdVector3 *)&phys->velocity));
       }
       matrix34_orthonormalize(&pThing->orient.rvec.x);
     }
@@ -580,7 +580,7 @@ void sithPhysics_UpdateAttachedThingPhysics(SithThing *pThing, f32 secDeltaTime)
       sithPhysics_curForwardSpeed = len * ratio;
       if (((accelDeltaVec.x != 0.0f) || (accelDeltaVec.y != 0.0f)) || (accelDeltaVec.z != 0.0f))
       {
-        math_scalar_util_5(&pThing->orient.rvec.x, &accelDeltaVec, &accelDeltaVec);
+        mtx34_xform_vec(&pThing->orient.rvec.x, &accelDeltaVec, &accelDeltaVec);
       }
     }
     if (phys->mass != 0.0f)
@@ -847,7 +847,7 @@ void sithPhysics_UpdateThingPhysics(SithThing *ent, f32 dt) {
         rs3d_forward_then_zero_trio(&rotMat, (rdVector3 *)&angVelocityDelta);
         sithCollision_RotateThing(ent, &rotMat);
         if (pflags & 0x2000) {
-            math_scalar_util_5(rotMat.m, (rdVector3 *)&phys->velocity.x, (rdVector3 *)&phys->velocity.x);
+            mtx34_xform_vec(rotMat.m, (rdVector3 *)&phys->velocity.x, (rdVector3 *)&phys->velocity.x);
         }
         if (((sithTime_curFrame + ent->idx) & 7) == 0) {
             matrix34_orthonormalize(((f32 *)&ent->orient));
@@ -867,7 +867,7 @@ void sithPhysics_UpdateThingPhysics(SithThing *ent, f32 dt) {
         vecThrust.m[0] = phys->thrust.x * dt;
         vecThrust.m[1] = phys->thrust.y * dt;
         vecThrust.m[2] = phys->thrust.z * dt;
-        math_scalar_util_5(((f32 *)&ent->orient), (rdVector3 *)&vecThrust, (rdVector3 *)&vecThrust);
+        mtx34_xform_vec(((f32 *)&ent->orient), (rdVector3 *)&vecThrust, (rdVector3 *)&vecThrust);
     }
 
     if (phys->mass != 0.0f) {
@@ -978,7 +978,7 @@ void sithPhysics_UpdateUnderwaterThingPhysics(SithThing *ent, f32 dt) {
         vecThrust.m[0] = phys->thrust.x * dt;
         vecThrust.m[1] = phys->thrust.y * dt;
         vecThrust.m[2] = phys->thrust.z * dt;
-        math_scalar_util_5(((f32 *)&ent->orient), (rdVector3 *)&vecThrust, (rdVector3 *)&vecThrust);
+        mtx34_xform_vec(((f32 *)&ent->orient), (rdVector3 *)&vecThrust, (rdVector3 *)&vecThrust);
     }
 
     if (phys->mass != 0.0f) {

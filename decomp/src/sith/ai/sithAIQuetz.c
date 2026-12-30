@@ -10,16 +10,16 @@
 
 
 extern rdVector3 def_plane_org_x;
-extern void math_scalar_util_5();
+extern void mtx34_xform_vec();
 extern f32 vec3_normalize(void *v);
 extern f32 dot_class_signed_result();
 
 extern void active_chain_node_record_table_build();
 extern void aux88_attach_table_lazy_alloc();
-extern f32 math_scalar_util_2(SithVec3Padded *dst, F5Vec3f *src);
+extern f32 vec3_normalize_copy(SithVec3Padded *dst, F5Vec3f *src);
 extern void build_orient_basis_matrix_from_dir_vec(void *mtx, SithVec3Padded *dir);
 extern void rs3d_forward_then_zero_trio(void *mtx, F5Vec3f *rot);
-extern void math_scalar_util_3(void *a, void *b, void *out);
+extern void mtx34_mul(void *a, void *b, void *out);
 extern void c_memcpy(void *dst, void *src, s32 size);
 extern u32 sithCollision_FindSectorAtThing(s32 arg0, F5Vec3f *p0, SithVec3Padded *p1, f32 arg3);
 extern void sithThing_SetSector(SithThing *node, s32 arg1, s32 arg2);
@@ -63,7 +63,7 @@ void sithAIMove_GetQuetzStrikeAngles(SithAIControlBlock *pLocal, f32 *pYaw, f32 
         return;
     }
 #endif
-    math_scalar_util_5((u8 *)&((SithThing *)p18)->orient.rvec.x, (u8 *)&((SithThing *)p18)->eyeOffset.x, &targetEye);
+    mtx34_xform_vec((u8 *)&((SithThing *)p18)->orient.rvec.x, (u8 *)&((SithThing *)p18)->eyeOffset.x, &targetEye);
     targetEye.x += p18->pos.x;
     targetEye.y += p18->pos.y;
     targetEye.z += p18->pos.z;
@@ -445,7 +445,7 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
     SithThing *prev;
 
     active_chain_node_record_table_build(pChainNode);
-    math_scalar_util_2(&vecBuf5, ((rdVector3 *)&pChainNode->physVelX));
+    vec3_normalize_copy(&vecBuf5, ((rdVector3 *)&pChainNode->physVelX));
 
     vecBuf7.x = pChainNode->orient.rvec.y;
     vecBuf7.y = pChainNode->orient.lvec.y;
@@ -488,7 +488,7 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
             vecBuf0.x = 0.0f;
             vecBuf0.y = ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->v_y;
             vecBuf0.z = 0.0f;
-            math_scalar_util_5(&prev->orient.rvec.x, &vecBuf0, &vecBuf1);
+            mtx34_xform_vec(&prev->orient.rvec.x, &vecBuf0, &vecBuf1);
             vecBuf1.z += ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->attachOffsetZ;
 
             vecBuf4.x = ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->vecDirectionNextAttach.x * t;
@@ -502,13 +502,13 @@ void sithThing_UpdateQuetzUserBlock(SithThing *pChainNode) {
 
             build_orient_basis_matrix_from_dir_vec(mtx1D0, &vecBuf4);
             rs3d_forward_then_zero_trio(mtx290, &((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->attachRotPYR);
-            math_scalar_util_3(mtx1D0, mtx290, mtx1D0);
+            mtx34_mul(mtx1D0, mtx290, mtx1D0);
             c_memcpy(&cur->orient.rvec.x, mtx1D0, 0x30);
 
             vecBuf0.x = 0.0f;
             vecBuf0.y = ((SithQuetzAttachInfo *)g_sithAIQuetz_curChainSeg)->nextAttachOffsetY;
             vecBuf0.z = 0.0f;
-            math_scalar_util_5(&cur->orient.rvec.x, &vecBuf0, &vecBuf2);
+            mtx34_xform_vec(&cur->orient.rvec.x, &vecBuf0, &vecBuf2);
 
             vecBuf3.x = vecBuf1.x + vecBuf2.x;
             vecBuf3.y = vecBuf1.y + vecBuf2.y;

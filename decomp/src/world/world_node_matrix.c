@@ -21,7 +21,7 @@ extern void dl_instance_set_alpha(Rs3dInstTintSub *a0, s32 a1);
 extern void dl_instance_set_tint(Rs3dInstTintSub *a0, u8 *a1);
 
 extern void matrix_scale_init(void *, f32, f32, f32);
-extern void math_scalar_util_3(void *, void *, void *);
+extern void mtx34_mul(void *, void *, void *);
 extern u32 world_ptr;
 
 s32 instance_tint_blend_update(SithThing *pInstanceObj, Rs3dTintBlendInstEntry *pEntryObj, s32 tintValueWord) {
@@ -165,7 +165,7 @@ void get_node_world_matrix_via_link_chain_to_dst(SithThing *ctx, s32 vtx_idx, Rs
     dst->rows[3].z = (chain[count - 1]->rows[3].z - ctx->pos.z) * 16.0f;
     for (i = n_rem; i >= 0; i--)
     {
-      math_scalar_util_3(dst, chain[i], dst);
+      mtx34_mul(dst, chain[i], dst);
     }
 
     dst->rows[3].x *= 0.0625f;

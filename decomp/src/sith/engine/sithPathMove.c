@@ -17,7 +17,7 @@ extern f32 wrap_angle_deg_to_signed_180(f32);
 extern void c_memcpy();
 extern f32 frame_dt;
 extern void rs3d_forward_then_zero_trio(SithVec3Padded *, SithVec3Padded *);
-extern void math_scalar_util_3(void *, void *, void *);
+extern void mtx34_mul(void *, void *, void *);
 extern f32 vec3_normalize();
 extern f32 sithCollision_MoveThing(void *, void *, f32, s32);
 extern void sithCollision_ApplyThingOrient(SithThing *, SithMtx34Padded *);
@@ -138,7 +138,7 @@ void sithPathMove_UpdateRotate(SithThing *pThing) {
     pathOffsetVec.z = rotState->rotDir.z * t;
     c_memcpy(&orientMtx, &rotState->startOrient, 0x30);
     rs3d_forward_then_zero_trio(&pathForwardVec, &pathOffsetVec);
-    math_scalar_util_3(&pathForwardVec, &orientMtx, &orientMtx);
+    mtx34_mul(&pathForwardVec, &orientMtx, &orientMtx);
 
     if (rotState->moveFlags & 0x10) {
         anchorOffsetVec.x = (f32)rotState->targetPosQ10[0] * F5_INV_FX10_F;
@@ -162,7 +162,7 @@ void sithPathMove_UpdateRotate(SithThing *pThing) {
                     pathOffsetVec.z = rotState->rotDir.z * t;
                     c_memcpy(&orientMtx, &rotState->startOrient, 0x30);
                     rs3d_forward_then_zero_trio(&pathForwardVecB, &pathOffsetVec);
-                    math_scalar_util_3(&orientMtx, &pathForwardVecB, &orientMtx);
+                    mtx34_mul(&orientMtx, &pathForwardVecB, &orientMtx);
                 }
             }
         }

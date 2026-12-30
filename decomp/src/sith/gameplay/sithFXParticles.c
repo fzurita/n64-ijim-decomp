@@ -57,7 +57,7 @@ extern void thing_kind5_particle_alloc_set(u8 *, s32);
 
 extern void sithThing_ExitSector(SithThing *);
 extern void sithThing_EnterSector(SithThing *, s32, s32, s32);
-extern void math_scalar_util_4(void *, void *, void *);
+extern void mtx34_xform_point(void *, void *, void *);
 extern f32 frame_dt;
 
 void sithParticle_Initalize(SithThing *pThing) {
@@ -262,7 +262,7 @@ void sithFX_UpdateAttachedEffect(SithThing *thingPtr) {
             sithThing_ExitSector(thingPtr);
             sithThing_EnterSector(thingPtr, F5_PTR(SithThing, attachSub->ovl76_obj_ptr)->inSector.sectorIndex, 1, 1);
         }
-        math_scalar_util_4(&F5_PTR(SithThing, attachSub->ovl76_obj_ptr)->orient, attachSub->attachOffset, &thingPtr->pos.x);
+        mtx34_xform_point(&F5_PTR(SithThing, attachSub->ovl76_obj_ptr)->orient, attachSub->attachOffset, &thingPtr->pos.x);
         thingPtr->pos.x += F5_PTR(SithThing, attachSub->ovl76_obj_ptr)->pos.x;
         thingPtr->pos.y += F5_PTR(SithThing, attachSub->ovl76_obj_ptr)->pos.y;
         thingPtr->pos.z += F5_PTR(SithThing, attachSub->ovl76_obj_ptr)->pos.z;

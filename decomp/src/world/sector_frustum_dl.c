@@ -48,7 +48,7 @@ extern u16 sithSurface_getDefaultMaterialIndex(s32 *);
 extern s32 sithSurface_GetFaceGeoMode(s32 *);
 extern void desc_chunk_list_append(EngineGameState *);
 extern f32 fabsf(f32);
-extern void math_scalar_util_4();
+extern void mtx34_xform_point();
 extern f32 __cosf(f32);
 extern f32 math_sin(f32);
 extern F5_RET_ABI(u16, s32) containing_sector_index_resolve(F5Vec3f *, u16);
@@ -726,7 +726,7 @@ void *select_sector_resolution(WpCtx *ctx, CanvasCtx *cam, F5Vec3f *camPos)
             stk_v20.x = ((f32) sec->cx) * F5_INV_FX8_F;
             stk_v20.y = ((f32) sec->cy) * F5_INV_FX8_F;
             stk_v20.z = ((f32) sec->cz) * F5_INV_FX8_F;
-            math_scalar_util_4(F5_PTR_GET(g_sithRender_pActiveCameraCtx, s8) + 0x24, &stk_v20, &stk_v20);
+            mtx34_xform_point(F5_PTR_GET(g_sithRender_pActiveCameraCtx, s8) + 0x24, &stk_v20, &stk_v20);
             stk_v20.z = (stk_v20.z * (F5_PTR_LOAD((&wp_ctx_ptr), WpCtx))->v_z) + (((f32) sec->radius) * F5_INV_FX8_F);
             if (maxDepth < stk_v20.z)
             {
@@ -987,7 +987,7 @@ s32 is_world_sphere_in_view_frustum(f32 *worldPosVec, f32 radiusFloat) {
     CanvasCtx *cam;
 
     cam = F5_PTR(CanvasCtx, g_sithRender_pActiveCameraCtx);
-    math_scalar_util_4(cam->mtx, worldPosVec, &projectedPosVec);
+    mtx34_xform_point(cam->mtx, worldPosVec, &projectedPosVec);
     wp = F5_PTR(WpCtx, wp_ctx_ptr);
     projectedPosVec.x *= wp->v_z;
     projectedPosVec.y *= wp->v_z;

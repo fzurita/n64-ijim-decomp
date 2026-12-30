@@ -4,7 +4,7 @@
 
 
 extern u32 sithTemplate_MasterFileGetTemplateByIndex(s32);
-extern void math_scalar_util_4(void *, rdVector3 *, f32 *);
+extern void mtx34_xform_point(void *, rdVector3 *, f32 *);
 extern SithThing *sithThing_CreateFromTemplate(s32, f32 *, s32, s32, s32);
 
 void spawn_attached_fx_thing_at_offset(SithThing *pOwnerThing, rdVector3 *pAttachedFxOffsetVec) {
@@ -13,7 +13,7 @@ void spawn_attached_fx_thing_at_offset(SithThing *pOwnerThing, rdVector3 *pAttac
     SithThing *pSpawnedFxThing;
 
     pFxTemplateThing = sithTemplate_MasterFileGetTemplateByIndex(0x14);
-    math_scalar_util_4(((s32 *)&pOwnerThing->orient), pAttachedFxOffsetVec, ((f32 *)&spawnPosScratchBuf.x));
+    mtx34_xform_point(((s32 *)&pOwnerThing->orient), pAttachedFxOffsetVec, ((f32 *)&spawnPosScratchBuf.x));
     spawnPosScratchBuf.x += pOwnerThing->pos.x;
     spawnPosScratchBuf.y += pOwnerThing->pos.y;
     spawnPosScratchBuf.z += pOwnerThing->pos.z;

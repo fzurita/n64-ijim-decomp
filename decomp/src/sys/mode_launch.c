@@ -1,6 +1,5 @@
 /* MATCHING TIER-1 GROUP TU (14 fns): mode_starter_boot_thread_entry + level_load_core_dispatch + fb_mode_cursor_reserve + vi_retrace_boot_gate_release_thread_entry + boot_devinit_latches_and_vi_period_seed + aux_completion_gate_acquire_once + boot_threads_spawn_then_yield_loop + mode_starter_task_entry_sndinit_dispatch + level_load_buffers_zero_init + tlb_pager_page_table_init + boot_config_zero_and_aux_pump_spawn + sndInit + snd_init_ai_freq_variant + snd_exit_if_active
    union 0x400360c0..0x400371a4 (4324 B, profile=gcc2951_w32_o2_r4k_asn64, single link slot at head VMA) */
-#include "f5_main_ext_types.h"
 #include "f5_main_types.h"
 
 /* --- member 0 (head): mode_starter_boot_thread_entry --- */

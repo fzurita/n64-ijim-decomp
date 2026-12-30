@@ -21,7 +21,7 @@ extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern s32 rs3d_draw_slot_idx;
 
 extern f32 vec3_normalize();
-extern void math_scalar_util_4();
+extern void mtx34_xform_point();
 extern s32 sithPuppet_PlayForceMoveMode(void *arg0, s32 arg1, s32 arg2, f32 arg3);
 extern s32 sithSoundClass_PlayModeRandom();
 extern rdVector3 def_plane_nrm_x;
@@ -46,7 +46,7 @@ extern void * heap_alloc(u32, u16);
 extern void mem_zero_dcache();
 extern f32 stdMath_NormalizeAngle(f32);
 extern void aux88_attach_table_lazy_alloc();
-extern f32 math_scalar_util_2();
+extern f32 vec3_normalize_copy();
 extern s32 rand_next(void);
 extern void sithAnimate_StartSpriteSizeAnim(SithThing *, SithVec3Padded *, SithVec3Padded *, f32);
 extern SithThing *sithThing_CreateFromTemplate(SithThing *, s32, f32 *, s32, s32);
@@ -81,7 +81,7 @@ extern f32 g_sithPhysics_jeepSkidSfxChanceScale;
 extern f32 g_sithPhysics_jeepWheelSkidCompThresh;
 extern f32 g_sithPhysics_jeepSkidSfxBaseVolume;
 extern f32 g_sithPhysics_jeepSkidSfxSpeedVolScale;
-extern void math_scalar_util_5();
+extern void mtx34_xform_vec();
 extern void rs3d_forward_then_zero_trio();
 extern void matrix34_orthonormalize();
 extern void sithActor_KillActor(void *, void *, s32);
@@ -145,7 +145,7 @@ extern f32 g_sithPhysics_waterNormalProbeSpeedScale;
 extern f32 g_sithPhysics_waterNormalProbeHeightBias;
 extern f32 sithPhysics_groundFloorMinNormalZ;
 extern f32 sithPhysics_waterFloorMinNormalZ;
-extern f32 math_scalar_util(f32 arg0);
+extern f32 math_asinf(f32 arg0);
 extern f32 sithPhysics_raftCornerHalfLength;
 extern f32 sithPhysics_raftCornerHalfWidth;
 extern f32 sithPhysics_raftJointTiltScale;
@@ -380,7 +380,7 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepState *pJeepState) 
     _sf[0].y = halfDimYFloat;
     _sf[0].x = negHalfDimXFloat;
     _sf[0].z = negHalfDimZFloat;
-    math_scalar_util_4(pOrientMtxPtr, &_sf[0].x, &_sf[0].x);
+    mtx34_xform_point(pOrientMtxPtr, &_sf[0].x, &_sf[0].x);
     _sf[0].x += pThing->pos.x;
     _sf[0].y += pThing->pos.y;
     _sf[0].z += pThing->pos.z;
@@ -388,7 +388,7 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepState *pJeepState) 
     _sf[0].x = halfDimXFloat;
     _sf[0].y = halfDimYFloat;
     _sf[0].z = negHalfDimZFloat;
-    math_scalar_util_4(pOrientMtxPtr, &_sf[0].x, &_sf[0].x);
+    mtx34_xform_point(pOrientMtxPtr, &_sf[0].x, &_sf[0].x);
     _sf[0].x += pThing->pos.x;
     _sf[0].y += pThing->pos.y;
     _sf[0].z += pThing->pos.z;
@@ -397,7 +397,7 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepState *pJeepState) 
     _sf[0].x = negHalfDimXFloat;
     _sf[0].z = negHalfDimZFloat;
     _sf[0].y = negHalfDimY;
-    math_scalar_util_4(pOrientMtxPtr, &_sf[0].x, &_sf[0].x);
+    mtx34_xform_point(pOrientMtxPtr, &_sf[0].x, &_sf[0].x);
     _sf[0].x += pThing->pos.x;
     _sf[0].y += pThing->pos.y;
     _sf[0].z += pThing->pos.z;
@@ -405,7 +405,7 @@ void sithPhysics_UpdateJeepWheels(SithThing *pThing, SithJeepState *pJeepState) 
     _sf[0].x = halfDimXFloat;
     _sf[0].y = negHalfDimY;
     _sf[0].z = negHalfDimZFloat;
-    math_scalar_util_4(pOrientMtxPtr, &_sf[0].x, &_sf[0].x);
+    mtx34_xform_point(pOrientMtxPtr, &_sf[0].x, &_sf[0].x);
     _sf[0].x += pThing->pos.x;
     _sf[0].y += pThing->pos.y;
     _sf[0].z += pThing->pos.z;
@@ -1162,7 +1162,7 @@ void sithPhysics_UpdateExhaustFx(SithThing *obj, SithVehicleExhaustInfo *cfg) {
             v_base.y += sub->disp.y;
             v_base.z += sub->disp.z;
 
-            math_scalar_util_2(&v_dir, &sub->disp);
+            vec3_normalize_copy(&v_dir, &sub->disp);
 
             if (v_fwd.x * sub->velocity.x + v_fwd.y * sub->velocity.y + v_fwd.z * sub->velocity.z < 0.0f) {
                 v_dir.x *= -0.5f;
@@ -1596,7 +1596,7 @@ void sithPhysics_UpdateJeepFx(void *pJeepThing, void *pFxState) {
 
     if (!(((SithThing *)pJeepThing)->flagsU.flags_s & SITH_TF_DYING)) {
         pFxElem = &F5_PTR(SithJeepUserBlock, ((SithThing *)pJeepThing)->pUserBlock)->state;
-        speedFloat = math_scalar_util_2(&utilDirVec, &((SithThing *)pJeepThing)->physVelX);
+        speedFloat = vec3_normalize_copy(&utilDirVec, &((SithThing *)pJeepThing)->physVelX);
         velLengthFloat = vec3_length(&((SithThing *)pJeepThing)->physThrustX);
         fxTimerFloat = ((SithVehicleEngineFxState *)pFxState)->secUpdateTimer - frame_dt;
         bUpdate = 0;
@@ -1742,7 +1742,7 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
         if (pThing->moveStatusU.moveStatus != SITHPLAYERMOVE_JEEP_ROLLOVER_DEATH)
         {
           f32 dot;
-          math_scalar_util_2(&vD0, ((rdVector3 *)&phys->velocity));
+          vec3_normalize_copy(&vD0, ((rdVector3 *)&phys->velocity));
           vecBuf0.x = pThing->orient.rvec.z;
           vecBuf0.y = pThing->orient.lvec.z;
           vecBuf0.z = pThing->orient.uvec.z;
@@ -1897,7 +1897,7 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
           vecBuf3.y = (vecBuf3.y < (-turn_rate)) ? (-turn_rate) : ((vecBuf3.y > turn_rate) ? (turn_rate) : (vecBuf3.y));
           vecBuf3.z = (vecBuf3.z < (-turn_rate)) ? (-turn_rate) : ((vecBuf3.z > turn_rate) ? (turn_rate) : (vecBuf3.z));
           rs3d_forward_then_zero_trio(&m190, &vecBuf3);
-          math_scalar_util_5(&m190, ((rdVector3 *)&phys->velocity), ((rdVector3 *)&phys->velocity));
+          mtx34_xform_vec(&m190, ((rdVector3 *)&phys->velocity), ((rdVector3 *)&phys->velocity));
         }
       }
       matrix34_orthonormalize(&pThing->orient.rvec.x);
@@ -1946,7 +1946,7 @@ void sithPhysics_UpdateJeepPhysics(SithThing *pThing)
               scale *= align_scale;
               if ((vecBuf6.x != vecBuf6.y) || (vecBuf6.z != vecBuf6.y))
               {
-                math_scalar_util_5(&pThing->orient.rvec.x, &vecBuf6, &vecBuf6);
+                mtx34_xform_vec(&pThing->orient.rvec.x, &vecBuf6, &vecBuf6);
               }
               vecBuf5.x = v1D0.x + vecBuf6.x;
               vecBuf5.y = v1D0.y + vecBuf6.y;
@@ -3777,7 +3777,7 @@ void sithPhysics_UpdateRaftPhysics(SithThing *pThing)
   aCornerPosVecs.v[0].z = z;
   aCornerPosVecs.v[0].x = sithPhysics_raftCornerHalfWidth;
   aCornerPosVecs.v[0].y = sithPhysics_raftCornerHalfLength;
-  math_scalar_util_4(&pThing->orient.rvec.x, &aCornerPosVecs.v[0], &aCornerPosVecs.v[0]);
+  mtx34_xform_point(&pThing->orient.rvec.x, &aCornerPosVecs.v[0], &aCornerPosVecs.v[0]);
   aCornerPosVecs.v[0].x += pThing->pos.x;
   aCornerPosVecs.v[0].y += pThing->pos.y;
   aCornerPosVecs.v[0].z += pThing->pos.z;
@@ -3786,7 +3786,7 @@ void sithPhysics_UpdateRaftPhysics(SithThing *pThing)
   aCornerPosVecs.v[1].z = z;
   aCornerPosVecs.v[1].x = -sithPhysics_raftCornerHalfWidth;
   aCornerPosVecs.v[1].y = sithPhysics_raftCornerHalfLength;
-  math_scalar_util_4(&pThing->orient.rvec.x, &aCornerPosVecs.v[1], &aCornerPosVecs.v[1]);
+  mtx34_xform_point(&pThing->orient.rvec.x, &aCornerPosVecs.v[1], &aCornerPosVecs.v[1]);
   aCornerPosVecs.v[1].x += pThing->pos.x;
   aCornerPosVecs.v[1].y += pThing->pos.y;
   aCornerPosVecs.v[1].z += pThing->pos.z;
@@ -3795,7 +3795,7 @@ void sithPhysics_UpdateRaftPhysics(SithThing *pThing)
   aCornerPosVecs.v[2].z = z;
   aCornerPosVecs.v[2].x = -sithPhysics_raftCornerHalfWidth;
   aCornerPosVecs.v[2].y = -sithPhysics_raftCornerHalfLength;
-  math_scalar_util_4(&pThing->orient.rvec.x, &aCornerPosVecs.v[2], &aCornerPosVecs.v[2]);
+  mtx34_xform_point(&pThing->orient.rvec.x, &aCornerPosVecs.v[2], &aCornerPosVecs.v[2]);
   aCornerPosVecs.v[2].x += pThing->pos.x;
   aCornerPosVecs.v[2].y += pThing->pos.y;
   aCornerPosVecs.v[2].z += pThing->pos.z;
@@ -3804,7 +3804,7 @@ void sithPhysics_UpdateRaftPhysics(SithThing *pThing)
   aCornerPosVecs.v[3].z = z;
   aCornerPosVecs.v[3].x = sithPhysics_raftCornerHalfWidth;
   aCornerPosVecs.v[3].y = -sithPhysics_raftCornerHalfLength;
-  math_scalar_util_4(&pThing->orient.rvec.x, &aCornerPosVecs.v[3], &aCornerPosVecs.v[3]);
+  mtx34_xform_point(&pThing->orient.rvec.x, &aCornerPosVecs.v[3], &aCornerPosVecs.v[3]);
   aCornerPosVecs.v[3].x += pThing->pos.x;
   aCornerPosVecs.v[3].y += pThing->pos.y;
   aCornerPosVecs.v[3].z += pThing->pos.z;
@@ -3944,7 +3944,7 @@ void sithPhysics_UpdateRaftPhysics(SithThing *pThing)
     vec3_normalize((rdVector3 *) (&projectedCornerNormalVec));
   }
   {
-    f32 deg = math_scalar_util(((projectedCornerNormalVec.x * crossNormalVec.x) + (projectedCornerNormalVec.y * crossNormalVec.y)) + (projectedCornerNormalVec.z * crossNormalVec.z)) * F5_RAD2DEG_F;
+    f32 deg = math_asinf(((projectedCornerNormalVec.x * crossNormalVec.x) + (projectedCornerNormalVec.y * crossNormalVec.y)) + (projectedCornerNormalVec.z * crossNormalVec.z)) * F5_RAD2DEG_F;
     if (s2 != (-1))
     {
       F5_PTR(rdVector3, pThing->quetz_v1_or_vec3_array_ptr)[s2].x = deg * sithPhysics_raftJointTiltScale;
@@ -3978,7 +3978,7 @@ void sithPhysics_UpdateRaftPhysics(SithThing *pThing)
     vec3_normalize((rdVector3 *) (&projectedCornerNormalVec));
   }
   {
-    f32 deg = math_scalar_util(((projectedCornerNormalVec.x * crossNormalVec.x) + (projectedCornerNormalVec.y * crossNormalVec.y)) + (projectedCornerNormalVec.z * crossNormalVec.z)) * F5_RAD2DEG_F;
+    f32 deg = math_asinf(((projectedCornerNormalVec.x * crossNormalVec.x) + (projectedCornerNormalVec.y * crossNormalVec.y)) + (projectedCornerNormalVec.z * crossNormalVec.z)) * F5_RAD2DEG_F;
     if (s3 != (-1))
     {
       F5_PTR(rdVector3, pThing->quetz_v1_or_vec3_array_ptr)[s3].x = deg * sithPhysics_raftJointTiltScale;
@@ -4059,7 +4059,7 @@ void sithPhysics_UpdateRaftPhysics(SithThing *pThing)
         raftZeroVec.z = ((raftZeroVec.z < 0.0f) ? ((-raftZeroVec.z) > 0.00001f) : (raftZeroVec.z > 0.00001f)) ? (raftZeroVec.z) : (0.0f);
         if (((raftZeroVec.x != 0.0f) || (raftZeroVec.y != 0.0f)) || (raftZeroVec.z != 0.0f))
         {
-          math_scalar_util_5(&pThing->orient.rvec.x, &raftZeroVec, &raftZeroVec);
+          mtx34_xform_vec(&pThing->orient.rvec.x, &raftZeroVec, &raftZeroVec);
         }
       }
     }
@@ -4310,7 +4310,7 @@ void sithVehicleControls_UpdateRaftPaddleSoundFx(SithThing *pThing)
     forwardVecCheck.y = -forwardVec.y;
     forwardVecCheck.z = -forwardVec.z;
   }
-  velocityLen = math_scalar_util_2(&velocityNorm, &pThing->physVelX);
+  velocityLen = vec3_normalize_copy(&velocityNorm, &pThing->physVelX);
   if ((((velocityNorm.x * forwardVec.x) + (velocityNorm.y * forwardVec.y)) + (velocityNorm.z * forwardVec.z)) >= 0.0f)
   {
     dotThreshold = 0.175f;

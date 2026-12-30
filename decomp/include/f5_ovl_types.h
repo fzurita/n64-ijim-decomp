@@ -2410,14 +2410,6 @@ typedef struct UiParticleStateSlot {
 } UiParticleStateSlot; /* sizeof == 0x4C */
 
 
-typedef struct UiNode {
-
-
-    u32 next;
-    u8 pad[8];
-
-} UiNode;
-
 typedef struct Rs3dRgba {
 
     u8 c[4];

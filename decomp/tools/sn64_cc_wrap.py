@@ -2421,7 +2421,7 @@ def slice_c_for_func(src_text: str, target_fn: str, include_dirs=()) -> str:
                 # dropped (non-target) headers, when the declared symbol itself is
                 # never referenced by the target (e.g. other members' static-inline
                 # helper prototypes mentioning SEQ_INST_N64 from musyx_types.h while
-                # target includes only f5_main_ext_types.h).
+                # target includes only f5_main_types.h).
                 _bad_types = (dropped_header_type_names - header_type_names) - target_tokens
                 if _bad_types and (set(re.findall(r"[A-Za-z_]\w*", clean)) & _bad_types):
                     _dsym = _extern_sym_name(clean)

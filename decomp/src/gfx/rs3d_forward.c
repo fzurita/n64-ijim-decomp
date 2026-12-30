@@ -14,15 +14,15 @@ extern f32 __cosf(f32);
 extern f32 math_sin(f32);
 
 extern f32 vec3_length(void *v);
-extern f32 math_scalar_util(f32);
+extern f32 math_asinf(f32);
 extern f32 three_component_dot_product(void *a, void *b);
 extern f32 rdroid_yVector3[];
 extern f32 def_plane_nrm_x[];
 extern void mem_zero_dcache();
 extern f32 vec3_normalize();
 extern f32 rdroid_xVector3[];
-extern void math_scalar_util_6(void *, void *, void *);
-extern void math_scalar_util_5(void *, s32, s32);
+extern void vec3_cross(void *, void *, void *);
+extern void mtx34_xform_vec(void *, s32, s32);
 
 void euler_to_rotation_matrix(f32 *m, F5Vec3f *euler)
 {
@@ -130,7 +130,7 @@ void rot_matrix_to_euler_extract(f32 *m, F5Vec3f *out)
   len = vec3_length(&vD0);
   if (len < 0.001f)
   {
-    f32 t = math_scalar_util(-vecBuf2.x);
+    f32 t = math_asinf(-vecBuf2.x);
     f32 vy = vecBuf2.y;
     f32 z0 = 0.0f;
     angle = 90.0f - (t * F5_RAD2DEG_F);
@@ -149,7 +149,7 @@ void rot_matrix_to_euler_extract(f32 *m, F5Vec3f *out)
   }
   else
   {
-    angle = 90.0f - (math_scalar_util(vD0.y / len) * F5_RAD2DEG_F);
+    angle = 90.0f - (math_asinf(vD0.y / len) * F5_RAD2DEG_F);
     if (vecBuf0.x > 0.0f)
     {
       angle = -angle;
@@ -169,7 +169,7 @@ void rot_matrix_to_euler_extract(f32 *m, F5Vec3f *out)
     }
     else
     {
-      out->x = 90.0f - (math_scalar_util(dot) * F5_RAD2DEG_F);
+      out->x = 90.0f - (math_asinf(dot) * F5_RAD2DEG_F);
     }
   }
   zero = 0.0f;
@@ -195,7 +195,7 @@ void rot_matrix_to_euler_extract(f32 *m, F5Vec3f *out)
     }
     else
     {
-      out->z = 90.0f - (math_scalar_util(dot) * F5_RAD2DEG_F);
+      out->z = 90.0f - (math_asinf(dot) * F5_RAD2DEG_F);
     }
     if (vecBuf2.z < 0.0f)
     {
@@ -281,7 +281,7 @@ f32 dot_class_signed_result(f32 *v0, f32 *v1, f32 *v2) {
     if (dot == -1.0f) {
         return 180.0f;
     }
-    ang = 90.0f - math_scalar_util(dot) * F5_RAD2DEG_F;
+    ang = 90.0f - math_asinf(dot) * F5_RAD2DEG_F;
     cross[0] = v0[1] * v1[2] - v0[2] * v1[1];
     cross[1] = v0[2] * v1[0] - v0[0] * v1[2];
     cross[2] = v0[0] * v1[1] - v0[1] * v1[0];
@@ -392,10 +392,10 @@ void matrix34_orthonormalize(f32 *mat34Ptr) {
     matCol1Vec.x = mat34Ptr[1];
     matCol1Vec.y = mat34Ptr[4];
     matCol1Vec.z = mat34Ptr[7];
-    math_scalar_util_6(&matCol2Vec, &matCol0Vec, &matCol1Vec);
+    vec3_cross(&matCol2Vec, &matCol0Vec, &matCol1Vec);
     vec3_normalize(&matCol1Vec);
     vec3_normalize(&matCol2Vec);
-    math_scalar_util_6(&matCol0Vec, &matCol1Vec, &matCol2Vec);
+    vec3_cross(&matCol0Vec, &matCol1Vec, &matCol2Vec);
     mat34Ptr[2] = matCol2Vec.x;
     mat34Ptr[5] = matCol2Vec.y;
     mat34Ptr[8] = matCol2Vec.z;
@@ -428,7 +428,7 @@ void xform_euler_wrap_pair(s32 scalarApplyValueWord, F5Vec3f *euler) {
     p[11] = 0;
     p[10] = 0;
     p[9] = 0;
-    math_scalar_util_5(p, scalarApplyValueWord, scalarApplyValueWord);
+    mtx34_xform_vec(p, scalarApplyValueWord, scalarApplyValueWord);
 }
 
 /* --- member 12: xform_euler_wrap_trio --- */
@@ -441,7 +441,7 @@ void xform_euler_wrap_trio(s32 scalarApplyValueWord, s32 scalarApplyKindWord, s3
     p[11] = 0;
     p[10] = 0;
     p[9] = 0;
-    math_scalar_util_5(p, scalarApplyKindWord, scalarApplyValueWord);
+    mtx34_xform_vec(p, scalarApplyKindWord, scalarApplyValueWord);
 }
 
 /* --- member 13: rotate_vec2_z_degrees --- */

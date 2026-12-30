@@ -14,7 +14,7 @@ extern void matrix_scale_mul(void *, f32, f32, f32);
 extern void quat_to_matrix_convert(void *, void *);
 extern void quat_slerp_step(void *, void *, f32, void *);
 extern void c_memcpy(void *, void *, s32);
-extern void math_scalar_util_3(void *, void *, void *);
+extern void mtx34_mul(void *, void *, void *);
 extern void vec3_cross_product(void *, void *, void *);
 extern void euler_angles_deg_to_quat(void *, void *);
 extern f32 rs3d_forward_then_store_trio(void *, void *, void *);
@@ -685,7 +685,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
           if ((F5_PTR(F5Vec3f, pEntry->f5_vec3f_array) != NULL) && (((F5_PTR(F5Vec3f, pEntry->f5_vec3f_array)[bone_idx].x != 0.0f) || (F5_PTR(F5Vec3f, pEntry->f5_vec3f_array)[bone_idx].y != 0.0f)) || (F5_PTR(F5Vec3f, pEntry->f5_vec3f_array)[bone_idx].z != 0.0f)))
           {
             rs3d_forward_then_zero_trio(&mat_tmp, &F5_PTR(F5Vec3f, pEntry->f5_vec3f_array)[bone_idx]);
-            math_scalar_util_3(&F5_PTR(Rs3dDlInstNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx, &mat_tmp, &F5_PTR(Rs3dDlInstNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx);
+            mtx34_mul(&F5_PTR(Rs3dDlInstNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx, &mat_tmp, &F5_PTR(Rs3dDlInstNode, out_node->node84_or_entry84_array_ptr)[bone_idx].mtx);
           }
         }
 
@@ -697,7 +697,7 @@ void puppet_advance_tracks_and_build_joint_matrices(Rs3dPuppetAdvanceEntry *pEnt
       {
         Rs3dMtx4x3 *m0 = &F5_PTR(Rs3dDlInstNode, out_node->node84_or_entry84_array_ptr)->mtx;
         matrix_scale_mul(m0, 0.0625f, 0.0625f, 0.0625f);
-        math_scalar_util_3(pBaseMtx, m0, m0);
+        mtx34_mul(pBaseMtx, m0, m0);
       }
       pEntry->frame_seq = sithPuppet_animMatrixFrameSeq;
     }

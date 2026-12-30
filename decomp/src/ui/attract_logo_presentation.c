@@ -121,8 +121,8 @@ extern void rot_matrix_angle_scaled_call(void *, f32);
 extern void cast_walk_rec_init_triple(void *, f32, f32, f32);
 extern void rot_matrix_angle_fill_b(void *, f32);
 extern void rot_matrix_angle_fill(void *, f32);
-extern void math_scalar_util_3(void *, void *, void *);
-extern void math_scalar_util_4();
+extern void mtx34_mul(void *, void *, void *);
+extern void mtx34_xform_point();
 extern HobSubmeshEntry *hob_submesh_name_lookup(s32, const char *, F5_PTR_CELL(Rs3dTransformTreeNodeExt) *);
 extern void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 arg1, f32 arg2, f32 arg3);
 extern f32 g_attract_gear_rim_light_dir[3];
@@ -523,7 +523,7 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
         g_attract_gear_key_light_dir[1] = 0.0f;
         g_attract_gear_key_light_dir[2] = 0.0f;
         rot_matrix_angle_fill(mat_b, ang);
-        math_scalar_util_4(mat_b, g_attract_gear_key_light_dir, g_attract_gear_key_light_dir);
+        mtx34_xform_point(mat_b, g_attract_gear_key_light_dir, g_attract_gear_key_light_dir);
         g_attract_gear_key_light_dir[2] = 0.8f;
         vec3_normalize(g_attract_gear_key_light_dir);
 
@@ -531,7 +531,7 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
         g_attract_gear_rim_light_dir[1] = 0.0f;
         g_attract_gear_rim_light_dir[2] = 0.0f;
         rot_matrix_angle_fill(mat_b, ang + 180.0f);
-        math_scalar_util_4(mat_b, g_attract_gear_rim_light_dir, g_attract_gear_rim_light_dir);
+        mtx34_xform_point(mat_b, g_attract_gear_rim_light_dir, g_attract_gear_rim_light_dir);
         g_attract_gear_rim_light_dir[2] = 0.1f;
         vec3_normalize(g_attract_gear_rim_light_dir);
     }
@@ -604,7 +604,7 @@ s32 attract_gear_logo_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 nameTab
                 }
             }
 
-            math_scalar_util_3(mat_a, mat, mat);
+            mtx34_mul(mat_a, mat, mat);
             node->flags = 1;
             node->color.r = (u8)g_attract_logo_fade_master;
             node->color.g = (u8)g_attract_logo_fade_master;
@@ -868,13 +868,13 @@ void attract_factor_letters_update(F5_PTR_CELL(HobSubmeshEntry) *head_ptr, s32 m
     void *mat = F5_PTR(GridNodeMtxLink, e->mat)->mtx.m;
     LightXformRec *g1;
     LightXformRec *g2;
-    math_scalar_util_4(mat, &(F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.x, g_attract_gear_logo_ambient_light_pos);
+    mtx34_xform_point(mat, &(F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.x, g_attract_gear_logo_ambient_light_pos);
     osc_amp = (g_attract_osc_ch2_rate - 105.0f) / 150.0f;
     g1 = (LightXformRec *) (g_attract_gear_logo_ambient_light_pos - 2);
     g1->pos.z -= 1.7653f;
     osc_amp = (osc_amp < 0.0f) ? (0.0f) : (osc_amp);
     g1->radius = ((osc_amp * 7.5f) + math_sin((time_accum_f * g_attract_osc_ch2_rate) * 0.14f)) + 0.1f;
-    math_scalar_util_4(mat, &(F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.x, g_attract_f5_logo_ambient_light_pos);
+    mtx34_xform_point(mat, &(F5_PTR_GET(piv, Rs3dTransformTreeNodeExt))->pivot.x, g_attract_f5_logo_ambient_light_pos);
     g2 = (LightXformRec *) (g_attract_f5_logo_ambient_light_pos - 2);
     g2->radius = ((osc_amp * 11.5f) + (math_sin((time_accum_f * g_attract_osc_ch2_rate) * 0.05f) * 0.5f)) + 0.1f;
     g2->pos.z -= 2.7653f;

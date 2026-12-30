@@ -16,7 +16,7 @@ extern f32 gate_thresh_f;
 extern s32 sithWeapon_HasWeaponSelected();
 extern f32 sithWeapon_GetWeaponCollideSize(s32);
 extern void * sithTemplate_CacheLoadByIndex();
-extern void math_scalar_util_5(u8 *, u8 *, u8 *);
+extern void mtx34_xform_vec(u8 *, u8 *, u8 *);
 extern s32 sithAIUtil_GetDistanceToTarget(SithThing *pViewer, rdVector3 *pStartPosVec, SithThing *pTarget, f32 fovFloat, f32 sightDistFloat, f32 collisionSizeWord, rdVector3 *pToTargetVec, f32 *pOutDistFloat);
 extern s32 sithAIUtil_CanSeeTarget(SithAIControlBlock *pLocal, SithThing *pTarget, f32 distance);
 extern s32 sithAIUtil_GetDistanceToTargetPos(SithThing *gate_ctx, f32 *src_pos, f32 *target_pos, f32 band_f, f32 max_dist, f32 unused_a5, f32 *delta_vec, f32 *gap_len);
@@ -24,7 +24,7 @@ extern f32 vec3_normalize();
 extern u8 sithCollision_bFoundHit;
 extern u32 sithCollision_FindSectorAtThing(s32, void *, void *, f32);
 extern s32 sithCollision_CanMoveToPos(s32, void *, void *, f32);
-extern f32 math_scalar_util_2(SithVec3Padded *, SithVec3Padded *);
+extern f32 vec3_normalize_copy(SithVec3Padded *, SithVec3Padded *);
 extern s32 rand_next();
 extern void sithAI_EmitEvent();
 extern void sithAIMove_AIStop(SithAIControlBlock *);
@@ -222,7 +222,7 @@ void sithAIUtil_UpdateTargetSight(u8 *pLocal, u32 sightFlagsWord) {
 #endif
         }
     }
-    math_scalar_util_5(obj + 0x40, obj + 0x140, pLocal + 0x220);
+    mtx34_xform_vec(obj + 0x40, obj + 0x140, pLocal + 0x220);
     *(f32 *)&((SithAIControlBlock *)pLocal)->weaponFirePos[0] += ((SithThing *)obj)->pos.x;
     *(f32 *)&((SithAIControlBlock *)pLocal)->weaponFirePos[4] += ((SithThing *)obj)->pos.y;
     *(f32 *)&((SithAIControlBlock *)pLocal)->weaponFirePos[8] += ((SithThing *)obj)->pos.z;
@@ -660,7 +660,7 @@ s32 sithAIUtil_AIFire(SithAIControlBlock *pLocal, f32 minDist, f32 maxDist, f32 
             predictVec.x = pLocal->toTarget.x * valF;
             predictVec.y = pLocal->toTarget.y * valF;
             predictVec.z = (pLocal->toTarget.z * valF) + (2.0f * ((pLocal->distance / valF) * 0.5f));
-            valF2 = math_scalar_util_2(&targetDir, &predictVec) / valF;
+            valF2 = vec3_normalize_copy(&targetDir, &predictVec) / valF;
             lobFactor = 1;
         }
 

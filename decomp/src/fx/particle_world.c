@@ -14,7 +14,7 @@ extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern float float_fmod_wrap(f32, f32);
 extern void rot_matrix_angle_fill(void *, f32);
 extern s32 rand_next();
-extern void math_scalar_util_4();
+extern void mtx34_xform_point();
 extern f32 math_sin(f32);
 extern u32 world_ptr;
 extern Rs3dColorScale particle_color_scale_table[];
@@ -168,7 +168,7 @@ void particle_world_cell_append_from_emitter(SithThing *pEmitterSrc, f32 sizeSca
         emitterOffsetVec.y = 0.0f;
         emitterOffsetVec.z = 0.0f;
         rot_matrix_angle_fill(emitterRotMtx, time_accum_f * 200.0f);
-        math_scalar_util_4(emitterRotMtx, &emitterOffsetVec, &emitterOffsetVec);
+        mtx34_xform_point(emitterRotMtx, &emitterOffsetVec, &emitterOffsetVec);
         emitterOffsetVec.x += pEmitPos->x;
         emitterOffsetVec.y += pEmitPos->y;
         emitterOffsetVec.z += pEmitPos->z;
@@ -358,7 +358,7 @@ void velocity_glow_trail_emit(WorldGlowCtx *ctx) {
         trailPosHolder.x = 0.0f;
         trailPosHolder.y = 0.45f;
         trailPosHolder.z = 0.03f;
-        math_scalar_util_4(((u8 *)&actor->orient), &trailPosHolder, &trailPosHolder);
+        mtx34_xform_point(((u8 *)&actor->orient), &trailPosHolder, &trailPosHolder);
         trailPosHolder.x += actor->pos.x;
         trailPosHolder.y += actor->pos.y;
         trailPosHolder.z += actor->pos.z;
@@ -399,7 +399,7 @@ void velocity_glow_trail_emit(WorldGlowCtx *ctx) {
         trailPosHolder.x = 0.045f;
         trailPosHolder.y = -0.08f;
         trailPosHolder.z = 0.03f;
-        math_scalar_util_4(((u8 *)&actor->orient), &trailPosHolder, &trailPosHolder);
+        mtx34_xform_point(((u8 *)&actor->orient), &trailPosHolder, &trailPosHolder);
         trailPosHolder.x += actor->pos.x;
         trailPosHolder.y += actor->pos.y;
         trailPosHolder.z += actor->pos.z;
@@ -463,7 +463,7 @@ void ambient_particle_orbit_emit_pump(void)
     pos.v.f.x = r;
     rot_matrix_angle_fill(mat, (time_accum_f * 60.0f) + (((f32) i) * 60.0f));
     sincos_rotate_buffer_scaled((s32) mat, ((f32) i) * 45.0f);
-    math_scalar_util_4((s32) mat, (s32) (&pos), (s32) (&pos));
+    mtx34_xform_point((s32) mat, (s32) (&pos), (s32) (&pos));
     pos.v.f.x += F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->x;
     pos.v.f.y = pos.v.f.y + F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->y;
     pos.v.f.z += F5_PTR_GET(motion_cull_ctx_pp, F5Vec3f)->z;

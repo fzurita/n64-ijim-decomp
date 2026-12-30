@@ -5,7 +5,6 @@
 #include "f5_ovl_rs3d_types.h"
 #include "types.h"
 #include "sith_types.h"
-#include "f5_main_ext_types.h"
 
 /* --- member 0 (head): mesh_sector_cmd_sort_emit --- */
 
@@ -17,7 +16,7 @@ extern f32 g_dl_persp_z_bias;
 
 extern void * heap_alloc(u32, u16);
 extern void heap_free(void *);
-extern f32 math_scalar_util_1(f32, f32);
+extern f32 math_atan2_cw(f32, f32);
 extern void c_memcpy(void *, void *, u32);
 extern void mem_zero_dcache(void *, s32);
 extern void node_pending_pair_clear(RenderNode *);
@@ -25,7 +24,7 @@ extern void record_emit_driver(RenderNode *);
 
 extern void read_authoritative_position(SithVec3Padded *arg0);
 extern void rot_matrix_angle_fill(Rs3dMtxF *m, f32 deg);
-extern void math_scalar_util_4(Rs3dMtxF *arg0, SithVec3Padded *arg1, SithVec3Padded *arg2);
+extern void mtx34_xform_point(Rs3dMtxF *arg0, SithVec3Padded *arg1, SithVec3Padded *arg2);
 extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern s32 sprintf(u8 *, void *, ...);
 extern void walk_hmt_member_records(u8 *, u32, s32, void *);
@@ -77,7 +76,7 @@ void mesh_sector_cmd_sort_emit(CanvasCtx *pSectorParams, SectorGlowEntryRec *pSe
         u32 len;
         mid[0] = verts[tri->idx[0]].x + ((verts[tri->idx[1]].x + verts[tri->idx[2]].x) - verts[tri->idx[0]].x * 2) / 2;
         mid[2] = verts[tri->idx[0]].z + ((verts[tri->idx[1]].z + verts[tri->idx[2]].z) - verts[tri->idx[0]].z * 2) / 2;
-        j = (s32)(math_scalar_util_1((f32)mid[0], (f32)mid[2]) / F5_QUARTER_PI_F) & 7;
+        j = (s32)(math_atan2_cw((f32)mid[0], (f32)mid[2]) / F5_QUARTER_PI_F) & 7;
         bins[j][counts[j]] = total;
         len = (cmd->hdr_word >> 22) & 0xFC;
         cmd = (Rs3dGlowBatchCmd *)&((u8 *)cmd)[len];
@@ -145,8 +144,8 @@ void glow_pos_color_arc_segment_emit(F5_PTR_CELL(void) *ppLinkHead, SectorGlowEn
   {
     s32 base;
     rot_matrix_angle_fill(&mtx, -rotAngleF);
-    math_scalar_util_4(&mtx, &pos, &out);
-    base = ((s32) (math_scalar_util_1(out.x, out.y) * 1.2732395f)) & 7;
+    mtx34_xform_point(&mtx, &pos, &out);
+    base = ((s32) (math_atan2_cw(out.x, out.y) * 1.2732395f)) & 7;
     start = base + pArcCtx->skyMin;
     end = base + pArcCtx->skyMax;
   }
@@ -236,7 +235,7 @@ void glow_trail_transform_build_then_emit(s32 glowCtxArgCls, s32 fxSrcRecPtr) {
         if (srcMeshBlockPtr != NULL) {
             tblRowPtrVal = (*(u8 *)&(F5_PTR(SectorGlowEntryRec, fxSrcRecPtr)->idx) * 0x14) + ((u8 *)rs3d_lo_table_row_table);
             rotAngleFVal = time_accum_f * ((SectorGlowAnimRow *)tblRowPtrVal)->rot_speed;
-            transformBlockPtrVal = ((MeshPart *)srcMeshBlockPtr)->xform_block + 4;
+            transformBlockPtrVal = ((Rs3dInstNodeBlock *)srcMeshBlockPtr)->nodes[0].sub_ptr + 4;
             sincos_rotate_buffer_apply(transformBlockPtrVal, -90.0f);
             rot_matrix_angle_scaled_call(transformBlockPtrVal, rotAngleFVal);
             matrix_scale_mul(transformBlockPtrVal, 1.0f, ((SectorGlowAnimRow *)tblRowPtrVal)->scale_y, 1.0f);
