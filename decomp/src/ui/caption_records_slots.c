@@ -32,7 +32,7 @@ extern void particle_slot_lifetime_interpolate_tick(s32 unusedArg0Word, Particle
 extern f32 frame_dt;
 extern void matrix_identity_init(void *);
 extern s32 sprintf(char *, const char *, ...);
-extern s16 tex_desc_load_register(char *, s32, s32);
+extern F5_RET_ABI(s32, s16) tex_desc_load_register(char *, s32, s32);
 extern const char g_part_tex_single_name_fmt[];
 extern const char g_part_tex_indexed_name_fmt[];
 extern void node_pending_pair_clear(void *);

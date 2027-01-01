@@ -1216,7 +1216,7 @@ static inline void logo_tex_name_special_flags_apply(HmtEntry *texNameRecPtrWord
     if (string_compare_strlen_bound(((s32)texNameRecPtrWord->name_ptr), (s32)"whl_nrm") == 0) {
         texNameRecPtrWord->special_mode = 0;
         texNameRecPtrWord->flags |= 0x10000000;
-        texNameRecPtrWord->ptrs[1] = (void *) (g_attract_wheel_burn_res + 0x10);
+        texNameRecPtrWord->ptrs[1] = (void *)(u32)(g_attract_wheel_burn_res + 0x10);
     }
     if (string_compare_strlen_bound(((s32)texNameRecPtrWord->name_ptr), (s32)"chrome_01") == 0) {
         texNameRecPtrWord->flags |= 0x40;

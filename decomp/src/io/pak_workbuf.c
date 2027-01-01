@@ -14,16 +14,23 @@ extern s32 g_pak_dispatch_mode;
 extern s32 pak_resp_queue_h_w;
 extern u8 g_pak_eeprom_present;
 extern u8 pak_workbuf_eeprom_format_flag[];
-extern void c_memcpy();
-extern void pak_workbuf_globals_bind();
+extern void c_memcpy(void *, void *, s32);
+extern void pak_workbuf_globals_bind(void);
 extern void *heap_alloc(u32, s32);
 extern void heap_free(void *);
 extern void event_gate_idle_stop_thread(void);
 extern void event_gate_reset_start_thread(void);
 extern s32 osEepromProbe(s32);
-extern u32 adler32();
+extern u32 adler32(u32, void *, u32);
 extern s32 osEepromLongRead(void *, u8, void *, int);
+#ifdef PC_PORT
+/* PC_PORT: On MIPS O32, callers pass the event code in $a0 and retail
+ * invoke_engine_event_cb_if_set(void) tail-calls engine_event_cb_pp with $a0
+ * still live. On x86-64 the unprototyped 0-arg wrapper drops the argument. */
+extern s32 invoke_engine_event_cb_if_set(s32);
+#else
 extern s32 invoke_engine_event_cb_if_set();
+#endif
 extern s32 bcmp(void *, void *, s32);
 extern void mem_zero_dcache(void *, s32);
 extern s32 osEepromLongWrite(void *, u8, void *, int);
@@ -229,12 +236,23 @@ s32 pak_workbuf_read_gated_dispatch(s32 dispatchMode, u32 case2GateWord, s32 wor
 
 /* --- member 4: invoke_engine_event_cb_if_set --- */
 
+#ifdef PC_PORT
+/* PC_PORT: Retail N64 relied on MIPS $a0 surviving into engine_event_cb_pp
+ * (eeprom_verify_status_classify(s32)); forward the event code explicitly. */
+s32 invoke_engine_event_cb_if_set(s32 evt) {
+    if (engine_event_cb_pp != 0) {
+        return F5_FPTR_CAST(engine_event_cb_pp, F5S32FromS32Fn)(evt);
+    }
+    return 0;
+}
+#else
 s32 invoke_engine_event_cb_if_set(void) {
     if (engine_event_cb_pp != 0) {
         return F5_CALL_S32_FN(engine_event_cb_pp);
     }
     return 0;
 }
+#endif
 
 /* --- member 5: pak_workbuf_globals_bind --- */
 
@@ -279,9 +297,9 @@ s32 drive_workbuf_read_crc_verify_copy(s32 workbufSectorIdxArg, s32 dstBufPtrArg
     osEepromLongRead(((u32)pak_resp_queue_h_w), ((u32)((workbufSectorIdxArg * g_pak_eeprom_entry_stride) + 8) >> 3) & 0xFF, g_pak_io_workbuf_ptr, g_pak_eeprom_entry_stride);
     workbufBaseAddr = g_pak_io_workbuf_ptr;
     workbufDataPtr = workbufBaseAddr + 8;
-    if ((*(s32 *)((u32)workbufBaseAddr)) != adler32(adler32(0U, 0, 0), workbufDataPtr, drive_payload_data_len)) {
+    if ((*(s32 *)((u32)workbufBaseAddr)) != adler32(adler32(0U, 0, 0), (void *)(u32)workbufDataPtr, drive_payload_data_len)) {
         return 4;
     }
-    c_memcpy(dstBufPtrArg, workbufDataPtr, copyLenBytesArg);
+    c_memcpy((void *)(u32)dstBufPtrArg, (void *)(u32)workbufDataPtr, copyLenBytesArg);
     return 0;
 }

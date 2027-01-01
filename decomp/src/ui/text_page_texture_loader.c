@@ -11,7 +11,7 @@
 
 
 extern void mem_zero_dcache(void *, s32);
-extern s32 sprintf(char *, const char *, s32);
+extern s32 sprintf(char *, const char *, ...);
 extern void * heap_alloc(u32, u16);
 
 extern const char g_text_backdrop_path_fmt[];
@@ -35,7 +35,7 @@ extern f32 math_ease_in_out_quad(f32);
 extern void build_text_page_tile_entries(void *owner_v, void *rec_v, u16 count);
 extern void destroy_text_page_tracking_ctx_cells();
 extern TextPageObj *alloc_text_page_record(s32 textPageSubKeyValue, s16 textPageHeaderS16First, s16 textPageHeaderS16Second);
-extern void fmt_snprintf(char *, const char *, s32);
+extern s32 fmt_snprintf(char *, const char *, ...);
 extern void rec_fields_dl_handoff_pack(s32 handoffChanArg, LayerAnimArg *box, void *boxField8PtrArg, u16 boxVal10Arg, u16 boxVal12Arg, f32 boxValCFArg, u8 handoffKeyByteArg);
 extern void update_layer_pair_transform_and_dispatch(s32 lookupContextKeyWord, s32 dispatchContextWord, LayerAnimArg *pLayerPairParams, f32 layerPosOffsetFloat);
 extern void record_dl_handoff(s32, LayerRec *, u8);

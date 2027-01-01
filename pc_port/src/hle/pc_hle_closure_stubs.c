@@ -875,3 +875,10 @@ int fmt_vsnprintf(void *(*pfn)(void *, const char *, size_t), void *arg,
  * sithActor_DamageActor, sithCollision_ThingCollisionHandler,
  * sithIntersect_IsSphereInSector, etc.) are compiled directly from
  * decomp/src/ into libmatched_game.a. */
+
+/* Inert 64DD Leo disk-drive interrupt stubs: libultra/io/leointerrupt.c is
+ * excluded on 64-bit PC because its raw 32-bit OSThread/OSMesg pointer walks
+ * are N64-only and no 64DD disk hardware exists on PC. */
+int32_t __osLeoInterrupt(void) { return 0; }
+void __osLeoAbnormalResume(void) {}
+void __osLeoResume(void) {}

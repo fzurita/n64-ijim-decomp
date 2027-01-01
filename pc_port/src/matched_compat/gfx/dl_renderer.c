@@ -261,7 +261,7 @@ extern u32 vi_latch_cfg_entries[];
 extern s32 g_dl_emit_stat_count;
 extern u16 tex_hash_table_byte_size;
 extern void osCreateMesgQueue();
-extern void tex_desc_relay(TexRelayArg *arg0, s32 arg1);
+extern s32 tex_desc_relay(TexRelayArg *arg0, s32 arg1);
 extern void dl_color_bytes_store(u8 color_byte_at_33, u8 color_byte_at_34, u8 color_byte_at_35);
 extern void coldtbl_init(u16 arg0, u16 arg1, s32 arg2);
 extern s32 g_vi_coldtbl_work_buf_ptr;

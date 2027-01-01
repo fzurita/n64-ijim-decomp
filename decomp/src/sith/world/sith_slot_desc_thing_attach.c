@@ -15,7 +15,7 @@ extern u32 slot_desc_res_ptr;
 
 extern s32 sithInventory_IsInventoryAvailable();
 extern u32 sithInventory_GetType();
-extern s32 fmt_snprintf();
+extern s32 fmt_snprintf(char *, const char *, ...);
 extern void *res_load_by_name();
 extern void sithInventory_ResetInventory();
 extern s32 mode_cell_ptr;

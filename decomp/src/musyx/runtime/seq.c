@@ -32,7 +32,7 @@ extern void hwDisableIrq();
 extern void hwEnableIrq();
 extern u32 seqPlaySong(u16 gid, u16 sid, void *arr, SND_PLAYPARA_N64 *pp, u8 irq, u8 studio);
 extern u32 sndSeqPlayEx(u16 gid, u16 sid, void *arr, SND_PLAYPARA_N64 *pp, u8 studio);
-extern u8 synthIsFadeOutActive(u8);
+extern F5_RET_ABI(u32, u8) synthIsFadeOutActive(u8);
 extern u32 sndFXCheck(u32);
 extern NOTE_N64 msx_seq_note_pool[128];
 extern u8 sndActive;

@@ -161,7 +161,7 @@ extern void sithPlayer_ShowPlayer(u32);
 extern void sithThing_AttachThingToThing(SithThing *, SithThing *);
 extern s32 sithModel_GetMeshIndex(SithThing *, s32);
 extern s32 sithWeapon_IsMountingWeapon();
-extern void sithThing_SetPosAndOrient(SithThing *, f32 *, f32 *);
+extern f32 sithThing_SetPosAndOrient(SithThing *, f32 *, f32 *);
 extern s32 sithThing_AddSwapEntry(SithThing *, s32, s32, s32);
 extern void sithVehicleControls_PuppetCallback(void);
 extern void sithVehicleControls_sendActivateMessage(SithThing *);

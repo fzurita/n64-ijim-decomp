@@ -96,7 +96,7 @@ extern void puppet_advance_tracks_and_build_joint_matrices(void *, void *);
 extern void sithPlayer_Update(F5_PTR_CELL(SithThing) *);
 extern f32 sithActor_DamageRaftActor(s8 *arg0, s32 arg1, f32 arg2, s32 arg3);
 extern u32 sithModel_FindMeshEntryByKey();
-extern void sithSoundMixer_PlaySoundThing(s32, void *, f32, f32, f32, s32);
+extern s32 sithSoundMixer_PlaySoundThing(s32, void *, f32, f32, f32, s32);
 extern void sithWeapon_DestroyWeapon(s8 *arg0);
 extern void sithActor_DestroyCorpse(s8 *arg0);
 extern void sithActor_DestroyActor(s8 *arg0);

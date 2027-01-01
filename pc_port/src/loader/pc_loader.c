@@ -50,6 +50,8 @@ typedef struct {
 
 extern const pc_data_span_t g_pc_data_layout[];
 extern const size_t g_pc_data_layout_count;
+extern const uint32_t g_pc_fnptr_slots[];
+extern const size_t g_pc_fnptr_slot_count;
 
 static void convert_data_section_typed(uint32_t sec_va, size_t sec_sz,
                                        const uint8_t *src, uint8_t *dst,
@@ -496,31 +498,27 @@ static void load_data_section(const char *name, uint32_t sec_va,
     if (sec_va >= 0x40000000u && sec_va < 0x80000000u)
         memcpy(pc_guest_ptr(0x80000000u + (sec_va & 0x1FFFFFFFu)),
                stage, sz);
-    /* generic fnptr scan: ONLY on width==4 spans (never corrupt raw
-     * strings, 16-bit tables, or 64-bit doubles). */
+    /* Verified fnptr fixup: patch ONLY the ELF-verified static function-pointer
+     * slots in g_pc_fnptr_slots[] (so float constants like 8.0f == 0x41000000
+     * colliding with poll_mode_progress are never corrupted). */
     uint32_t fix = 0;
-    for (size_t s = 0; s < g_pc_data_layout_count; s++) {
-        uint32_t sva = g_pc_data_layout[s].va;
-        uint32_t ssz = g_pc_data_layout[s].size;
-        if (g_pc_data_layout[s].width != 4)
+    for (size_t i = 0; i < g_pc_fnptr_slot_count; i++) {
+        uint32_t va = g_pc_fnptr_slots[i];
+        if (va < sec_va || (uint64_t)va + 4 > (uint64_t)sec_va + sz)
             continue;
-        if (sva < sec_va || (uint64_t)sva + ssz > (uint64_t)sec_va + sz)
-            continue;
-        size_t base_off = (size_t)(sva - sec_va);
-        for (size_t k = 0; k + 4 <= ssz; k += 4) {
-            uint32_t v;
-            memcpy(&v, stage + base_off + k, 4);
-            void *h = pc_fnptr_lookup(v);
-            if (h) {
-                if ((uintptr_t)h >= 0x100000000ULL) {
-                    fprintf(stderr, "[pc_loader] FATAL: fnptr @0x%08x -> %p >= 4 GiB\n",
-                            sva + (uint32_t)k, h);
-                    abort();
-                }
-                uint32_t hv = (uint32_t)(uintptr_t)h;
-                memcpy(stage + base_off + k, &hv, 4);
-                fix++;
+        size_t off = (size_t)(va - sec_va);
+        uint32_t v;
+        memcpy(&v, stage + off, 4);
+        void *h = pc_fnptr_lookup(v);
+        if (h) {
+            if ((uintptr_t)h >= 0x100000000ULL) {
+                fprintf(stderr, "[pc_loader] FATAL: fnptr @0x%08x -> %p >= 4 GiB\n",
+                        va, h);
+                abort();
             }
+            uint32_t hv = (uint32_t)(uintptr_t)h;
+            memcpy(stage + off, &hv, 4);
+            fix++;
         }
     }
     stats->fnptr_fixups += fix;

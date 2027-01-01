@@ -38,7 +38,7 @@ extern void *heap_alloc();
 extern s32 drive_ring_post_open();
 extern s32 engine_mutex_create();
 extern s32 engine_task_alloc_thunk();
-extern s32 fmt_snprintf();
+extern s32 fmt_snprintf(char *, const char *, ...);
 extern void dyn_task_msg_queue_init_release();
 extern s32 drive_ring_active_slot;
 extern u32 mesh_stream_buf_base;

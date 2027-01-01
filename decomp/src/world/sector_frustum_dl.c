@@ -12,7 +12,7 @@ extern void * heap_alloc(u32, u16);
 extern f32 matrix_identity_init();
 extern void mem_zero_dcache();
 extern void mem_fill_byte_fast();
-extern s32 fmt_snprintf();
+extern s32 fmt_snprintf(char *, const char *, ...);
 extern void *res_load_by_name();
 extern void *paged_res_ctx_construct();
 extern s32 tile_ctx_construct();

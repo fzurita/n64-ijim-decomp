@@ -32,7 +32,7 @@ extern bool dataInsertLayer(u16 cid, void* layerdata, u16 size);
 extern bool dataRemoveLayer(u16 sid);
 
 
-extern void dataRemoveSampleReference(u16, SDIR_DATA *);
+extern bool dataRemoveSampleReference(u16, SDIR_DATA *);
 
 extern void* hwTransAddr(void* samples);
 extern u8 cast_walk_enable_latch;

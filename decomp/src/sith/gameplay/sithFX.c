@@ -20,7 +20,7 @@ extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 
 extern s32 rand_next(void);
 extern s32 tex_inst_rec_ptr_by_entry_get(u32 arg0);
-extern void anim_task_pause_frame_set(s32 arg0, s32 arg1);
+extern s32 anim_task_pause_frame_set(s32 arg0, s32 arg1);
 
 SithThing *sithFX_CreatePolylineThing(SithThing *pStartThing, SithThing *pLinkThing, rdVector3 *pFreePos, u16 trailId, f32 trailParamA, f32 trailParamB, f32 secLife) {
     SithThing *pTrailThing;

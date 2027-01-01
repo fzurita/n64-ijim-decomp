@@ -74,7 +74,7 @@ extern u8 drive_cmd_slot_index_w;
 extern u8 drive_free_slot_count;
 extern u32 drive_sync_wait_result(s32);
 extern s32 queue_sync_acquire_gate(s32);
-extern void drive_completion_release(void *, s32, DriveReply *, u32);
+extern s32 drive_completion_release(void *, s32, DriveReply *, u32);
 
 void spawn_boot_asset_tasks(void)
 {

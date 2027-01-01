@@ -40,6 +40,9 @@ def read_elf32_sections(elf_path):
     shentsize, shnum, shstrndx = struct.unpack_from(">HHH", data, 46)
     shstr_off = struct.unpack_from(">I", data, shoff + shstrndx * shentsize + 16)[0]
     secs = {}
+    text_secs = {}
+    symtab_raw = None
+    strtab_raw = None
     for i in range(shnum):
         off = shoff + i * shentsize
         name_off, stype, flags, addr, foff, size = struct.unpack_from(">IIIIII", data, off)
@@ -47,7 +50,103 @@ def read_elf32_sections(elf_path):
         name = data[shstr_off + name_off:end].decode("ascii", "ignore")
         if name in (".main.data", ".ovl.data"):
             secs[name] = (addr, size, data[foff:foff + size])
-    return secs
+        elif name in (".main.text", ".ovl.text"):
+            text_secs[name] = (addr, size, data[foff:foff + size])
+        elif stype == 2:  # SHT_SYMTAB
+            symtab_raw = data[foff:foff + size]
+            link = struct.unpack_from(">I", data, off + 24)[0]
+            loff = shoff + link * shentsize
+            _, _, _, _, lfoff, lsize = struct.unpack_from(">IIIIII", data, loff)
+            strtab_raw = data[lfoff:lfoff + lsize]
+    # Collect all guest function entry VAs from ELF symtab (STT_FUNC or text symbols)
+    fn_vas = set()
+    if symtab_raw and strtab_raw:
+        text_ranges = [(a, a + s) for a, s, _ in text_secs.values()]
+        for off in range(0, len(symtab_raw), 16):
+            st_name, st_value, st_size, st_info, st_other, st_shndx = struct.unpack_from(">IIIBBH", symtab_raw, off)
+            st_type = st_info & 0xF
+            if st_value == 0:
+                continue
+            if st_type == 2 or any(lo <= st_value < hi for lo, hi in text_ranges):
+                if st_type in (0, 2) and (st_value & 3) == 0:
+                    nm_end = strtab_raw.find(b"\x00", st_name)
+                    nm = strtab_raw[st_name:nm_end].decode("ascii", "ignore")
+                    if nm and not nm.startswith("$") and not nm.startswith("."):
+                        fn_vas.add(st_value)
+    return secs, text_secs, fn_vas
+
+
+def scan_mips_data_accesses(text_secs, data_secs):
+    """Lightweight pure-Python MIPS32 lui+load/store decoder over .main.text and
+    .ovl.text to collect exact static data VAs referenced by lwc1/swc1 (f32),
+    ldc1/sdc1 (f64), and lb/lbu/sb (byte-only .rodata)."""
+    data_ranges = [(base, base + sz) for base, sz, _ in data_secs.values()]
+    def in_data(va):
+        return any(lo <= va < hi for lo, hi in data_ranges)
+
+    lwc1_vas = set()
+    ldc1_vas = set()
+    byte_vas = set()
+    nonbyte_vas = set()
+
+    # Load/store opcodes:
+    # 0x20 lb, 0x24 lbu, 0x28 sb
+    # 0x21 lh, 0x25 lhu, 0x29 sh
+    # 0x23 lw, 0x2b sw, 0x22 lwl, 0x26 lwr, 0x2a swl, 0x2e swr
+    # 0x31 lwc1, 0x39 swc1
+    # 0x35 ldc1, 0x3d sdc1, 0x37 ld, 0x3f sd
+    for _, (tbase, tsz, traw) in text_secs.items():
+        lui_val = [None] * 32
+        for off in range(0, tsz, 4):
+            w = struct.unpack_from(">I", traw, off)[0]
+            op = (w >> 26) & 0x3F
+            rs = (w >> 21) & 0x1F
+            rt = (w >> 16) & 0x1F
+            imm_u = w & 0xFFFF
+            imm_s = imm_u - 0x10000 if (imm_u & 0x8000) else imm_u
+
+            if op == 0x0F:  # lui rt, imm
+                lui_val[rt] = imm_u << 16
+                continue
+            if op in (0x20, 0x24, 0x28, 0x21, 0x25, 0x29, 0x23, 0x2B,
+                      0x22, 0x26, 0x2A, 0x2E, 0x31, 0x39, 0x35, 0x3D, 0x37, 0x3F):
+                base_hi = lui_val[rs]
+                if base_hi is not None:
+                    va = (base_hi + imm_s) & 0xFFFFFFFF
+                    if in_data(va):
+                        if op in (0x31, 0x39):
+                            lwc1_vas.add(va)
+                            nonbyte_vas.add(va)
+                        elif op in (0x35, 0x3D):
+                            ldc1_vas.add(va)
+                            nonbyte_vas.add(va)
+                            nonbyte_vas.add(va + 4)
+                        elif op in (0x20, 0x24, 0x28):
+                            byte_vas.add(va)
+                        else:
+                            nonbyte_vas.add(va)
+                # Clobber destination GPR on integer loads
+                if op in (0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x37):
+                    lui_val[rt] = None
+                continue
+            # Clear lui tracking on branches, jumps, or writes to a register
+            if op in (0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
+                      0x14, 0x15, 0x16, 0x17):
+                lui_val = [None] * 32
+            elif op == 0x00:
+                func = w & 0x3F
+                if func in (0x08, 0x09):  # jr / jalr
+                    lui_val = [None] * 32
+                else:
+                    rd = (w >> 11) & 0x1F
+                    if rd:
+                        lui_val[rd] = None
+            elif op in (0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E):
+                if rt:
+                    lui_val[rt] = None
+            lui_val[0] = None
+
+    return lwc1_vas, ldc1_vas, byte_vas - nonbyte_vas
 
 
 def extract_dwarf_structs(inc_dir):
@@ -296,9 +395,11 @@ def main():
         here, "../src/loader/pc_data_layout_table.c")))
     a = ap.parse_args()
 
-    secs = read_elf32_sections(a.elf)
+    secs, text_secs, fn_vas = read_elf32_sections(a.elf)
+    lwc1_vas, ldc1_vas, rodata_byte_only_vas = scan_mips_data_accesses(text_secs, secs)
     layouts = extract_dwarf_structs(os.path.join(rb, "include"))
-    print(f"gen_data_layout: extracted {len(layouts)} DWARF struct layouts", file=sys.stderr)
+    print(f"gen_data_layout: extracted {len(layouts)} DWARF struct layouts "
+          f"(elf: fn_vas={len(fn_vas)} lwc1={len(lwc1_vas)} ldc1={len(ldc1_vas)})", file=sys.stderr)
 
     # Initialize per-byte width maps (default 4 = 32-bit BE word)
     wmap = {}
@@ -363,7 +464,7 @@ def main():
     # 2. Parse all C extern declarations across src/**/*.c and include/*.h
     c_decls = {}
     decl_re = re.compile(
-        r"^\s*extern\s+(?:const\s+)?(?:volatile\s+)?([^;()]+?)\s+([A-Za-z_]\w*)\s*(\[[^\]]*\])?\s*;",
+        r"^\s*extern\s+(?:(?:const|volatile)\s+)*([^;()\[\]]+?)\s+([A-Za-z_]\w*)\s*((?:\[[^\]]*\])*)\s*;",
         re.M,
     )
     all_c = sorted(glob.glob(os.path.join(rb, "src/**/*.c"), recursive=True))
@@ -376,6 +477,27 @@ def main():
                 ty = re.sub(r"\s+", " ", m.group(1).strip())
                 arr = m.group(3) or ""
                 c_decls.setdefault(nm, set()).add((ty, arr))
+
+    def parse_array_count(arr_str):
+        """Parse single or multi-dimensional array dims like '[3][2]' or '[][9]'.
+        Returns positive total element count, -1 if leading dim is unsized, or None."""
+        if not arr_str:
+            return None
+        dims = re.findall(r"\[([^\]]*)\]", arr_str)
+        if not dims:
+            return None
+        prod = 1
+        for d in dims:
+            d = d.strip()
+            if not d:
+                return -1
+            if not re.match(r"^(?:\d+|0x[0-9a-fA-F]+)$", d):
+                return -1
+            prod *= int(d, 0)
+        return prod
+
+    def clean_type_name(ty):
+        return re.sub(r"^(?:(?:struct|union|const|volatile)\s+)+", "", ty).strip()
 
     # Also detect string-argument call sites in C!
     str_funcs = (
@@ -411,14 +533,17 @@ def main():
     # 2b. Apply raw `.byte` directives in main_data_*.s and ovl_data_*.s BEFORE
     #     authoritative C/DWARF types (since splitter `.byte` padding can cover
     #     2B-aligned fields inside typed structs like ModeCfg or __OSViContext).
-    for f in sorted(glob.glob(os.path.join(rb, "src/*/*_data_*.s"))):
+    sdata_files = sorted(glob.glob(os.path.join(rb, "extracted/data/*/*_data_*.s")))
+    if not sdata_files:
+        sdata_files = sorted(glob.glob(os.path.join(rb, "src/*/*_data_*.s")))
+    for f in sdata_files:
         lines = open(f).readlines()
         m0 = re.search(r"\(0x([0-9a-f]+)\.\.", lines[0])
         if not m0:
             continue
         cur = int(m0.group(1), 16)
         for l in lines:
-            if re.match(r"^\s*\.word\b", l):
+            if re.match(r"^\s*\.(?:word|4byte)\b", l):
                 cur += 4 * (l.count(",") + 1)
             elif re.match(r"^\s*\.byte\b", l):
                 nb = l.count(",") + 1
@@ -430,31 +555,41 @@ def main():
         "u8": 1, "s8": 1, "char": 1, "unsigned char": 1, "signed char": 1, "undefined1": 1, "byte": 1,
         "u16": 2, "s16": 2, "short": 2, "unsigned short": 2, "signed short": 2, "undefined2": 2, "ushort": 2,
         "u32": 4, "s32": 4, "int": 4, "uint": 4, "uInt": 4, "unsigned int": 4, "f32": 4, "float": 4,
-        "undefined4": 4, "F5Ptr32": 4, "OSIntMask": 4,
+        "undefined4": 4, "F5Ptr32": 4, "F5Ptr32B": 4, "F5S32Long": 4, "OSIntMask": 4,
         "u64": 8, "s64": 8, "f64": 8, "double": 8, "long long": 8, "unsigned long long": 8, "OSTime": 8,
     }
+
+    # Track all VAs declared as f32/float/f64/double so fnptr fixup never touches them
+    float_declared_vas = set()
 
     # Pass 3a: primitive declarations (u8/char/u16/u64/f64)
     for nm, decls in sorted(c_decls.items(), key=lambda x: sym_to_va[x[0]]):
         va = sym_to_va[nm]
+        # Track declared float spans (e.g. stream_track_table_float_table_second[13])
+        for ty, arr in decls:
+            tclean = clean_type_name(ty)
+            if tclean in ("f32", "float", "f64", "double"):
+                fw = 8 if tclean in ("f64", "double") else 4
+                cnt = parse_array_count(arr)
+                if cnt is None:
+                    flen = fw
+                elif cnt > 0:
+                    flen = cnt * fw
+                else:
+                    flen = max(fw, (span_until_next_sym(va) // fw) * fw)
+                for off_f in range(0, flen, 4):
+                    float_declared_vas.add(va + off_f)
         # Skip if this symbol also has a richer struct declaration
-        has_struct = any(
-            re.sub(r"^(?:struct|const|volatile)\s+", "", ty).strip() in layouts
-            for ty, _ in decls
-        )
+        has_struct = any(clean_type_name(ty) in layouts for ty, _ in decls)
         if has_struct:
             continue
         best_w = None
         best_cnt = None
         for ty, arr in decls:
-            tclean = re.sub(r"^(?:const|volatile)\s+", "", ty).strip()
+            tclean = clean_type_name(ty)
             if tclean in PRIM_W and PRIM_W[tclean] != 4:
                 w = PRIM_W[tclean]
-                # Prefer explicit non-4 width; prefer width 8 over 1, 2 over 1 if explicit array
-                cnt = None
-                if arr:
-                    m = re.match(r"\[(\d+|0x[0-9a-fA-F]+)\]", arr)
-                    cnt = int(m.group(1), 0) if m else -1
+                cnt = parse_array_count(arr)
                 if best_w is None or (w in (2, 8) and best_w == 1):
                     best_w = w
                     best_cnt = cnt
@@ -479,7 +614,7 @@ def main():
         (0x40047a20, "__OSViContext", 2),          # vi[2] (0x30 B each -> 0x40047a20..0x40047a80)
         (0x40047ab0, "OSViMode", 17),              # osViMode{Mpal,Ntsc,Pal}Lan1 + vi_display_mode_tables (0x40047ab0..0x40048000)
         (0x40048000, "OSViMode", 28),              # NTSC[14] + PAL[14] mode tables (0x40048000..0x400488c0)
-        (0x40048970, "Rs3dSectorResModeEntry", 17),# 0x40048970..0x40048ac4 (17 x 20 B)
+        (0x40048970, "SectorGlowAnimRow", 17),     # 0x40048970..0x40048ac4 (17 x 20 B)
         (0x40048ac4, "Rs3dModeDesc", 17),          # 0x40048ac4..0x40048c5c (17 x 24 B)
         (0x40048c5c, "Rs3dDimPair", 9),            # 0x40048c5c..0x40048c80 (9 x 4 B)
         (0x40048cb0, "LevelFogPreset", 17),        # 0x40048cb0..0x40048d7c (17 x 12 B)
@@ -492,7 +627,6 @@ def main():
         (0x4004c320, "TblSlotEntry", 3),           # 0x4004c320..0x4004c332 (3 x 6 B)
         (0x4004c6f0, "MenuRowDesc", 14),           # 0x4004c6f0..0x4004c760 (14 x 8 B)
         (0x4004cb40, "SceneBundleGradTableEntry", 17), # 0x4004cb40..0x4004cbc8 (17 x 8 B)
-        (0x4004cc60, "CaptionCtxInit", 6),         # 6 x CaptionCtxInit (0x28 B each, 0x4004cc60..0x4004cd50)
     ]
 
     for nm, decls in sorted(c_decls.items(), key=lambda x: sym_to_va[x[0]]):
@@ -500,12 +634,9 @@ def main():
         # Pick the best struct layout from decls
         chosen = None
         for ty, arr in decls:
-            tclean = re.sub(r"^(?:struct|const|volatile)\s+", "", ty).strip()
+            tclean = clean_type_name(ty)
             if tclean in layouts:
-                cnt = None
-                if arr:
-                    m = re.match(r"\[(\d+|0x[0-9a-fA-F]+)\]", arr)
-                    cnt = int(m.group(1), 0) if m else -1
+                cnt = parse_array_count(arr)
                 if chosen is None or layouts[tclean][0] > layouts[chosen[0]][0]:
                     chosen = (tclean, cnt)
         if not chosen:
@@ -513,6 +644,19 @@ def main():
         tname, cnt = chosen
         ssz, sw = layouts[tname]
         if cnt is None:
+            # Clamp single-struct templates ONLY if an ldc1 f64 constant sits
+            # inside the struct's nominal sizeof (e.g. 0x38-byte TexDesc template
+            # at 0x410bae74 directly precedes an f64 at 0x410baeb0).
+            # Never clamp to span_until_next_sym() here because interior alias
+            # symbols (e.g. base_p_word_47 at +4) exist inside full structs.
+            clamp_len = ssz
+            for off_c in range(4, ssz, 4):
+                if (va + off_c) in ldc1_vas:
+                    clamp_len = off_c
+                    break
+            if clamp_len < ssz:
+                stamp(va, sw[:clamp_len])
+                continue
             n = 1
         elif cnt > 0:
             n = cnt
@@ -544,7 +688,12 @@ def main():
     stamp_const(0x40044c00, 4, 1)    # g_engine_dbg_tag_str ("DBG\0")
     stamp_const(0x400455e0, 32, 1)   # __osIntOffTable (u8[32])
     stamp_const(0x40045660, 128, 2)  # __osRcpImTable (u16[64])
+    stamp_const(0x40045830, 0x48, 8) # _Ldtob powers-of-10 double[9] (1e1..1e256)
     stamp_const(0x40047970, 8, 8)    # osClockRate (u64; low word aliased by g_vi_ticks_per_frame)
+    stamp_const(0x40049d48, 0x200, 8) # sector_resolution_table (u64[64]; interior alias at +4)
+    stamp_const(0x40049f48, 0x200, 8) # sector_resolution_table_first (u64[64])
+    stamp_const(0x4004a148, 0x200, 8) # sector_resolution_table_second (u64[64])
+    stamp_const(0x4004a500, 16, 1)   # base_p_4004a4c0+0x40: u8[16] COG opcode lookup table
     stamp_const(0x40048954, 0x1c, 1) # g_hud_slot_item_gather_ids (u8[])
     # rs3d_lo_table_row_table (0x40048970, 17 x 20 B): { u8 val, u8 rgb[3], f32[3], u8 flags, u8 pad[3] }
     for _i in range(17):
@@ -573,6 +722,11 @@ def main():
         stamp_const(0x4004c430 + _i * 0x50 + 0x04, 0x04, 1)
     stamp_const(0x4004c660, 0x6c, 1) # g_attract_{spark_*,gear_smoke}_rgba_ramp (F5ColorRGBA[])
     stamp_const(0x4004c6cc, 0x24, 4) # g_attract_gear_smoke_size_ramp (f32[])
+    # 6 x 0x28-byte static CaptionCtx font bank headers (0x4004cc60..0x4004cd50),
+    # immediately followed by g_caption_ctx_table[6] @ 0x4004cd50 and zlib border[19] @ 0x4004cd70:
+    _cap_sw = layouts["CaptionCtx"][1][:0x28]
+    for _i in range(6):
+        stamp(0x4004cc60 + _i * 0x28, _cap_sw)
     # Text gradient TexRef templates: { u16 flags, u16 hmt_idx, char name[16] }
     stamp_const(0x410bae04, 0x04, 2) # g_text_grad1_name_template flags/hmt_idx
     stamp_const(0x410bae08, 0x10, 1) # "GRAD1"
@@ -615,6 +769,17 @@ def main():
                 idx = chunk_bytes.find(lit, pos)
                 if idx < 0:
                     break
+                # Never overwrite lwc1/ldc1 float/double constants with short string
+                # literals (e.g. "?" == b"?\x00" colliding with 0.5f == 0x3f000000).
+                if (va + idx) in lwc1_vas or (va + idx) in ldc1_vas or ((va + idx) & ~7) in ldc1_vas:
+                    pos = idx + 1
+                    continue
+                if len(lit) < 4 and ((va + idx) & 3) == 0:
+                    # Only allow <4-byte literal if the 4-byte word is not a float constant
+                    # (e.g. 0x3f000000 = 0.5f)
+                    if idx + 4 <= sz and chunk_bytes[idx:idx + 4] == b"\x3f\x00\x00\x00":
+                        pos = idx + 1
+                        continue
                 # Include NUL padding up to next 4-byte boundary
                 end = idx + len(lit)
                 while end < sz and chunk_bytes[end] == 0 and (end % 4) != 0:
@@ -697,6 +862,10 @@ def main():
             if wm[k] != 4:
                 k += 4
                 continue
+            # Never stamp lwc1/ldc1 float/double constants as ASCII strings
+            if (base + k) in lwc1_vas or (base + k) in ldc1_vas or ((base + k) & ~7) in ldc1_vas:
+                k += 4
+                continue
             # Check for >=4 printable ASCII bytes ending in NUL, starting on a 4-byte boundary
             j = 0
             while k + j < off1 and 0x20 <= raw[k + j] < 0x7f:
@@ -725,6 +894,87 @@ def main():
 
     # 8. Explicit RSP microcode data blobs (must stay BE32-swapped width=4 for RT64 GBI hash)
     stamp_const(0x40047610, 0x40047930 - 0x40047610, 4)
+
+    # 8b. Authoritative ELF .text width enforcement:
+    #   - Every 8-byte aligned ldc1/sdc1 VA is an IEEE-754 f64 (width=8).
+    #   - Every C .rodata VA accessed strictly via lb/lbu/sb (e.g. static const s8[])
+    #     is width=1.
+    for va in sorted(ldc1_vas):
+        if (va & 7) == 0:
+            stamp_const(va, 8, 8)
+    rodata_c_ranges = [(cva, cva + csz) for _, cva, csz, sn, obj in chunks
+                       if obj.startswith("build/src/") and sn == ".rodata"]
+    for va in sorted(rodata_byte_only_vas):
+        if any(lo <= va < hi for lo, hi in rodata_c_ranges):
+            stamp_const(va, 1, 1)
+
+    # 8c. Collect ELF-verified static function-pointer slots (for pc_loader.c)
+    #     and lock every verified fnptr slot to width=4.
+    #     Excludes non-pointer coincidences where 0x41000000 (poll_mode_progress)
+    #     collides with IEEE-754 8.0f (lwc1_vas / float_declared_vas) or 'A' (0x4004cc50).
+    NON_FNPTR_COINCIDENCES = {
+        0x4004cc50,  # g_gfx_grid_name_prefix_char ('A' == 0x41000000)
+    }
+    fnptr_slots = []
+    for sec in (".main.data", ".ovl.data"):
+        base, sz, raw = secs[sec]
+        wm = wmap[sec]
+        for off in range(0, sz - 3, 4):
+            va = base + off
+            val = struct.unpack_from(">I", raw, off)[0]
+            if val not in fn_vas:
+                continue
+            if va in NON_FNPTR_COINCIDENCES:
+                continue
+            if va in lwc1_vas or va in ldc1_vas or (va & ~7) in ldc1_vas or va in float_declared_vas:
+                continue
+            # Verified guest function-pointer slot: enforce width=4
+            assert all(wm[off + b] == 4 for b in range(4)), (
+                f"FnPtr slot 0x{va:08x} (-> 0x{val:08x}) fell inside non-4 span: "
+                f"{list(wm[off:off + 4])}"
+            )
+            fnptr_slots.append(va)
+    fnptr_slots.sort()
+    fnptr_slot_set = set(fnptr_slots)
+
+    # 8d. Build-time guard against STRUCT_OVERRIDES overruns (e.g. a grown struct
+    #     clobbering an adjacent table like zlib border[19] @ 0x4004cd70):
+    #     verify STRUCT_OVERRIDES ranges never overlap each other, and every
+    #     verified lwc1 float VA stays width=4 and ldc1 double VA stays width=8.
+    ov_ranges = []
+    for va, tname, cnt in STRUCT_OVERRIDES:
+        ssz, _ = layouts[tname]
+        c = cnt if cnt is not None else 1
+        end = va + c * ssz
+        for pva, pend, pnm in ov_ranges:
+            assert end <= pva or va >= pend, (
+                f"STRUCT_OVERRIDES overlap: {tname} [0x{va:08x},0x{end:08x}) "
+                f"vs {pnm} [0x{pva:08x},0x{pend:08x})"
+            )
+        ov_ranges.append((va, end, tname))
+    for va in sorted(lwc1_vas):
+        sec_f, base_f, sz_f = sec_of(va)
+        if sec_f and (va & 3) == 0 and (va - base_f + 4) <= sz_f:
+            if va not in ldc1_vas and (va & ~7) not in ldc1_vas:
+                assert all(wmap[sec_f][va - base_f + b] == 4 for b in range(4)), (
+                    f"lwc1 float VA 0x{va:08x} fell in non-4 span: "
+                    f"{list(wmap[sec_f][va - base_f:va - base_f + 4])}"
+                )
+    for va in sorted(ldc1_vas):
+        sec_d, base_d, sz_d = sec_of(va)
+        if sec_d and (va & 7) == 0 and (va - base_d + 8) <= sz_d:
+            assert all(wmap[sec_d][va - base_d + b] == 8 for b in range(8)), (
+                f"ldc1 double VA 0x{va:08x} fell in non-8 span: "
+                f"{list(wmap[sec_d][va - base_d:va - base_d + 8])}"
+            )
+    # Also verify zlib border[19] (and every pure sized uInt/f32[] array) stays width=4
+    for nm in ("border", "inflate_mask"):
+        if nm in sym_to_va:
+            va = sym_to_va[nm]
+            sec_a, base_a, _ = sec_of(va)
+            assert all(wmap[sec_a][va - base_a + b] == 4 for b in range(16)), (
+                f"Table {nm} @ 0x{va:08x} corrupted: {list(wmap[sec_a][va - base_a:va - base_a + 16])}"
+            )
 
     # 9. Validate alignment & run-length encode spans cleanly.
     # Every multi-byte scalar span (width in {2,4,8}) MUST begin at an address
@@ -777,10 +1027,33 @@ def main():
             f"Misaligned span 0x{va:08x} len=0x{length:x} w={w}"
         )
 
+    # Hard build-time invariants over final merged spans & fnptr slots:
+    import bisect as _bisect
+    span_starts = [s[0] for s in merged]
+    def width_at(va):
+        idx = _bisect.bisect_right(span_starts, va) - 1
+        assert idx >= 0 and merged[idx][0] <= va < merged[idx][0] + merged[idx][1], (
+            f"VA 0x{va:08x} uncovered by layout table"
+        )
+        return merged[idx][2]
+
+    for va in fnptr_slots:
+        assert width_at(va) == 4, f"FnPtr slot 0x{va:08x} in elem != 4 span ({width_at(va)})"
+    for va in sorted(lwc1_vas):
+        assert width_at(va) == 4, f"lwc1 f32 VA 0x{va:08x} has wrong width {width_at(va)}"
+        assert va not in fnptr_slot_set, f"lwc1 f32 VA 0x{va:08x} erroneously in fnptr_slots"
+    for va in sorted(ldc1_vas):
+        if (va & 7) == 0:
+            assert width_at(va) == 8, f"ldc1 f64 VA 0x{va:08x} has wrong width {width_at(va)}"
+            assert va not in fnptr_slot_set, f"ldc1 f64 VA 0x{va:08x} erroneously in fnptr_slots"
+    assert 0x40049b14 not in fnptr_slot_set and 0x40049b18 not in fnptr_slot_set, (
+        "stream_track_table_float_table_second[3..4] (8.0f) must never be in fnptr_slots"
+    )
+
     with open(a.out, "w") as f:
         f.write("/* GENERATED by tools/gen_data_layout.py — do not edit by hand.\n")
-        f.write(" * Compiler-verified typed endianness spans for .main.data + .ovl.data.\n")
-        f.write(f" * Spans: {len(merged)} | bytes by width: 1B={stats[1]}, 2B={stats[2]}, 4B={stats[4]}, 8B={stats[8]} */\n")
+        f.write(" * Compiler-verified typed endianness spans + fnptr slot list for .main.data + .ovl.data.\n")
+        f.write(f" * Spans: {len(merged)} | fnptr slots: {len(fnptr_slots)} | bytes by width: 1B={stats[1]}, 2B={stats[2]}, 4B={stats[4]}, 8B={stats[8]} */\n")
         f.write("#include <stdint.h>\n")
         f.write("#include <stddef.h>\n\n")
         f.write("typedef struct {\n")
@@ -792,10 +1065,15 @@ def main():
         for va, length, w in merged:
             f.write(f"    {{ 0x{va:08x}u, 0x{length:05x}u, {w}u }},\n")
         f.write("};\n")
-        f.write("const size_t g_pc_data_layout_count = sizeof(g_pc_data_layout) / sizeof(g_pc_data_layout[0]);\n")
+        f.write("const size_t g_pc_data_layout_count = sizeof(g_pc_data_layout) / sizeof(g_pc_data_layout[0]);\n\n")
+        f.write("const uint32_t g_pc_fnptr_slots[] = {\n")
+        for va in fnptr_slots:
+            f.write(f"    0x{va:08x}u,\n")
+        f.write("};\n")
+        f.write("const size_t g_pc_fnptr_slot_count = sizeof(g_pc_fnptr_slots) / sizeof(g_pc_fnptr_slots[0]);\n")
 
     print(
-        f"gen_data_layout: emitted {len(merged)} typed spans -> {a.out}\n"
+        f"gen_data_layout: emitted {len(merged)} typed spans + {len(fnptr_slots)} verified fnptr slots -> {a.out}\n"
         f"  bytes by width: 1B={stats[1]} B, 2B={stats[2]} B, 4B={stats[4]} B, 8B={stats[8]} B "
         f"(total={sum(stats.values())} B)",
         file=sys.stderr,

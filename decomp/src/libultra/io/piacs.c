@@ -29,7 +29,13 @@ void __osPiCreateAccessQueue(void) {
 /* --- member 1: __osPiGetAccess --- */
 
 void __osPiGetAccess(void) {
+#ifdef PC_PORT
+    /* PC_PORT: Retail N64 OSMesg is 32-bit (s32); on 64-bit host, osRecvMesg
+     * writes an 8-byte host OSMesg slot when given a non-NULL stack output. */
+    void *dummyMesg;
+#else
     s32 dummyMesg;
+#endif
 
     if (pi_devmgr_mutex_flag_w == 0) {
         __osPiCreateAccessQueue();

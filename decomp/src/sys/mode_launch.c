@@ -72,7 +72,7 @@ extern s32 __osSiRawReadIo(s32, s32 *);
 extern s32 __osSiRawWriteIo(s32, s32);
 extern void os_writeback_dcache(void *, s32);
 extern void osInvalICache(void *, s32);
-extern void __osPiRawReadIo(s32, s32 *);
+extern s32 __osPiRawReadIo(s32, s32 *);
 extern void bzero(void *, s32);
 extern s32 g_boot_os_finalrom_flag;
 extern s32 __osExceptionPreamble[4];

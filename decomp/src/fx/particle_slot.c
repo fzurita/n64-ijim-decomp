@@ -69,7 +69,7 @@ typedef struct RumbleStreamCtx {
     s32 active_handle;
 } RumbleStreamCtx;
 
-void track_idx_stream_acquire_gate(u32 trackIdxArg) {
+void track_idx_stream_acquire_gate(u32 trackIdxArg, f32 unusedScaleArg) {
     s32 prevTrackHandle;
     s32 acquiredTrackHandle;
     RumbleStreamCtx *streamCtxPtr;

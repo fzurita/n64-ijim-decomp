@@ -118,7 +118,7 @@ extern void sithSoundMixer_Resume(void);
 extern void rig_record_spawn_from_src(u8 *);
 extern void engine_task_kickoff_completion_release(WpCtx *);
 
-extern s32 fmt_snprintf();
+extern s32 fmt_snprintf(char *, const char *, ...);
 extern void * res_load_by_name();
 extern s32 puppet_track_record_ptr_by_key();
 extern s32 g_sith_puppet_strafe_right_anim;

@@ -206,7 +206,7 @@ void rot_matrix_to_euler_extract(f32 *m, F5Vec3f *out)
 
 /* --- member 3: matrix_build_from_origin_target --- */
 
-void matrix_build_from_origin_target(f32 *matrix_out, f32 *origin, f32 *target) {
+void matrix_build_from_origin_target(f32 *matrix_out, f32 *origin, f32 *target, f32 unusedRoll) {
     SithVec3Padded vecBuf0;
     SithVec3Padded vecBuf1;
     SithVec3Padded vecBuf2;

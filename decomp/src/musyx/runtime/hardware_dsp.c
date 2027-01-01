@@ -12,7 +12,15 @@ extern u32 active_ctr_ptr_pp;
 extern u32 voice_rec_tbl_pp;
 extern OSTASK_N64 msx_hw_ostask;
 extern u8 msx_hw_ucode_boot_start[];
+#ifdef PC_PORT
+/* PC_PORT: On N64 MIPS, heap_tertiary_region_lazy_build sits immediately after
+ * msx_hw_ucode_boot_start in .text and was referenced as a u8[] end-address symbol.
+ * Declaring it as u8[] conflicts with void heap_tertiary_region_lazy_build(void)
+ * under LTO, and pc_hle_spdma does not use ucode_boot_size. */
+extern void heap_tertiary_region_lazy_build(void);
+#else
 extern u8 heap_tertiary_region_lazy_build[];
+#endif
 extern u8 msx_hw_ucode[];
 extern u8 msx_hw_ucode_data[];
 extern void os_writeback_dcache();
@@ -41,7 +49,11 @@ void hwStartRSPTask(void) {
     msx_hw_ostask.type = 2;
     msx_hw_ostask.flags = 0;
     msx_hw_ostask.ucode_boot = (u32)(msx_hw_ucode_boot_start);
+#ifdef PC_PORT
+    msx_hw_ostask.ucode_boot_size = 0;
+#else
     msx_hw_ostask.ucode_boot_size = (u32)(heap_tertiary_region_lazy_build - msx_hw_ucode_boot_start);
+#endif
     msx_hw_ostask.ucode = (u32)(msx_hw_ucode);
     msx_hw_ostask.ucode_size = 0x1000;
     msx_hw_ostask.ucode_data = (u32)(msx_hw_ucode_data);

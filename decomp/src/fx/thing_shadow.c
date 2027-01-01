@@ -47,7 +47,7 @@ extern Rs3dShadowGroupRec * group_rec_alloc_init();
 
 extern u32 mesh_stream_buf_base;
 extern u8 g_shadow_joint_probe_indices[];
-extern u8 sithThing_GetThingJointIndex(s32, u8);
+extern F5_RET_ABI(s32, u8) sithThing_GetThingJointIndex(s32, u8);
 extern u8 g_sys_bLowMemSkipFx;
 extern F5_PTR_CELL(F5_PTR_CELL(Rs3dDlInstNode)) g_sithRender_pActiveCameraCtx;
 extern s32 shadow_surface_cast(SithThing *pEnt, f32 *pOutNormalArr, f32 *pOutVertPosArr, f32 extraDistFloat);
@@ -56,7 +56,7 @@ extern f32 sithPhysics_GetThingHeight();
 extern f32 vec3_normalize(void *arg0);
 extern void get_node_world_matrix_via_link_chain_to_dst(void *arg0, s32 arg1, void *arg2);
 extern u16 *link_word_tile_cell_lookup(void *);
-extern void sithCollision_SearchForCollisions(s32, s32, F5Vec3f *, F5Vec3f *, f32, f32, s32);
+extern f32 sithCollision_SearchForCollisions(s32, s32, F5Vec3f *, F5Vec3f *, f32, f32, s32);
 extern Rs3dHitRec *sithCollision_PopStack(void);
 extern void sithSurface_GetFaceVertexAndNormal(s32, f32 *, f32 *);
 extern s32 rs3d_draw_slot_idx;

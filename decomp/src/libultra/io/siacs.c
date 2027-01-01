@@ -29,7 +29,13 @@ void __osSiCreateAccessQueue(void) {
 /* --- member 1: __osSiGetAccess --- */
 
 void __osSiGetAccess(void) {
+#ifdef PC_PORT
+    /* PC_PORT: Retail N64 OSMesg is 32-bit (s32); on 64-bit host, osRecvMesg
+     * writes an 8-byte host OSMesg slot when given a non-NULL stack output. */
+    void *dummyMsg;
+#else
     s32 dummyMsg;
+#endif
 
     if (__osSiAccessQueueEnabled == 0) {
         __osSiCreateAccessQueue();

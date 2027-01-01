@@ -24,9 +24,9 @@ extern s32 osRecvMesg();
 extern s32 drive_ring_post_open(s32, s32, void *, s32);
 extern void sndAddStudioInput(s32, void *);
 #ifdef PC_PORT
-/* sndPushGroup in musyx/runtime/s_data.c returns bool (u8) and takes pointer args;
- * match its exact prototype on x86-64 so narrow-return and 64-bit pointer ABIs agree. */
-extern u8 sndPushGroup(void *, u16, void *, void *, void *);
+/* sndPushGroup in musyx/runtime/s_data.c returns bool (u32) and takes pointer args;
+ * match its exact prototype on x86-64 so return and 64-bit pointer ABIs agree. */
+extern u32 sndPushGroup(void *, u16, void *, void *, void *);
 #else
 extern s32 sndPushGroup(s32, s32, s32, void *, void *);
 #endif
@@ -59,7 +59,7 @@ extern s32 sndMasterVolume();
 extern s32 sndOutputMode();
 extern u8 g_engine_game_state;
 extern u8 g_audio_voice_gain_scale;
-extern s32 fmt_snprintf();
+extern s32 fmt_snprintf(char *, const char *, ...);
 extern void audio_seq_group_pop();
 extern void sync_release_pair_post();
 extern void sndSeqVolume(u8, u16, u32, u8);
@@ -129,11 +129,29 @@ void audio_seq_stream_worker(void) {
     mem_zero_dcache(&cfg, 0x20);
     cfg.flags = 4;
     cfg.vol_time = 0;
+#ifdef PC_PORT
+    /* PC_PORT: On retail N64, audio_seq_stream_worker runs immediately during
+     * frontend_canvas_init() while world_ptr == 0 and latches ctx_queue_slot_ptr
+     * before iq_shop_screen_run() calls world_ctx_level_change_init() (which sets
+     * world_ptr = &main_world_ctx_block with queue_ctx == 0). On PC's cooperative
+     * fiber scheduler, the worker can start after world_ctx_level_change_init(),
+     * seeing world_ptr != 0 with queue_ctx == 0 (SIGSEGV). Fall back to
+     * ctx_queue_slot_ptr whenever ((WorldCtx *)world_ptr)->queue_ctx is NULL. */
+    if (world_ptr != 0 && ((WorldCtx *)world_ptr)->queue_ctx != 0) {
+        qctx = F5_PTR(AudioMusicCtx, ((WorldCtx *)world_ptr)->queue_ctx);
+    } else {
+        qctx = (AudioMusicCtx *)ctx_queue_slot_ptr;
+    }
+    if (qctx == NULL) {
+        return;
+    }
+#else
     if (world_ptr != 0) {
         qctx = F5_PTR(AudioMusicCtx, ((WorldCtx *)world_ptr)->queue_ctx);
     } else {
         qctx = (AudioMusicCtx *)ctx_queue_slot_ptr;
     }
+#endif
     while (1) {
         AudioSeqReq *msg = blocking_acquire_wrapper(F5_PTR(void, qctx->req_queue));
         s32 key = msg->key_id;
@@ -256,7 +274,21 @@ void audio_seq_async_play_post(s32 block_key_u16_p1, s32 block_flag_u8_p2, u32 b
   AudioMusicCtx *owner_ctx;
   u32 dst_stream_handle;
 
+#ifdef PC_PORT
+  /* PC_PORT: Mirror audio_seq_stream_worker() fallback when world_ptr is bound
+   * by world_ctx_level_change_init() (IQ shop) with queue_ctx == 0; retail N64
+   * only invokes audio_seq_async_play_post from gameplay where queue_ctx != 0. */
+  if (world_ptr != 0 && ((WorldCtx *)world_ptr)->queue_ctx != 0) {
+    owner_ctx = F5_PTR(AudioMusicCtx, ((WorldCtx *)world_ptr)->queue_ctx);
+  } else {
+    owner_ctx = (AudioMusicCtx *)ctx_queue_slot_ptr;
+  }
+  if (owner_ctx == NULL) {
+    return;
+  }
+#else
   owner_ctx = F5_PTR(AudioMusicCtx, ((WorldCtx *)world_ptr)->queue_ctx);
+#endif
   req = (AudioSeqReq *)heap_alloc(sizeof(AudioSeqReq), 0);
   mem_zero_dcache((u32)req, sizeof(AudioSeqReq));
   req->flag_byte = (u8)block_flag_u8_p2;

@@ -18,7 +18,7 @@ extern s32 sithWhip_vecCameraLookOffsetWhipClimbAim;
 extern s32 sithWhip_vecCameraOffsetWhipSwingAim;
 extern s32 sithWhip_vecCameraLookOffsetWhipSwingAim;
 
-extern volatile int xform_euler_wrap_pair(SithVec3Padded *arg0, SithVec3Padded *arg1);
+extern void xform_euler_wrap_pair(SithVec3Padded *arg0, SithVec3Padded *arg1);
 extern f32 vec3_normalize();
 extern void sithWhip_CreatePlayerWhip();
 extern u32 resolve_world_table_entry_ptr_by_index();
@@ -32,7 +32,7 @@ extern s32 sithWhip_pSwingTargetThing;
 extern void rs3d_forward_then_zero_trio(void *mtx, SithVec3Padded *pos);
 extern void sithCollision_RotateThing(SithThing *actor, void *mtx);
 extern void sithCamera_SetLookTarget();
-extern u16 input_pressed_buttons(s32 arg0);
+extern F5_RET_ABI(s32, u16) input_pressed_buttons(s32 arg0);
 extern s32 sithSoundClass_PlayModeFirst();
 extern void sithThing_RemoveThing();
 extern s32 sithPuppet_StopMode(void *, u32, f32);
@@ -67,7 +67,7 @@ extern void sithPhysics_ResetThingMovement(SithThing *);
 extern void sithThing_RemoveSwapEntry();
 extern void sithPuppet_StopForceMove(void *, u8);
 extern void sithWhip_RemoveWhip();
-extern void sithSoundMixer_PlaySound(s32, s32, s32, f32, f32, f32, f32, f32, s32);
+extern s32 sithSoundMixer_PlaySound(s32, s32, s32, f32, f32, f32, f32, f32, s32);
 extern s32 sith_whip_whip_climb_ptr_value;
 
 void sithWhip_UpdateWhipAim(SithThing *actorPtr) {

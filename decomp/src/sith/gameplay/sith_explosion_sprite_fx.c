@@ -34,7 +34,7 @@ extern void sithSurface_HandleThingImpact(s32, void *, f32, s32);
 extern s32 sithCollision_HasLOS(void *, void *, u8);
 extern void sithPhysics_ApplyForce(void *, void *);
 extern f32 sithThing_ScaleCombatDamage(void *, void *);
-extern void sithThing_DamageThing(void *, void *, f32, s32);
+extern f32 sithThing_DamageThing(void *, void *, f32, s32);
 extern void rs3d_forward_then_zero_trio(void *, void *);
 extern unsigned char sithExplosion_bExpandFadeLatched;
 extern u8 wp_entry_tex_frame_count_get();

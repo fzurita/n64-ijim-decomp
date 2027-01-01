@@ -104,7 +104,7 @@ extern void frame_time_delta_latch(void);
 extern void vring_slot_broadcast_and_vi_latch_arm();
 extern s32 osSendMesg();
 extern void osCreateMesgQueue();
-extern void osViSetEvent(void *arg0, s32 arg1, u32 arg2);
+extern void osViSetEvent(void *arg0, void *arg1, u32 arg2);
 extern s32 osRecvMesg();
 extern u32 osViGetCurrentField(void);
 extern u64 osGetTime(void);

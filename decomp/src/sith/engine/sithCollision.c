@@ -27,14 +27,14 @@ extern s32 rs3d_draw_slot_idx;
 extern void mem_zero_dcache(void *, s32);
 extern void sithCollision_AddCollisionHandler();
 extern void sithCollision_AddSurfaceCollisionHandler();
-extern void sithActor_ActorCollisionHandler(void);
+extern s32 sithActor_ActorCollisionHandler(void);
 extern s32 sithCollision_CanRaftActorCollide(void *, void *);
 extern s32 sithCollision_ThingCollisionHandler(void *arg0_v, void *arg1_v, void *arg2_v, u8 arg3);
 extern s32 sithCollision_ParticleAndActorCollisionHandler();
-extern void sithWeapon_ThingCollisionHandler(void);
-extern u8 sithItem_PlayerCollisionHandler;
-extern void sithActor_SurfaceCollisionHandler(void);
-extern void sithWeapon_SurfaceCollisionHandler(void);
+extern s32 sithWeapon_ThingCollisionHandler(void);
+extern s32 sithItem_PlayerCollisionHandler(void);
+extern s32 sithActor_SurfaceCollisionHandler(void);
+extern s32 sithWeapon_SurfaceCollisionHandler(void);
 
 extern f32 vec3_normalize_copy();
 extern s32 rand_next(void);
@@ -145,7 +145,7 @@ void sithCollision_Startup(void) {
     sithCollision_AddCollisionHandler(3, 0xA, (void *)sithWeapon_ThingCollisionHandler, 0);
     sithCollision_AddCollisionHandler(3, 4, (void *)sithWeapon_ThingCollisionHandler, 0);
     sithCollision_AddCollisionHandler(3, 7, (void *)sithWeapon_ThingCollisionHandler, 0);
-    sithCollision_AddCollisionHandler(5, 0xA, (void *)&sithItem_PlayerCollisionHandler, 0);
+    sithCollision_AddCollisionHandler(5, 0xA, (void *)sithItem_PlayerCollisionHandler, 0);
     sithCollision_AddSurfaceCollisionHandler(2, (void *)sithActor_SurfaceCollisionHandler);
     sithCollision_AddSurfaceCollisionHandler(3, (void *)sithWeapon_SurfaceCollisionHandler);
     sithCollision_AddCollisionHandler(7, 7, (void *)sithCollision_ThingCollisionHandler, 0);

@@ -13,7 +13,7 @@ extern u32 audio_voice_dma_buffer_ptrs[24];
 extern void mem_zero_dcache(void *, s32);
 extern void os_writeback_dcache(void *, s32);
 extern volatile u8 msx_hw_ai_buf_idx;
-extern void osAiSetNextBuffer(void *, s32);
+extern s32 osAiSetNextBuffer(void *, s32);
 extern u8 msx_daem_mq[];
 extern s32 osRecvMesg(void *, void *, s32);
 extern u8 msx_hw_ai_paused;

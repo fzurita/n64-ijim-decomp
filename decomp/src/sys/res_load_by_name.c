@@ -6,7 +6,7 @@ extern s32 drive_ring_active_slot;
 extern s32 drive_entry_stored_size(s32, char *);
 extern void *heap_alloc(s32, u32);
 extern s32 drive_ring_post_open(s32, s32, char *, u32);
-extern void drive_ring_post_read(s32, s32, s32, s32, void *);
+extern unsigned char drive_ring_post_read(s32, s32, s32, s32, void *);
 extern void drive_ring_post_close(s32);
 
 void *res_load_by_name(char *name) {

@@ -51,7 +51,7 @@ extern void sithCamera_SetCameraFocus();
 extern void sithCamera_SetExtCameraLookOffset();
 extern int sithCamera_RestoreExtCamera();
 extern void sithCamera_SetCameraPosition();
-extern s32 sithCamera_SetPOVShake(s32, s32, f32, f32);
+extern void sithCamera_SetPOVShake(s32, s32, f32, f32);
 extern s32 sithAI_StopAllAttackingAIs();
 extern s32 sithCamera_EnsureCameraInitialized();
 extern void sithThing_DestroyThing();

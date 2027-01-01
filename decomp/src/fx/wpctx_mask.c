@@ -11,7 +11,7 @@
 
 extern void *heap_alloc(s32, s32);
 extern void mem_zero_dcache(void *, s32);
-extern u16 tex_desc_load_register(void *, s32, s32);
+extern F5_RET_ABI(s32, u16) tex_desc_load_register(void *, s32, s32);
 extern s32 g_fx_texname_target;
 
 extern F5_PTR_CELL(F5_PTR_CELL(SithThing)) cur_actor_ptr;

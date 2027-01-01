@@ -11,7 +11,7 @@
  /* sizeof == 0x1FC */
 
 
-extern void sprintf(char *, const char *, ...);
+extern s32 sprintf(char *, const char *, ...);
 extern void * res_load_by_name();
 extern s32 get_string_length(char *);
 extern void *cgso_asset_ctx_construct(void);

@@ -65,7 +65,7 @@ extern int input_held_buttons();
 extern f32 sine_curve_range_norm_f64(f32 t, f32 a, f32 b);
 extern void track_idx_stream_acquire_gate(s32 a, f32 b);
 extern void rot_matrix_to_euler_extract(rdMatrix34 *m, rdVector3 *out);
-extern void matrix_build_from_origin_target(rdMatrix34 *dst, rdVector3 *origin, rdVector3 *target, s32 zero);
+extern void matrix_build_from_origin_target(rdMatrix34 *dst, rdVector3 *origin, rdVector3 *target, F5_RET_ABI(f32, s32) zero);
 extern f32 rs3d_forward_then_store_trio(rdMatrix34 *m, rdVector3 *euler, rdVector3 *pos);
 extern void rs3d_forward_then_zero_trio();
 extern void matrix34_orthonormalize(rdMatrix34 *m);

@@ -50,7 +50,7 @@ extern u8 drive_formatted_entry_size_lookup();
 extern s32 drive_mount_load();
 extern s32 drive_mount_release();
 extern s32 drive_entry_stored_size();
-extern s32 fmt_snprintf();
+extern s32 fmt_snprintf(char *, const char *, ...);
 extern s32 g_drive_mount_data_str;
 extern s32 g_level_world_path_fmt_str;
 extern s32 drive_ring_active_slot;

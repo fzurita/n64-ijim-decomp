@@ -39,7 +39,7 @@ void dispatch_expired_timer_callbacks(void) {
         TimerRecord *next = F5_PTR(struct TimerRecord, node->next);
         i = node->last_t;
         sithEvent_pFirstQueuedEvent = (F5Ptr32)(u32)next;
-        F5_CALL_TIMER_EVENT(delayed_timer_callback_entries[i].cb, 0, (s32)node->c_memcpy_u8, (s32)next);
+        F5_CALL_TIMER_EVENT(delayed_timer_callback_entries[i].cb, 0, (void *)node->c_memcpy_u8, (void *)next);
         slot = node - g_delayed_timer_record_pool;
         mem_zero_dcache(node, 0x1C);
         delayed_record_free_stack_indexes[g_delayed_timer_free_top++] = slot;

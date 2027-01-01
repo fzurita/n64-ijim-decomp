@@ -38,7 +38,7 @@ extern u32 inst_entry_ptrs;
 extern u32 dl_timg_texture_load_commands_emit(u32 dl, InstRec *rec, s32 mip, u32 start_lv, u8 load_pal, u16 *tmem, s32 *tex_off_p, s32 pal_addr, u32 *dl_end);
 extern SceneBundleGradTableEntry g_scene_bundle_grad_quad_table[];
 extern void mem_fill_byte_fast(void *, s32, s32);
-extern u16 tex_desc_load_register(void *, s32, s32);
+extern F5_RET_ABI(s32, u16) tex_desc_load_register(void *, s32, s32);
 extern s16 canvas_height_px;
 extern SceneBundleZoomOffsetEntry g_scene_bundle_zoom_offset_table[];
 extern f32 __cosf(f32);

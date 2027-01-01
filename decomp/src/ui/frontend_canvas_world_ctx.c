@@ -49,7 +49,7 @@ extern u32 mode_desc_tbl_pp;
 extern F5_PTR_CELL(WpCtx) wp_ctx_ptr;
 extern const char g_frontend_level_wrld_fmt[];
 extern void *heap_alloc(s32, u32);
-extern void sprintf(char *, const char *, s32);
+extern s32 sprintf(char *, const char *, ...);
 extern WpInner *res_load_by_name(char *);
 extern void *paged_res_ctx_construct(WpCtx *, s32, s32);
 extern void scene_descblk_construct(u8);

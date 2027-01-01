@@ -7,7 +7,7 @@
 /* --- member 0 (head): particle_pool_construct --- */
 extern void * heap_alloc(u32, u16);
 extern void mem_zero_dcache(void *, s32);
-extern u16 tex_desc_load_register(void *, s32, s32);
+extern F5_RET_ABI(s32, u16) tex_desc_load_register(void *, s32, s32);
 extern void particle_dir_vecs_fill(Rs3dParticleExpirePos *pOutDirVecs, s32 count, f32 lo, f32 hi);
 extern s32 g_particle_dir_vecs_buf;
 extern s32 g_fx_texname_debris;
@@ -24,7 +24,7 @@ extern s32 particle_slot_claim_ptr_value;
 extern s32 g_particle_debris_uv_keyframes;
 extern s32 rand_next(void);
 extern void particle_slot_sink_update();
-extern void sithSoundMixer_PlaySoundPos(s32, F5Vec3f *, SithSectorRec *, f32, f32, f32, s32);
+extern s32 sithSoundMixer_PlaySoundPos(s32, F5Vec3f *, SithSectorRec *, f32, f32, f32, s32);
 extern void particle_slot_expire_release();
 extern f32 frame_dt;
 extern u8 g_sys_bLowMemSkipFx;

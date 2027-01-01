@@ -14,7 +14,7 @@ extern EngineGameState g_engine_game_state;
 extern void get_node_world_matrix_via_link_chain_to_dst(SithThing *, u8, void *);
 extern void sithThing_SetSector(SithThing *, SithSectorRec *, s32);
 extern void sithVoice_UpdateLipSync(SithThing *);
-extern void sithThing_DamageThing(SithThing *, SithThing *, f32, s32);
+extern f32 sithThing_DamageThing(SithThing *, SithThing *, f32, s32);
 extern s32 sithSoundClass_PlayModeRandom();
 
 extern u8 sithCamera_bCutsceneDisabled;
@@ -28,7 +28,7 @@ extern void *sithThing_GetThingParent(void *arg0);
 extern void sithActor_KillActor();
 extern s32 rand_next(void);
 extern s32 sithPuppet_PlayForceMoveMode(void *, s32, s32, f32);
-extern void sithSoundMixer_PlaySoundPos(u16, void *, s32, f32, f32, f32, s32);
+extern s32 sithSoundMixer_PlaySoundPos(u16, void *, s32, f32, f32, f32, s32);
 extern void hud_slot_item_set();
 extern void sticky_lock_target_set();
 extern u32 world_row_u16_scaled_address();

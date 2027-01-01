@@ -11,7 +11,7 @@ typedef struct {
     u32 c;
 } RtEntry;
 
-extern void osSendMesg(s32, s32, s32);
+extern s32 osSendMesg(s32, s32, s32);
 extern s32 dcache_create_dirty_range(s32, s32);
 
 extern u8 stream_dma_descriptors_flush_flag;
@@ -27,7 +27,7 @@ extern void hwDisableIrq(void);
 extern void hwEnableIrq(void);
 extern void osCreateMesgQueue();
 extern void os_inval_dcache(s32, s32);
-extern void osRecvMesg(s32, s32, s32);
+extern s32 osRecvMesg(s32, s32, s32);
 extern void osYieldThread(void);
 extern u32 mixer_post_update_cb_pp;
 extern s32 msx_strm_dma_msgq_buf;

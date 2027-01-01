@@ -64,7 +64,7 @@ extern void hwRelease(u8 v, u32 unk);
 extern void inpSetMidiPortState(u8 midi, u8 midiSet, u8 state);
 extern s32 synthTicks2Samples(s32 val);
 extern void voiceSetPriority(void *, u8);
-extern u8 inpTranslateExCtrl(u8 ctrl);
+extern F5_RET_ABI(s32, u8) inpTranslateExCtrl(u8 ctrl);
 extern u32 voiceAllocate(u8 priority, u8 maxVoices, u16 allocId, u8 fxFlag);
 extern u32 vidMakeNew(SYNTH_VOICE* svoice);
 extern void inpResetMidiCtrl(u8, u8);

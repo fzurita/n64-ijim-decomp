@@ -21,7 +21,7 @@ extern u32 sithTime_curFrame;
 
 extern void sithWeapon_UpdateActorWeaponState(SithThing *);
 extern void sithPlayer_KillPlayer();
-extern void sithThing_DamageThing(SithThing *, SithThing *, f32, s32);
+extern f32 sithThing_DamageThing(SithThing *, SithThing *, f32, s32);
 extern s32 rand_next(void);
 extern void sithFX_CreateBubble(SithThing *);
 extern s32 sithInventory_GetCurrentWeapon(SithThing *);

@@ -66,7 +66,7 @@ typedef enum OptionsMenuPage {
 
 extern void * heap_alloc(u32, u16);
 extern f32 vec3_normalize();
-extern s16 tex_desc_relay(TexNameBuf *rec, TexDesc *req);
+extern F5_RET_ABI(s32, s16) tex_desc_relay(TexNameBuf *rec, TexDesc *req);
 extern void texmat_link_consumer_a(u32 key, s32 val);
 extern s32 vi_ready_slot_fetch();
 extern void mem_zero_dcache();
@@ -159,10 +159,10 @@ extern f32 text_string_layout_build(void *, f32, f32, void *, void *, u32);
 extern s32 sithTime_curFrame;
 extern u16 menu_slot_action_table_first[];
 extern u16 menu_slot_action_table[];
-extern void sithWeapon_SelectWeapon(SithThing *, s32);
+extern s32 sithWeapon_SelectWeapon(SithThing *, s32);
 extern void sithInventory_SetCurrentItem(s32);
 extern SithInventoryType *sithInventory_GetType(s32);
-extern void sithCog_SendMessageEx(s32, s32, s32, s32, s32, u32, s32, s32, s32, s32, s32);
+extern s32 sithCog_SendMessageEx(s32, s32, s32, s32, s32, u32, s32, s32, s32, s32, s32);
 extern s32 rand_next(void);
 extern s32 sithVoice_PlayThingVoice(SithThing *, u16, f32);
 extern s32 sithPlayerActions_Activate(SithThing *, s32);

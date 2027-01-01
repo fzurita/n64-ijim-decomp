@@ -10,7 +10,7 @@ extern int JonesHud_InventoryItemChanged();
 
 extern f32 sithInventory_GetInventoryMinimum();
 extern F5_RET_ABI(s16, s32) sithInventory_GetInventory(u32);
-extern void sithInventory_SetInventory(s32 arg0, s32 arg1, f32 arg2);
+extern s16 sithInventory_SetInventory(s32 arg0, s32 arg1, f32 arg2);
 extern u16 *sithInventory_GetTypeChecked();
 extern F5_RET_ABI(s16, s32) sithInventory_ChangeInventory(s32 arg0, s32 arg1, f32 arg2);
 extern s32 level_treasure_mark_found();

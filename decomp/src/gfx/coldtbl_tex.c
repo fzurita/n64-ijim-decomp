@@ -50,8 +50,8 @@ extern void record_name_field_copy(s8 *, s8 *, s32);
 extern u8 tex_subdl_cmd_writer_table[];
 extern Gfx pair_table[];
 extern void tex_record_alloc_gate();
-extern void osRecvMesg(s32, s32, s32);
-extern void osSendMesg(s32, s32, s32);
+extern s32 osRecvMesg(s32, s32, s32);
+extern s32 osSendMesg(s32, s32, s32);
 extern void coldtbl_evict_unlink();
 
 /* --- member 0 (head): texture_rec_fill_from_format --- */

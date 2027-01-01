@@ -6,7 +6,7 @@
 /* --- member 0 (head): sithCogFunction_CopyPlayerHolsters --- */
 
 extern s32 sithModel_GetMeshIndex(SithThing *, u32);
-extern void sithThing_AddSwapEntry(SithThing *, s32, s32, s32);
+extern s32 sithThing_AddSwapEntry(SithThing *, s32, s32, s32);
 extern void sithThing_ResetSwapList(SithThing *);
 extern u32 world_ptr;
 

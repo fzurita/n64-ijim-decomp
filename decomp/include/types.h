@@ -190,7 +190,7 @@ typedef s32 (*F5S32FromS32Fn)(s32);
 typedef void (*F5DecodeSubmitFn)(s32, u32, s32, void *);
 typedef void (*F5AnimCbFn)(void *, s32, u8);
 typedef s32 (*F5TimerPollFn)(u32, s32);
-typedef s32 (*F5TimerEventFn)(u32, s32, s32);
+typedef s32 (*F5TimerEventFn)(u32, void *, void *);
 typedef s32 (*F5CollPairFn)(void *, void *, void *, s32);
 typedef s32 (*F5CollSurfFn)(void *, s32, void *);
 typedef s32 (*F5CollSearchFn)(void *, void *);

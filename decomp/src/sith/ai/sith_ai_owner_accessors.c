@@ -39,7 +39,7 @@ extern void sithAIMove_PuppetCallback();
 extern s32 sithSoundClass_PlayModeRandom(void *a0, s32 a1);
 extern s32 enqueue_delayed_record();
 extern void *sithInventory_GetType(s32 a0);
-extern void sithCog_SendMessageEx(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern s32 sithCog_SendMessageEx(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
 extern int sithAIUtil_AISetWpntFlags();
 extern int sithAIUtil_AIClearWpntFlags();
 extern void sithPuppet_StopMode(void *arg0, s32 arg1, f32 arg2);

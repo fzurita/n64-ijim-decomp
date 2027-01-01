@@ -21,7 +21,7 @@ extern u32 sprite_rec_find_by_key(u32);
 extern s32 drive_ring_post_open();
 extern s32 mem_zero_dcache();
 extern s32 mem_fill_byte_fast();
-extern s32 fmt_snprintf();
+extern s32 fmt_snprintf(char *, const char *, ...);
 extern void *res_load_by_name();
 extern void *suballoc_handle_create();
 extern s32 drive_ring_active_slot;

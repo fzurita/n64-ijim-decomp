@@ -20,7 +20,7 @@ extern void font_desc_constructor(void *obj_ptr, s8 a, s8 b);
 extern void text_object_canvas_pos_set(void *arg0, f32 arg1, f32 arg2);
 extern void rgb_palette_triple_reader(void *obj_ptr, s8 *src_bytes);
 extern u32 str_table_get(s32 str_idx);
-extern void text_string_layout_build(s32 arg0, f32 arg1, f32 arg2, void *arg3, LayerRec *arg4, s32 arg5);
+extern f32 text_string_layout_build(s32 arg0, f32 arg1, f32 arg2, void *arg3, LayerRec *arg4, s32 arg5);
 extern s32 sprintf(char *dst, char *fmt, ...);
 extern void *scene_bundle_build(char *arg0, char *arg1, u16 arg2, u16 arg3, s32 arg4, s32 arg5, s32 arg6, s32 arg7);
 extern void *rs3d_name_hash_lookup(char *arg0);

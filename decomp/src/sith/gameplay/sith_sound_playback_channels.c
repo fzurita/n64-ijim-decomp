@@ -16,7 +16,7 @@ extern s32 sithSoundMixer_PlaySoundPos(u16, void *, s32, f32, f32, f32, u8);
 extern int sithSoundClass_PlayModeRandomEx();
 extern void sithSoundMixer_FadeVolume(s32, f32, f32);
 extern void sithSoundMixer_FadePitch(s32, f32, f32);
-extern s32 sithSoundMixer_SetSectorAmbientSound(s32 arg0, s32 arg1, f32 arg2);
+extern void sithSoundMixer_SetSectorAmbientSound(s32 arg0, s32 arg1, f32 arg2);
 extern s32 sithSoundClass_PlayModeRandom();
 extern s32 sithSoundMixer_StopAllSoundsThing();
 extern int sithSoundClass_StopMode();

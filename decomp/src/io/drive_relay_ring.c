@@ -23,7 +23,7 @@ extern void osYieldThread(void);
 extern s32 osSendMesg(void *, s32, s32);
 
 extern s32 secondary_task_handle_w;
-extern u8 get_drive_dma_busy_flag(void);
+extern F5_RET_ABI(s32, u8) get_drive_dma_busy_flag(void);
 extern s32 drive_completion_release(void *, void *, void *, u16);
 extern s32 engine_task_alloc_thunk();
 extern void engine_task_start();

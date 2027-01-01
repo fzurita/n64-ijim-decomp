@@ -269,6 +269,7 @@ if(PC_PORT_MATCHED_SOURCES)
   set(_EXCLUDED_RELS
     libultra/gu/cosf.c
     libultra/gu/sinf.c
+    libultra/io/leointerrupt.c
     libultra/libc/ldiv.c
     libultra/libc/sprintf.c
     libultra/libc/string.c
@@ -376,7 +377,7 @@ target_link_libraries(pc_port_smoke PRIVATE pc_substrate pc_gfx)
 # weak no-op pc_interactive_draw_overlay that the strong body in
 # pc_interactive.cpp overrides in pc_port_boot (see pc_gfx_rt64.cpp).
 if(PC_PORT_MATCHED_SOURCES)
-  target_link_libraries(pc_port_smoke PRIVATE matched_game)
+  target_link_libraries(pc_port_smoke PRIVATE matched_game pc_substrate matched_game)
 endif()
 
 # --- boot harness (all 2,438 matched functions linked via --whole-archive) ---
@@ -466,6 +467,10 @@ if(PC_PORT_MATCHED_SOURCES)
     -Wl,-u,__wrap_dl_instance_create
     -Wl,--wrap=sithThing_CreateFromTemplate
     -Wl,-u,__wrap_sithThing_CreateFromTemplate
+    -Wl,--wrap=sndFXStartEx
+    -Wl,-u,__wrap_sndFXStartEx
+    -Wl,--wrap=sithPlayer_Update
+    -Wl,-u,__wrap_sithPlayer_Update
     ${_FN_ALIASES_LD})
   if(WIN32)
     # [pcWinDeploy] PE ld does not pull an archive member to satisfy a

@@ -1484,11 +1484,13 @@ static int pc_ai_due_iters(uint32_t len_bytes)
     return (int)iters;
 }
 
+extern void pc_audit_note_ai_buf(uint32_t dram_addr, int32_t len);
 extern int32_t __real_osAiSetNextBuffer(int32_t dramAddrWord, int32_t dmaLenBytes);
 int32_t __wrap_osAiSetNextBuffer(int32_t dramAddrWord, int32_t dmaLenBytes)
 {
     int32_t r = __real_osAiSetNextBuffer(dramAddrWord, dmaLenBytes);
     if (g_virtual_mode && r == 0 && dmaLenBytes != 0) {
+        pc_audit_note_ai_buf((uint32_t)dramAddrWord, dmaLenBytes);
 #ifdef PC_PORT_INTERACTIVE
         g_ai_last_addr = (uint32_t)dramAddrWord & 0x1FFFFFFFu;
         g_ai_last_len = (uint32_t)dmaLenBytes & ~3u;

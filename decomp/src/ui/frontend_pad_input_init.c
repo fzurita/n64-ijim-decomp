@@ -16,7 +16,7 @@ extern f32 pad_analog_y_raw_float(u8 padSlotIndexByte);
 extern EngineGameState g_engine_game_state;
 extern u8 title_timeout_flag;
 extern u8 g_attract_input_abort_flag;
-extern void sndFXStartEx(s32, s32, s32, s32);
+extern u32 sndFXStartEx(s32, s32, s32, s32);
 extern u8 g_no_controller_flag;
 
 void pad_edge_filter_per_channel(void)

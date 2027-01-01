@@ -51,7 +51,7 @@ typedef struct {
 extern void *heap_alloc(u32, u32);
 extern void record_emit_driver(void *arg0);
 extern void heap_free(void *);
-extern u16 tex_desc_relay(TexRef *, TexDesc *);
+extern F5_RET_ABI(s32, u16) tex_desc_relay(TexRef *, TexDesc *);
 extern void c_memcpy(void *, void *, s32);
 extern s32 sprintf(u8 *, const char *, ...);
 extern void *res_load_by_name(u8 *);

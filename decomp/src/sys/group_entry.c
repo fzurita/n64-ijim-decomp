@@ -42,7 +42,7 @@ extern u32 world_ptr;
 extern u8 g_sys_bLowMemForceEvict;
 extern s32 drive_ring_post_open();
 extern s32 engine_mutex_create();
-extern s32 fmt_snprintf();
+extern s32 fmt_snprintf(char *, const char *, ...);
 extern void *res_load_by_name();
 extern s32 drive_ring_active_slot;
 extern u32 omod_ctx_ctor_sentinel_w;

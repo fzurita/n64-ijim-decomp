@@ -43,7 +43,7 @@ extern f32 sithThing_DamageThing(s32 arg0, s32 arg1, f32 arg2, s32 arg3);
 extern void sithThing_DestroyThing();
 extern s32 is_rec_one_of_two_strided_bases();
 extern void sithThing_DetachThing();
-extern s32 anim_slot_timed_progress_advance(s32 arg0, s32 arg1, f32 arg2);
+extern void anim_slot_timed_progress_advance(s32 arg0, s32 arg1, f32 arg2);
 #ifdef PC_PORT
 /* On MIPS O32, the 2nd parameter (f32 startFadeValue) is passed in integer GPR $a1
  * because arg 1 is integer $a0, so declaring it as s32 matched retail ABI; on x86-64
@@ -98,7 +98,7 @@ extern void sithAIMove_StartQuetzAnim5(s32 arg0);
 extern void sithAIMove_AIStop();
 extern void sithPuppet_StopKey(s32 a0, s32 a1, f32 a2);
 extern s32 sithPuppet_StopMode(s32 arg0, s32 arg1, f32 arg2);
-extern void sithPuppet_SynchMode(s32, s32, s32, f32, u8);
+extern s32 sithPuppet_SynchMode(s32, s32, s32, f32, u8);
 extern int sithThing_SetPosAndOrientWithChildren();
 extern s32 *sithAnimate_GetAnim();
 extern s32 sithPuppet_GetModeTrack(void *arg0, s32 arg1);

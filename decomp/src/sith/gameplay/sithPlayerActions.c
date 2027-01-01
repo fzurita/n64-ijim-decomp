@@ -8,7 +8,7 @@
 /* --- member 0 (head): sithPlayerActions_Activate --- */
 extern f32 vec3_normalize();
 extern void sithCamera_SetCameraFocus(void *a0, SithThing *a1, s32 a2);
-extern void sithCog_SendMessageEx(s32 a0, s32 a1, s32 a2, u16 a3, s32 a4, u16 a5, s32 a6, s32 a7, s32 a8, s32 a9, s32 a10);
+extern s32 sithCog_SendMessageEx(s32 a0, s32 a1, s32 a2, u16 a3, s32 a4, u16 a5, s32 a6, s32 a7, s32 a8, s32 a9, s32 a10);
 extern s32 sithCog_ThingSendMessageEx(SithThing *a0, SithThing *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6);
 extern void sithCog_SectorSendMessageEx(SithSectorRec *a0, SithThing *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6);
 extern void sithCog_SurfaceSendMessageEx(SithSurfRec *a0, SithThing *a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6);
@@ -27,7 +27,7 @@ extern void sithPuppet_SetArmedMode();
 extern void sithThing_EnterSector();
 extern void sithThing_ExitSector();
 extern s32 sithWeapon_IsMountingWeapon();
-extern void sithThing_SetPosAndOrient(SithThing *a0, rdVector3 *a1, SithMat3Slot *a2);
+extern f32 sithThing_SetPosAndOrient(SithThing *a0, rdVector3 *a1, SithMat3Slot *a2);
 extern void sithVehicleControls_PuppetCallback(void);
 extern void sithVehicleControls_sendActivateMessage(SithThing *a0);
 extern void sithVehicleControls_InitVehiclePhysics(SithThing *a0);

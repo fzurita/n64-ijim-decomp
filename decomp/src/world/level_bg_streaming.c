@@ -54,7 +54,7 @@ extern s32 g_concept_zero_bg_name;
 
 extern void mem_zero_dcache(void *, s32);
 extern u16 *blocking_acquire_wrapper(s32);
-extern void sprintf(char *, const char *, u16);
+extern s32 sprintf(char *, const char *, ...);
 extern void heap_free(u16 *);
 extern s32 level_bg_heap_request_ptr;
 extern const char g_concept_backdrop_path_fmt[];
@@ -69,7 +69,7 @@ extern s32 g_concept_stream_task_name;
 extern void engine_task_destroy(s32);
 extern void *heap_alloc();
 extern s32 sync_release_pair_post();
-extern s32 fmt_snprintf();
+extern s32 fmt_snprintf(char *, const char *, ...);
 extern s32 title_menu_labels_layout();
 extern F5Ptr32 g_cutscene_quoted_titles[];
 extern char g_cutscene_quoted_title_buf[];

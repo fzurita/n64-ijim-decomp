@@ -26,7 +26,7 @@ extern void *engine_task_self(void);
 extern void * dir_tree_find_entry_by_name();
 extern s32 osRecvMesg(void *, void *, s32);
 extern s32 osSendMesg();
-extern void drive_completion_release(s32, s32, DriveCmdRec *, u32);
+extern s32 drive_completion_release(s32, s32, DriveCmdRec *, u32);
 extern DriveReply *drive_sync_wait_result(s32);
 extern s32 drive_handle_position_compute();
 extern void os_writeback_dcache(s32, s32);
