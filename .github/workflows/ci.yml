@@ -11,7 +11,7 @@ jobs:
     name: ASM Hygiene, Copyright & Leak Audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check decomp ASM hygiene (--strict)
         run: python3 decomp/tools/asm_hygiene_check.py --strict
@@ -50,7 +50,7 @@ jobs:
     name: Recomp Runtime & Substrate Unit Tests (ROM-free)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
       - name: Build recomp runtime libraries and unit tests
@@ -64,7 +64,7 @@ jobs:
     name: PC Port Substrate Smoke Build (ROM-free)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
       - name: Build pc_port substrate & matched TUs (no ELF embed)
@@ -80,7 +80,7 @@ jobs:
     name: Docker Toolchain Image Build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build n64-ijim-decomp Docker image
         run: docker build -t n64-ijim-decomp .
       - name: Smoke-test compilers in container
